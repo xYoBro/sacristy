@@ -387,7 +387,7 @@ async function rememberedSacristy() {
     ok(!all["Chapters/Psalm 3 take 2.m4a"] && !all["Chapters/02 Letters/notes.txt"], "files it couldn't place are left where they were");
     ok(walk(recFolder)["01 Wisdom/19 Psalms/Psalm 1.m4a"].writes === 0, "the chosen folder is never changed");
     const plan = txt(nr, "Source/plan.tsv");
-    ok(/^1\tPsalm\tPsalm 1-2$/m.test(plan) && /^2\tProverbs\tProverbs 1:1-33; Jude$/m.test(plan), "a first plan, two a day, Proverbs by its verses: " + plan.split("\n").filter((l) => l && !l.startsWith("#")).join(" | "));
+    ok(/^1\tPsalm\tPsalm 1-2$/m.test(plan) && /^2\tProverbs\tProverbs 1; Jude$/m.test(plan), "a first plan, two a day, Proverbs 1 from its two parts: " + plan.split("\n").filter((l) => l && !l.startsWith("#")).join(" | "));
     ok(/\tWisdom\t/.test(txt(nr, "Source/books.tsv")) && /\tLetters\t/.test(txt(nr, "Source/books.tsv")), "the numbered folders above the books name their shelves");
     ok(/5 recordings in 3 books, on 2 days/.test($("rdSub").textContent) && $("rdRes").classList.contains("hidden"), "it opens ready to finish: " + $("rdSub").textContent);
     S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "form again");

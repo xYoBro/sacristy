@@ -68,6 +68,6 @@ ok(pl.length === 365 && pl[0].text.includes("../01 Genesis/BIB-01-001.mp3"), "a 
   const nr = R.resolve(m.cart, { books: m.books, plan: m.plan, splits: "", lists: "" }, fl);
   ok(nr.errors.length === 0 && m.bookCount === 75 && m.days > 400, `made from the file names: ${m.bookCount} books, ${m.chapters} chapters, ${m.days} days${nr.errors.length ? "; " + nr.errors.slice(0, 3).join(" | ") : ""}`);
   ok(m.unplaced.every((p) => /Journal|^Chapters\/1 Chronicles 1 1\.|BONUS/.test(p)) && m.unplaced.length >= 2, "only the journals and the odd file are left out: " + m.unplaced.length);
-  ok(/^\d+\tProverbs\tProverbs 1:1-33; Proverbs 2:1-22; Proverbs 3:1-35$/m.test(m.plan), "Proverbs, recorded in parts, is named by its verses");
+  ok(/^\d+\tProverbs\tProverbs 1-3$/m.test(m.plan), "Proverbs, recorded in parts, plays as whole chapters (Proverbs 1-3)");
 }
 process.exit(fail ? 1 : 0);

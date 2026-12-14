@@ -2447,10 +2447,12 @@ const Readings = (() => {
         for (const it of r.items) {
           planned.add(`${it.b.n}|${it.ch}`);
           const whole = byKey.get(keyOf(it.b, it.ch, ""));
-          if (it.verses && !whole) {
+          // a whole chapter recorded only in parts (Proverbs 1_1-7, 1_8-33): "Proverbs 1" plays every part
+          const inParts = !it.verses && !whole && recs.some((x) => x.b === it.b && x.ch === it.ch && x.part);
+          if ((it.verses || inParts) && !whole) {
             // recordings of part of a chapter (Proverbs 1:1-7 is its own file): each goes on the day whose verses it starts in,
             // so a recording split a little differently from the plan is still heard once, on the right day
-            const lo = it.verses[0], hi = it.verses[1] ?? 999;
+            const lo = inParts ? 0 : it.verses[0], hi = inParts ? 999 : it.verses[1] ?? 999;
             const subs = recs.filter((x) => x.b === it.b && x.ch === it.ch && x.part).filter((x) => { const s = +x.part.split("-")[0]; return s >= lo && s <= hi; });
             subs.sort((x, y) => +x.part.split("-")[0] - +y.part.split("-")[0]);
             for (const x of subs) items.push({ rec: x });
@@ -2613,9 +2615,7 @@ const Readings = (() => {
   function starterPlan(books, perDay = 1) {
     const days = []; let cur = null;
     const say = (r) => {
-      const ps = r.b.parts[r.a];
-      if (ps && r.a === r.z) return `${r.b.name} ${r.a}:${Math.min(...ps.map((v) => v[0]))}-${Math.max(...ps.map((v) => v[1]))}`;   // recorded in pieces only
-      return r.b.whole || r.b.chapters === 1 ? r.b.name : r.a === r.z ? `${r.b.name} ${r.a}` : `${r.b.name} ${r.a}-${r.z}`;
+      return r.b.whole ? r.b.name : r.a === r.z ? `${r.b.name} ${r.a}` : `${r.b.name} ${r.a}-${r.z}`;
     };
     const flush = () => { if (cur && cur.runs.length) days.push({ part: cur.part, readings: cur.runs.map(say), question: "" }); cur = null; };
     for (const b of books) {
@@ -2623,7 +2623,7 @@ const Readings = (() => {
       for (const c of chs) {
         if (!cur) cur = { part: b.name, runs: [], n: 0 };
         const last = cur.runs[cur.runs.length - 1];
-        if (last && last.b === b && last.z === c - 1 && !b.parts[c] && !b.parts[last.a]) last.z = c; else cur.runs.push({ b, a: c, z: c });
+        if (last && last.b === b && last.z === c - 1) last.z = c; else cur.runs.push({ b, a: c, z: c });
         if (++cur.n >= perDay) flush();
       }
     }
