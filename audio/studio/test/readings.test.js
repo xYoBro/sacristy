@@ -61,4 +61,13 @@ const some = R.manifest(cart, r, { [r.tracks[0].id]: { seconds: 200 } });
 ok(some.tracks.length === 1 && some.steps[0].tracks.length === 1 && some.steps[1].tracks.length === 0, "only finished recordings go in");
 const pl = R.playlists(r, (id) => `01 Genesis/${id}.mp3`);
 ok(pl.length === 365 && pl[0].text.includes("../01 Genesis/BIB-01-001.mp3"), "a playlist a day for plain players");
+// a new reading cartridge from the same recordings, named as they are: every chapter placed and a plan that plays
+{ const all = fs.readFileSync(tree, "utf8").split("\n").map((l) => l.replace(/^[│├└─\s]+/, "").trim()).filter((n) => /\.(m4a|mp3)$/i.test(n));
+  const fl = all.map((n, i) => ({ path: `Chapters/${n}`, name: n, size: 1000 + i, mtime: 1 }));
+  const m = R.newCartridge({ title: "The Bible", files: fl, perDay: 3 });
+  const nr = R.resolve(m.cart, { books: m.books, plan: m.plan, splits: "", lists: "" }, fl);
+  ok(nr.errors.length === 0 && m.bookCount === 75 && m.days > 400, `made from the file names: ${m.bookCount} books, ${m.chapters} chapters, ${m.days} days${nr.errors.length ? "; " + nr.errors.slice(0, 3).join(" | ") : ""}`);
+  ok(m.unplaced.every((p) => /Journal|^Chapters\/1 Chronicles 1 1\.|BONUS/.test(p)) && m.unplaced.length >= 2, "only the journals and the odd file are left out: " + m.unplaced.length);
+  ok(/^\d+\tProverbs\tProverbs 1:1-33; Proverbs 2:1-22; Proverbs 3:1-35$/m.test(m.plan), "Proverbs, recorded in parts, is named by its verses");
+}
 process.exit(fail ? 1 : 0);
