@@ -25,7 +25,7 @@ if not os.path.exists(PAGES):
 src = read('sacristan.src.html')
 # The one plain file Sacristan keeps at the top of the Cartridges folder (readme.js).
 README_TEXT = open(os.path.join(REPO, 'folder', 'READ ME FIRST.txt'), encoding='utf-8').read()
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO'):
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
@@ -36,6 +36,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)
           .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
+          .replace('/*WHOLE*/', read('whole.js').replace('</script', '<\\/script'))   # the one cartridge file (pure)
+          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js'))   # its screen, the Inbox, its outline
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js'))
           .replace('/*README*/', read('readme.js').replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)

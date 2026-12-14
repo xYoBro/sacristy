@@ -24,13 +24,26 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
     Cartridges/
     ├── READ ME FIRST.txt                 what this folder is, kept current by Sacristan
     ├── <title>.verger.zip                each cartridge, ready for a phone
+    ├── Inbox/                            new recordings, waiting to be filed
+    │   ├── Filed/                        each original, moved here once its copy is in a cartridge and checked
+    │   ├── Left out/                     pieces of a recording left out of a cartridge (later stages)
+    │   └── Transcripts/                  what each recording says, written out (later stages)
     └── Sources/<cartridge>/              one folder per cartridge
-        ├── cartridge.json, Source/       what it is, its scripts or plan
-        ├── takes/, Chapters/             the recordings themselves
+        ├── cartridge.json, Source/       what it is, its scripts or plan (earlier versions in Source/Older versions)
+        ├── takes/, Chapters/, Recordings/  the recordings themselves
         ├── Finished/                     the finished MP3s and the quality report
         └── <title> - MP3s/               the same, as plain numbered MP3s for any player
 
 Open Sacristan and pick the `Cartridges` folder once. Nothing else goes in it: no app, no guide, no copy of code.
+
+**Recordings already made** (family audio, game nights, talks) come in through `Inbox`. Drop them in (a folder of
+them is a batch), open Sacristan's Inbox, and File each one: Sacristan copies it into the cartridge's `Recordings/`,
+reads the copy back to check it, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, checks that
+too, and only then takes it out of the Inbox. Nothing is deleted. A recording's title and date come from its file
+name (`2026-12-10 First snow.m4a`), and it goes on the shelf under its year unless you name a section. Such a
+cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`), and its director's
+view always shows the same five places: What it is, The path, The shelf, The library, Recordings. Ninety Days of
+Contemplation, the Bible and The Program keep their own files and screens, unchanged.
 Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
 `tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
 and after.

@@ -288,6 +288,30 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .askbox.piece .dv-input{margin:10px 0}
 #director .r .none{color:var(--faint);font-size:15px}
 #director .muted{color:var(--soft)}
+#director .rbox .edlabel small,#director .piece .edlabel small{display:block;font-size:12px;margin-top:3px}
+#director .rbox select.dv-input{margin-top:4px}
+#director .whv-recs{margin-top:4px}#director .whv-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
+#director .whv-rec{display:block;font-size:14px;padding:3px 0;color:var(--ink)}#director .whv-recs .dv-input{margin-bottom:6px}
+#director .r .v b{font-weight:600}
+/* the Inbox */
+#inbox .ib-batch{margin:22px 0 0}
+#inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
+#inbox .ib-head b{color:var(--ink)}
+#inbox .ib-all{margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
+#inbox .ib-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 8px}
+#inbox .ib-top{display:flex;align-items:center;gap:10px}
+#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox .ib-facts{font-size:13px;color:var(--soft);margin-top:2px}
+#inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
+#inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
+#inbox .ib-note.warn{color:var(--warn)} #inbox .ib-note.muted{color:var(--soft)}
+#inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
+#inbox .ib-form label>span{display:block;margin-bottom:3px}
+#inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
+#inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
+#inbox .btn.small{padding:5px 12px;font-size:13px}
+#whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
 </style>
 </head>
@@ -308,6 +332,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <button id="resumeBtn" class="btn primary hidden"></button>
     <button id="startBtn" class="btn">Open Cartridges</button>
     <button id="newBtn" class="btn">Start a new cartridge</button>
+    <button id="inboxBtn" class="btn">Inbox</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
   <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
@@ -476,6 +501,38 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
+<!-- A cartridge held in one file (cartridge.json version 2, whole.js): recordings filed from the Inbox, finished once, then packed -->
+<div id="whole" class="wrap hidden">
+  <h1 id="whTitle"></h1>
+  <p class="sub" id="whSub"></p>
+  <div class="card course" id="whCard">
+    <div class="big" id="whBig"></div>
+    <div class="cbar"><i id="whBar"></i></div>
+    <div class="small muted" id="whLine"></div>
+    <div class="row" style="margin-top:18px;flex-wrap:wrap">
+      <button class="btn primary" id="whGo" disabled>Finish and pack</button>
+      <button class="btn hidden" id="whStop">Stop for now</button>
+      <button class="btn hidden" id="whReport">Open the quality report</button>
+      <button class="btn" id="whInbox">Inbox</button>
+      <button class="btn" id="whDirector">Director's view</button>
+    </div>
+  </div>
+  <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
+  <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
+  <p class="small faint" style="margin-top:18px">New recordings go in Cartridges › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
+</div>
+
+<!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
+<div id="inbox" class="wrap hidden">
+  <a class="skip" id="ibBack" style="margin:0 0 18px">← Back</a>
+  <h1>Inbox</h1>
+  <p class="sub" id="ibSub"></p>
+  <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
+  <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
+  <div id="ibList"></div>
+  <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+</div>
+
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
 <div id="workouts" class="wrap hidden">
   <h1 id="wkTitle"></h1>
@@ -537,7 +594,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
-    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
+    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
     <div class="label" style="margin-top:22px">Its name</div>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <div id="ncRead">
@@ -562,6 +619,11 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
       <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
+    </div>
+    <div id="ncRec" class="hidden">
+      <div class="label" style="margin-top:22px">On the shelf</div>
+      <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
+      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it in the director's view: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -603,6 +665,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 /*READINGS*/
 </script>
 <script>
+/*WHOLE*/
+</script>
+<script>
 /*PAGES*/
 </script>
 <script>
@@ -622,7 +687,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart"];
+const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox"];
 function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
@@ -918,10 +983,12 @@ async function openCartridge(h) {
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
-  state.readings = false; state.workouts = false;
+  state.readings = false; state.workouts = false; state.whole = false;
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
   // training days made from a lifting program: no recordings, see workouts-studio.js
+  // one file holds the whole cartridge (cartridge.json version 2): see whole.js and whole-studio.js
+  if (cj && cj.cartridge === 2) { try { return await openWhole(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.workouts) { try { return await openWorkouts(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
@@ -952,6 +1019,7 @@ async function openPicked(picked) {
   }
   if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
   state.lib = picked; await kv.set("lib", picked);
+  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // Cartridges › Inbox, where new recordings go (whole-studio.js)
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
   if (carts.length === 1) return carts[0];
@@ -1026,6 +1094,7 @@ function setStep(i) {
 async function beginSetup() {
   if (state.readings) return showReadings();
   if (state.workouts) return showWorkouts();
+  if (state.whole) return showWhole();
   await dir("takes/_sessions");
   show("setup"); setStep(0);
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
@@ -1755,6 +1824,7 @@ $("pp").onclick = playPause;
 /*READINGS_STUDIO*/
 /*WORKOUTS_STUDIO*/
 /*DIRECTOR*/
+/*WHOLE_STUDIO*/
 /*README*/
 const revScrub = scrubber($("pb"), $("pbt"), "review");
 const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScrub").querySelector(".pbt"), "levelPlay");

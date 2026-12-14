@@ -288,6 +288,30 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .askbox.piece .dv-input{margin:10px 0}
 #director .r .none{color:var(--faint);font-size:15px}
 #director .muted{color:var(--soft)}
+#director .rbox .edlabel small,#director .piece .edlabel small{display:block;font-size:12px;margin-top:3px}
+#director .rbox select.dv-input{margin-top:4px}
+#director .whv-recs{margin-top:4px}#director .whv-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
+#director .whv-rec{display:block;font-size:14px;padding:3px 0;color:var(--ink)}#director .whv-recs .dv-input{margin-bottom:6px}
+#director .r .v b{font-weight:600}
+/* the Inbox */
+#inbox .ib-batch{margin:22px 0 0}
+#inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
+#inbox .ib-head b{color:var(--ink)}
+#inbox .ib-all{margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
+#inbox .ib-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 8px}
+#inbox .ib-top{display:flex;align-items:center;gap:10px}
+#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox .ib-facts{font-size:13px;color:var(--soft);margin-top:2px}
+#inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
+#inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
+#inbox .ib-note.warn{color:var(--warn)} #inbox .ib-note.muted{color:var(--soft)}
+#inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
+#inbox .ib-form label>span{display:block;margin-bottom:3px}
+#inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
+#inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
+#inbox .btn.small{padding:5px 12px;font-size:13px}
+#whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
 </style>
 </head>
@@ -308,6 +332,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <button id="resumeBtn" class="btn primary hidden"></button>
     <button id="startBtn" class="btn">Open Cartridges</button>
     <button id="newBtn" class="btn">Start a new cartridge</button>
+    <button id="inboxBtn" class="btn">Inbox</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
   <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
@@ -476,6 +501,38 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
+<!-- A cartridge held in one file (cartridge.json version 2, whole.js): recordings filed from the Inbox, finished once, then packed -->
+<div id="whole" class="wrap hidden">
+  <h1 id="whTitle"></h1>
+  <p class="sub" id="whSub"></p>
+  <div class="card course" id="whCard">
+    <div class="big" id="whBig"></div>
+    <div class="cbar"><i id="whBar"></i></div>
+    <div class="small muted" id="whLine"></div>
+    <div class="row" style="margin-top:18px;flex-wrap:wrap">
+      <button class="btn primary" id="whGo" disabled>Finish and pack</button>
+      <button class="btn hidden" id="whStop">Stop for now</button>
+      <button class="btn hidden" id="whReport">Open the quality report</button>
+      <button class="btn" id="whInbox">Inbox</button>
+      <button class="btn" id="whDirector">Director's view</button>
+    </div>
+  </div>
+  <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
+  <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
+  <p class="small faint" style="margin-top:18px">New recordings go in Cartridges › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
+</div>
+
+<!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
+<div id="inbox" class="wrap hidden">
+  <a class="skip" id="ibBack" style="margin:0 0 18px">← Back</a>
+  <h1>Inbox</h1>
+  <p class="sub" id="ibSub"></p>
+  <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
+  <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
+  <div id="ibList"></div>
+  <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+</div>
+
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
 <div id="workouts" class="wrap hidden">
   <h1 id="wkTitle"></h1>
@@ -537,7 +594,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
-    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
+    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
     <div class="label" style="margin-top:22px">Its name</div>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <div id="ncRead">
@@ -562,6 +619,11 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
       <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
+    </div>
+    <div id="ncRec" class="hidden">
+      <div class="label" style="margin-top:22px">On the shelf</div>
+      <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
+      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it in the director's view: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -2769,6 +2831,258 @@ if (typeof module !== "undefined") module.exports = Readings;
 
 </script>
 <script>
+/* ---------- the one cartridge file: cartridge.json, version 2 ----------
+   One file holds the whole cartridge: everything Verger plays (FORMAT.md: words, groups, steps, library, collection,
+   end), at the top level as in verger.json, plus what only the maker sees: the brief, and every recording with its
+   file, date and title. Steps and shelf items name recordings by id ("r-0001"); ids are given once, kept for good and
+   never reused, so filing more only adds and a phone never loses its place.
+
+     { "cartridge": 2, "id": "home-life", "code": "HL", "title": "Home life", "shelf": "Family", "pace": "free",
+       "brief": { "for": "", "why": "", "way": "" },
+       "words": {...}, "groups": [], "steps": [], "library": [],
+       "collection": { "word": "Recordings", "sections": [ { "title": "2026", "items": [ { "id": "i-0001",
+         "title": "First snow", "date": "2026-12-10", "tracks": ["r-0001"] } ] } ] },
+       "recordings": [ { "id": "r-0001", "file": "Recordings/2026/2026-12-10 First snow.m4a", "title": "First snow",
+         "date": "2026-12-10", "from": "Inbox/First snow.m4a", "filed": "2026-12-14T21:30:00Z" } ],
+       "next": { "r": 2, "i": 2, "s": 1, "g": 1, "p": 1 } }
+
+   Older cartridges (a course's scripts.txt, the Bible's plan, a lifting program) keep their own files and screens.
+   No browser APIs here: it runs in Node too (test/whole.test.js). The page does the files (whole-studio.js). */
+const Whole = (() => {
+  const VERSION = 2;
+  const pad = (n, w = 4) => String(n).padStart(w, "0");
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const clean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  const SHELVES = ["Faith", "Training", "Family", "Stories"];
+  const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+  const plural = (w) => (/(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s");
+  const is = (c) => !!(c && c.cartridge === VERSION);
+
+  /* ---------- a new cartridge ---------- */
+  function codeFor(t) {
+    const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
+    let code = (words.length > 1 ? words.slice(0, 4).map((w) => w.replace(/[^A-Za-z0-9]/g, "")[0] || "").join("") : t.replace(/[^A-Za-z0-9]/g, "").slice(0, 3)).toUpperCase();
+    return code.length < 2 ? (code + "RC").slice(0, 2) : code;
+  }
+  const idFor = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "cartridge";
+  // Recordings: what's already said and isn't a book (family audio, game nights, talks). It starts as an open shelf,
+  // in sections by year, newest first, each recording named by its date and title.
+  function blank({ title, shelf = "Family", narrator = "" } = {}) {
+    const t = clean(title);
+    if (!t) throw new Error("Give it a name.");
+    return { cartridge: VERSION, id: idFor(t), code: codeFor(t), title: t, start: "recordings",
+      narrator: clean(narrator), language: "en", genre: "Spoken Word", kbps: 64,
+      shelf: SHELVES.includes(shelf) ? shelf : "", pace: "free", seek: "anywhere",
+      brief: { for: "", why: "", way: "" },
+      words: { step: "Step", steps: "Steps", group: "Part", groups: "Parts", library: "Library", libraryTitle: "" },
+      groups: [], steps: [], library: [],
+      collection: { word: "Recordings", title: "", unit: "recording", units: "recordings", doors: [], sections: [] },
+      end: { title: "", text: "" },
+      recordings: [], next: { r: 1, i: 1, s: 1, g: 1, p: 1 } };
+  }
+  // The next id of a kind (r recording, i shelf item, s step, g group, p library page): never one used before.
+  function newId(c, kind) {
+    c.next = c.next || {};
+    const prefix = { r: "r-", i: "i-", s: "s-", g: "g-", p: "p-" }[kind];
+    const used = new Set(allIds(c));
+    let n = Math.max(1, c.next[kind] || 1), id;
+    while (used.has((id = prefix + pad(n)))) n++;
+    c.next[kind] = n + 1;
+    return id;
+  }
+  function allIds(c) {
+    return [...(c.recordings || []).map((r) => r.id), ...(c.steps || []).map((s) => s.id), ...(c.groups || []).map((g) => g.id), ...(c.library || []).map((p) => p.id),
+      ...((c.collection && c.collection.sections) || []).flatMap((s) => (s.items || []).map((it) => it.id))];
+  }
+
+  /* ---------- names and dates ---------- */
+  const safe = (x) => String(x).normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
+  // "2026-12-10 First snow.m4a": date first, so a folder sorts by time.
+  function recordingName(date, title, ext) {
+    const e = String(ext || "").replace(/^\./, "").toLowerCase(), t = safe(title).slice(0, 90) || "Untitled";
+    return `${date ? date + " " : ""}${t}${e ? "." + e : ""}`;
+  }
+  // What a file's name says: a date at its start (2026-12-10, 2026_12_10, 20261210) and the rest as a title.
+  function fromName(name) {
+    const base = String(name).replace(/\.[^.]+$/, ""), m = /^(\d{4})[-_. ]?(\d{2})[-_. ]?(\d{2})(?:[ _T-]+\d{1,2}[.:-]?\d{2}(?:[.:-]?\d{2})?)?[\s_-]*(.*)$/.exec(base);
+    if (m && DATE.test(`${m[1]}-${m[2]}-${m[3]}`)) return { date: `${m[1]}-${m[2]}-${m[3]}`, title: clean(m[4].replace(/_/g, " ")) };
+    return { date: "", title: clean(base.replace(/_/g, " ")) };
+  }
+  const isoDay = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`; };
+  const yearOf = (date) => (DATE.test(date || "") ? date.slice(0, 4) : "");
+
+  /* ---------- filing a recording ---------- */
+  // Adds a recording, with a new item for it on the shelf: in the section given (made if it isn't there; by default
+  // the recording's year), newest first. Returns the new cartridge, the recording, and where its file goes.
+  // ext: the file's own extension, kept (the recording is copied as it is, never changed).
+  function file(c0, { title, date, section, ext, from, filed, note }) {
+    const c = copy(c0), t = clean(title), d = clean(date);
+    if (!t) throw new Error("Give the recording a title.");
+    if (d && !DATE.test(d)) throw new Error(`Write the date like 2026-12-10, not “${d}”.`);
+    const sec = clean(section) || yearOf(d) || "Undated";
+    const rec = { id: newId(c, "r"), file: "", title: t, date: d };
+    const folder = safe(sec) || "Undated";
+    let name = recordingName(d, t, ext), k = 2;
+    const taken = new Set((c.recordings || []).map((r) => r.file.toLowerCase()));
+    while (taken.has(`recordings/${folder}/${name}`.toLowerCase())) name = recordingName(d, `${t} ${k++}`, ext);
+    rec.file = `Recordings/${folder}/${name}`;
+    if (from) rec.from = from;
+    rec.filed = filed || new Date().toISOString().slice(0, 19) + "Z";
+    c.recordings = (c.recordings || []).concat(rec);
+    c.collection = c.collection || { word: "Recordings", title: "", unit: "recording", units: "recordings", sections: [] };
+    const S = c.collection.sections = c.collection.sections || [];
+    let s = S.find((x) => x.title === sec);
+    if (!s) {
+      s = { title: sec, items: [] };
+      // sections named by year stay newest first; any other name goes after them
+      const at = /^\d{4}$/.test(sec) ? S.findIndex((x) => !/^\d{4}$/.test(x.title) || x.title < sec) : -1;
+      if (at < 0) S.push(s); else S.splice(at, 0, s);
+    }
+    const item = { id: newId(c, "i"), title: t, tracks: [rec.id] };
+    if (d) item.date = d;
+    if (clean(note)) item.note = clean(note);
+    const at = d ? s.items.findIndex((x) => !x.date || x.date < d) : -1;
+    if (at < 0) s.items.push(item); else s.items.splice(at, 0, item);
+    return { cart: c, rec, item };
+  }
+  // Every place a recording is heard: steps and shelf items, in words.
+  function usedBy(c, rid) {
+    const out = [];
+    for (const s of c.steps || []) if ((s.tracks || []).includes(rid)) out.push({ kind: "step", id: s.id, title: s.title });
+    for (const sec of (c.collection && c.collection.sections) || []) for (const it of sec.items || []) if ((it.tracks || []).includes(rid)) out.push({ kind: "item", id: it.id, title: it.title, section: sec.title });
+    return out;
+  }
+
+  /* ---------- the check: what would stop it being packed, in plain words ---------- */
+  function check(c) {
+    const errors = [], warnings = [];
+    if (!is(c)) return { errors: ["This isn't a version 2 cartridge file."], warnings };
+    if (!clean(c.title)) errors.push("It needs a name.");
+    if (!/^[a-z0-9][a-z0-9._-]*$/i.test(c.id || "")) errors.push("Its id can hold only letters, digits, dots, dashes and underscores.");
+    if (!/^[A-Z0-9]{2,6}$/.test(c.code || "")) errors.push("Its short code should be 2 to 6 capital letters or digits, like HL.");
+    if (c.pace && !["free", "daily"].includes(c.pace)) errors.push(`Its pace can be free or daily, not ${c.pace}.`);
+    if (c.seek && !["anywhere", "shelf", "nowhere"].includes(c.seek)) errors.push(`Moving through can be anywhere, shelf or nowhere, not ${c.seek}.`);
+    if (c.shelf && !SHELVES.includes(c.shelf)) warnings.push(`The shelf “${c.shelf}” isn't one of ${SHELVES.join(", ")}; it shows under Other.`);
+    const recs = new Map(), files = new Set();
+    for (const r of c.recordings || []) {
+      if (!/^r-\d+$/.test(r.id || "") || recs.has(r.id)) errors.push(`Two recordings share the id ${r.id || "(none)"}.`);
+      recs.set(r.id, r);
+      if (!r.file) errors.push(`${r.id} has no file.`);
+      else if (files.has(r.file.toLowerCase())) errors.push(`Two recordings use the same file: ${r.file}.`);
+      files.add(String(r.file).toLowerCase());
+      if (!clean(r.title)) errors.push(`${r.id} has no title.`);
+      if (r.date && !DATE.test(r.date)) errors.push(`${r.title || r.id}: write its date like 2026-12-10.`);
+    }
+    const ids = new Set(), seen = (id, what) => { if (!id || ids.has(id)) errors.push(`Two ${what} share the id ${id || "(none)"}.`); ids.add(id); };
+    const plays = (list, who) => { for (const id of list || []) if (!recs.has(id)) errors.push(`${who} plays a recording that isn't in the cartridge: ${id}.`); };
+    const groups = new Set((c.groups || []).map((g) => g.id));
+    for (const g of c.groups || []) { seen(g.id, "parts"); if (!clean(g.title)) errors.push(`A ${(c.words && c.words.group) || "part"} needs a title.`); }
+    for (const s of c.steps || []) {
+      seen(s.id, "steps"); plays(s.tracks, s.title || s.id);
+      if (!clean(s.title)) errors.push(`A ${(c.words && c.words.step) || "step"} needs a title.`);
+      if (s.group && !groups.has(s.group)) errors.push(`${s.title}: its ${(c.words && c.words.group) || "part"} isn't there.`);
+    }
+    for (const p of c.library || []) { seen(p.id, "library pages"); if (!clean(p.title)) errors.push("A library page needs a title."); }
+    const col = c.collection || { sections: [] };
+    for (const sec of col.sections || []) {
+      if (!clean(sec.title) && (col.sections || []).length > 1) warnings.push("A shelf section has no heading.");
+      for (const it of sec.items || []) {
+        seen(it.id, "shelf items"); plays(it.tracks, it.title || it.id);
+        if (!clean(it.title)) errors.push("A shelf item needs a title.");
+        if (!(it.tracks || []).length) warnings.push(`${it.title} plays nothing yet, so it stays off the shelf.`);
+        if (it.date && !DATE.test(it.date)) errors.push(`${it.title}: write its date like 2026-12-10.`);
+      }
+    }
+    const items = (col.sections || []).flatMap((s) => s.items || []);
+    if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a shelf item.");
+    const unused = (c.recordings || []).filter((r) => !usedBy(c, r.id).length);
+    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or the shelf yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
+    return { errors, warnings };
+  }
+
+  /* ---------- what Verger plays (verger.json) ----------
+     done: { recordingId: { seconds } } for each finished recording. Only finished recordings are packed: a step or
+     item keeps the ones that are, an item or step with none left stays out until they are, and so does an empty section. */
+  function manifest(c, done, version) {
+    const fin = (id) => !!(done && done[id]), keep = (list) => (list || []).filter(fin);
+    const m = { verger: 1, id: c.id, title: c.title, version: version || new Date().toISOString().slice(0, 10), pace: c.pace || "free" };
+    if (c.seek) m.seek = c.seek;
+    if (c.shelf) m.shelf = c.shelf;
+    const w = Object.assign({}, c.words || {}); delete w.groups;
+    m.words = w;
+    const steps = [], left = [];
+    for (const s0 of c.steps || []) {
+      const s = copy(s0);
+      if ((s0.tracks || []).length) { s.tracks = keep(s0.tracks); if (!s.tracks.length) { left.push(s0.title); continue; } }
+      else delete s.tracks;
+      steps.push(s);
+    }
+    const usedGroups = new Set(steps.map((s) => s.group).filter(Boolean));
+    m.groups = (c.groups || []).filter((g) => usedGroups.has(g.id)).map((g) => ({ id: g.id, title: g.title }));
+    m.steps = steps;
+    m.library = copy(c.library || []);
+    const heard = new Set(steps.flatMap((s) => s.tracks || []));
+    if (c.collection) {
+      const col = copy(c.collection), sections = [];
+      for (const sec of col.sections || []) {
+        const items = (sec.items || []).map((it) => Object.assign(it, { tracks: keep(it.tracks) })).filter((it) => it.tracks.length);
+        if (items.length) { sec.items = items; sections.push(sec); for (const it of items) for (const id of it.tracks) heard.add(id); }
+      }
+      if (!(col.doors || []).length) delete col.doors;
+      if (sections.length) { col.sections = sections; m.collection = col; }
+    }
+    const recs = new Map((c.recordings || []).map((r) => [r.id, r]));
+    m.tracks = [...heard].sort().map((id) => ({ id, src: `audio/${id}.mp3`, title: recs.get(id).title, seconds: Math.round(done[id].seconds * 100) / 100 }));
+    if (c.end && (clean(c.end.title) || clean(c.end.text))) m.end = { title: clean(c.end.title), text: c.end.text || "" };
+    return { manifest: m, left };
+  }
+
+  /* ---------- words on a page: the same small Markdown as a course's pages (verger/tools/pages.js), both ways ---------- */
+  const pages = () => (typeof VergerPages !== "undefined" ? VergerPages : require("../../verger/tools/pages.js"));
+  function textBlocks(text) {
+    const t = String(text || "").replace(/\r\n?/g, "\n").trim();
+    return t ? pages().fromMarkdown(t).blocks : [];
+  }
+  // Back to the text it's written in, for the editor. null when a block can't be written that way (made elsewhere).
+  function blocksText(blocks) {
+    const out = [];
+    for (const b of blocks || []) {
+      if (b.t === "p" || b.t === "lead" || b.t === "note" || b.t === "source") out.push(b.text);
+      else if (b.t === "h") out.push("## " + b.text);
+      else if (b.t === "prayer") out.push(String(b.text).split("\n").map((l) => "> " + l).join("\n"));
+      else if (b.t === "ul") out.push(b.items.map((x) => "- " + x).join("\n"));
+      else if (b.t === "ol") out.push(b.items.map((x, k) => `${k + 1}. ${x}`).join("\n"));
+      else if (b.t === "questions") out.push(b.items.map((x) => "? " + x).join("\n"));
+      else if (b.t === "link") out.push(`[${b.text}](${b.to})`);
+      else if (b.t === "image") out.push(`![${b.alt || ""}](${b.src})`);
+      else return null;
+    }
+    return out.join("\n\n");
+  }
+  // The questions afterwards: a step's closing page (FORMAT.md, panels with after: true).
+  const afterOf = (s) => ((s && s.panels) || []).find((p) => p.after);
+  function questionsOf(s) { const a = afterOf(s); return a ? (a.blocks || []).filter((b) => b.t === "questions").flatMap((b) => b.items) : []; }
+  function setQuestions(s, list) {
+    const items = (list || []).map(clean).filter(Boolean), rest = (s.panels || []).filter((p) => !p.after);
+    s.panels = items.length ? rest.concat({ id: "after", title: "Afterwards", hint: `${items.length} ${items.length === 1 ? "question" : "questions"}`, after: true, blocks: [{ t: "questions", items }] }) : rest;
+    if (!s.panels.length) delete s.panels;
+    return s;
+  }
+
+  /* ---------- for the outline: which places hold what, and the words the cartridge uses ---------- */
+  const PLACES = [
+    ["what", "What it is", "Its name, who it's for, the shelf it sits on, its pace and the words it uses."],
+    ["path", "The path", "Steps in order, one at a time, in parts if you like. Leave it empty for a shelf alone."],
+    ["shelf", "The shelf", "Sections and items that play any time, never locked."],
+    ["library", "The library", "Pages to come back to, like a prayer or a how-to."],
+    ["recordings", "Recordings", "Every recording in the cartridge, and where each is heard."],
+  ];
+  return { VERSION, SHELVES, DATE, is, blank, newId, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
+})();
+if (typeof module !== "undefined") module.exports = Whole;
+
+</script>
+<script>
 // Text and pictures to Verger blocks: the converter at the door.
 // Verger plays one format (FORMAT.md). Plain text, Markdown and images are turned into its blocks here,
 // before a cartridge is packed, so the player never learns a new file type. HTML never passes through.
@@ -3372,7 +3686,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart"];
+const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox"];
 function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
@@ -3668,10 +3982,12 @@ async function openCartridge(h) {
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
-  state.readings = false; state.workouts = false;
+  state.readings = false; state.workouts = false; state.whole = false;
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
   // training days made from a lifting program: no recordings, see workouts-studio.js
+  // one file holds the whole cartridge (cartridge.json version 2): see whole.js and whole-studio.js
+  if (cj && cj.cartridge === 2) { try { return await openWhole(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.workouts) { try { return await openWorkouts(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
@@ -3702,6 +4018,7 @@ async function openPicked(picked) {
   }
   if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
   state.lib = picked; await kv.set("lib", picked);
+  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // Cartridges › Inbox, where new recordings go (whole-studio.js)
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
   if (carts.length === 1) return carts[0];
@@ -3776,6 +4093,7 @@ function setStep(i) {
 async function beginSetup() {
   if (state.readings) return showReadings();
   if (state.workouts) return showWorkouts();
+  if (state.whole) return showWhole();
   await dir("takes/_sessions");
   show("setup"); setStep(0);
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
@@ -5983,6 +6301,7 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 /* ---------- the screen ---------- */
 async function openDirector(d) {
   if (state.readings) return openReadingsDirector();   // a reading cartridge has its own sheet (readings-director.js)
+  if (state.whole) return openWholeDirector();         // a one-file cartridge: the five places (whole-director.js)
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
@@ -6421,9 +6740,11 @@ async function openNewCartridge() {
 }
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
-  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings";
-  $("ncRead").classList.toggle("hidden", work || rdg); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg);
-  $("ncSub").textContent = work
+  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings", rec = kind === "recordings";
+  $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
+  $("ncSub").textContent = rec
+    ? "Name it and choose its shelf. Then file recordings into it from the Inbox, and Finish and pack. Nothing to record."
+    : work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
@@ -6486,6 +6807,7 @@ async function makeNewCartridge() {
   if (!state.lib) return say("Open your Cartridges folder first.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
   if ($("ncKind").value === "readings") return makeNewReadings(say);
+  if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
@@ -6556,10 +6878,10 @@ async function makeNewReadings(say) {
   await showReadings();
   toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
 }
-$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
+$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (state.whole) return whvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
-$("ncBack").onclick = () => show("home");
+$("ncBack").onclick = () => { if (WH.afterNew === "inbox") { WH.afterNew = null; show("inbox"); return whInboxPaint(); } show("home"); };
 $("skipDirector").onclick = () => { eng.close && eng.close(); openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.busy) return;
@@ -6571,15 +6893,983 @@ $("newBtn").onclick = async () => {
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
   state.lib = lib; await kv.set("lib", lib);
-  openNewCartridge();
+  WH.afterNew = null; openNewCartridge();
 };
+
+/* ---------- a cartridge held in one file (cartridge.json version 2, whole.js): its screen, the Inbox, filing ----------
+   Recordings already made (family audio, game nights, talks) come in through the Inbox at the top of Cartridges, are
+   filed by hand into a cartridge (copied, read back, and only then moved to Inbox › Filed; nothing is deleted), then
+   finished once each (the same cleanup as a reading: Finish.chapter) and packed for Verger.
+   What Sacristan writes in the cartridge's folder: Recordings/<section>/<date title>.<ext> (the filed copies, never
+   changed afterwards), cartridge.json (the earlier one kept in Source › Older versions), Finished/finished.json,
+   Finished/Quality report.html, and "<title> - MP3s"; the packed cartridge goes at the top of Cartridges. */
+const WH = { cart: null, log: null, running: false, stop: false, wake: null, back: null, pick: "" };
+const WH_SKIP = new Set(["Filed", "Left out", "Transcripts"]);   // folders inside the Inbox that aren't new recordings
+
+async function openWhole(h, cj) {
+  if (!Whole.is(cj)) throw Object.assign(new Error(`“${h.name}” › cartridge.json isn't one Sacristan can read.`), { cartridge: true });
+  if (!/^[A-Z0-9]{2,6}$/.test(cj.code || "")) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "HL".`), { cartridge: true });
+  state.root = h; state.whole = true;
+  whUse(cj);
+  WH.log = null;
+  if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
+  return true;
+}
+// The page's words and names follow the cartridge (also after an edit in the director's view).
+function whUse(cj) {
+  WH.cart = cj;
+  DATA = { title: cj.title }; CART = cj;
+  W = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts", library: "Library" }, cj.words);
+  T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, String(v).toLowerCase()]));
+  CFG = { narrator: cj.narrator, album: cj.title, year: String(new Date().getFullYear()), kbps: cj.kbps || 64 };
+  DISC_NAME = cartFile(cj);
+  document.title = `Sacristan · ${cj.title}`; $("cartTitle").textContent = cj.title;
+}
+// Saves the cartridge file: checked first (a change that would stop it being packed isn't saved), the earlier
+// file kept in Source › Older versions. Returns why it can't, or "".
+async function whWrite(next, root = state.root) {
+  const c = Whole.check(next);
+  if (c.errors.length) return c.errors[0];
+  const text = JSON.stringify(next, null, 2) + "\n";
+  let before = null;
+  try { before = new TextDecoder().decode(new Uint8Array(await (await (await root.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
+  if (before === text) return "";
+  const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  // one older copy a minute: a run of quick changes (a batch being filed) keeps the file from before the run
+  if (before != null) { const old = await (await root.getDirectoryHandle("Source", { create: true })).getDirectoryHandle("Older versions", { create: true }), n = `cartridge ${dvStamp()}.json`;
+    if (!(await hasFile(old, n))) await put(old, n, before); }
+  await put(root, "cartridge.json", text);
+  if (root === state.root && state.whole) whUse(next);
+  return "";
+}
+
+/* ---------- finishing: each filed recording once, then the cartridge ---------- */
+const whSig = (r, f) => [f.size, f.lastModified, Finish.VERSION, r.title, r.date || ""].join("|");
+async function whFileOf(r, root = state.root) {   // the filed copy, or why it can't be read
+  const parts = r.file.split("/"), name = parts.pop();
+  let d = root;
+  try { for (const p of parts) d = await d.getDirectoryHandle(p); }
+  catch (e) { return { why: `Its folder isn't there: ${r.file}. Was it moved?` }; }
+  try { const h = await d.getFileHandle(name); return { h, f: await h.getFile() }; }
+  catch (e) {
+    if (await hasFile(d, `.${name}.icloud`)) return { why: `It's still only in iCloud. In Finder, right-click Cartridges › Sources › ${state.root.name} › Recordings and choose Download Now, then press Carry on.` };
+    return { why: `The file isn't there: ${r.file}. Was it moved or renamed?` };
+  }
+}
+async function whLoad() {
+  WH.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
+  WH.files = {};
+  for (const r of WH.cart.recordings || []) WH.files[r.id] = await whFileOf(r);
+  // a finished MP3 that went missing (or was changed) is made again
+  const out = await dir(plainMP3s(WH.cart.title), false).catch(() => null);
+  for (const r of WH.cart.recordings || []) {
+    const e = WH.log.recordings[r.id]; if (!e || e.error) continue;
+    let ok = false;
+    try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
+    if (!ok) e.sig = "missing";
+  }
+}
+function whIsDone(r) { const e = WH.log && WH.log.recordings[r.id], x = WH.files && WH.files[r.id]; return !!(e && !e.error && x && x.f && e.sig === whSig(r, x.f)); }
+function whDone() { const d = {}; for (const r of WH.cart.recordings || []) if (whIsDone(r)) d[r.id] = { seconds: WH.log.recordings[r.id].pieces[0].seconds }; return d; }
+function whPlace(r) {   // [section folder, file name] of its MP3: the same place as the filed recording
+  const parts = r.file.split("/"), name = parts.pop().replace(/\.[^.]+$/, "") + ".mp3";
+  return [parts.slice(1).join(" ") || "Recordings", name];
+}
+async function whOne(w, r) {
+  const x = WH.files[r.id];
+  if (!x.f) throw new Error(x.why);
+  const samples = await rdDecode({ file: { handle: x.h, path: r.file } });
+  const tag = { title: r.title, album: WH.cart.title, artist: WH.cart.narrator, albumArtist: WH.cart.title, grouping: whPlace(r)[0],
+    genre: WH.cart.genre || "Spoken Word", year: (r.date || "").slice(0, 4) || CFG.year, language: WH.cart.language === "en" ? "eng" : WH.cart.language || null,
+    encoder: `Sacristan (LAME, ${CFG.kbps} kbps mono)`, comment: null, user: { CARTRIDGE: WH.cart.id, TRACK_ID: r.id, SOURCE_FILE: r.file, ...(r.date ? { RECORDED: r.date } : {}) } };
+  const out = await rdRun(w, { samples, sr: Finish.SR, splits: null, kbps: CFG.kbps, tags: [tag] });
+  const p = out.pieces[0], warn = (out.qc.warnings || []).slice(), place = whPlace(r);
+  let tpMp3 = null;
+  try { const ab = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(p.bytes.slice().buffer); tpMp3 = Math.round(Finish.truePeakDb(ab.getChannelData(0)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
+  if (tpMp3 != null && tpMp3 > RD_MP3_CEIL) warn.push(`The MP3 peaks at ${tpMp3} dB, above the ${RD_MP3_CEIL} dB ceiling for MP3s.`);
+  const home = await dir(plainMP3s(WH.cart.title));
+  const fh = await (await home.getDirectoryHandle(place[0], { create: true })).getFileHandle(place[1], { create: true }), wr = await fh.createWritable();
+  await wr.write(p.bytes); await wr.close();
+  WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
+    pieces: [{ id: r.id, title: r.title, place, bytes: p.bytes.length, crc: Finish.crcEnd(Finish.crc32(p.bytes)), seconds: Math.round(p.seconds * 100) / 100, loudnessLUFS: p.loudnessLUFS, truePeakDb: p.truePeakDb, truePeakMp3Db: tpMp3 }],
+    qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion } };
+}
+const whSave = () => writeJSON("Finished/finished.json", WH.log);
+const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })));
+async function whPack(say) {
+  DISC_TIDIED = [];
+  const done = whDone(), { manifest: m, left } = Whole.manifest(WH.cart, done);
+  if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
+  const home = await dir(plainMP3s(WH.cart.title));
+  const fin = state.lib || await dir("Finished");
+  const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
+  let off = 0;
+  const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+  const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+  try {
+    const json = new TextEncoder().encode(JSON.stringify(m));
+    let body = json, method = 0;
+    if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
+    await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
+    let i = 0;
+    for (const t of m.tracks) {
+      const p = WH.log.recordings[t.id].pieces[0];
+      const data = new Uint8Array(await (await (await (await home.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).arrayBuffer());
+      const crc = Finish.crcEnd(Finish.crc32(data));
+      if (crc !== p.crc) throw new Error(`${p.place.join(" › ")} changed after it was finished. Press Pack again to make it once more.`);
+      if (off + data.length > 4.1e9) throw new Error("The cartridge would be over 4 GB, too large for a phone to read.");
+      await add(t.src, data, data.length, crc, 0);
+      if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
+    }
+    for (const part of Finish.zipCentral(entries, off)) await w.write(part);
+    await w.close();
+  } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+  try { DISC_TIDIED = await tidyCartridges(fin, WH.cart, DISC_NAME); } catch (e) {}
+  try { await kv.set(`whpacked:${state.root.name}`, whMadeOf(m)); } catch (e) {}
+  return { tracks: m.tracks.length, bytes: off, left, steps: m.steps.length, items: m.collection ? m.collection.sections.reduce((a, s) => a + s.items.length, 0) : 0 };
+}
+// Is what's in the cartridge on the phone the same as what it would be now?
+async function whUpToDate() {
+  if (!WH.log) return false;
+  const { manifest: m } = Whole.manifest(WH.cart, whDone());
+  return m.tracks.length > 0 && (await kv.get(`whpacked:${state.root.name}`).catch(() => null)) === whMadeOf(m);
+}
+
+/* ---------- one page to check instead of listening to every recording ---------- */
+async function whReport() {
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const look = [], bad = [], rows = [];
+  let secs = 0, n = 0;
+  for (const r of WH.cart.recordings || []) {
+    const e = WH.log.recordings[r.id]; if (!e) continue;
+    if (e.error) { bad.push(`<li><b>${esc(r.title)}</b> (${esc(r.file)}): ${esc(e.error)}</li>`); continue; }
+    const p = e.pieces[0]; n++; secs += p.seconds;
+    const notes = (e.qc.warnings || []).map((x) => `<span class="warn">Worth a listen:</span> ${esc(x)}`);
+    if (Math.abs(p.loudnessLUFS + 18) > 1) notes.push(`<span class="warn">Loudness ${p.loudnessLUFS} LUFS.</span>`);
+    if (notes.length) look.push(`<li><b>${esc(r.title)}</b>${r.date ? ` (${esc(r.date)})` : ""}: ${notes.join(" ")}</li>`);
+    rows.push(`<tr><td>${esc(r.date || "")}</td><td>${esc(r.title)}</td><td>${Lib.clock(p.seconds)}</td><td>${p.loudnessLUFS}</td><td>${p.truePeakMp3Db ?? p.truePeakDb}</td><td>${e.qc.noiseReduction}</td><td>${esc((e.qc.fixed || []).join(" "))}</td></tr>`);
+  }
+  const head = bad.length ? `${bad.length} recording${bad.length > 1 ? "s" : ""} couldn't be read.` : look.length ? `${fmtN(n)} recordings finished. ${look.length} ${look.length === 1 ? "is" : "are"} worth a listen.` : `All ${fmtN(n)} recordings are finished and good.`;
+  const html = `<!doctype html><meta charset="utf-8"><title>Quality report · ${esc(WH.cart.title)}</title>
+<style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:1040px;margin:32px auto;padding:0 18px;color:#222}h1{font-size:22px;margin:0}h2{font-size:16px;margin:28px 0 8px}
+p.top{font-size:18px;margin:10px 0 18px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid #e3e3e3}
+th{font-size:11px;text-transform:uppercase;color:#777}.bad{color:#b3261e}.warn{color:#9a6200}li{margin:4px 0}small{color:#777}</style>
+<h1>${esc(WH.cart.title)}: quality report</h1><p class="top">${esc(head)} ${hm(secs)} in all.</p>
+${bad.length ? `<h2 class="bad">Couldn't be read</h2><ul>${bad.join("")}</ul><p><small>Each says why. Once it's sorted, press Carry on: only these are tried again.</small></p>` : ""}
+${look.length ? `<h2>Worth a listen</h2><ul>${look.join("")}</ul>` : ""}
+<details><summary>Every recording</summary><table><tr><th>Date</th><th>Title</th><th>Length</th><th>LUFS</th><th>Peak dB</th><th>Noise reduction</th><th>Taken out</th></tr>${rows.join("\n")}</table></details>
+<p><small>Made ${new Date().toLocaleString()} by Sacristan. Loudness aims at -18 LUFS (within 1 is right). Peaks stay at -3 dB or below before the MP3 is made; an MP3 adds a little, so its own ceiling is -1 dB. Noise reduction runs from 0 (none needed) to 0.9.</small></p>`;
+  await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
+}
+
+/* ---------- the screen ---------- */
+function whCounts() {
+  const all = WH.cart.recordings || [], done = all.filter(whIsDone);
+  const bad = all.filter((r) => { const e = WH.log.recordings[r.id], x = WH.files[r.id]; return (e && e.error) || (x && !x.f); });
+  return { all, done, bad, left: all.filter((r) => !whIsDone(r)) };
+}
+function whPaint(line) {
+  const c = whCounts();
+  $("whBig").innerHTML = `${fmtN(c.done.length)} <span>of ${fmtN(c.all.length)} recordings finished</span>`;
+  $("whBar").style.width = `${(c.done.length / Math.max(1, c.all.length)) * 100}%`;
+  $("whCard").classList.toggle("full", c.all.length > 0 && c.left.length === 0);
+  if (line != null) $("whLine").textContent = line;
+}
+function whResult(text, cls) { const b = $("whRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.remove("hidden"); }
+async function showWhole() {
+  show("whole");
+  const c0 = WH.cart, secs = (c0.collection && c0.collection.sections) || [], items = secs.reduce((a, s) => a + (s.items || []).length, 0);
+  $("whTitle").textContent = c0.title;
+  $("whSub").textContent = [`${fmtN((c0.recordings || []).length)} ${(c0.recordings || []).length === 1 ? "recording" : "recordings"}`,
+    (c0.steps || []).length ? `${fmtN(c0.steps.length)} ${(c0.steps.length === 1 ? T.step : T.steps)} on the path` : "",
+    items ? `${fmtN(items)} on the shelf` : ""].filter(Boolean).join(", ") + ".";
+  $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
+  whInboxButtons();
+  try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }
+  const c = whCounts(), chk = Whole.check(c0);
+  const notes = chk.warnings.filter((x) => !/^Nothing to play yet/.test(x)).concat(c.bad.filter((r) => WH.files[r.id] && !WH.files[r.id].f).map((r) => `${r.title}: ${WH.files[r.id].why}`));
+  $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
+  $("whNotes").classList.toggle("hidden", !notes.length);
+  $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
+  if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Open the Director's view:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
+  if (!c.all.length) { whPaint("Nothing is filed in it yet. New recordings go in Cartridges › Inbox; open the Inbox to file one here."); $("whGo").textContent = "Finish and pack"; return; }
+  const fresh = await whUpToDate();
+  whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
+  $("whGo").textContent = c.left.length ? (c.done.length ? "Carry on" : "Finish and pack") : "Pack again";
+  $("whGo").disabled = false;
+}
+async function whKeepAwake(on) {
+  try {
+    if (on && "wakeLock" in navigator && !WH.wake) { WH.wake = await navigator.wakeLock.request("screen"); WH.wake.addEventListener("release", () => (WH.wake = null)); }
+    if (!on && WH.wake) { await WH.wake.release(); WH.wake = null; }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (WH.running && !document.hidden) whKeepAwake(true); });
+window.addEventListener("beforeunload", (e) => { if (WH.running) { e.preventDefault(); e.returnValue = ""; } });
+async function whStart() {
+  if (WH.running) return;
+  WH.running = true; WH.stop = false; state.busy = true;
+  $("whGo").classList.add("hidden"); $("whStop").classList.remove("hidden"); $("whStop").disabled = false; $("whRes").classList.add("hidden");
+  await whKeepAwake(true);
+  const workers = await rdWorkers();
+  try {
+    await whLoad();
+    const todo = whCounts().left, total = todo.length, t0 = Date.now();
+    let next = 0, finished = 0, failed = 0;
+    const tick = () => { const el = (Date.now() - t0) / 1000, left = finished ? (el / finished) * (total - finished) : 0;
+      whPaint(total ? `Finishing ${fmtN(finished)} of ${fmtN(total)}${finished >= 3 ? `, about ${hm(left)} left` : ""}. Keep this window open; the screen can dim.` : ""); };
+    tick();
+    const lane = async (w) => {
+      while (!WH.stop && next < todo.length) {
+        const r = todo[next++], x = WH.files[r.id];
+        try { await whOne(w, r); }
+        catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: (e && e.message) || String(e) }; }
+        finished++; await whSave(); tick();
+      }
+    };
+    await Promise.all((workers.length ? workers : [null]).map(lane));
+    await whSave();
+    if (WH.stop) { whPaint("Stopped. Everything finished so far is kept. Press Carry on to go on."); return; }
+    whPaint("Packing the cartridge for Verger…");
+    const out = await whPack((msg) => whPaint(msg));
+    await whReport();
+    const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
+    whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
+    const waits = out.left.length ? ` ${out.left.length === 1 ? `${out.left[0]} waits` : `${out.left.length} ${T.steps} wait`} for ${out.left.length === 1 ? "its" : "their"} recordings.` : "";
+    whResult(`${WH.cart.title} is ready: ${where}. AirDrop it to a phone, then Load a cartridge in Verger.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${waits}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""}`, failed ? "warn" : "good");
+    $("whReport").classList.remove("hidden");
+  } catch (e) {
+    await whSave().catch(() => {});
+    whResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
+  } finally {
+    for (const w of workers) w.terminate();
+    WH.running = false; state.busy = false; await whKeepAwake(false);
+    $("whStop").classList.add("hidden"); $("whGo").classList.remove("hidden");
+    try { const c = whCounts(); $("whGo").textContent = c.left.length ? "Carry on" : "Pack again"; } catch (e) {}
+  }
+}
+$("whGo").onclick = whStart;
+$("whStop").onclick = () => { WH.stop = true; $("whStop").disabled = true; $("whLine").textContent = "Stopping after the recordings in hand…"; };
+$("whReport").onclick = async () => {
+  try { window.open(URL.createObjectURL(new Blob([await readFile("Finished/Quality report.html")], { type: "text/html" })), "_blank"); }
+  catch (e) { toast("The report is in the Finished folder."); }
+};
+$("whDirector").onclick = () => { if (!WH.running) openWholeDirector(); };
+$("whInbox").onclick = () => { if (!WH.running) { WH.back = "whole"; openInbox(); } };
+
+/* ---------- the Inbox: Cartridges › Inbox, at the top, beside READ ME FIRST ---------- */
+// The Cartridges folder, asked for once if Sacristan doesn't know it yet (as Start a new cartridge does).
+async function whLib() {
+  let lib = state.lib || await kv.get("lib").catch(() => null);
+  try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
+  if (!lib || !(await hasDir(lib, "Sources"))) {
+    try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
+    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return null; }
+    if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return null; }
+  }
+  state.lib = lib; await kv.set("lib", lib);
+  return lib;
+}
+async function whInboxDir(lib, create = true) {
+  const ib = await lib.getDirectoryHandle("Inbox", { create });
+  if (create) for (const n of WH_SKIP) await ib.getDirectoryHandle(n, { create: true });
+  return ib;
+}
+// Every recording waiting in the Inbox: loose ones, and each folder dropped in as a batch. Nothing is opened here.
+async function whInboxList(lib) {
+  const ib = await whInboxDir(lib), recs = [], away = [], other = [];
+  async function walk(d, p, batch) {
+    for await (const [name, e] of d.entries()) {
+      if (!p && WH_SKIP.has(name)) continue;
+      const m = /^\.(.+)\.icloud$/.exec(name);
+      if (m) { if (RD_AUDIO.test(m[1])) away.push(p + m[1]); continue; }
+      if (name.startsWith(".")) continue;
+      if (e.kind === "directory") await walk(e, `${p}${name}/`, batch || name);
+      else if (RD_AUDIO.test(name)) { const f = await e.getFile(); recs.push({ path: p + name, name, batch, size: f.size, mtime: f.lastModified, handle: e, parent: d }); }
+      else other.push(p + name);
+    }
+  }
+  await walk(ib, "", "");
+  recs.sort((a, b) => (a.batch || "").localeCompare(b.batch || "") || a.path.localeCompare(b.path));
+  return { ib, recs, away, other };
+}
+async function whInboxCount() {
+  try {
+    const lib = state.lib || await kv.get("lib").catch(() => null);
+    if (!lib || (await lib.queryPermission({ mode: "readwrite" })) !== "granted" || !(await hasDir(lib, "Inbox"))) return null;
+    return (await whInboxList(lib)).recs.length;
+  } catch (e) { return null; }
+}
+async function whInboxButtons() {
+  const n = await whInboxCount();
+  for (const id of ["inboxBtn", "whInbox"]) $(id).textContent = n ? `Inbox (${n})` : "Inbox";
+}
+// The cartridges a recording can be filed in: every one-file cartridge in Sources.
+async function whCartridges(lib) {
+  const out = [];
+  for (const h of await cartridgesIn(await lib.getDirectoryHandle("Sources"))) {
+    try { const c = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); if (Whole.is(c)) out.push({ h, c }); } catch (e) {}
+  }
+  return out;
+}
+const whMB = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(0.1, b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`);
+const whWhen = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : d || ""; };
+function whDefaults(x) { const n = Whole.fromName(x.name); return { title: n.title || "Untitled", date: n.date || Whole.isoDay(x.mtime) }; }
+// Its length, and whether Chrome can play it, without reading the whole file: what an audio element learns from it.
+function whProbe(x, el, hint) {
+  const a = document.createElement("audio"), url = URL.createObjectURL(x.blob);
+  let done = false;
+  const end = (ok) => { if (done) return; done = true; a.removeAttribute("src"); try { a.load(); } catch (e) {} URL.revokeObjectURL(url);
+    if (ok && isFinite(a.duration) && a.duration > 0) el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`;
+    else if (!ok) hint.classList.remove("hidden"); };
+  a.preload = "metadata"; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); setTimeout(() => end(null), 8000);
+  a.src = url;
+}
+async function openInbox() {
+  const lib = await whLib(); if (!lib) return;
+  show("inbox");
+  $("ibRes").classList.add("hidden");
+  await whInboxPaint();
+}
+async function whInboxPaint(msg) {
+  const lib = state.lib, list = $("ibList");
+  list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
+  let L, carts;
+  try { L = await whInboxList(lib); carts = await whCartridges(lib); }
+  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read Cartridges › Inbox: ${e.message || e}`, "bad"); return; }
+  WH.inbox = L;
+  const n = L.recs.length;
+  $("ibSub").textContent = n ? `${fmtN(n)} ${n === 1 ? "recording is" : "recordings are"} waiting. File each into a cartridge: it's copied in, checked, and only then moved to Inbox › Filed.`
+    : "Nothing is waiting. Put new recordings in Cartridges › Inbox, then come back here.";
+  if (msg) whIbResult(msg.text, msg.cls);
+  // after filing: the way on to finishing it, so there's nothing to hunt for
+  const go = $("ibGo"); go.innerHTML = ""; go.classList.toggle("hidden", !(msg && msg.open));
+  if (msg && msg.open) {
+    const b = Object.assign(document.createElement("button"), { className: "btn primary", textContent: `Open ${msg.open.c.title} to finish and pack` });
+    b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await showWhole(); } finally { state.busy = false; } };
+    go.append(b);
+  }
+  if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
+  if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
+  if (!n) { whInboxButtons(); return; }
+  if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
+  const batches = [...new Set(L.recs.map((x) => x.batch))];
+  for (const b of batches) {
+    const box = document.createElement("div"); box.className = "ib-batch";
+    const these = L.recs.filter((x) => x.batch === b);
+    const hd = document.createElement("div"); hd.className = "ib-head";
+    hd.append(Object.assign(document.createElement("b"), { textContent: b || "Loose recordings" }), Object.assign(document.createElement("span"), { textContent: ` · ${these.length} ${these.length === 1 ? "recording" : "recordings"}` }));
+    if (b && these.length > 1) {
+      const all = Object.assign(document.createElement("a"), { className: "ib-all", textContent: `File all ${these.length} together…` });
+      all.onclick = () => whBatchForm(box, these, carts);
+      hd.append(all);
+    }
+    box.append(hd);
+    for (const x of these) box.append(whRow(x, carts));
+    list.append(box);
+  }
+  whInboxButtons();
+}
+function whCard(title, text, cls) { const d = document.createElement("div"); d.className = "ib-note " + (cls || ""); d.textContent = text; return d; }
+function whIbResult(text, cls) { const b = $("ibRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.remove("hidden"); }
+// A select of the cartridges to file in, the last one used first, and a way to start a new one.
+function whCartSelect(carts) {
+  const s = document.createElement("select"); s.className = "ib-cart";
+  for (const { h, c } of carts) s.append(new Option(c.title, h.name, false, h.name === WH.pick));
+  s.append(new Option("A new cartridge…", "__new"));
+  if (!carts.length) s.value = "__new";
+  return s;
+}
+function whRow(x, carts) {
+  const row = document.createElement("div"); row.className = "ib-row";
+  const d = whDefaults(x);
+  const top = document.createElement("div"); top.className = "ib-top";
+  const name = Object.assign(document.createElement("div"), { className: "ib-name", textContent: x.path.slice(x.batch ? x.batch.length + 1 : 0) });
+  const facts = Object.assign(document.createElement("div"), { className: "ib-facts", textContent: `${whWhen(d.date)} · ${whMB(x.size)}` });
+  const hint = Object.assign(document.createElement("div"), { className: "ib-hint hidden", textContent: "Chrome can't play this one here; it's probably Apple Lossless, as Voice Memos saves. File it anyway: it's kept exactly as it is. If Finish and pack can't read it, double-click Make readable copies (in your copy of the Sacristy repo › tools), then press Carry on." });
+  const hear = Object.assign(document.createElement("button"), { className: "btn small", textContent: "▶ Hear it" });
+  let au = null;
+  hear.onclick = async () => {
+    if (au) { au.pause(); au = null; hear.textContent = "▶ Hear it"; return; }
+    au = new Audio(URL.createObjectURL(await x.handle.getFile())); hear.textContent = "■ Stop";
+    au.onended = () => { au = null; hear.textContent = "▶ Hear it"; };
+    au.play().catch(() => { au = null; hear.textContent = "▶ Hear it"; hint.classList.remove("hidden"); });
+  };
+  const file = Object.assign(document.createElement("button"), { className: "btn primary small", textContent: "File it…" });
+  file.onclick = () => whFileForm(row, x, carts);
+  top.append(name, hear, file);
+  row.append(top, facts, hint);
+  x.handle.getFile().then((f) => { x.blob = f; if (typeof Audio !== "undefined" && f instanceof Blob) whProbe(x, facts, hint); }).catch(() => {});
+  return row;
+}
+// The few questions filing asks: which cartridge, its title and date, and the section (by year unless named).
+function whFields(carts, d, batch) {
+  const f = document.createElement("div"); f.className = "ib-form";
+  const lab = (t, el, tip) => { const l = document.createElement("label"); l.append(Object.assign(document.createElement("span"), { textContent: t }), el); if (tip) l.append(Object.assign(document.createElement("small"), { textContent: tip })); f.append(l); return el; };
+  const cart = lab("Cartridge", whCartSelect(carts));
+  const title = d ? lab("Title", Object.assign(document.createElement("input"), { value: d.title, className: "nc-in" }), "What it is, the way you'd say it: First snow, Bug Hunt session 4.") : null;
+  const date = d ? lab("Recorded", Object.assign(document.createElement("input"), { value: d.date, className: "nc-in", placeholder: "2026-12-10" }), "The day it was recorded: 2026-12-10, or just 2026-12 or 2026.") : null;
+  const sec = lab("Section", Object.assign(document.createElement("input"), { className: "nc-in", value: batch || "", placeholder: d && Whole.yearOf(d.date) ? `By year: ${Whole.yearOf(d.date)}` : "By year" }),
+    batch ? "Its own section, named for the folder. Clear it to file by year." : "Empty files it under its year. Or name one, like Christmas or Bug Hunt.");
+  const list = document.createElement("datalist"); list.id = "ibSecs" + Math.random().toString(36).slice(2, 8); sec.setAttribute("list", list.id); f.append(list);
+  const fill = () => { list.innerHTML = ""; const c = carts.find((k) => k.h.name === cart.value); for (const s of (c && c.c.collection && c.c.collection.sections) || []) list.append(new Option(s.title)); };
+  cart.onchange = () => { if (cart.value === "__new") return whNewFromInbox(); fill(); }; fill();
+  const err = document.createElement("div"); err.className = "result bad hidden";
+  const go = Object.assign(document.createElement("button"), { className: "btn primary", textContent: "File it" });
+  const no = Object.assign(document.createElement("button"), { className: "btn", textContent: "Cancel" });
+  const row = document.createElement("div"); row.className = "row"; row.style.marginTop = "12px"; row.append(go, no);
+  f.append(row, err);
+  return { f, cart, title, date, sec, go, no, err };
+}
+function whFileForm(row, x, carts) {
+  if (row.querySelector(".ib-form")) return;
+  const F = whFields(carts, whDefaults(x), x.batch);
+  row.append(F.f);
+  if (F.cart.value === "__new") return whNewFromInbox();
+  setTimeout(() => F.title.focus(), 0);
+  F.no.onclick = () => F.f.remove();
+  F.go.onclick = async () => {
+    if (state.busy) return; state.busy = true; F.go.disabled = true; F.go.textContent = "Filing…"; F.err.classList.add("hidden");
+    try {
+      const c = carts.find((k) => k.h.name === F.cart.value);
+      const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
+      WH.pick = c.h.name;
+      await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
+    } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
+    finally { state.busy = false; }
+  };
+}
+function whBatchForm(box, these, carts) {
+  if (box.querySelector(":scope > .ib-form")) return;
+  const F = whFields(carts, null, these[0].batch);
+  const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later in the director's view.` });
+  F.f.prepend(tip); F.go.textContent = `File all ${these.length}`;
+  box.querySelector(".ib-head").after(F.f);
+  if (F.cart.value === "__new") return whNewFromInbox();
+  F.no.onclick = () => F.f.remove();
+  F.go.onclick = async () => {
+    if (state.busy) return; state.busy = true; F.go.disabled = true; F.err.classList.add("hidden");
+    let k = 0;
+    try {
+      const c = carts.find((q) => q.h.name === F.cart.value);
+      for (const x of these) { F.go.textContent = `Filing ${++k} of ${these.length}…`; const d = whDefaults(x); await whFile(x, c, { title: d.title, date: d.date, section: F.sec.value }); }
+      WH.pick = c.h.name;
+      await whInboxPaint({ text: `Filed all ${these.length} in ${c.c.title}. The originals are in Inbox › Filed.`, cls: "good", open: c });
+    } catch (e) {
+      F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${e.message || e}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
+    } finally { state.busy = false; }
+  };
+}
+const whCrc = async (f) => {
+  if (f.stream) { let c = 0xffffffff; const r = f.stream().getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; c = Finish.crc32(value, c); } return Finish.crcEnd(c); }
+  return Finish.crcEnd(Finish.crc32(new Uint8Array(await f.arrayBuffer())));
+};
+async function whCopy(fromFile, d, name) {   // writes, then reads back: same size and the same bytes, or it says so
+  const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+  try { await w.write(fromFile); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+  const back = await (await d.getFileHandle(name)).getFile();
+  if (back.size !== fromFile.size || (await whCrc(back)) !== (await whCrc(fromFile))) throw new Error(`The copy of ${name} didn't read back the same.`);
+}
+async function whFreeName(d, name) {
+  const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+  let n = name, k = 2; while (await hasFile(d, n)) n = `${base} ${k++}${ext}`; return n;
+}
+// Filing one recording: copied into its cartridge and read back, then the cartridge file is saved, then the original
+// is copied to Inbox › Filed, read back, and only then taken out of the Inbox. Nothing is deleted.
+async function whFile(x, cc, { title, date, section }) {
+  if (!cc) throw new Error("Choose a cartridge.");
+  const root = cc.h;
+  const fresh = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await root.getFileHandle("cartridge.json")).getFile()).arrayBuffer())));
+  const ext = (/\.([^.]+)$/.exec(x.name) || [, ""])[1];
+  const { cart, rec } = Whole.file(fresh, { title, date, section, ext, from: `Inbox/${x.path}` });
+  const src = await x.handle.getFile(), parts = rec.file.split("/"), name = parts.pop();
+  let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+  await whCopy(src, d, name);
+  const why = await whWrite(cart, root);
+  if (why) throw new Error(why);
+  cc.c = cart;
+  if (state.whole && state.root && state.root.name === root.name) whUse(cart);
+  // the original, out of the way: Inbox › Filed › (its batch folder) › its own name
+  let note = "";
+  try {
+    let fd = await WH.inbox.ib.getDirectoryHandle("Filed", { create: true });
+    const sub = x.path.split("/").slice(0, -1); for (const p of sub) fd = await fd.getDirectoryHandle(p, { create: true });
+    await whCopy(src, fd, await whFreeName(fd, x.name));
+    await x.parent.removeEntry(x.name);
+    // a batch folder left empty goes too, so the Inbox shows only what's waiting
+    if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
+      for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
+  } catch (e) { note = ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  return { rec, section: rec.file.split("/")[1], note };
+}
+// "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
+function whNewFromInbox() {
+  WH.afterNew = "inbox";
+  openNewCartridge(); $("ncKind").value = "recordings"; ncKindShown();
+}
+$("ibBack").onclick = async () => {
+  if (state.busy) return;
+  if (WH.back === "whole" && state.whole) { WH.back = null; return showWhole(); }
+  WH.back = null; show("home"); whInboxButtons();
+};
+$("inboxBtn").onclick = () => { if (!state.busy) { WH.back = null; openInbox(); } };
+setTimeout(whInboxButtons, 0);
+
+/* ---------- Start a new cartridge › Recordings ---------- */
+async function makeNewRecordings(say) {
+  let cart;
+  try { cart = Whole.blank({ title: $("ncName").value, shelf: $("ncRShelf").value, narrator: "" }); }
+  catch (e) { return say(e.message); }
+  const name = plainName(cart.title);
+  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const codes = new Set(), ids = new Set();
+  for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); codes.add(j.code); ids.add(j.id); } catch (e) {} }
+  let code = cart.code, k = 2; while (codes.has(code)) code = (cart.code + k++).slice(-6);
+  cart.code = code;
+  let id = cart.id; k = 2; while (ids.has(id)) id = `${cart.id}-${k++}`;
+  cart.id = id;
+  const h = await sources.getDirectoryHandle(name, { create: true });
+  await h.getDirectoryHandle("Recordings", { create: true });
+  const why = await whWrite(cart, h);
+  if (why) return say(why);
+  await whInboxDir(state.lib).catch(() => {});
+  if (WH.afterNew === "inbox") {
+    WH.afterNew = null; WH.pick = name;
+    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in Cartridges › Sources. File recordings into it below.`, cls: "good" });
+    return;
+  }
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  await showWhole();
+  toast(`Made “${cart.title}” in Cartridges › Sources. File recordings into it from the Inbox.`);
+}
+
+/* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
+   What it is · The path · The shelf · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
+   checked before it's saved (Whole.check: a change that would stop the cartridge being packed isn't saved), and keeps
+   the earlier file in Source › Older versions. A filed recording is never changed or removed here. */
+const whv = { place: "what", edit: null, ask: null, back: "", busy: false };
+const whvCopy = () => JSON.parse(JSON.stringify(WH.cart));
+const whvRec = (id) => (WH.cart.recordings || []).find((r) => r.id === id);
+const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []);
+
+async function openWholeDirector() {
+  if (!WH.log) { try { await whLoad(); } catch (e) {} }
+  if (!whv.back) whv.back = $("dvBack").textContent;
+  $("dvBack").textContent = "← " + WH.cart.title;
+  $("dvTitle").textContent = WH.cart.title;
+  whv.edit = null; whv.ask = null;
+  show("director");
+  whvRender(false);
+}
+async function whvLeave() {
+  if (whv.busy) return;
+  $("dvBack").textContent = whv.back; whv.back = "";
+  await showWhole();
+}
+function whvRender(keepScroll = true) {
+  const y = window.scrollY;
+  whvState(); whvRail(); whvSheet();
+  if (keepScroll) window.scrollTo(0, y);
+}
+// Saves a changed copy of the cartridge; the screen shows what's saved. Returns why it can't, or "".
+async function whvSave(next) {
+  if (whv.busy) return "Still saving the last change.";
+  whv.busy = true;
+  try { const why = await whWrite(next); if (!why) { $("dvTitle").textContent = WH.cart.title; toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
+  catch (e) { return `Couldn't save: ${e.message || e}`; }
+  finally { whv.busy = false; }
+}
+
+/* ---------- the top bar: what would stop it being packed, or whether the phone's copy is up to date ---------- */
+async function whvState() {
+  const st = $("dvState"); st.innerHTML = "";
+  const chk = Whole.check(WH.cart);
+  if (chk.errors.length) { st.append(dvEl("span", "", `${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`)); return; }
+  if (!(WH.cart.recordings || []).length) {
+    st.append(dvEl("span", "", "Nothing filed yet"));
+    const b = dvEl("button", "btn", "Open the Inbox"); b.onclick = () => { WH.back = "whole"; $("dvBack").textContent = whv.back; whv.back = ""; openInbox(); }; st.append(b); return;
+  }
+  if (await whUpToDate()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
+  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
+  const b = dvEl("button", "btn primary", "Update the cartridge");
+  b.onclick = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
+  st.append(b);
+}
+
+/* ---------- the rail: the five places, always in this order ---------- */
+function whvRail() {
+  const rail = $("dvRail"); rail.innerHTML = "";
+  const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0);
+  const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
+  const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
+  for (const [key, name] of Whole.PLACES) {
+    const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
+    r.append(dvEl("i", "dot" + (key === "what" ? "" : count[key] ? " d-fin" : "")), dvEl("span", "lab", key === "what" ? "" : String(count[key])), dvEl("span", "th", name));
+    r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
+    box.append(r);
+  }
+  rail.append(box);
+  const tip = dvEl("p", "legend"); tip.textContent = "Every cartridge has the same five places. Fill in the ones it needs; an empty one stays off the phone.";
+  rail.append(tip);
+}
+function whvSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  const [, name, what] = Whole.PLACES.find((p) => p[0] === whv.place);
+  sh.append(dvEl("div", "eyebrow", WH.cart.title));
+  sh.append(dvEl("h1", "", name));
+  sh.append(dvEl("p", "meta", what));
+  ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+}
+
+/* ---------- small editors ---------- */
+// A form in place: labelled fields, Save and Cancel. save(values) returns why it can't, or "".
+// A field: { key, label, value, kind: "input" | "text" | "select" | "check" | "recs", options, tip, rows, placeholder }
+function whvForm(box, fields, save, extra) {
+  const els = {}, err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+  for (const f of fields) {
+    const l = dvEl("label", "edlabel"); l.append(document.createTextNode(f.label));
+    let el;
+    if (f.kind === "select") { el = dvEl("select", "dv-input"); for (const [v, t] of f.options) el.append(new Option(t, v, false, v === f.value)); el.value = f.value; }
+    else if (f.kind === "check") { el = dvEl("input"); el.type = "checkbox"; el.checked = !!f.value; l.className = "dv-check"; l.textContent = ""; l.append(el, document.createTextNode(" " + f.label)); }
+    else if (f.kind === "text") { el = dvEl("textarea", "dv-input"); el.rows = Math.max(f.rows || 3, String(f.value || "").split("\n").length); el.value = f.value || ""; el.oninput = () => { el.rows = Math.max(f.rows || 3, el.value.split("\n").length); }; }
+    else if (f.kind === "recs") { el = whvRecPicker(f.value || []); }
+    else { el = dvEl("input", "dv-input"); el.value = f.value || ""; }
+    if (f.placeholder && "placeholder" in el) el.placeholder = f.placeholder;
+    if (f.kind !== "check") l.append(el);
+    if (f.tip) l.append(dvEl("small", "muted", f.tip));
+    box.append(l); els[f.key] = el;
+  }
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  ok.onclick = async () => {
+    const v = {};
+    for (const f of fields) { const el = els[f.key]; v[f.key] = f.kind === "check" ? el.checked : f.kind === "recs" ? el.value() : el.value; }
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await save(v);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    whv.edit = null; whvRender();
+  };
+  no.onclick = () => { whv.edit = null; whvRender(); };
+  for (const el of Object.values(els)) if (el.tagName === "INPUT" && el.type !== "checkbox") el.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); ok.onclick(); } if (e.key === "Escape") { e.preventDefault(); no.onclick(); } };
+  row.append(ok, no);
+  if (extra) for (const x of extra) row.append(x);
+  box.classList.add("editing"); box.append(err, row);
+  setTimeout(() => { const first = Object.values(els)[0]; if (first && first.focus) first.focus(); }, 0);
+}
+// Which recordings something plays, in order: ticked ones, in the order they're listed (oldest filed first).
+function whvRecPicker(chosen) {
+  const box = dvEl("div", "whv-recs"), find = dvEl("input", "dv-input"), list = dvEl("div", "whv-list"), picked = new Set(chosen);
+  find.placeholder = "Find a recording by its title or date";
+  const recs = WH.cart.recordings || [];
+  const paint = () => {
+    list.innerHTML = "";
+    const q = find.value.trim().toLowerCase();
+    for (const r of recs) {
+      if (q && !`${r.title} ${r.date || ""}`.toLowerCase().includes(q) && !picked.has(r.id)) continue;
+      const l = dvEl("label", "whv-rec"), cb = dvEl("input"); cb.type = "checkbox"; cb.checked = picked.has(r.id);
+      cb.onchange = () => { if (cb.checked) picked.add(r.id); else picked.delete(r.id); };
+      l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title}`));
+      list.append(l);
+    }
+    if (!recs.length) list.append(dvEl("span", "none", "Nothing filed in this cartridge yet. File recordings from the Inbox."));
+  };
+  find.oninput = paint; paint();
+  if (recs.length > 8) box.append(find);
+  box.append(list);
+  box.value = () => recs.filter((r) => picked.has(r.id)).map((r) => r.id);
+  return box;
+}
+const whvPlays = (ids) => { const t = (ids || []).map((id) => (whvRec(id) || { title: id }).title); return t.length ? (t.length > 3 ? `${t.slice(0, 3).join(", ")} and ${t.length - 3} more` : t.join(", ")) : ""; };
+// One row: a label, what it says now, and Edit (or Add when empty). The form opens in place.
+function whvRow(rows, key, label, shown, form) {
+  const r = dvEl("div", "r");
+  r.append(dvEl("div", "k", label));
+  const v = dvEl("div", "v"); r.append(v);
+  if (whv.edit === key) { const b = dvEl("div", "rbox"); v.append(b); form(b); }
+  else {
+    if (shown == null || shown === "") v.append(dvEl("span", "none", "None")); else if (typeof shown === "string") v.textContent = shown; else v.append(shown);
+    const e = dvEl("a", "e", shown == null || shown === "" ? "Add" : "Edit"); e.onclick = () => { whv.edit = key; whv.ask = null; whvRender(); }; r.append(e);
+  }
+  rows.append(r);
+}
+const whvAdd = (sec, text, key) => { const a = dvEl("a", "add", text); a.onclick = () => { whv.edit = key; whv.ask = null; whvRender(); }; sec.append(a); return a; };
+const whvMove = (list, from, to) => { list.splice(to, 0, list.splice(from, 1)[0]); };
+function whvMoves(out, list, k, save) {   // adds Move up / Move down links to the list out
+  if (k > 0) { const a = dvEl("a", "mlink", "Move up"); a.onclick = () => save(k - 1); out.push(a); }
+  if (k < list.length - 1) { const a = dvEl("a", "mlink", "Move down"); a.onclick = () => save(k + 1); out.push(a); }
+}
+const whvLink = (text, fn, cls = "mlink") => { const a = dvEl("a", cls, text); a.onclick = fn; return a; };
+const whvDo = async (next, after) => { const why = await whvSave(next); if (why) toast(why); else if (after) after(); whvRender(); };
+
+/* ---------- What it is ---------- */
+const WHV_PACE = [["free", "Any pace: every one is open"], ["daily", "One a day: each opens the morning after the one before"]];
+const WHV_SEEK = [["anywhere", "Anywhere: drag and skip on the path and the shelf"], ["shelf", "Only on the shelf: the path is heard straight through"], ["nowhere", "Nowhere: everything is heard straight through"]];
+function whvWhat(sh) {
+  const c = WH.cart, b = c.brief || {}, w = c.words || {};
+  const s1 = dvSection(sh, "On the phone", true, "What the listener sees"), r1 = dvRows(s1);
+  whvRow(r1, "title", "Name", c.title, (box) => whvForm(box, [{ key: "v", label: "Its name, on the phone and on the cartridge's file", value: c.title }], (v) => {
+    const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
+  whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => whvForm(box, [{ key: "v", label: "Which shelf it sits on in Verger's Cartridges list", kind: "select", value: c.shelf || "", options: Whole.SHELVES.map((s) => [s, s]).concat([["", "None"]]) }], (v) => {
+    const n = whvCopy(); n.shelf = v.v; return whvSave(n); }));
+  whvRow(r1, "pace", "Pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The shelf is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
+    const n = whvCopy(); n.pace = v.v; return whvSave(n); }));
+  whvRow(r1, "seek", "Moving through", (WHV_SEEK.find((p) => p[0] === (c.seek || "anywhere")) || WHV_SEEK[0])[1], (box) => whvForm(box, [{ key: "v", label: "Whether the listener can drag around the ring and skip", kind: "select", value: c.seek || "anywhere", options: WHV_SEEK }], (v) => {
+    const n = whvCopy(); n.seek = v.v; return whvSave(n); }));
+  const words = `${w.step || "Step"}, ${w.steps || "Steps"} · ${w.group || "Part"} · ${w.library || "Library"} · ${(c.collection && c.collection.word) || "Recordings"}`;
+  whvRow(r1, "words", "Words it uses", words, (box) => whvForm(box, [
+    { key: "step", label: "One step on the path is called a", value: w.step || "Step", placeholder: "Evening" },
+    { key: "steps", label: "Several are", value: w.steps || "Steps" },
+    { key: "group", label: "A part of the path is called a", value: w.group || "Part", placeholder: "Week" },
+    { key: "shelf", label: "The shelf's tab is called", value: (c.collection && c.collection.word) || "Recordings", placeholder: "Recordings" },
+    { key: "library", label: "The library's tab is called", value: w.library || "Library" },
+  ], (v) => {
+    const n = whvCopy(), cl = (x, d) => Whole.clean(x) || d;
+    n.words = Object.assign({}, n.words, { step: cl(v.step, "Step"), steps: cl(v.steps, Whole.plural(cl(v.step, "Step"))), group: cl(v.group, "Part"), groups: Whole.plural(cl(v.group, "Part")), library: cl(v.library, "Library") });
+    n.collection = Object.assign({ sections: [] }, n.collection, { word: cl(v.shelf, "Recordings") });
+    return whvSave(n);
+  }));
+  const end = c.end && (c.end.title || c.end.text) ? `${c.end.title || ""}${c.end.text ? ` ${c.end.text}` : ""}`.trim() : "";
+  whvRow(r1, "end", "The closing line", end, (box) => whvForm(box, [
+    { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's Advent." },
+    { key: "x", label: "A line under it", value: (c.end && c.end.text) || "", placeholder: `Every ${T.step} is still here.` },
+  ], (v) => { const n = whvCopy(); n.end = { title: Whole.clean(v.t), text: Whole.clean(v.x) }; return whvSave(n); }));
+  const s2 = dvSection(sh, "The brief", false, "For you only, never on a phone"), r2 = dvRows(s2);
+  const brief = (key, label, tip, ph) => whvRow(r2, "brief-" + key, label, b[key] || "", (box) => whvForm(box, [{ key: "v", label: tip, value: b[key] || "", placeholder: ph }], (v) => {
+    const n = whvCopy(); n.brief = Object.assign({ for: "", why: "", way: "" }, n.brief, { [key]: Whole.clean(v.v) }); return whvSave(n); }));
+  brief("for", "For", "Who listens to it", "The kids");
+  brief("why", "Why", "Why they'd open it", "To hear our family as it was, year by year");
+  brief("way", "Way through", "How they go through it", "An open shelf, any order");
+  const s3 = dvSection(sh, "On the files", false, "Written into each MP3"), r3 = dvRows(s3);
+  whvRow(r3, "narr", "Recorded by", c.narrator || "", (box) => whvForm(box, [{ key: "v", label: "Written into each MP3 as its artist", value: c.narrator || "" }], (v) => {
+    const n = whvCopy(); n.narrator = Whole.clean(v.v); return whvSave(n); }));
+  const code = dvEl("div", "r"); code.append(dvEl("div", "k", "Short code"), dvEl("div", "v", `${c.code} · id ${c.id}`)); r3.append(code);
+}
+
+/* ---------- The path: parts, then steps ---------- */
+function whvPath(sh) {
+  const c = WH.cart, steps = c.steps || [], groups = c.groups || [];
+  if (!steps.length && whv.edit !== "new-step" && whv.edit !== "new-group") {
+    const p = dvEl("p", "meta", `No ${T.steps} yet, so the cartridge is a shelf alone. Add a ${T.step} to give it a way through, in order or one a day: each plays one or more recordings, or has a Done button.`);
+    sh.append(p);
+  }
+  const sec = dvSection(sh, `${W.steps || "Steps"}`, true, `In this order. Each plays its recordings, or shows Done`);
+  const rows = dvRows(sec);
+  const gname = (id) => (groups.find((g) => g.id === id) || {}).title;
+  steps.forEach((s, k) => {
+    const r = dvEl("div", "r");
+    r.append(dvEl("div", "k", `${k + 1}${s.group ? " · " + (gname(s.group) || "") : ""}`));
+    const v = dvEl("div", "v"); r.append(v);
+    if (whv.edit === s.id) { const b = dvEl("div", "rbox"); v.append(b); whvStepForm(b, s, k); rows.append(r); return; }
+    v.append(dvEl("b", "", s.title));
+    const plays = whvPlays(s.tracks), q = Whole.questionsOf(s);
+    v.append(dvEl("div", "rdv-says", [plays ? `Plays ${plays}.` : "No recording: a Done button.", s.aim ? `Aim: ${s.aim}` : "", q.length ? `${q.length} ${q.length === 1 ? "question" : "questions"} afterwards.` : ""].filter(Boolean).join(" ")));
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = s.id; whv.ask = null; whvRender(); }; r.append(e);
+    rows.append(r);
+  });
+  if (whv.edit === "new-step") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvStepForm(b, null, steps.length); rows.append(r); }
+  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet.`)); rows.append(r); }
+  if (whv.edit !== "new-step") whvAdd(sec, `+ Add a ${T.step}`, "new-step");
+  // parts of the path
+  const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false, `The path in ${T.groups || Whole.plural(T.group || "part")}, like weeks`), r2 = dvRows(s2);
+  groups.forEach((g, k) => {
+    whvRow(r2, g.id, `${W.group} ${k + 1}`, `${g.title} · ${steps.filter((s) => s.group === g.id).length} ${T.steps}`, (box) => whvForm(box, [{ key: "v", label: "Its title", value: g.title }], (v) => {
+      const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups[k].title = t; return whvSave(n); },
+      [whvLink("Remove", () => { const n = whvCopy(); n.groups.splice(k, 1); for (const s of n.steps || []) if (s.group === g.id) delete s.group; whvDo(n, () => (whv.edit = null)); }, "rm")]));
+  });
+  if (whv.edit === "new-group") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); r2.append(r);
+    whvForm(b, [{ key: "v", label: `A new ${T.group}: its title`, value: "", placeholder: "Advent" }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups = (n.groups || []).concat({ id: Whole.newId(n, "g"), title: t }); return whvSave(n); }); }
+  else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `None. Without ${T.groups || "parts"}, the path is one line.`)); r2.append(r); }
+  if (whv.edit !== "new-group") whvAdd(s2, `+ Add a ${T.group}`, "new-group");
+}
+function whvStepForm(box, s, k) {
+  const c = WH.cart, b = s ? Whole.blocksText(s.blocks) : "";
+  const fields = [
+    { key: "title", label: "Its title", value: s ? s.title : "", placeholder: "The first candle" },
+    { key: "group", label: `Its ${T.group}`, kind: "select", value: (s && s.group) || "", options: [["", "None"]].concat((c.groups || []).map((g) => [g.id, g.title])) },
+    { key: "aim", label: "Its aim: one or two sentences on what it's for", value: (s && s.aim) || "" },
+    { key: "tracks", label: "What it plays, one after another (none: a Done button)", kind: "recs", value: (s && s.tracks) || [] },
+  ];
+  if (b !== null) fields.push({ key: "read", label: "Words to read on it (optional)", kind: "text", rows: 3, value: b || "", tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" });
+  fields.push({ key: "qs", label: "Questions afterwards, one a line (optional)", kind: "text", rows: 2, value: s ? Whole.questionsOf(s).join("\n") : "" });
+  if (c.pace === "daily") fields.push({ key: "carry", label: "The line to sit with until tomorrow (optional)", value: (s && s.carry) || "" });
+  const extra = [];
+  if (s) {
+    whvMoves(extra, c.steps, k, (to) => { const n = whvCopy(); whvMove(n.steps, k, to); whvDo(n); });
+    extra.push(whvLink("Remove", () => { const n = whvCopy(); n.steps.splice(k, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
+  }
+  whvForm(box, fields, (v) => {
+    const t = Whole.clean(v.title); if (!t) return `Give the ${T.step} a title.`;
+    const n = whvCopy(), st = s ? n.steps[k] : { id: Whole.newId(n, "s") };
+    st.title = t;
+    if (v.group) st.group = v.group; else delete st.group;
+    if (Whole.clean(v.aim)) st.aim = Whole.clean(v.aim); else delete st.aim;
+    if (v.tracks.length) st.tracks = v.tracks; else delete st.tracks;
+    if ("read" in v) { const bl = Whole.textBlocks(v.read); if (bl.length) st.blocks = bl; else delete st.blocks; }
+    Whole.setQuestions(st, String(v.qs || "").split("\n"));
+    if ("carry" in v) { if (Whole.clean(v.carry)) st.carry = Whole.clean(v.carry); else delete st.carry; }
+    if (!s) n.steps = (n.steps || []).concat(st);
+    return whvSave(n);
+  }, extra);
+}
+
+/* ---------- The shelf: sections and items ---------- */
+function whvShelf(sh) {
+  const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
+  const lead = dvEl("p", "meta", first ? `Start here: ${first.items[0].title}, the first item of the first section. Move another to the top to change it.` : `Nothing on the shelf yet. Filing a recording from the Inbox puts it here, in its year.`);
+  sh.append(lead);
+  secs.forEach((s, k) => {
+    const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
+    sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
+    const tools = dvEl("p", "meta");
+    if (whv.edit === "sec-" + k) { const b = dvEl("div", "piece"); sec.append(b);
+      whvForm(b, [{ key: "v", label: "The section's heading", value: s.title }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x, j) => j !== k && x.title === t)) return `There's already a section called ${t}.`; const n = whvCopy(); n.collection.sections[k].title = t; return whvSave(n); }); }
+    else {
+      tools.append(whvLink("Rename", () => { whv.edit = "sec-" + k; whvRender(); }));
+      const mv = []; whvMoves(mv, secs, k, (to) => { const n = whvCopy(); whvMove(n.collection.sections, k, to); whvDo(n); }); for (const a of mv) tools.append(" · ", a);
+      if (!(s.items || []).length) tools.append(" · ", whvLink("Remove", () => { const n = whvCopy(); n.collection.sections.splice(k, 1); whvDo(n); }));
+      sec.append(tools);
+    }
+    const rows = dvRows(sec);
+    (s.items || []).forEach((it, j) => {
+      const r = dvEl("div", "r");
+      r.append(dvEl("div", "k", it.date ? whWhen(it.date) : "No date"));
+      const v = dvEl("div", "v"); r.append(v);
+      if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
+      v.append(dvEl("b", "", it.title));
+      v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays off the shelf.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
+      const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
+      rows.append(r);
+    });
+    if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
+    else whvAdd(sec, "+ Add an item", "new-item-" + k);
+  });
+  const ns = dvSection(sh, "A new section", false, "Like a year, a campaign or a person");
+  ns.querySelector(".tag").remove();
+  if (whv.edit === "new-sec") { const b = dvEl("div", "piece"); ns.append(b);
+    whvForm(b, [{ key: "v", label: "Its heading", value: "", placeholder: "2027" }], (v) => {
+      const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x) => x.title === t)) return `There's already a section called ${t}.`;
+      const n = whvCopy(); n.collection = Object.assign({ word: "Recordings", sections: [] }, n.collection); n.collection.sections.push({ title: t, items: [] }); return whvSave(n); }); }
+  else whvAdd(ns, "+ Add a section", "new-sec");
+  // doors: two or more ways into a big shelf
+  const doors = (c.collection && c.collection.doors) || [];
+  const ds = dvSection(sh, "Doors", false, "Two or more ways into a big shelf"), dr = dvRows(ds);
+  whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
+    { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Christmases | Christmas | Christmases\nEvery year | year | years" },
+    ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),
+  ], (v) => {
+    const n = whvCopy(), lines = String(v.v).split("\n").map((l) => l.split("|").map(Whole.clean)).filter((p) => p[0]);
+    const old = new Map(doors.map((d) => [d.title, d.id]));
+    n.collection.doors = lines.map((p, i) => ({ id: old.get(p[0]) || `d-${i + 1}-${Whole.idFor(p[0])}`.slice(0, 30), title: p[0], item: p[1] || "item", items: p[2] || Whole.plural(p[1] || "item") }));
+    const ids = new Set(n.collection.doors.map((d) => d.id));
+    n.collection.sections.forEach((s, k) => { const d = v["s" + k]; if (d && ids.has(d)) s.door = d; else delete s.door; });
+    return whvSave(n);
+  }));
+}
+function whvItemForm(box, k, j) {
+  const secs = whvSecs(), s = secs[k], it = j >= 0 ? s.items[j] : null;
+  const extra = [];
+  if (it) {
+    whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
+    extra.push(whvLink("Remove from the shelf", () => { const n = whvCopy(); n.collection.sections[k].items.splice(j, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
+  }
+  whvForm(box, [
+    { key: "title", label: "Its title", value: it ? it.title : "" },
+    { key: "date", label: "Its date (2026-12-10, 2026-12 or 2026), shown in words", value: (it && it.date) || "" },
+    { key: "sec", label: "Section", kind: "select", value: String(k), options: secs.map((x, i) => [String(i), x.title]) },
+    { key: "tracks", label: "What it plays", kind: "recs", value: (it && it.tracks) || [] },
+    { key: "note", label: "A note on its page (optional)", value: (it && it.note) || "" },
+  ], (v) => {
+    const t = Whole.clean(v.title); if (!t) return "Give it a title.";
+    const d = Whole.clean(v.date); if (d && !Whole.DATE.test(d)) return `Write the date like 2026-12-10, not “${d}”.`;
+    const n = whvCopy(), S = n.collection.sections, x = it ? S[k].items.splice(j, 1)[0] : { id: Whole.newId(n, "i") };
+    x.title = t; if (d) x.date = d; else delete x.date; x.tracks = v.tracks;
+    if (Whole.clean(v.note)) x.note = Whole.clean(v.note); else delete x.note;
+    const to = S[+v.sec];
+    if (it && +v.sec === k) to.items.splice(j, 0, x); else to.items.push(x);
+    return whvSave(n);
+  }, extra);
+}
+
+/* ---------- The library ---------- */
+function whvLibrary(sh) {
+  const c = WH.cart, lib = c.library || [];
+  const sec = dvSection(sh, "Pages", false, "On their own tab, in this order"), rows = dvRows(sec);
+  lib.forEach((p, k) => {
+    const r = dvEl("div", "r"); r.append(dvEl("div", "k", String(k + 1)));
+    const v = dvEl("div", "v"); r.append(v);
+    if (whv.edit === p.id) { const b = dvEl("div", "rbox"); v.append(b); whvPageForm(b, k); rows.append(r); return; }
+    v.append(dvEl("b", "", p.title)); if (p.cue) v.append(dvEl("div", "rdv-says", "With First letters, for learning it by heart."));
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = p.id; whvRender(); }; r.append(e);
+    rows.append(r);
+  });
+  if (whv.edit === "new-page") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvPageForm(b, -1); rows.append(r); }
+  else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet. A page is something to come back to: a prayer, the rules of a game, a how-to.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
+}
+function whvPageForm(box, k) {
+  const c = WH.cart, p = k >= 0 ? c.library[k] : null, text = p ? Whole.blocksText(p.blocks) : "";
+  if (text === null) { box.append(dvEl("p", "muted", "This page holds something the editor can't show (made by hand in cartridge.json). Change it there.")); return; }
+  const extra = [];
+  if (p) {
+    whvMoves(extra, c.library, k, (to) => { const n = whvCopy(); whvMove(n.library, k, to); whvDo(n); });
+    extra.push(whvLink("Remove", () => { const n = whvCopy(); n.library.splice(k, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
+  }
+  whvForm(box, [
+    { key: "title", label: "Its title", value: p ? p.title : "", placeholder: "The grace we say" },
+    { key: "text", label: "What it says", kind: "text", rows: 6, value: text, tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" },
+    { key: "cue", label: "First letters: a switch that shows a prayer as first letters, for learning it by heart", kind: "check", value: p && p.cue },
+  ], (v) => {
+    const t = Whole.clean(v.title); if (!t) return "Give the page a title.";
+    const bl = Whole.textBlocks(v.text); if (!bl.length) return "Write what the page says.";
+    const n = whvCopy(), pg = p ? n.library[k] : { id: Whole.newId(n, "p") };
+    pg.title = t; pg.blocks = bl; if (v.cue) pg.cue = true; else delete pg.cue;
+    if (!p) n.library = (n.library || []).concat(pg);
+    return whvSave(n);
+  }, extra);
+}
+
+/* ---------- Recordings: every one filed, and where each is heard ---------- */
+function whvRecordings(sh) {
+  const c = WH.cart, recs = c.recordings || [];
+  const sec = dvSection(sh, "Filed", true, "Copied in from the Inbox, never changed"), rows = dvRows(sec);
+  if (!recs.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing filed yet.")); rows.append(r); }
+  for (const r0 of recs) {
+    const r = dvEl("div", "r"); r.append(dvEl("div", "k", r0.date ? whWhen(r0.date) : "No date"));
+    const v = dvEl("div", "v"); r.append(v);
+    if (whv.edit === r0.id) {
+      const b = dvEl("div", "rbox"); v.append(b);
+      whvForm(b, [
+        { key: "title", label: "Its title (in the MP3 and as a track title)", value: r0.title },
+        { key: "date", label: "Recorded (2026-12-10, 2026-12 or 2026)", value: r0.date || "" },
+      ], (x) => {
+        const t = Whole.clean(x.title); if (!t) return "Give it a title.";
+        const d = Whole.clean(x.date); if (d && !Whole.DATE.test(d)) return `Write the date like 2026-12-10, not “${d}”.`;
+        const n = whvCopy(), rr = n.recordings.find((q) => q.id === r0.id); rr.title = t; if (d) rr.date = d; else delete rr.date; return whvSave(n);
+      });
+      rows.append(r); continue;
+    }
+    v.append(dvEl("b", "", r0.title));
+    const used = Whole.usedBy(c, r0.id), fin = WH.log && whIsDone(r0);
+    v.append(dvEl("div", "rdv-says" + (used.length ? "" : " rdv-warn"), [used.length ? `Heard in ${used.map((u) => (u.kind === "item" ? `${u.section} › ${u.title}` : u.title)).join("; ")}.` : "Not on the path or the shelf, so it isn't packed.", fin ? "Finished." : "", r0.file].filter(Boolean).join(" ")));
+    if (!used.length) { const a = whvLink("Put it on the shelf", () => {
+      const n = whvCopy(), sec2 = Whole.yearOf(r0.date) || "Undated";
+      n.collection = Object.assign({ word: "Recordings", sections: [] }, n.collection);
+      let s = n.collection.sections.find((x) => x.title === sec2); if (!s) { s = { title: sec2, items: [] }; n.collection.sections.push(s); }
+      const it = { id: Whole.newId(n, "i"), title: r0.title, tracks: [r0.id] }; if (r0.date) it.date = r0.date; s.items.unshift(it); whvDo(n);
+    }); v.append(a); }
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = r0.id; whvRender(); }; r.append(e);
+    rows.append(r);
+  }
+  const add = dvEl("a", "add", "+ File one from the Inbox");
+  add.onclick = () => { WH.back = "whole"; $("dvBack").textContent = whv.back; whv.back = ""; openInbox(); };
+  sec.append(add);
+}
 
 /* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------
    When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
    anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
    when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.
    (The apps themselves live on GitHub; a copy for use with no internet is a clone of the Sacristy repo.) */
-const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nTo record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.\nBoth apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
+const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nNew recordings go in Inbox. Sacristan files them.\n  - Mac: drag them into Cartridges > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Cartridges > Inbox.\n\nTo record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.\nBoth apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
 async function refreshReadme(lib) {
   if (!README || !lib || location.protocol !== "https:") return 0;
   const bytes = new TextEncoder().encode(README);

@@ -37,11 +37,12 @@ run readings-studio node readings-studio.test.js "$O/S.html"
 run director node director.test.js "$O/S.html"
 run readme node readme.test.js "$O/S.html"
 run workouts-studio node workouts-studio.test.js "$O/S.html"
+run whole-studio node whole-studio.test.js "$O/S.html"
 run readings node readings.test.js
-for t in stray trim chapter workouts; do run "$t" node "$t.test.js"; done
+for t in stray trim chapter workouts whole; do run "$t" node "$t.test.js"; done
 cd "$R/verger"
 for t in check liftoscript pages; do run "verger-$t" node "test/$t.test.js"; done
-for t in shelf tracks keepup doors replay; do run "verger-$t" node "test/$t.test.js" index.html; done
+for t in shelf tracks keepup doors replay shelfalone; do run "verger-$t" node "test/$t.test.js" index.html; done
 cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
 

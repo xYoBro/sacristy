@@ -130,6 +130,7 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 /* ---------- the screen ---------- */
 async function openDirector(d) {
   if (state.readings) return openReadingsDirector();   // a reading cartridge has its own sheet (readings-director.js)
+  if (state.whole) return openWholeDirector();         // a one-file cartridge: the five places (whole-director.js)
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
@@ -568,9 +569,11 @@ async function openNewCartridge() {
 }
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
-  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings";
-  $("ncRead").classList.toggle("hidden", work || rdg); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg);
-  $("ncSub").textContent = work
+  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings", rec = kind === "recordings";
+  $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
+  $("ncSub").textContent = rec
+    ? "Name it and choose its shelf. Then file recordings into it from the Inbox, and Finish and pack. Nothing to record."
+    : work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
@@ -633,6 +636,7 @@ async function makeNewCartridge() {
   if (!state.lib) return say("Open your Cartridges folder first.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
   if ($("ncKind").value === "readings") return makeNewReadings(say);
+  if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
@@ -703,10 +707,10 @@ async function makeNewReadings(say) {
   await showReadings();
   toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
 }
-$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
+$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (state.whole) return whvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
-$("ncBack").onclick = () => show("home");
+$("ncBack").onclick = () => { if (WH.afterNew === "inbox") { WH.afterNew = null; show("inbox"); return whInboxPaint(); } show("home"); };
 $("skipDirector").onclick = () => { eng.close && eng.close(); openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.busy) return;
@@ -718,5 +722,5 @@ $("newBtn").onclick = async () => {
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
   state.lib = lib; await kv.set("lib", lib);
-  openNewCartridge();
+  WH.afterNew = null; openNewCartridge();
 };

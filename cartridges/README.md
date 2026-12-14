@@ -296,3 +296,57 @@ edited by hand it becomes the source and cartridge.json is changed to say so. Th
 
 Tests: `node audio/studio/test/workouts.test.js` (the program, the plain file, Verger's check) and
 `node audio/studio/test/workouts-studio.test.js /tmp/S.html` (the screen, in jsdom).
+
+## Recordings: one file for everything (cartridge.json version 2)
+
+For recordings already made that aren't a book: family audio, game nights, talks. The whole cartridge is one
+file, `cartridge.json` with `"cartridge": 2`: Verger's own fields (as in `verger/FORMAT.md`) plus what only the
+maker needs (the brief, where each recording came from). Nothing else describes it, so the director's view can edit
+all of it, and it packs the same way every time. Ninety Days, the Bible and The Program keep their own files.
+
+    Home life/
+      cartridge.json                     the one file
+      Recordings/<section>/<date title>.<ext>   each filed recording, copied in exactly as it was, never changed
+      Source/Older versions/             cartridge.json before a change (one a minute)
+      Finished/finished.json, Quality report.html
+      Home life - MP3s/<section>/        the finished MP3s, for any player
+
+    {
+      "cartridge": 2, "id": "home-life", "code": "HL", "title": "Home life", "start": "recordings",
+      "shelf": "Family", "pace": "free", "seek": "anywhere",
+      "brief": { "for": "The kids", "why": "To hear us as we were", "way": "An open shelf, any order" },
+      "words": { "step": "Step", "steps": "Steps", "group": "Part", "groups": "Parts", "library": "Library" },
+      "groups": [], "steps": [], "library": [],
+      "collection": { "word": "Recordings", "doors": [], "sections": [
+        { "title": "2026", "items": [ { "id": "i-0001", "title": "First snow", "date": "2026-12-10", "tracks": ["r-0001"] } ] } ] },
+      "end": { "title": "", "text": "" },
+      "recordings": [ { "id": "r-0001", "file": "Recordings/2026/2026-12-10 First snow.m4a", "title": "First snow",
+        "date": "2026-12-10", "from": "Inbox/2026-12-10 First snow.m4a", "filed": "2026-12-14T21:40:00Z" } ],
+      "next": { "r": 2, "i": 2, "s": 1, "g": 1, "p": 1 }
+    }
+
+- **Ids** (`r-0001` a recording, `i-` a shelf item, `s-` a step, `g-` a part, `p-` a library page) are given once and
+  never reused, so a phone keeps its place however the cartridge is rearranged.
+- **Steps** and **groups** are the path, as in Verger. A step's `tracks` name recordings; a step with none shows Done.
+  Its questions afterwards are a panel `{ "id": "after", "after": true, "blocks": [{ "t": "questions", "items": [...] }] }`.
+- **collection** is the shelf. With no steps, the cartridge is a shelf alone: Verger opens on the shelf.
+- **library** is Verger's library (pages and First letters).
+- When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
+
+**The way in.** Start a new cartridge › What kind: **Recordings**, with its shelf (Family, Stories, Faith, Training).
+Then put recordings in `Cartridges/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
+date and length; ▶ Hear it plays it. **File it…** asks the cartridge, the title and the date (both read from the
+file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the section (empty means its year). A folder
+dropped in is a batch: **File all together** files every one in a section named for the folder. Filing copies the
+recording in, reads it back, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, reads that back too,
+and only then takes it out of the Inbox. Nothing is deleted. A recording still only in iCloud is listed with Finder's
+Download Now; one Chrome can't play (Apple Lossless, as Voice Memos saves) is filed as it is, and **Make readable
+copies** (in `tools/`) makes a copy Finish can read.
+
+The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
+Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
+The library, Recordings, each with + Add. Every change is checked before it's saved.
+
+Code: `audio/studio/whole.js` (the file, pure), `whole-studio.js` (the screen, the Inbox, filing),
+`whole-director.js` (the five places). Tests: `node audio/studio/test/whole.test.js` and
+`node audio/studio/test/whole-studio.test.js /tmp/S.html` (the Inbox to the packed cartridge, in jsdom).
