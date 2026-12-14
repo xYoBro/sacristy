@@ -231,6 +231,8 @@ readings as the plan writes them ("Luke 15", "Psalm 23; Psalm 103"). Each entry 
 it's typed: what it plays, what isn't recorded yet, or why it can't be read. They're kept in `Source/lists.tsv` (list,
 title, readings, a tab between), the earlier file in Source › Older versions. An entry plays the very same tracks as
 its books and days, so a chapter heard anywhere is ticked everywhere; a divided chapter plays the pieces it covers.
+Until a listener has played anything from the shelf, Verger opens it on **Start here**: the first entry of the
+first list, so put the best way in at the top.
 When the top says **Update the cartridge**, press it: nothing is finished twice, the cartridge is only packed again.
 
 - The recordings are only read. A recording is finished again only when its file changes (new size or date), when
