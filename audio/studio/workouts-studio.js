@@ -39,7 +39,7 @@ async function showWorkouts() {
   const box = $("wkDays"); box.innerHTML = "";
   let week = null;
   for (const d of Workouts.outline(r.program)) {
-    if (d.week !== week && weeks > 1) { week = d.week; const h = document.createElement("div"); h.className = "label"; h.style.marginTop = box.children.length ? "14px" : "0"; h.textContent = week; box.append(h); }
+    if (d.week !== week && r.program.weeks.length > 1) { week = d.week; const h = document.createElement("div"); h.className = "label"; h.style.marginTop = box.children.length ? "14px" : "0"; h.textContent = week; box.append(h); }
     const p = document.createElement("p"); p.style.margin = "4px 0";
     const b = document.createElement("b"); b.textContent = d.day; p.append(b, document.createTextNode(d.exercises.length ? ": " + d.exercises.join(", ") : ": rest"));
     box.append(p);

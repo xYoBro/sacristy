@@ -42,5 +42,21 @@ const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && 
   ok(/no exercises/.test(await err(cj, (p) => (p === cj.workouts ? "# Week 1\n## Day 1\n" : null))), "a program with no exercises says so");
   ok(/advance/.test(await err(Object.assign({}, cj, { advance: "sometimes" }), disk)), "an unknown advance setting says what it can be");
   ok(W.outline(a.program)[0].exercises[0] === "Bench Press 3×", "the outline for the screen");
+  // "sessions": the program's days taken in turn, "perWeek" to a week
+  const ab = "# Week 1\n## Day A\nSquat / 3x5 / 90s\n\n## Day B\nBench Press / 3x5 / 90s\n";
+  const sc = { code: "AB", title: "A and B", workouts: "Source/program.liftoscript", sessions: 7, words: { step: "Session", steps: "Sessions" } };
+  const s7 = await W.build(sc, (p) => (p === sc.workouts ? ab : null));
+  const st = s7.manifest.steps, gs = s7.manifest.groups;
+  ok(st.length === 7 && gs.length === 3, "7 sessions at 3 a week: 7 steps over 3 weeks");
+  ok(st.map((x) => x.title).join() === "Day A,Day B,Day A,Day B,Day A,Day B,Day A", "A and B take turns, across the weeks too");
+  ok(st[3].label === "Session 4" && st[3].group === gs[1].id && gs[1].title === "Day B, Day A, Day B", "labels count on through the weeks; a week is named by its days");
+  ok(st[0].id === "ab-w01-d1" && st[6].id === "ab-w03-d1", "ids stay the same each time it is packed");
+  const s7b = await W.build(sc, (p) => (p === sc.workouts ? ab.replace("3x5", "5x5") : null));
+  ok(canon(s7b.manifest.steps.map((x) => x.id)) === canon(st.map((x) => x.id)), "a changed program keeps the same ids, so places are kept");
+  ok(/Week 1/.test(s7.plain) && !/Week 3/.test(s7.plain), "the plain file stays the program itself, not the 7 sessions");
+  const s4 = await W.build(Object.assign({}, sc, { sessions: 4, perWeek: 2 }), (p) => (p === sc.workouts ? ab : null));
+  ok(s4.manifest.groups.length === 2 && s4.manifest.steps.length === 4, "perWeek sets the weeks");
+  ok(/sessions/.test(await err(Object.assign({}, sc, { sessions: 0 }), () => ab)), "a wrong sessions number says what it should be");
+  ok(/perWeek/.test(await err(Object.assign({}, sc, { perWeek: 9 }), () => ab)), "a wrong perWeek says what it should be");
   console.log(fail ? `${fail} FAILED` : "ALL PASS"); process.exit(fail ? 1 : 0);
 })();

@@ -239,6 +239,12 @@ and logging stay with Liftosaur. `example-workouts/` is a worked example.
 cartridge.json takes `"advance": "tap"` (wait for a tap after each rest, the default) or `"auto"` (go on by itself),
 and `"rest"` in seconds for sets that don't say (120). One exercise can differ: `60s|30s auto` on a timed set.
 
+A program written as one week of alternating days (Day A, Day B) can be written out as a run of workouts:
+`"sessions": 36` takes the days in turn (A, B, A, B…) until there are 36, and `"perWeek": 3` (the default) puts three
+in each week, so 12 weeks. Each week is named by its days ("Day A, Day B, Day A"); set `"words"` to
+`{"step": "Session", "steps": "Sessions"}` to count them as sessions. Packing again after the program changes keeps
+every place, because the ids stay the same. The plain file stays the program itself, not the written-out run.
+
 In Sacristan the cartridge opens on its own screen: the days, **Edit the workouts** (the program, or the plain file
 when the program is gone) and **Pack for Verger**. If the program is ever lost, the plain file stands in; once it is
 edited by hand it becomes the source and cartridge.json is changed to say so. The format is in Verger:
