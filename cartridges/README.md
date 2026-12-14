@@ -235,6 +235,16 @@ Until a listener has played anything from the shelf, Verger opens it on **Start 
 first list, so put the best way in at the top.
 With lists, the shelf stands behind two doors, **Selections** (the lists) and **Every book** (the books in order),
 each list or group of books folded to one row. A chapter recorded in pieces counts as one chapter there.
+To change them, open the director's view › **The cartridge itself** › **The Books tab**: which door comes first, each
+door's name, or **One list** (no doors, everything open). It's kept in `cartridge.json` as `readings.doors`, where the
+words a door counts its rows in can be changed too:
+
+```json
+"doors": [ { "holds": "lists", "title": "Selections", "item": "reading", "items": "readings" },
+           { "holds": "books", "title": "Every book", "item": "book", "items": "books" } ]
+```
+
+`"doors": false` is one list. Left out, it's the two doors above.
 When the top says **Update the cartridge**, press it: nothing is finished twice, the cartridge is only packed again.
 
 - The recordings are only read. A recording is finished again only when its file changes (new size or date), when

@@ -271,25 +271,25 @@ const Readings = (() => {
         panels: d.question ? [{ id: "after", title: cart.afterPanel || "Afterwards", after: true, guided: { moves, dimLast: true, end: cart.readingPanel?.end || "Done" }, blocks: [{ t: "questions", items: [d.question] }] }] : undefined,
       };
     });
-    const sections = [];
-    for (const st of r.lists || []) {   // the lists first, then every book
+    const lsecs = [], bsecs = [];
+    for (const st of r.lists || []) {
       const ids = st.tracks.filter((t) => have.has(t));
       if (!ids.length) continue;
-      let s = sections.find((x) => x.title === st.section && x.door === "sel"); if (!s) sections.push((s = { title: st.section, door: "sel", items: [] }));
+      let s = lsecs.find((x) => x.title === st.section); if (!s) lsecs.push((s = { title: st.section, door: "lists", items: [] }));
       const gone = [...st.missing, ...st.tracks.filter((t) => !have.has(t)).map((t) => r.tracks.find((x) => x.id === t).title)];
       s.items.push({ id: st.id, title: st.title, tracks: ids, note: st.readings.join("; ") + (gone.length ? `. Not recorded yet: ${gone.join(", ")}.` : "") });
     }
     for (const b of r.books) {
       const ids = r.tracks.filter((t) => t.b === b && have.has(t.id)).map((t) => t.id);
       if (!ids.length) continue;
-      let s = sections.find((x) => x.title === b.section && x.door === "books"); if (!s) sections.push((s = { title: b.section, door: "books", items: [] }));
+      let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
       const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
       for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
       s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
-    // with lists, the shelf stands behind two doors: the lists (Selections) and every book in order; without, one plain list
-    const doors = sections.some((x) => x.door === "sel") && sections.some((x) => x.door === "books")
-      ? [{ id: "sel", title: R.listsDoor || "Selections", item: "reading", items: "readings" }, { id: "books", title: R.booksDoor || "Every book", item: "book", items: "books" }] : undefined;
+    // with lists, the shelf stands behind two doors (cartridge.json readings.doors; see doorsOf); without, one plain list
+    const ds = doorsOf(cart), both = lsecs.length && bsecs.length && ds.length === 2;
+    const sections = both && ds[0].id === "books" ? [...bsecs, ...lsecs] : [...lsecs, ...bsecs], doors = both ? ds : undefined;
     if (!doors) for (const x of sections) delete x.door;
     return JSON.parse(JSON.stringify({
       verger: 1, id: cart.id, title: cart.title, pace: cart.pace || "daily", words: cart.words,
@@ -297,6 +297,22 @@ const Readings = (() => {
       collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", doors, sections },
       end: cart.end, shelf: cart.shelf || undefined, seek: ["anywhere", "shelf", "nowhere"].includes(cart.seek) ? cart.seek : undefined,
     }));
+  }
+
+  /* The doors a reading cartridge's shelf stands behind, from cartridge.json "readings": { "doors": [...] }, in the order
+     they show: each { "holds": "lists" | "books", "title", "item", "items" } (item and items: how its groups are counted).
+     Left out: the lists (Selections), then every book (Every book). "doors": false keeps one plain list. */
+  const DOOR = { lists: { title: "Selections", item: "reading", items: "readings" }, books: { title: "Every book", item: "book", items: "books" } };
+  function doorsOf(cart) {
+    const R = (cart && cart.readings) || {};
+    if (R.doors === false) return [];
+    const want = Array.isArray(R.doors) && R.doors.length ? R.doors : [{ holds: "lists" }, { holds: "books" }], out = [];
+    for (const d of want) {
+      if (!d || !DOOR[d.holds] || out.some((x) => x.id === d.holds)) continue;
+      const w = (k) => (typeof d[k] === "string" && d[k].trim() ? d[k].trim() : DOOR[d.holds][k]);
+      out.push({ id: d.holds, title: w("title"), item: w("item"), items: w("items") });
+    }
+    return out.length === 2 ? out : [];
   }
 
   /* ---------- a new reading cartridge, from the recordings' own names ----------
@@ -455,6 +471,6 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, recordedText, askPrompt, answerRows, readAnswer, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, recordedText, askPrompt, answerRows, readAnswer, fileKey, readingParts: readingPartsFixed, resolve, manifest, doorsOf, DOOR, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
