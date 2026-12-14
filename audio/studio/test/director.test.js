@@ -230,7 +230,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(seekRow() && /Free to move/.test(seekRow().textContent), "an any-pace cartridge is free to move by default: " + (seekRow() && seekRow().querySelector(".v").textContent));
   S(`dv.edit = "seek"; dvRender()`); await sleep(20);
   const sel = seekRow().querySelector("select"); sel.value = "nowhere"; sel.dispatchEvent(new w.Event("change"));
-  ok(/no dragging/.test(seekRow().querySelector(".tip").textContent), "the choice says what it means");
+  ok(/first listen can.t be dragged/.test(seekRow().querySelector(".tip").textContent), "the choice says what it means");
   click(byText("#dvSheet .r.open button", /^Save$/)); await settle();
   ok(JSON.parse(text(walk(root)["cartridge.json"])).seek === "nowhere" && /Heard straight through/.test(seekRow().textContent), "Heard straight through is written to cartridge.json");
   S(`dv.cartSheet = false; dv.edit = null; dvRender()`); await sleep(20);

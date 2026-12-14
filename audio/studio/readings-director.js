@@ -412,8 +412,8 @@ function rdvCartSheet() {
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
-  const SEEK = [["shelf", `${W.steps} heard straight through; the ${rdvShelf()} tab free to move`],
-    ["nowhere", "Heard straight through everywhere"], ["anywhere", "Free to move everywhere"]];
+  const SEEK = [["shelf", `${W.steps} heard straight through the first time; the ${rdvShelf()} tab free to move`],
+    ["nowhere", "Heard straight through everywhere (finished steps can still be moved around)"], ["anywhere", "Free to move everywhere"]];
   const now = ["anywhere", "shelf", "nowhere"].includes(RD.cart.seek) ? RD.cart.seek : "shelf";
   const r = dvEl("div", "r" + (rdv.edit === "seek" ? " open" : "")); r.append(dvEl("div", "k", "Moving through"));
   const v = dvEl("div", "v"); r.append(v);

@@ -5295,8 +5295,8 @@ function rdvCartSheet() {
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
-  const SEEK = [["shelf", `${W.steps} heard straight through; the ${rdvShelf()} tab free to move`],
-    ["nowhere", "Heard straight through everywhere"], ["anywhere", "Free to move everywhere"]];
+  const SEEK = [["shelf", `${W.steps} heard straight through the first time; the ${rdvShelf()} tab free to move`],
+    ["nowhere", "Heard straight through everywhere (finished steps can still be moved around)"], ["anywhere", "Free to move everywhere"]];
   const now = ["anywhere", "shelf", "nowhere"].includes(RD.cart.seek) ? RD.cart.seek : "shelf";
   const r = dvEl("div", "r" + (rdv.edit === "seek" ? " open" : "")); r.append(dvEl("div", "k", "Moving through"));
   const v = dvEl("div", "v"); r.append(v);
@@ -6380,7 +6380,7 @@ function dvCartSheet() {
   });
   // Verger's default for a cartridge without a shelf: a daily one is heard straight through, a free one can be dragged.
   const seekNow = ["anywhere", "shelf", "nowhere"].includes(CART.seek) ? CART.seek : CART.pace === "daily" ? "nowhere" : "anywhere";
-  const SEEK = [["nowhere", "Heard straight through", "no dragging the circle or skipping ahead; going back 15 seconds still works"], ["anywhere", "Free to move", "drag around the circle to go back and forward"]];
+  const SEEK = [["nowhere", "Heard straight through", "the first listen can't be dragged or skipped ahead (going back 15 seconds still works); once a step is finished, it can be moved around freely"], ["anywhere", "Free to move", "drag around the circle to go back and forward"]];
   const seekSays = (v) => { const o = SEEK.find((x) => x[0] === (v === "shelf" ? "nowhere" : v)); return `${o[1]}: ${o[2]}`; };
   dvRow(rows, "seek", "Moving through", seekSays(seekNow), (b) => {
     const sel = dvEl("select"); for (const [v, t] of SEEK) { const o = dvEl("option", "", t); o.value = v; o.selected = (seekNow === "shelf" ? "nowhere" : seekNow) === v; sel.append(o); }

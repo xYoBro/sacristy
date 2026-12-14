@@ -275,7 +275,7 @@ async function rememberedSacristy() {
     btn(sheet(), "Cancel").click(); await sleep(20);
     // the cartridge itself: how a listener moves through it
     srow(/The cartridge itself/).click(); await sleep(20);
-    ok(/Moving through/.test(sheet().textContent) && /Days heard straight through; the Books tab free to move/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
+    ok(/Moving through/.test(sheet().textContent) && /Days heard straight through the first time; the Books tab free to move/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
     link(sheet(), "Edit").click(); await sleep(20);
     sheet().querySelector("select").value = "anywhere"; btn(sheet(), "Save").click(); await sleep(40);
     const cjNow = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/cartridge.json"].data));
