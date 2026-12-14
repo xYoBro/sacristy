@@ -38,7 +38,7 @@ ok(bookSecs.length === 6 && bookSecs.reduce((s, x) => s + x.items.length, 0) ===
 if (text.stories) {   // the Stories list (Source/stories.tsv): first on the shelf, every chapter found, from the same tracks
   const want = R.parseStories(text.stories).length, secs = m.collection.sections, stItems = secs.filter((x) => !bookSecs.includes(x)).flatMap((x) => x.items);
   ok(r.stories.length === want && stItems.length === want, `every story placed (${stItems.length} of ${want})`);
-  ok(secs[0].title.startsWith("Stories"), `stories come first on the shelf: ${secs.map((x) => x.title).slice(0, 3).join(", ")}`);
+  ok(!bookSecs.includes(secs[0]), `the list comes first on the shelf: ${secs.map((x) => x.title).slice(0, 3).join(", ")}`);
   ok(r.stories.every((st) => !st.missing.length), "every story's chapters have recordings" + r.stories.filter((st) => st.missing.length).map((st) => ` | ${st.title}: ${st.missing.join(", ")}`).join(""));
   const pass = r.stories.find((st) => /Passion/.test(st.title)), tt = (id) => r.tracks.find((x) => x.id === id).title;
   if (pass) ok(pass.tracks.map(tt).join("|") === "Luke 22:1-38|Luke 22:39-71|Luke 23", `a story over a divided chapter plays both pieces: ${pass.tracks.map(tt).join(", ")}`);
