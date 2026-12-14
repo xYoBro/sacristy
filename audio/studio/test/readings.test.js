@@ -23,6 +23,8 @@ ok(t(44).includes("Psalm 119:1-88") && t(45).includes("Psalm 119:89-176"), `Psal
 ok(t(320).join("|").endsWith("Luke 20|Luke 21|Luke 22:1-38") || t(320).includes("Luke 22:1-38"), `day 320: ${t(320).join(", ")}`);
 ok(t(321).slice(0, 3).join("|") === "Luke 22:39-71|Luke 23|Luke 24", `day 321: ${t(321).join(", ")}`);
 ok(t(277).join("|").includes("Esther 15|Esther 6|Esther 7"), `day 277 keeps the plan's order: ${t(277).join(", ")}`);
+ok(R.planText(R.parsePlan(text.plan), R.planHead(text.plan)) === text.plan, "the director's view writes the plan back byte for byte when nothing changed");
+ok(R.periods(R.parsePlan(text.plan)).every((p, k, a) => !k || a[k - 1].to + 1 === p.from), "the periods run one after another over every day");
 ok(t(282).includes("Sirach: The Prologue") && t(282).indexOf("Sirach: The Prologue") < t(282).indexOf("Sirach 1"), `Sirach's prologue before chapter 1: ${t(282).join(", ")}`);
 ok(t(357).includes("2 John") && t(357).includes("3 John"), `day 357: ${t(357).join(", ")}`);
 ok(t(257).includes("Obadiah"), `day 257: ${t(257).join(", ")}`);
