@@ -563,14 +563,16 @@ async function dvHearTake(d, p, file) {
 /* ---------- a new cartridge ---------- */
 async function openNewCartridge() {
   $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
+  nc.files = null; nc.from = ""; $("ncRdSum").textContent = "";
   ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
 }
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
-  const work = $("ncKind").value === "workouts";
-  $("ncRead").classList.toggle("hidden", work); $("ncWork").classList.toggle("hidden", !work);
+  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings";
+  $("ncRead").classList.toggle("hidden", work || rdg); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg);
   $("ncSub").textContent = work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
+    : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
 }
 function ncProgSum() {
@@ -585,11 +587,52 @@ function ncProgSum() {
   box.textContent = lines.join("\n");
 }
 $("ncKind").onchange = ncKindShown;
+// Readings: the recordings are already made. Only their names are read here; nothing is opened or changed.
+const nc = { files: null, from: "" };
+async function ncReadFolder(h) {
+  const files = []; let away = 0;
+  async function walk(d, p) {
+    for await (const [name, e] of d.entries()) {
+      if (/^\..+\.icloud$/.test(name)) { away++; continue; }
+      if (name.startsWith(".")) continue;
+      if (e.kind === "directory") await walk(e, `${p}${name}/`);
+      else if (RD_AUDIO.test(name)) { const f = await e.getFile(); files.push({ path: "Chapters/" + p + name, rel: p + name, name, size: f.size, mtime: f.lastModified, handle: e }); }
+    }
+  }
+  await walk(h, "");
+  return { files, away };
+}
+function ncRdSummary() {
+  const box = $("ncRdSum");
+  if (!nc.files) { box.textContent = ""; return; }
+  const { books, unplaced } = Readings.booksFromFiles(nc.files);
+  const chapters = books.reduce((a, b) => a + b.have.size, 0), per = +$("ncPerDay").value || 1;
+  const days = books.length ? Readings.starterPlan(books, per).length : 0;
+  const lines = [books.length
+    ? `From “${nc.from}”: ${fmtN(books.length)} ${books.length === 1 ? "book" : "books"}, ${fmtN(chapters)} ${chapters === 1 ? "chapter" : "chapters"}, ${fmtN(days)} ${days === 1 ? "day" : "days"} at ${per} a day. First ${books.slice(0, 3).map((b) => b.name).join(", ")}${books.length > 3 ? ", …" : "."}`
+    : `Nothing in “${nc.from}” is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.`];
+  if (unplaced.length) {
+    lines.push(`${fmtN(unplaced.length)} ${unplaced.length === 1 ? "file isn't" : "files aren't"} named like a chapter, so ${unplaced.length === 1 ? "it stays" : "they stay"} out: ` + unplaced.slice(0, 6).map((p) => p.replace(/^Chapters\//, "")).join(", ") + (unplaced.length > 6 ? `, and ${fmtN(unplaced.length - 6)} more.` : "."));
+    lines.push("To bring one in, rename it like the others and choose the folder again.");
+  }
+  box.textContent = lines.join("\n");
+}
+$("ncPerDay").onchange = ncRdSummary;
+$("ncPick").onclick = async () => {
+  let h; try { h = await window.showDirectoryPicker({ id: "sacristan-recordings", mode: "read" }); } catch (e) { return; }
+  $("ncRdSum").textContent = "Reading the file names…";
+  const { files, away } = await ncReadFolder(h);
+  if (away) { nc.files = null; $("ncRdSum").textContent = `${fmtN(away)} ${away === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac. In Finder, right-click “${h.name}” and choose Download Now. When it's done, choose the folder again.`; return; }
+  nc.files = files; nc.from = h.name;
+  if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
+  ncRdSummary();
+};
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
   if (!state.lib) return say("Open your Cartridges folder first.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
+  if ($("ncKind").value === "readings") return makeNewReadings(say);
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
@@ -628,6 +671,37 @@ async function makeNewWorkouts(say) {
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
   await showWorkouts();
   toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
+}
+async function makeNewReadings(say) {
+  if (!nc.files) return say("Choose the folder with the recordings first.");
+  let made;
+  try { made = Readings.newCartridge({ title: $("ncName").value, narrator: $("ncRNarr").value.trim(), step: $("ncRStep").value, perDay: $("ncPerDay").value, files: nc.files }); }
+  catch (e) { return say(e.message); }
+  const name = plainName(made.cart.title);
+  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
+  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
+  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  const left = new Set(made.unplaced), copy = nc.files.filter((f) => !left.has(f.path));
+  const h = await sources.getDirectoryHandle(name, { create: true }), ch = await h.getDirectoryHandle("Chapters", { create: true });
+  const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  // copied first; cartridge.json goes in last, so a copy cut short never opens as a cartridge
+  for (let i = 0; i < copy.length; i++) {
+    const f = copy[i], parts = f.rel.split("/"), file = parts.pop();
+    if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
+    let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+    try { await put(d, file, await f.handle.getFile()); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in Cartridges › Sources › ${name}. Remove that folder, then try again.`); }
+  }
+  const src = await h.getDirectoryHandle("Source", { create: true });
+  await put(src, "books.tsv", made.books);
+  await put(src, "plan.tsv", made.plan);
+  await put(h, "cartridge.json", made.json);
+  ncRdSummary();
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  await showReadings();
+  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
 }
 $("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();

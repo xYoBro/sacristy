@@ -290,11 +290,82 @@ const Readings = (() => {
     }));
   }
 
+  /* ---------- a new reading cartridge, from the recordings' own names ----------
+     "Genesis 1.m4a" is chapter 1 of Genesis, "Jude.m4a" a book of one chapter, "Sirach 0_ The Prologue.m4a" a
+     prologue, "Proverbs 1_1-7.m4a" part of a chapter. Books come in the order their files sort in (folders too, so
+     "01 Genesis/", "02 Exodus/" keep the Bible's order). A file named any other way isn't guessed at: it's listed. */
+  const AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
+  function booksFromFiles(files) {
+    const sorted = files.filter((f) => AUDIO.test(f.name)).slice().sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true }));
+    const books = [], unplaced = [], byName = new Map();
+    for (const f of sorted) {
+      const stem = f.name.replace(/\.[^.]+$/, "").replace(/\s+/g, " ").trim();
+      let name = null, ch = 1, whole = false, verses = null;
+      const m = stem.match(/^(.*[^\d\s])\s+(\d+)(?:\s*_\s*(.*))?$/);
+      if (m && !/^\d{2,}\b/.test(stem)) {
+        name = m[1].trim(); ch = +m[2];
+        if (/\d/.test(name.replace(/^\d /, ""))) name = null;   // "Psalm 3 take 2": a book's name has no number in it but its "1 " / "2 "
+        if (m[3] && ch > 0) { const v = m[3].trim().match(/^(\d+)\s*-\s*(\d+)$/); if (v) verses = [+v[1], +v[2]]; else name = null; }   // after "_": verses (1-7), or a prologue's name on chapter 0
+      } else if (/^(\d )?[^\d]/.test(stem) && !/\d/.test(stem.replace(/^\d /, ""))) { name = stem; whole = true; }   // "Jude", "1 John" style one-file books
+      if (!name) { unplaced.push(f.path); continue; }
+      const key = norm(name);
+      let b = byName.get(key);
+      if (!b) {
+        const parts = f.path.split("/").slice(0, -1), shelf = parts.length >= 3 ? parts[parts.length - 2].replace(/^\d+[\s._-]+/, "") : "";
+        byName.set(key, (b = { n: books.length + 1, name, file: name, plan: [name], section: shelf || "In order", chapters: 0, have: new Set(), whole: false, parts: {} }));
+        books.push(b);
+      } else if (whole !== b.whole && (whole || b.whole)) { unplaced.push(f.path); continue; }   // "Jude" beside "Jude 1": which is it?
+      b.whole = whole; b.have.add(ch); b.chapters = Math.max(b.chapters, ch, 1);
+      if (verses) { if (b.parts[ch] !== null) (b.parts[ch] = b.parts[ch] || []).push(verses); } else if (ch > 0) b.parts[ch] = null;   // a whole recording of the chapter wins
+    }
+    return { books, unplaced };
+  }
+  const BOOKS_HEAD = "# order\tbook\tfile (as the recordings are named)\tplan (names the plan may use, | between)\tsection on the shelf\tchapters\n";
+  const booksText = (books) => BOOKS_HEAD + books.map((b) => [b.n, b.name, b.file, b.plan.join("|"), b.section, b.chapters].join("\t")).join("\n") + "\n";
+  // A first plan to change in the director's view: so many recorded chapters a day, in book order, each book its own part.
+  function starterPlan(books, perDay = 1) {
+    const days = []; let cur = null;
+    const say = (r) => {
+      const ps = r.b.parts[r.a];
+      if (ps && r.a === r.z) return `${r.b.name} ${r.a}:${Math.min(...ps.map((v) => v[0]))}-${Math.max(...ps.map((v) => v[1]))}`;   // recorded in pieces only
+      return r.b.whole || r.b.chapters === 1 ? r.b.name : r.a === r.z ? `${r.b.name} ${r.a}` : `${r.b.name} ${r.a}-${r.z}`;
+    };
+    const flush = () => { if (cur && cur.runs.length) days.push({ part: cur.part, readings: cur.runs.map(say), question: "" }); cur = null; };
+    for (const b of books) {
+      const chs = [...b.have].filter((c) => c > 0).sort((x, y) => x - y);
+      for (const c of chs) {
+        if (!cur) cur = { part: b.name, runs: [], n: 0 };
+        const last = cur.runs[cur.runs.length - 1];
+        if (last && last.b === b && last.z === c - 1 && !b.parts[c] && !b.parts[last.a]) last.z = c; else cur.runs.push({ b, a: c, z: c });
+        if (++cur.n >= perDay) flush();
+      }
+    }
+    flush();
+    return days;
+  }
+  function newCartridge({ title, narrator = "", step = "Day", perDay = 1, files }) {
+    const t = String(title || "").replace(/\s+/g, " ").trim();
+    if (!t) throw new Error("Give it a name.");
+    const { books, unplaced } = booksFromFiles(files || []);
+    if (!books.length) throw new Error("None of the recordings is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.");
+    const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
+    let code = (words.length > 1 ? words.slice(0, 4).map((w) => w.replace(/[^A-Za-z0-9]/g, "")[0] || "").join("") : t.replace(/[^A-Za-z0-9]/g, "").slice(0, 3)).toUpperCase();
+    if (code.length < 2) code = (code + "RD").slice(0, 2);
+    const id = t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "readings";
+    const plural = (w) => (/(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s");
+    const cart = { cartridge: 1, id, code, title: t, narrator, language: "en", genre: "Spoken Word", pace: "daily",
+      readings: { recordings: "Chapters", books: "Source/books.tsv", plan: "Source/plan.tsv", lists: "Source/lists.tsv", shelfWord: "Books", shelfTitle: "Every book, any time" },
+      words: { step, steps: plural(step), group: "Part", groups: "Parts" }, afterPanel: "Afterwards", kbps: 64 };
+    const plan = starterPlan(books, Math.max(1, +perDay || 1));
+    return { cart, json: JSON.stringify(cart, null, 2) + "\n", books: booksText(books), plan: planText(plan), days: plan.length, bookCount: books.length,
+      chapters: books.reduce((a, b) => a + b.have.size, 0), unplaced, summary: books.map((b) => `${b.name} (${b.have.size})`) };
+  }
+
   // The plain copy's day lists: one .m3u per day, pointing at the book folders beside it, for any player.
   function playlists(r, pathOf) {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;

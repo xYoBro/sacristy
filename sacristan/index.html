@@ -532,7 +532,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
-    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
+    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
     <div class="label" style="margin-top:22px">Its name</div>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <div id="ncRead">
@@ -544,6 +544,19 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <select id="ncPace"><option value="free">Any pace: every one is open</option><option value="daily">One a day: each opens the morning after the one before</option></select>
     <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
     <input id="ncNarr" class="nc-in" placeholder="Your name">
+    </div>
+    <div id="ncRdg" class="hidden">
+      <div class="label" style="margin-top:22px">The recordings</div>
+      <p class="hint" style="margin:4px 0 8px">One file per chapter, named for it: “Genesis 1”, “Ruth 3”. A book of one chapter can be just its name, like “Jude”. Part of a chapter adds its verses after a line: “Proverbs 1_1-7”. Books go in the order their files sort, so number the folders to keep an order: “01 Genesis”, “02 Exodus”. Your files are copied in and never changed.</p>
+      <button class="btn" id="ncPick" type="button">Choose the recordings folder</button>
+      <div class="hint" id="ncRdSum" style="margin-top:8px;white-space:pre-line"></div>
+      <div class="label" style="margin-top:22px">Each one is called a</div>
+      <select id="ncRStep"><option>Day</option><option>Reading</option><option>Session</option></select>
+      <div class="label" style="margin-top:22px">Chapters each day</div>
+      <select id="ncPerDay" style="width:auto;min-width:0"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
+      <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
+      <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -2564,12 +2577,83 @@ const Readings = (() => {
     }));
   }
 
+  /* ---------- a new reading cartridge, from the recordings' own names ----------
+     "Genesis 1.m4a" is chapter 1 of Genesis, "Jude.m4a" a book of one chapter, "Sirach 0_ The Prologue.m4a" a
+     prologue, "Proverbs 1_1-7.m4a" part of a chapter. Books come in the order their files sort in (folders too, so
+     "01 Genesis/", "02 Exodus/" keep the Bible's order). A file named any other way isn't guessed at: it's listed. */
+  const AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
+  function booksFromFiles(files) {
+    const sorted = files.filter((f) => AUDIO.test(f.name)).slice().sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true }));
+    const books = [], unplaced = [], byName = new Map();
+    for (const f of sorted) {
+      const stem = f.name.replace(/\.[^.]+$/, "").replace(/\s+/g, " ").trim();
+      let name = null, ch = 1, whole = false, verses = null;
+      const m = stem.match(/^(.*[^\d\s])\s+(\d+)(?:\s*_\s*(.*))?$/);
+      if (m && !/^\d{2,}\b/.test(stem)) {
+        name = m[1].trim(); ch = +m[2];
+        if (/\d/.test(name.replace(/^\d /, ""))) name = null;   // "Psalm 3 take 2": a book's name has no number in it but its "1 " / "2 "
+        if (m[3] && ch > 0) { const v = m[3].trim().match(/^(\d+)\s*-\s*(\d+)$/); if (v) verses = [+v[1], +v[2]]; else name = null; }   // after "_": verses (1-7), or a prologue's name on chapter 0
+      } else if (/^(\d )?[^\d]/.test(stem) && !/\d/.test(stem.replace(/^\d /, ""))) { name = stem; whole = true; }   // "Jude", "1 John" style one-file books
+      if (!name) { unplaced.push(f.path); continue; }
+      const key = norm(name);
+      let b = byName.get(key);
+      if (!b) {
+        const parts = f.path.split("/").slice(0, -1), shelf = parts.length >= 3 ? parts[parts.length - 2].replace(/^\d+[\s._-]+/, "") : "";
+        byName.set(key, (b = { n: books.length + 1, name, file: name, plan: [name], section: shelf || "In order", chapters: 0, have: new Set(), whole: false, parts: {} }));
+        books.push(b);
+      } else if (whole !== b.whole && (whole || b.whole)) { unplaced.push(f.path); continue; }   // "Jude" beside "Jude 1": which is it?
+      b.whole = whole; b.have.add(ch); b.chapters = Math.max(b.chapters, ch, 1);
+      if (verses) { if (b.parts[ch] !== null) (b.parts[ch] = b.parts[ch] || []).push(verses); } else if (ch > 0) b.parts[ch] = null;   // a whole recording of the chapter wins
+    }
+    return { books, unplaced };
+  }
+  const BOOKS_HEAD = "# order\tbook\tfile (as the recordings are named)\tplan (names the plan may use, | between)\tsection on the shelf\tchapters\n";
+  const booksText = (books) => BOOKS_HEAD + books.map((b) => [b.n, b.name, b.file, b.plan.join("|"), b.section, b.chapters].join("\t")).join("\n") + "\n";
+  // A first plan to change in the director's view: so many recorded chapters a day, in book order, each book its own part.
+  function starterPlan(books, perDay = 1) {
+    const days = []; let cur = null;
+    const say = (r) => {
+      const ps = r.b.parts[r.a];
+      if (ps && r.a === r.z) return `${r.b.name} ${r.a}:${Math.min(...ps.map((v) => v[0]))}-${Math.max(...ps.map((v) => v[1]))}`;   // recorded in pieces only
+      return r.b.whole || r.b.chapters === 1 ? r.b.name : r.a === r.z ? `${r.b.name} ${r.a}` : `${r.b.name} ${r.a}-${r.z}`;
+    };
+    const flush = () => { if (cur && cur.runs.length) days.push({ part: cur.part, readings: cur.runs.map(say), question: "" }); cur = null; };
+    for (const b of books) {
+      const chs = [...b.have].filter((c) => c > 0).sort((x, y) => x - y);
+      for (const c of chs) {
+        if (!cur) cur = { part: b.name, runs: [], n: 0 };
+        const last = cur.runs[cur.runs.length - 1];
+        if (last && last.b === b && last.z === c - 1 && !b.parts[c] && !b.parts[last.a]) last.z = c; else cur.runs.push({ b, a: c, z: c });
+        if (++cur.n >= perDay) flush();
+      }
+    }
+    flush();
+    return days;
+  }
+  function newCartridge({ title, narrator = "", step = "Day", perDay = 1, files }) {
+    const t = String(title || "").replace(/\s+/g, " ").trim();
+    if (!t) throw new Error("Give it a name.");
+    const { books, unplaced } = booksFromFiles(files || []);
+    if (!books.length) throw new Error("None of the recordings is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.");
+    const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
+    let code = (words.length > 1 ? words.slice(0, 4).map((w) => w.replace(/[^A-Za-z0-9]/g, "")[0] || "").join("") : t.replace(/[^A-Za-z0-9]/g, "").slice(0, 3)).toUpperCase();
+    if (code.length < 2) code = (code + "RD").slice(0, 2);
+    const id = t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "readings";
+    const plural = (w) => (/(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s");
+    const cart = { cartridge: 1, id, code, title: t, narrator, language: "en", genre: "Spoken Word", pace: "daily",
+      readings: { recordings: "Chapters", books: "Source/books.tsv", plan: "Source/plan.tsv", lists: "Source/lists.tsv", shelfWord: "Books", shelfTitle: "Every book, any time" },
+      words: { step, steps: plural(step), group: "Part", groups: "Parts" }, afterPanel: "Afterwards", kbps: 64 };
+    const plan = starterPlan(books, Math.max(1, +perDay || 1));
+    return { cart, json: JSON.stringify(cart, null, 2) + "\n", books: booksText(books), plan: planText(plan), days: plan.length, bookCount: books.length,
+      chapters: books.reduce((a, b) => a + b.have.size, 0), unplaced, summary: books.map((b) => `${b.name} (${b.have.size})`) };
+  }
+
   // The plain copy's day lists: one .m3u per day, pointing at the book folders beside it, for any player.
   function playlists(r, pathOf) {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
 
@@ -6086,14 +6170,16 @@ async function dvHearTake(d, p, file) {
 /* ---------- a new cartridge ---------- */
 async function openNewCartridge() {
   $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
+  nc.files = null; nc.from = ""; $("ncRdSum").textContent = "";
   ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
 }
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
-  const work = $("ncKind").value === "workouts";
-  $("ncRead").classList.toggle("hidden", work); $("ncWork").classList.toggle("hidden", !work);
+  const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings";
+  $("ncRead").classList.toggle("hidden", work || rdg); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg);
   $("ncSub").textContent = work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
+    : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
 }
 function ncProgSum() {
@@ -6108,11 +6194,52 @@ function ncProgSum() {
   box.textContent = lines.join("\n");
 }
 $("ncKind").onchange = ncKindShown;
+// Readings: the recordings are already made. Only their names are read here; nothing is opened or changed.
+const nc = { files: null, from: "" };
+async function ncReadFolder(h) {
+  const files = []; let away = 0;
+  async function walk(d, p) {
+    for await (const [name, e] of d.entries()) {
+      if (/^\..+\.icloud$/.test(name)) { away++; continue; }
+      if (name.startsWith(".")) continue;
+      if (e.kind === "directory") await walk(e, `${p}${name}/`);
+      else if (RD_AUDIO.test(name)) { const f = await e.getFile(); files.push({ path: "Chapters/" + p + name, rel: p + name, name, size: f.size, mtime: f.lastModified, handle: e }); }
+    }
+  }
+  await walk(h, "");
+  return { files, away };
+}
+function ncRdSummary() {
+  const box = $("ncRdSum");
+  if (!nc.files) { box.textContent = ""; return; }
+  const { books, unplaced } = Readings.booksFromFiles(nc.files);
+  const chapters = books.reduce((a, b) => a + b.have.size, 0), per = +$("ncPerDay").value || 1;
+  const days = books.length ? Readings.starterPlan(books, per).length : 0;
+  const lines = [books.length
+    ? `From “${nc.from}”: ${fmtN(books.length)} ${books.length === 1 ? "book" : "books"}, ${fmtN(chapters)} ${chapters === 1 ? "chapter" : "chapters"}, ${fmtN(days)} ${days === 1 ? "day" : "days"} at ${per} a day. First ${books.slice(0, 3).map((b) => b.name).join(", ")}${books.length > 3 ? ", …" : "."}`
+    : `Nothing in “${nc.from}” is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.`];
+  if (unplaced.length) {
+    lines.push(`${fmtN(unplaced.length)} ${unplaced.length === 1 ? "file isn't" : "files aren't"} named like a chapter, so ${unplaced.length === 1 ? "it stays" : "they stay"} out: ` + unplaced.slice(0, 6).map((p) => p.replace(/^Chapters\//, "")).join(", ") + (unplaced.length > 6 ? `, and ${fmtN(unplaced.length - 6)} more.` : "."));
+    lines.push("To bring one in, rename it like the others and choose the folder again.");
+  }
+  box.textContent = lines.join("\n");
+}
+$("ncPerDay").onchange = ncRdSummary;
+$("ncPick").onclick = async () => {
+  let h; try { h = await window.showDirectoryPicker({ id: "sacristan-recordings", mode: "read" }); } catch (e) { return; }
+  $("ncRdSum").textContent = "Reading the file names…";
+  const { files, away } = await ncReadFolder(h);
+  if (away) { nc.files = null; $("ncRdSum").textContent = `${fmtN(away)} ${away === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac. In Finder, right-click “${h.name}” and choose Download Now. When it's done, choose the folder again.`; return; }
+  nc.files = files; nc.from = h.name;
+  if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
+  ncRdSummary();
+};
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
   if (!state.lib) return say("Open your Cartridges folder first.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
+  if ($("ncKind").value === "readings") return makeNewReadings(say);
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
@@ -6151,6 +6278,37 @@ async function makeNewWorkouts(say) {
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
   await showWorkouts();
   toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
+}
+async function makeNewReadings(say) {
+  if (!nc.files) return say("Choose the folder with the recordings first.");
+  let made;
+  try { made = Readings.newCartridge({ title: $("ncName").value, narrator: $("ncRNarr").value.trim(), step: $("ncRStep").value, perDay: $("ncPerDay").value, files: nc.files }); }
+  catch (e) { return say(e.message); }
+  const name = plainName(made.cart.title);
+  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
+  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
+  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  const left = new Set(made.unplaced), copy = nc.files.filter((f) => !left.has(f.path));
+  const h = await sources.getDirectoryHandle(name, { create: true }), ch = await h.getDirectoryHandle("Chapters", { create: true });
+  const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  // copied first; cartridge.json goes in last, so a copy cut short never opens as a cartridge
+  for (let i = 0; i < copy.length; i++) {
+    const f = copy[i], parts = f.rel.split("/"), file = parts.pop();
+    if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
+    let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+    try { await put(d, file, await f.handle.getFile()); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in Cartridges › Sources › ${name}. Remove that folder, then try again.`); }
+  }
+  const src = await h.getDirectoryHandle("Source", { create: true });
+  await put(src, "books.tsv", made.books);
+  await put(src, "plan.tsv", made.plan);
+  await put(h, "cartridge.json", made.json);
+  ncRdSummary();
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  await showReadings();
+  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
 }
 $("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();

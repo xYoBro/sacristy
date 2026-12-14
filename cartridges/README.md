@@ -193,6 +193,15 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
 }
 ```
 
+**Starting one.** Home › **Start a new cartridge** › What kind: **Readings**. Name it, choose the folder of
+recordings, say how many chapters a day. Sacristan reads the books and chapters from the file names: "Genesis 1" is
+chapter 1 of Genesis, "Jude" a book of one file, "Proverbs 1_1-7" verses 1 to 7 of a chapter recorded in parts,
+"Sirach 0_ The Prologue" a prologue. Books go in the order their files sort, so number the folders ("01 Genesis",
+"02 Exodus"); a numbered folder above the books names a shelf section ("02 The Wisdom Books"). A file named any other
+way is listed and left out; rename it and choose the folder again. The recordings are copied into `Chapters/` (the
+folder chosen is never changed), with `Source/books.tsv` and a first `Source/plan.tsv` in book order, each book its own
+period. Then change the days in the Director's view and Finish and pack.
+
 **Finish and pack** finishes every recording once with `Finish.chapter` (the same cleanup as a recorded day, tuned
 for a long reading: taps and handling trimmed, room tone evened, quiet strays in pauses taken out, -18 LUFS, peaks
 under -3 dB), writes each as a plain MP3 in `Cartridges/Sources/<cartridge>/<title> - MP3s/<NN Book>/`, adds a playlist a

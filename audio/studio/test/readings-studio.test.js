@@ -360,6 +360,45 @@ async function rememberedSacristy() {
     ok(Buffer.from(walk(library)["Sources/Bible readings/Chapters/24 Proverbs/Proverbs 1_1-7.m4a"].data).equals(Buffer.from(fake)), "the recording is untouched");
   }
 
+  // a new reading cartridge from recordings already made: books and chapters come from the file names
+  {
+    const txt = (d, p) => new TextDecoder().decode(walk(d)[p].data);
+    const recFolder = new FDir("Psalms and Wisdom");
+    const r1 = put(recFolder, "01 Wisdom/19 Psalms/Psalm 1.m4a", reading(6, [])).data, r2 = put(recFolder, "01 Wisdom/19 Psalms/Psalm 2.m4a", reading(6, [])).data;
+    put(recFolder, "01 Wisdom/20 Proverbs/Proverbs 1_1-7.m4a", reading(5, [])); put(recFolder, "01 Wisdom/20 Proverbs/Proverbs 1_8-33.m4a", reading(5, []));
+    put(recFolder, "02 Letters/57 Jude/Jude.m4a", reading(5, [])); put(recFolder, "02 Letters/notes.txt", "not audio"); put(recFolder, "Psalm 3 take 2.m4a", reading(3, []));
+    put(recFolder, "Day 042 Journal.m4a", reading(3, []));
+    const pickBefore = w.showDirectoryPicker;
+    S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");
+    $("ncKind").value = "readings"; $("ncKind").dispatchEvent(new w.Event("change"));
+    ok(!$("ncRdg").classList.contains("hidden") && $("ncRead").classList.contains("hidden") && $("ncWork").classList.contains("hidden"), "choosing Readings shows the recordings questions only");
+    $("ncMake").click(); await until(() => !$("ncErr").classList.contains("hidden"), "no folder yet");
+    ok(/Choose the folder/.test($("ncErr").textContent), "Make it before a folder is chosen says to choose one");
+    w.showDirectoryPicker = async () => recFolder;
+    $("ncPerDay").value = "2"; $("ncPick").click(); await until(() => /books?,/.test($("ncRdSum").textContent) , "summary");
+    const sum = $("ncRdSum").textContent;
+    ok(/3 books, 4 chapters, 2 days at 2 a day/.test(sum) && $("ncName").value === "Psalms and Wisdom", "the folder is read by name: " + sum.split("\n")[0]);
+    ok(/2 files aren't named like a chapter/.test(sum) && /Psalm 3 take 2\.m4a/.test(sum) && /rename it/.test(sum), "files named some other way are listed, with what to do: " + sum.split("\n")[1]);
+    $("ncRNarr").value = "A Reader"; $("ncMake").click();
+    await until(() => S("state.screen") === "readings" && /recordings in/.test($("rdSub").textContent), "new readings open", 8000);
+    const nr = sources.e.get("Psalms and Wisdom"), ncj = JSON.parse(txt(nr, "cartridge.json")), all = walk(nr);
+    ok(ncj.readings && ncj.narrator === "A Reader" && ncj.code === "PAW" && ncj.pace === "daily", "its cartridge.json is a readings cartridge");
+    ok(Buffer.from(all["Chapters/01 Wisdom/19 Psalms/Psalm 1.m4a"].data).equals(Buffer.from(r1)) && Buffer.from(all["Chapters/01 Wisdom/19 Psalms/Psalm 2.m4a"].data).equals(Buffer.from(r2)) && all["Chapters/02 Letters/57 Jude/Jude.m4a"], "the recordings are copied in, folders and all");
+    ok(!all["Chapters/Psalm 3 take 2.m4a"] && !all["Chapters/02 Letters/notes.txt"], "files it couldn't place are left where they were");
+    ok(walk(recFolder)["01 Wisdom/19 Psalms/Psalm 1.m4a"].writes === 0, "the chosen folder is never changed");
+    const plan = txt(nr, "Source/plan.tsv");
+    ok(/^1\tPsalm\tPsalm 1-2$/m.test(plan) && /^2\tProverbs\tProverbs 1:1-33; Jude$/m.test(plan), "a first plan, two a day, Proverbs by its verses: " + plan.split("\n").filter((l) => l && !l.startsWith("#")).join(" | "));
+    ok(/\tWisdom\t/.test(txt(nr, "Source/books.tsv")) && /\tLetters\t/.test(txt(nr, "Source/books.tsv")), "the numbered folders above the books name their shelves");
+    ok(/5 recordings in 3 books, on 2 days/.test($("rdSub").textContent) && $("rdRes").classList.contains("hidden"), "it opens ready to finish: " + $("rdSub").textContent);
+    S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "form again");
+    $("ncKind").value = "readings"; $("ncKind").dispatchEvent(new w.Event("change"));
+    ok($("ncRdSum").textContent === "", "the form starts fresh");
+    $("ncPick").click(); await until(() => /books?,/.test($("ncRdSum").textContent), "summary 2");
+    $("ncMake").click(); await until(() => !$("ncErr").classList.contains("hidden"), "taken");
+    ok(/already has “Psalms and Wisdom”/.test($("ncErr").textContent), "the same name twice is refused");
+    w.showDirectoryPicker = pickBefore;
+  }
+
   console.log(results.join("\n"));
   console.log(results.filter((r) => r.startsWith("FAIL")).length ? "SOME FAILED" : "ALL PASS");
   process.exit();

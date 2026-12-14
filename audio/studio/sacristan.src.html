@@ -532,7 +532,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
-    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
+    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
     <div class="label" style="margin-top:22px">Its name</div>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <div id="ncRead">
@@ -544,6 +544,19 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <select id="ncPace"><option value="free">Any pace: every one is open</option><option value="daily">One a day: each opens the morning after the one before</option></select>
     <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
     <input id="ncNarr" class="nc-in" placeholder="Your name">
+    </div>
+    <div id="ncRdg" class="hidden">
+      <div class="label" style="margin-top:22px">The recordings</div>
+      <p class="hint" style="margin:4px 0 8px">One file per chapter, named for it: “Genesis 1”, “Ruth 3”. A book of one chapter can be just its name, like “Jude”. Part of a chapter adds its verses after a line: “Proverbs 1_1-7”. Books go in the order their files sort, so number the folders to keep an order: “01 Genesis”, “02 Exodus”. Your files are copied in and never changed.</p>
+      <button class="btn" id="ncPick" type="button">Choose the recordings folder</button>
+      <div class="hint" id="ncRdSum" style="margin-top:8px;white-space:pre-line"></div>
+      <div class="label" style="margin-top:22px">Each one is called a</div>
+      <select id="ncRStep"><option>Day</option><option>Reading</option><option>Session</option></select>
+      <div class="label" style="margin-top:22px">Chapters each day</div>
+      <select id="ncPerDay" style="width:auto;min-width:0"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
+      <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
+      <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
