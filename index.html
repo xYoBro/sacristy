@@ -214,7 +214,7 @@
   details.ref > summary h2 { font-size: 36px; }
   details.ref > summary .why { color: var(--ink3); }
   details.ref > summary .more { margin-left: auto; color: var(--rubric); font-weight: 600; }
-  details.ref > summary .more { font-size: 0; } details.ref > summary .more::after { font-size: 16px; content: "Show ▼"; } details.ref[open] > summary .more::after { content: "Hide ▲"; }
+  details.ref > summary .more::after { content: "Show ▼"; } details.ref[open] > summary .more::after { content: "Hide ▲"; }
   .refs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; padding: 0 0 36px; }
   .refs section { padding: 26px 0; border-top: 1px solid var(--line); }
   .refs h3 { font-size: 24px; }
@@ -575,7 +575,7 @@
 
   <!-- REFERENCE -->
   <details class="ref" id="reference">
-    <summary><h2>Reference</h2><span class="tag opt">Optional</span><span class="why">Skip unless something goes wrong, or you're making something new.</span><span class="more">Show</span></summary>
+    <summary><h2>Reference</h2><span class="tag opt">Optional</span><span class="why">Skip unless something goes wrong, or you're making something new.</span><span class="more"></span></summary>
     <div class="refs">
       <section>
         <h3>What lives where</h3>

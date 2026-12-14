@@ -76,7 +76,7 @@ details.opt>summary::-webkit-details-marker{display:none}
 details.opt>summary .sc{margin:0;color:var(--ink)}
 details.opt>summary .tag{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
 details.opt>summary .more{margin-left:auto;color:var(--accent);font-size:14px;font-weight:600}
-details.opt>summary .more{font-size:0} details.opt>summary .more::after{font-size:14px;content:"Show ▼"} details.opt[open]>summary .more::after{content:"Hide ▲"}
+details.opt>summary .more::after{content:"Show ▼"} details.opt[open]>summary .more::after{content:"Hide ▲"}
 details.opt .rubrics{padding-bottom:10px}
 #home .foot{margin-top:40px}
 @media (max-width:700px){
@@ -322,7 +322,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </section>
 
   <details class="opt">
-    <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more">Show</span></summary>
+    <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more"></span></summary>
     <ol class="rubrics">
       <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
       <li><b>Quotations.</b>A small pause before and after each one.</li>
