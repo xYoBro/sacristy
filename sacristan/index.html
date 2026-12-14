@@ -2862,10 +2862,12 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
   }
   function setLine(s, k, n, warm) {
     const bits = [`${warm ? "Warm-up" : "Set"} ${k} of ${n}`];
-    if (s.seconds && !s.up) bits.push(`hold ${mmss(s.seconds)}`);
-    else if (s.seconds) bits.push(`hold as long as you can, at least ${mmss(s.seconds)}`);
+    const reps = () => `${s.reps}${s.to ? "–" + s.to : ""}${s.plus ? "+" : ""} rep${s.reps === 1 && !s.to && !s.plus ? "" : "s"}`;
+    if (s.seconds && s.up) bits.push(`hold as long as you can, at least ${mmss(s.seconds)}`);
+    else if (s.seconds && (s.reps > 1 || s.plus || s.to)) bits.push(`${reps()} in ${mmss(s.seconds)}${s.plus ? " (as many as you can)" : ""}`);   // a timed set with a rep target
+    else if (s.seconds) bits.push(mmss(s.seconds));   // a hold, a round, an interval: the timer says the rest
     else bits.push(`${s.reps}${s.to ? "–" + s.to : ""}${s.plus ? "+" : ""} rep${s.reps === 1 && !s.to && !s.plus ? "" : "s"}${s.plus ? " (as many as you can)" : ""}`);
-    if (s.weight) bits.push(weightText(s.weight, warm));
+    if (s.weight && s.weight.n) bits.push(weightText(s.weight, warm));   // 0 lb is bodyweight, or no weight at all: left unsaid
     if (s.rpe != null) bits.push(`RPE ${num(s.rpe)}`);
     if (s.label) bits.push(s.label);
     return bits.join(" · ");
@@ -2882,10 +2884,15 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
     }
     rounds.forEach((group) => {
       const page = (ex) => (ex.page ? pageId(ex.page) : null);
-      const note = (ex) => (ex.notes || []).join(" ") || undefined;
+      // a web link in a note ("[Demo](https://…)") is left out: Verger plays offline and opens nothing on the web
+      const note = (ex) => {
+        const t = (ex.notes || []).join(" "), bare = t.replace(/\s*\[[^\]]*\]\((?:https?:)?\/\/[^)]*\)/g, "").trim();
+        if (bare !== t.trim()) warn("Web links in exercise notes (like Demo videos) were left out: Verger plays offline.");
+        return bare || undefined;
+      };
       for (const ex of group) (ex.warmup || []).forEach((s, k) => {
         moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.warmup.length, true), note: k === 0 ? note(ex) : undefined }));
-        moves.push({ name: "Rest", seconds: s.rest != null ? s.rest : 60, page: page(ex), advance: o.advance });
+        moves.push(clean({ name: "Rest", seconds: s.rest != null ? s.rest : 60, page: page(ex) || undefined, advance: o.advance === "auto" ? "auto" : undefined }));
       });
       const most = Math.max(...group.map((ex) => ex.sets.length));
       for (let k = 0; k < most; k++) group.forEach((ex, g) => {
@@ -2894,7 +2901,7 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
         moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.sets.length), note: k === 0 && !(ex.warmup || []).length ? note(ex) : undefined, seconds: s.seconds && !s.up ? s.seconds : undefined, advance: s.seconds && !s.up && auto ? "auto" : undefined }));
         const lastInRound = g === group.length - 1 || !group.slice(g + 1).some((x) => x.sets[k]);
         const rest = s.rest != null ? s.rest : lastInRound ? o.rest : 0;
-        if (rest > 0) moves.push(clean({ name: "Rest", seconds: rest, page: page(ex), advance: auto ? "auto" : undefined }));
+        if (rest > 0) moves.push(clean({ name: "Rest", seconds: rest, page: page(ex) || undefined, advance: auto ? "auto" : undefined }));
       });
     });
     while (moves.length && moves[moves.length - 1].name === "Rest") moves.pop();   // nothing to rest for after the last set
