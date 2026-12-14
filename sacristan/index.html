@@ -2934,8 +2934,28 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
     else bits.push(`${s.reps}${s.to ? "–" + s.to : ""}${s.plus ? "+" : ""} rep${s.reps === 1 && !s.to && !s.plus ? "" : "s"}${s.plus ? " (as many as you can)" : ""}`);
     if (s.weight && s.weight.n) bits.push(weightText(s.weight, warm));   // 0 lb is bodyweight, or no weight at all: left unsaid
     if (s.rpe != null) bits.push(`RPE ${num(s.rpe)}`);
-    if (s.label) bits.push(s.label);
+    if (s.label && !redundant(s)) bits.push(s.label);
     return bits.join(" · ");
+  }
+  // A label that only repeats "as many as you can" (Max, AMRAP) is left out.
+  const redundant = (s) => s.plus && /^(max|amrap|as many as (you )?can)$/i.test(String(s.label || "").trim());
+  // The same set in parts, for the big glance-from-the-bench numbers: set ("Set 3 of 3"), figs ([["5+", "reps"],
+  // ["152.5", "lb"]]) and how ("As many as you can"). A plain timer has no figs: the ring shows it.
+  function setParts(s, k, n, warm) {
+    const out = { set: `${warm ? "Warm-up" : "Set"} ${k} of ${n}`, figs: [] }, how = [];
+    const r = `${s.reps}${s.to ? "–" + s.to : ""}${s.plus ? "+" : ""}`, word = s.reps === 1 && !s.to && !s.plus ? "rep" : "reps";
+    if (s.seconds && s.up) { out.figs.push([mmss(s.seconds) + "+", "hold"]); how.push("As long as you can"); }
+    else if (s.seconds && (s.reps > 1 || s.plus || s.to)) { out.figs.push([r, word]); how.push(`In ${mmss(s.seconds)}${s.plus ? ", as many as you can" : ""}`); }
+    else if (!s.seconds) { out.figs.push([r, word]); if (s.plus) how.push("As many as you can"); }
+    if (s.weight && s.weight.n) {
+      if (s.weight.unit === "%") out.figs.push([num(s.weight.n) + "%", warm ? "of working" : "of max"]);
+      else out.figs.push([num(s.weight.n), s.weight.unit]);
+    }
+    if (s.rpe != null) out.figs.push([num(s.rpe), "RPE"]);
+    if (s.label && !redundant(s)) how.push(s.label);
+    if (how.length) out.how = how.join(" · ");
+    if (!out.figs.length) delete out.figs;
+    return out;
   }
   const title = (ex) => ex.name + (ex.equipment ? ` (${ex.equipment.toLowerCase()})` : "");
 
@@ -2956,14 +2976,14 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
         return bare || undefined;
       };
       for (const ex of group) (ex.warmup || []).forEach((s, k) => {
-        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.warmup.length, true), note: k === 0 ? note(ex) : undefined }));
+        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.warmup.length, true), ...setParts(s, k + 1, ex.warmup.length, true), note: k === 0 ? note(ex) : undefined }));
         moves.push(clean({ name: "Rest", seconds: s.rest != null ? s.rest : 60, page: page(ex) || undefined, advance: o.advance === "auto" ? "auto" : undefined }));
       });
       const most = Math.max(...group.map((ex) => ex.sets.length));
       for (let k = 0; k < most; k++) group.forEach((ex, g) => {
         const s = ex.sets[k]; if (!s) return;
         const auto = s.auto || o.advance === "auto";
-        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.sets.length), note: k === 0 && !(ex.warmup || []).length ? note(ex) : undefined, seconds: s.seconds && !s.up ? s.seconds : undefined, advance: s.seconds && !s.up && auto ? "auto" : undefined }));
+        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.sets.length), ...setParts(s, k + 1, ex.sets.length), note: k === 0 && !(ex.warmup || []).length ? note(ex) : undefined, seconds: s.seconds && !s.up ? s.seconds : undefined, advance: s.seconds && !s.up && auto ? "auto" : undefined }));
         const lastInRound = g === group.length - 1 || !group.slice(g + 1).some((x) => x.sets[k]);
         const rest = s.rest != null ? s.rest : lastInRound ? o.rest : 0;
         if (rest > 0) moves.push(clean({ name: "Rest", seconds: rest, page: page(ex) || undefined, advance: auto ? "auto" : undefined }));
