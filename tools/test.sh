@@ -8,7 +8,8 @@
 # Tests use the public fixtures in audio/studio/test/fixtures (a scrambled long course and a readings
 # cartridge). Point SACRISTY_FIXTURES at a folder with your own course/ and readings/ to run them on real
 # cartridges; the golden check is then skipped, since it is about the public fixtures.
-# Verger's screen and phone tests need Chrome and run on their own (see verger/test/look.test.js).
+# Verger's screen and phone tests, and the listener in real Chrome (audio/studio/test/listen-chrome.test.js), need
+# Chrome and run on their own.
 set -u
 cd "$(dirname "$0")/.."; R=$PWD; S=$R/audio/studio; T=$S/test
 O=$(mktemp -d); trap 'rm -rf "$O"; rm -f "$T/lib.js"' EXIT
@@ -38,6 +39,7 @@ run director node director.test.js "$O/S.html"
 run readme node readme.test.js "$O/S.html"
 run workouts-studio node workouts-studio.test.js "$O/S.html"
 run whole-studio node whole-studio.test.js "$O/S.html"
+run listen-studio node listen-studio.test.js "$O/S.html"
 run readings node readings.test.js
 for t in stray trim chapter workouts whole; do run "$t" node "$t.test.js"; done
 cd "$R/verger"

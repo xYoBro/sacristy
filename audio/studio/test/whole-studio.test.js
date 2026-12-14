@@ -116,7 +116,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   $("inboxBtn").click();
   await until(() => S("state.screen") === "inbox" && /waiting/.test($("ibSub").textContent), "Inbox open");
   ok(/^3 recordings are waiting/.test($("ibSub").textContent), "the Inbox counts what's waiting: " + $("ibSub").textContent);
-  ok(["Filed", "Left out", "Transcripts"].every((n) => library.e.get("Inbox").e.get(n) && library.e.get("Inbox").e.get(n).kind === "directory"), "the Inbox holds Filed, Left out and Transcripts");
+  ok(["Filed", "Left out"].every((n) => library.e.get("Inbox").e.get(n) && library.e.get("Inbox").e.get(n).kind === "directory") && !library.e.get("Inbox").e.get("Transcripts"), "the Inbox holds Filed and Left out (words sit beside their recordings, so no Transcripts folder)");
   const notes = [...doc.querySelectorAll("#ibList .ib-note")].map((n) => n.textContent);
   ok(notes.some((n) => /still only in iCloud/.test(n) && /2026-11-01 Leaves\.m4a/.test(n) && /Download Now/.test(n)), "a recording only in iCloud gets the Download Now line");
   ok(notes.some((n) => /Not recordings/.test(n) && /notes\.txt/.test(n)), "a file that isn't a recording is left as it is");

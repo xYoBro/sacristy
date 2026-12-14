@@ -305,6 +305,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
 #inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
 #inbox .ib-note.warn{color:var(--warn)} #inbox .ib-note.muted{color:var(--soft)}
+#inbox .ib-words{margin:0 0 6px}
+#inbox .ib-words summary{cursor:pointer;color:var(--soft)} #inbox .ib-words details p{margin:8px 0 0}
+#inbox .ib-text{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:320px;overflow:auto;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg,transparent);border:1px solid var(--line)}
 #inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
@@ -529,6 +532,18 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ibSub"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
+  <div class="card ib-words hidden" id="ibWords">
+    <div class="label">Words</div>
+    <div class="small muted" id="ibwLine"></div>
+    <div class="cbar hidden"><i id="ibwBar"></i></div>
+    <div class="small faint hidden" id="ibwFirst" style="margin-top:6px">The first time only, Sacristan gets its listener: a download of up to 560 MB, kept by Chrome. After that it works with no internet.</div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="ibwGo">Write down the words</button><button class="btn small hidden" id="ibwStop">Stop for now</button></div>
+    <details class="small muted" style="margin-top:12px"><summary>Optional: how the words are kept</summary>
+      <p>Each recording's words go in a plain text file beside it, with the same name: <i>2026-12-10 First snow.txt</i> beside <i>2026-12-10 First snow.m4a</i>. Filing takes them along, into the cartridge and into Inbox › Filed.</p>
+      <p>That text file is all that's needed later. Words from anywhere count the same: another app, a copy out of Voice Memos, or a few lines typed by hand, saved as a .txt with the recording's name. So nothing here depends on the listener: if it ever stops working, file by hand, or bring words in another way.</p>
+      <p>The listener is the speech model Whisper, running inside this page. Nothing is uploaded. Names often come out wrong; correct a words file in any text editor.</p>
+    </details>
+  </div>
   <div id="ibList"></div>
   <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>

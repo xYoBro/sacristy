@@ -343,6 +343,16 @@ and only then takes it out of the Inbox. Nothing is deleted. A recording still o
 Download Now; one Chrome can't play (Apple Lossless, as Voice Memos saves) is filed as it is, and **Make readable
 copies** (in `tools/`) makes a copy Finish can read.
 
+**A recording's words.** A plain `.txt` with the recording's name, beside it (`2026-12-10 First snow.txt`), holds
+what it says. It is never listed in `cartridge.json` and nothing requires it: it is a help for sorting and naming, and
+words typed by hand or made by any program count the same. Filing carries it along (into `Recordings/` and
+`Inbox/Filed/`). **Write down the words** in the Inbox makes one on the computer with Whisper (the engine in
+`sacristan/listen/`, the model fetched once): each line is `[h:mm:ss] what was said`, under two lines saying where it
+came from. A long recording is heard in pieces of about ten minutes cut at pauses, kept as it goes, so Stop or a
+closed window picks up at the next piece; the file is written only when the whole recording is done, and never over
+one that is there. Code: `audio/studio/listen.js` (pure) and `listen-studio.js`; tests `listen-studio.test.js`
+(jsdom) and `listen-chrome.test.js` (Chrome).
+
 The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
 Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
 The library, Recordings, each with + Add. Every change is checked before it's saved.

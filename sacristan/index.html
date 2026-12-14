@@ -305,6 +305,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
 #inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
 #inbox .ib-note.warn{color:var(--warn)} #inbox .ib-note.muted{color:var(--soft)}
+#inbox .ib-words{margin:0 0 6px}
+#inbox .ib-words summary{cursor:pointer;color:var(--soft)} #inbox .ib-words details p{margin:8px 0 0}
+#inbox .ib-text{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:320px;overflow:auto;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg,transparent);border:1px solid var(--line)}
 #inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
@@ -529,6 +532,18 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ibSub"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
+  <div class="card ib-words hidden" id="ibWords">
+    <div class="label">Words</div>
+    <div class="small muted" id="ibwLine"></div>
+    <div class="cbar hidden"><i id="ibwBar"></i></div>
+    <div class="small faint hidden" id="ibwFirst" style="margin-top:6px">The first time only, Sacristan gets its listener: a download of up to 560 MB, kept by Chrome. After that it works with no internet.</div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="ibwGo">Write down the words</button><button class="btn small hidden" id="ibwStop">Stop for now</button></div>
+    <details class="small muted" style="margin-top:12px"><summary>Optional: how the words are kept</summary>
+      <p>Each recording's words go in a plain text file beside it, with the same name: <i>2026-12-10 First snow.txt</i> beside <i>2026-12-10 First snow.m4a</i>. Filing takes them along, into the cartridge and into Inbox › Filed.</p>
+      <p>That text file is all that's needed later. Words from anywhere count the same: another app, a copy out of Voice Memos, or a few lines typed by hand, saved as a .txt with the recording's name. So nothing here depends on the listener: if it ever stops working, file by hand, or bring words in another way.</p>
+      <p>The listener is the speech model Whisper, running inside this page. Nothing is uploaded. Names often come out wrong; correct a words file in any text editor.</p>
+    </details>
+  </div>
   <div id="ibList"></div>
   <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
@@ -3080,6 +3095,86 @@ const Whole = (() => {
   return { VERSION, SHELVES, DATE, is, blank, newId, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
 })();
 if (typeof module !== "undefined") module.exports = Whole;
+
+/* ---------- the words of a recording, kept as plain text (pure: no page, no files) ----------
+   A recording's words are kept in a plain text file beside it, with the same name: "2026-12-10 First snow.txt" beside
+   "2026-12-10 First snow.m4a". That file is the whole of the arrangement. Sacristan can write it (Listen), but any
+   other way of getting the words counts the same: another transcriber, a copy out of Voice Memos, or typed by hand.
+   Nothing later (sorting, splitting, shaping) needs more than that text, so no tool is ever needed to read it.
+
+   The words Sacristan writes look like this, a line for each stretch of speech with the time it starts:
+     Words of "2026-12-10 First snow.m4a", written down by Sacristan on 2026-12-14 with Whisper large-v3-turbo, on this computer.
+     Names may be spelled wrong. Correct anything here by hand; Sacristan never writes over this file.
+
+     [0:00:04] It's snowing, come and look.
+     [0:00:09] Can we go out?
+   A line without a time is fine too (a hand-written file): it just has no time. */
+const Listen = (() => {
+  const SR = 16000;            // what the speech model listens at
+  const PIECE = 600;           // a long recording is listened to ten minutes at a time, so it can stop and carry on
+  const pad = (n) => String(n).padStart(2, "0");
+  function clock(s) { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; }
+  // "2026-12-10 First snow.m4a" › "2026-12-10 First snow.txt"
+  const wordsName = (name) => String(name).replace(/\.[^./]+$/, "") + ".txt";
+  const isWords = (name) => /\.txt$/i.test(name) && !/^\./.test(name);
+
+  // Where to cut a long recording into pieces: near every PIECE seconds, at the quietest half second within 15 seconds
+  // either side, so a cut falls in a pause and not in a word. Returns the start of each piece, in samples.
+  function cuts(x, sr = SR, piece = PIECE) {
+    const out = [0], win = Math.round(sr / 2), hop = Math.round(sr / 10), reach = 15 * sr;
+    for (let at = piece * sr; at < x.length - 60 * sr; at += piece * sr) {
+      const seen = [];
+      for (let i = Math.max(out[out.length - 1] + 60 * sr, at - reach); i <= Math.min(x.length - win, at + reach); i += hop) {
+        let e = 0; for (let j = i; j < i + win; j += 4) e += x[j] * x[j];
+        seen.push([i + (win >> 1), e]);
+      }
+      // the quietest half second; any about as quiet (real silence is never quite zero) counts the same, and of
+      // those the one nearest the mark wins
+      const low = seen.reduce((m, s) => Math.min(m, s[1]), Infinity), near = low * 1.5 + (win / 4) * 1e-8;
+      let best = at, gap = Infinity;
+      for (const [mid, e] of seen) if (e <= near && Math.abs(mid - at) < gap) { best = mid; gap = Math.abs(mid - at); }
+      out.push(best);
+    }
+    return out;
+  }
+  // Is there anything to hear in it at all? (The model makes words up out of silence.)
+  function quiet(x) { let m = 0; for (let i = 0; i < x.length; i += 16) { const a = Math.abs(x[i]); if (a > m) m = a; } return m < 0.003; }
+
+  // The model's stretches of speech › lines with times from the start of the whole recording. A stretch the model
+  // repeats over and over (it does, in long silences) is kept once.
+  const NOISE = /^[\s.…♪*-]*$|^\s*[\[(](music|silence|blank_audio|no speech|inaudible)[\])]\s*$/i;
+  function lines(chunks, offset = 0) {
+    const out = [];
+    for (const c of chunks || []) {
+      const text = String(c.text || "").replace(/\s+/g, " ").trim();
+      if (!text || NOISE.test(text)) continue;
+      const t = (c.timestamp && isFinite(c.timestamp[0]) ? c.timestamp[0] : 0) + offset;
+      const last = out[out.length - 1];
+      if (last && last.text === text) continue;
+      out.push({ t: Math.round(t * 10) / 10, text });
+    }
+    return out;
+  }
+  // The whole file, ready to save.
+  function text(name, ls, { day, model }) {
+    const head = `Words of "${name}", written down by Sacristan on ${day} with ${model}, on this computer.\n` +
+      "Names may be spelled wrong. Correct anything here by hand; Sacristan never writes over this file.\n";
+    return head + "\n" + (ls.length ? ls.map((l) => `[${clock(l.t)}] ${l.text}`).join("\n") : "(No words were heard in it.)") + "\n";
+  }
+  // Any words file, Sacristan's or not, read back: lines with a time where they have one. The heading lines go.
+  function read(s) {
+    const out = [];
+    for (const raw of String(s || "").replace(/^﻿/, "").split(/\r?\n/)) {
+      const l = raw.trim(); if (!l) continue;
+      if (/^Words of ".*", written down by /.test(l) || /^Names may be spelled wrong\./.test(l)) continue;
+      const m = /^\[(\d+):(\d{2}):(\d{2})\]\s*(.*)$/.exec(l);
+      if (m) out.push({ t: +m[1] * 3600 + +m[2] * 60 + +m[3], text: m[4] }); else out.push({ t: null, text: l });
+    }
+    return out;
+  }
+  return { SR, PIECE, clock, wordsName, isWords, cuts, quiet, lines, text, read };
+})();
+if (typeof module !== "undefined") module.exports = Listen;
 
 </script>
 <script>
@@ -6905,6 +7000,7 @@ $("newBtn").onclick = async () => {
    Finished/Quality report.html, and "<title> - MP3s"; the packed cartridge goes at the top of Cartridges. */
 const WH = { cart: null, log: null, running: false, stop: false, wake: null, back: null, pick: "" };
 const WH_SKIP = new Set(["Filed", "Left out", "Transcripts"]);   // folders inside the Inbox that aren't new recordings
+const WH_MAKE = ["Filed", "Left out"];   // the ones Sacristan makes (a recording's words sit beside it, so Transcripts is no longer made)
 
 async function openWhole(h, cj) {
   if (!Whole.is(cj)) throw Object.assign(new Error(`“${h.name}” › cartridge.json isn't one Sacristan can read.`), { cartridge: true });
@@ -7172,20 +7268,28 @@ async function whLib() {
 }
 async function whInboxDir(lib, create = true) {
   const ib = await lib.getDirectoryHandle("Inbox", { create });
-  if (create) for (const n of WH_SKIP) await ib.getDirectoryHandle(n, { create: true });
+  if (create) for (const n of WH_MAKE) await ib.getDirectoryHandle(n, { create: true });
+  // an empty Transcripts folder from before words were kept beside their recordings goes; one with anything in it stays
+  if (create) try { const t = await ib.getDirectoryHandle("Transcripts"); let empty = true; for await (const [n] of t.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (empty) await ib.removeEntry("Transcripts", { recursive: true }); } catch (e) {}
   return ib;
 }
 // Every recording waiting in the Inbox: loose ones, and each folder dropped in as a batch. Nothing is opened here.
+// A text file beside a recording, with its name, is its words (Listen.wordsName), wherever they came from.
 async function whInboxList(lib) {
   const ib = await whInboxDir(lib), recs = [], away = [], other = [];
   async function walk(d, p, batch) {
-    for await (const [name, e] of d.entries()) {
+    const all = []; for await (const ent of d.entries()) all.push(ent);
+    const texts = new Map(all.filter(([n, e]) => e.kind === "file" && Listen.isWords(n)).map(([n, e]) => [n.toLowerCase(), [n, e]])), used = new Set();
+    for (const [name, e] of all) if (e.kind === "file" && RD_AUDIO.test(name) && texts.has(Listen.wordsName(name).toLowerCase())) used.add(Listen.wordsName(name).toLowerCase());
+    for (const [name, e] of all) {
+      if (e.kind === "file" && used.has(name.toLowerCase())) continue;
       if (!p && WH_SKIP.has(name)) continue;
       const m = /^\.(.+)\.icloud$/.exec(name);
       if (m) { if (RD_AUDIO.test(m[1])) away.push(p + m[1]); continue; }
       if (name.startsWith(".")) continue;
       if (e.kind === "directory") await walk(e, `${p}${name}/`, batch || name);
-      else if (RD_AUDIO.test(name)) { const f = await e.getFile(); recs.push({ path: p + name, name, batch, size: f.size, mtime: f.lastModified, handle: e, parent: d }); }
+      else if (RD_AUDIO.test(name)) { const f = await e.getFile(), t = texts.get(Listen.wordsName(name).toLowerCase());
+        recs.push({ path: p + name, name, batch, size: f.size, mtime: f.lastModified, handle: e, parent: d, words: t ? t[1] : null, wordsName: t ? t[0] : "" }); }
       else other.push(p + name);
     }
   }
@@ -7220,7 +7324,7 @@ function whProbe(x, el, hint) {
   const a = document.createElement("audio"), url = URL.createObjectURL(x.blob);
   let done = false;
   const end = (ok) => { if (done) return; done = true; a.removeAttribute("src"); try { a.load(); } catch (e) {} URL.revokeObjectURL(url);
-    if (ok && isFinite(a.duration) && a.duration > 0) el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`;
+    if (ok && isFinite(a.duration) && a.duration > 0) { const len = el.querySelector(".ib-len"); if (len) len.textContent = ` · ${Lib.clock(Math.round(a.duration))}`; else el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`; }
     else if (!ok) hint.classList.remove("hidden"); };
   a.preload = "metadata"; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); setTimeout(() => end(null), 8000);
   a.src = url;
@@ -7238,6 +7342,7 @@ async function whInboxPaint(msg) {
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
   catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read Cartridges › Inbox: ${e.message || e}`, "bad"); return; }
   WH.inbox = L;
+  lsPaint(L);
   const n = L.recs.length;
   $("ibSub").textContent = n ? `${fmtN(n)} ${n === 1 ? "recording is" : "recordings are"} waiting. File each into a cartridge: it's copied in, checked, and only then moved to Inbox › Filed.`
     : "Nothing is waiting. Put new recordings in Cartridges › Inbox, then come back here.";
@@ -7297,8 +7402,23 @@ function whRow(x, carts) {
   };
   const file = Object.assign(document.createElement("button"), { className: "btn primary small", textContent: "File it…" });
   file.onclick = () => whFileForm(row, x, carts);
-  top.append(name, hear, file);
+  top.append(name, hear);
+  if (x.words) {   // its words: shown here, read from the text file beside it
+    const wb = Object.assign(document.createElement("button"), { className: "btn small", textContent: "Words" });
+    wb.onclick = async () => {
+      const open = row.querySelector(".ib-text"); if (open) return open.remove();
+      let raw = ""; try { raw = new TextDecoder().decode(new Uint8Array(await (await x.words.getFile()).arrayBuffer())); } catch (e) {}
+      const ls = Listen.read(raw);
+      const pre = Object.assign(document.createElement("div"), { className: "ib-text" });
+      pre.textContent = ls.length ? ls.map((l) => (l.t == null ? "" : `${Listen.clock(l.t)}  `) + l.text).join("\n") : "(The words file is empty.)";
+      facts.after(pre);
+    };
+    top.append(wb);
+  }
+  top.append(file);
   row.append(top, facts, hint);
+  facts.append(Object.assign(document.createElement("span"), { className: "ib-len" }));
+  if (x.words) facts.append(" · words written down");
   x.handle.getFile().then((f) => { x.blob = f; if (typeof Audio !== "undefined" && f instanceof Blob) whProbe(x, facts, hint); }).catch(() => {});
   return row;
 }
@@ -7334,7 +7454,7 @@ function whFileForm(row, x, carts) {
       const c = carts.find((k) => k.h.name === F.cart.value);
       const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
       WH.pick = c.h.name;
-      await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
+      await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. ${out.words ? "Its words went with it. " : ""}The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
     } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
     finally { state.busy = false; }
   };
@@ -7385,22 +7505,32 @@ async function whFile(x, cc, { title, date, section }) {
   const src = await x.handle.getFile(), parts = rec.file.split("/"), name = parts.pop();
   let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
   await whCopy(src, d, name);
+  // its words go beside the copy, named the same way; if they can't, the recording is still filed and they stay put
+  let wordsIn = false, note = "";
+  if (x.words) {
+    const wn = Listen.wordsName(name);
+    try { if (await hasFile(d, wn)) throw new Error(`${wn} is already in the cartridge`); await whCopy(await x.words.getFile(), d, wn); wordsIn = true; }
+    catch (e) { note = ` Its words couldn't go with it (${e.message || e}), so they're still in the Inbox.`; }
+  }
   const why = await whWrite(cart, root);
   if (why) throw new Error(why);
   cc.c = cart;
   if (state.whole && state.root && state.root.name === root.name) whUse(cart);
-  // the original, out of the way: Inbox › Filed › (its batch folder) › its own name
-  let note = "";
+  // the original, out of the way: Inbox › Filed › (its batch folder) › its own name, its words beside it
   try {
     let fd = await WH.inbox.ib.getDirectoryHandle("Filed", { create: true });
     const sub = x.path.split("/").slice(0, -1); for (const p of sub) fd = await fd.getDirectoryHandle(p, { create: true });
-    await whCopy(src, fd, await whFreeName(fd, x.name));
+    const dot = x.name.lastIndexOf("."), base = dot > 0 ? x.name.slice(0, dot) : x.name, ext = dot > 0 ? x.name.slice(dot) : "";
+    let fn = x.name, k = 2;
+    while ((await hasFile(fd, fn)) || (wordsIn && (await hasFile(fd, Listen.wordsName(fn))))) fn = `${base} ${k++}${ext}`;
+    await whCopy(src, fd, fn);
+    if (wordsIn) { await whCopy(await x.words.getFile(), fd, Listen.wordsName(fn)); await x.parent.removeEntry(x.wordsName); }
     await x.parent.removeEntry(x.name);
     // a batch folder left empty goes too, so the Inbox shows only what's waiting
     if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
       for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
-  } catch (e) { note = ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
-  return { rec, section: rec.file.split("/")[1], note };
+  } catch (e) { note += ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  return { rec, section: rec.file.split("/")[1], note, words: wordsIn };
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
 function whNewFromInbox() {
@@ -7864,12 +7994,162 @@ function whvRecordings(sh) {
   sec.append(add);
 }
 
+/* ---------- Listen: writing down the words of the Inbox's recordings, on this computer (listen.js, listen/worker.js) ----------
+   A helper, never a need. The words go in a plain text file beside each recording, with its name (Listen.wordsName),
+   and that file is all that anything later reads. If the listener can't run here (no internet the first time, an old
+   computer, the speech model's address gone), the Inbox and filing work exactly as they do without it, and words
+   from anywhere else, in a .txt of the same name, count the same.
+   Nothing is uploaded: the recording is read here, and the model runs in a worker inside this page. The model itself
+   is downloaded once from Hugging Face and kept by Chrome. A long recording is listened to ten minutes at a time, and
+   what's done is kept, so Stop (or closing the window) loses at most the ten minutes in hand. */
+const LS = { w: null, hello: null, ready: false, why: "", running: false, stop: false, seq: 0, wait: new Map(), speed: 0 };
+const LS_LANG = "en";   // the language recordings are in; the model is told, so it never translates
+
+function lsWhyNot() {
+  if (location.protocol === "file:") return "Sacristan is open from a file on this Mac, and the listener only runs from its web address. Open Sacristan from the Sacristy front page.";
+  if (typeof Worker === "undefined") return "This browser can't run the listener. Use Chrome.";
+  return "";
+}
+// The worker, started once. Resolves with what this computer can run, or throws why it can't.
+function lsStart() {
+  if (LS.hello) return Promise.resolve(LS.hello);
+  const why = lsWhyNot(); if (why) return Promise.reject(new Error(why));
+  return new Promise((res, rej) => {
+    let w;
+    try { w = new Worker(new URL("listen/worker.js", location.href), { type: "module" }); } catch (e) { return rej(new Error("The listener couldn't start in this browser.")); }
+    const t = setTimeout(() => { w.terminate(); rej(new Error("The listener didn't start. Is the internet on? It's needed the first time.")); }, 30000);
+    w.onerror = (e) => { clearTimeout(t); try { e.preventDefault(); } catch (x) {} w.terminate(); LS.w = null; rej(new Error("The listener couldn't start. Is the internet on? It's needed the first time.")); };
+    w.onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type === "up") w.postMessage({ type: "hello" });
+      else if (m.type === "hello") { clearTimeout(t); LS.w = w; LS.hello = m; w.onmessage = lsHeard; w.onerror = null; res(m); }
+    };
+  });
+}
+function lsHeard(e) {
+  const m = e.data || {};
+  if (m.type === "progress" && LS.onProgress) LS.onProgress(m);
+  else if (m.type === "ready") { LS.ready = true; const p = LS.wait.get("load"); LS.wait.delete("load"); if (p) p.res(m); }
+  else if (m.type === "words") { const p = LS.wait.get(m.id); LS.wait.delete(m.id); if (p) p.res(m.chunks); }
+  else if (m.type === "error") { const k = m.during === "load" ? "load" : m.id, p = LS.wait.get(k); LS.wait.delete(k); if (p) p.rej(new Error(m.message)); }
+}
+async function lsLoad(onProgress) {
+  const h = await lsStart();
+  if (LS.ready) return h;
+  LS.onProgress = onProgress;
+  await new Promise((res, rej) => { LS.wait.set("load", { res, rej }); LS.w.postMessage({ type: "load", kind: h.kind }); });
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}   // so Chrome keeps the model
+  return h;
+}
+function lsWords(audio) {
+  const id = ++LS.seq;
+  return new Promise((res, rej) => { LS.wait.set(id, { res, rej }); LS.w.postMessage({ type: "words", id, audio, language: LS_LANG }, [audio.buffer]); });
+}
+function lsQuit() { if (LS.w) LS.w.terminate(); LS.w = null; LS.hello = null; LS.ready = false; for (const p of LS.wait.values()) p.rej(new Error("Stopped.")); LS.wait.clear(); }
+
+// A recording, read here at the model's rate, one channel.
+async function lsDecode(x) {
+  const ab = await (await x.handle.getFile()).arrayBuffer();
+  let buf;
+  try { buf = await new OfflineAudioContext(1, 1, Listen.SR).decodeAudioData(ab); }
+  catch (e) { throw new Error("Chrome can't open this one. If it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again."); }
+  const n = buf.numberOfChannels, out = new Float32Array(buf.length);
+  if (n === 1) out.set(buf.getChannelData(0));
+  else for (let c = 0; c < n; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < out.length; i++) out[i] += ch[i] / n; }
+  return out;
+}
+const lsKey = (x) => `listen:${x.path}|${x.size}|${x.mtime}`;
+const lsDay = () => Whole.isoDay(Date.now());
+const lsMin = (s) => `${fmtN(Math.max(1, Math.round(s / 60)))} min`;
+
+// One recording: its words, ten minutes at a time, then the text file beside it (never over one already there).
+async function lsOne(x, say) {
+  const samples = await lsDecode(x), secs = samples.length / Listen.SR, at = Listen.cuts(samples, Listen.SR, Listen.PIECE);
+  const kept = await kv.get(lsKey(x)).catch(() => null), sofar = kept && kept.lines ? kept : { done: 0, lines: [] };
+  for (let i = sofar.done; i < at.length; i++) {
+    if (LS.stop) return false;
+    const from = at[i], to = i + 1 < at.length ? at[i + 1] : samples.length;
+    say(from / Listen.SR, secs);
+    const piece = samples.slice(from, to), t0 = Date.now();
+    if (!Listen.quiet(piece)) {
+      const chunks = await lsWords(piece);
+      sofar.lines = sofar.lines.concat(Listen.lines(chunks, from / Listen.SR));
+      const took = (Date.now() - t0) / 1000; if (took > 0.5) LS.speed = ((to - from) / Listen.SR) / took;
+    }
+    sofar.done = i + 1;
+    await kv.set(lsKey(x), sofar);
+  }
+  const name = Listen.wordsName(x.name);
+  if (await hasFile(x.parent, name)) throw new Error(`${name} is already there, so it was left as it is.`);
+  const wr = await (await x.parent.getFileHandle(name, { create: true })).createWritable();
+  await wr.write(Listen.text(x.name, sofar.lines, { day: lsDay(), model: LS.hello.name })); await wr.close();
+  await kv.set(lsKey(x), null);
+  return true;
+}
+
+/* ---------- the Words card at the top of the Inbox ---------- */
+function lsPaint(L) {
+  const box = $("ibWords"); if (!box) return;
+  const todo = L.recs.filter((x) => !x.words);
+  box.classList.toggle("hidden", !L.recs.length);
+  if (!L.recs.length || LS.running) return;
+  $("ibwBar").parentElement.classList.add("hidden");
+  $("ibwStop").classList.add("hidden");
+  if (!todo.length) { $("ibwLine").textContent = `Every recording here has its words.`; $("ibwGo").classList.add("hidden"); return; }
+  const why = LS.why || lsWhyNot();
+  $("ibwGo").classList.toggle("hidden", !!lsWhyNot());
+  $("ibwGo").textContent = LS.why ? "Try again" : todo.length === 1 ? "Write down its words" : `Write down the words of all ${todo.length}`;
+  $("ibwLine").textContent = why ? `${why} Filing works the same without words.`
+    : `${todo.length === 1 ? "1 recording has" : `${fmtN(todo.length)} recordings have`} no words yet. Sacristan can write them down on this Mac, with nothing uploaded. They help sort recordings later; filing doesn't need them.`;
+  $("ibwFirst").classList.toggle("hidden", !!why || LS.ready);
+}
+async function lsRun() {
+  if (LS.running || state.busy) return;
+  const todo = (WH.inbox ? WH.inbox.recs : []).filter((x) => !x.words);
+  if (!todo.length) return;
+  LS.running = true; LS.stop = false; LS.why = ""; state.busy = true;
+  $("ibwGo").classList.add("hidden"); $("ibwFirst").classList.add("hidden"); $("ibwStop").classList.remove("hidden"); $("ibwStop").disabled = false;
+  const bar = $("ibwBar"), line = $("ibwLine"); bar.parentElement.classList.remove("hidden"); bar.style.width = "0%";
+  await whKeepAwake(true);
+  let made = 0; const bad = [];
+  try {
+    line.textContent = "Starting the listener…";
+    await lsLoad((p) => { if (p.total) { bar.style.width = `${(p.loaded / p.total) * 100}%`; line.textContent = `Getting the listener, once only: ${whMB(p.loaded)} of ${whMB(p.total)}. After this it works with no internet.`; } });
+    for (let k = 0; k < todo.length && !LS.stop; k++) {
+      const x = todo[k];
+      try {
+        const done = await lsOne(x, (at, secs) => {
+          bar.style.width = `${((k + at / Math.max(1, secs)) / todo.length) * 100}%`;
+          const left = LS.speed ? `, about ${hm((secs - at) / LS.speed)} left on it` : "";
+          line.textContent = `Writing down ${fmtN(k + 1)} of ${fmtN(todo.length)}: ${x.name}, ${lsMin(at)} of ${lsMin(secs)}${left}. Keep this window open; the screen can dim.`;
+        });
+        if (done) made++;
+      } catch (e) { if (!LS.stop) bad.push(`${x.name}: ${(e && e.message) || e}`); }
+    }
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    LS.why = /fetch|network|internet/i.test(m) ? "The listener couldn't be downloaded. Is the internet on? It's needed the first time only." : `The listener couldn't start (${m.replace(/\.$/, "")}).`;
+    lsQuit();
+  } finally {
+    LS.running = false; state.busy = false; await whKeepAwake(false);
+  }
+  const msg = LS.why ? { text: `${LS.why} Nothing was changed, and filing works the same without words.`, cls: "warn" }
+    : LS.stop ? { text: `Stopped. ${made ? `${fmtN(made)} written down. ` : ""}What was done on the one in hand is kept; press Write down again to carry on.`, cls: "" }
+    : { text: `${made === 1 ? "Its words are" : `The words of ${fmtN(made)} recordings are`} written down, each in a text file beside its recording.${LS.speed ? ` It listened about ${Math.max(1, Math.round(LS.speed))} times faster than the recordings play.` : ""}${bad.length ? `\n${bad.length === 1 ? "One" : bad.length} couldn't be done:\n${bad.map((b) => "• " + b).join("\n")}` : ""}`, cls: bad.length ? "warn" : "good" };
+  await whInboxPaint(msg);
+}
+if ($("ibwGo")) {
+  $("ibwGo").onclick = lsRun;
+  $("ibwStop").onclick = () => { LS.stop = true; $("ibwStop").disabled = true; $("ibwLine").textContent = "Stopping after the ten minutes in hand…"; };
+  window.addEventListener("beforeunload", (e) => { if (LS.running) { e.preventDefault(); e.returnValue = ""; } });
+}
+
 /* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------
    When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
    anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
    when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.
    (The apps themselves live on GitHub; a copy for use with no internet is a clone of the Sacristy repo.) */
-const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nNew recordings go in Inbox. Sacristan files them.\n  - Mac: drag them into Cartridges > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Cartridges > Inbox.\n\nTo record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.\nBoth apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
+const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted.\n  - A .txt file with the same name as a recording holds its words, written down by Sacristan or by hand.\n    It goes wherever the recording goes.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nNew recordings go in Inbox. Sacristan files them.\n  - Mac: drag them into Cartridges > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Cartridges > Inbox.\n\nTo record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.\nBoth apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
 async function refreshReadme(lib) {
   if (!README || !lib || location.protocol !== "https:") return 0;
   const bytes = new TextEncoder().encode(README);

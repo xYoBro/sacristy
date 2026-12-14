@@ -26,8 +26,7 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
     ├── <title>.verger.zip                each cartridge, ready for a phone
     ├── Inbox/                            new recordings, waiting to be filed
     │   ├── Filed/                        each original, moved here once its copy is in a cartridge and checked
-    │   ├── Left out/                     pieces of a recording left out of a cartridge (later stages)
-    │   └── Transcripts/                  what each recording says, written out (later stages)
+    │   └── Left out/                     pieces of a recording left out of a cartridge (later stages)
     └── Sources/<cartridge>/              one folder per cartridge
         ├── cartridge.json, Source/       what it is, its scripts or plan (earlier versions in Source/Older versions)
         ├── takes/, Chapters/, Recordings/  the recordings themselves
@@ -44,6 +43,14 @@ name (`2026-12-10 First snow.m4a`), and it goes on the shelf under its year unle
 cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`), and its director's
 view always shows the same five places: What it is, The path, The shelf, The library, Recordings. Ninety Days of
 Contemplation, the Bible and The Program keep their own files and screens, unchanged.
+
+**A recording's words** can be written down by Sacristan, on the computer: in the Inbox, press **Write down the
+words**. The first time, Chrome downloads the listener (a speech model, up to 560 MB) and keeps it; after that it
+works with no internet, and the recordings never leave the computer. Each recording's words are saved as a plain
+`.txt` beside it, with the same name, and go with it when it's filed. That text file is the whole arrangement:
+words typed by hand, or made by any other program, count the same, and nothing needs the listener. A long recording
+is heard in pieces of about ten minutes, so it can be stopped and picks up where it left off. Sacristan never
+writes over a words file, so corrections made by hand stay. The engine is kept unchanged in `sacristan/listen/`.
 Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
 `tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
 and after.
@@ -73,6 +80,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | `pack/` | Packs a cartridge from the command line, the backup for Sacristan's Finish |
 | `folder/` | `READ ME FIRST.txt`, the one file Sacristan keeps in the Cartridges folder |
 | `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time move to this layout), `Make readable copies.command` (Mac helper for recordings Chrome can't open) |
+| `sacristan/listen/` | The listener that writes down a recording's words, kept unchanged (see its `README.md`) |
 | `verger/` | The player, as a submodule |
 
 ## Building and testing
@@ -86,7 +94,8 @@ The tests run on public fixtures in `audio/studio/test/fixtures/`: a long daily 
 and a readings cartridge. To run them on real cartridges, point `SACRISTY_FIXTURES` at a folder holding your own
 `course/` and `readings/` (with `readings-files.txt` for the full plan check). `tools/golden.txt` records how the
 fixtures read and pack; after a change you meant to make, `tools/test.sh --approve` writes it again. Verger's
-screen and phone tests need Chrome and run on their own (`verger/test/look.test.js`).
+screen and phone tests need Chrome and run on their own (`verger/test/look.test.js`), and so does the listener's
+(`CHROME=<path> node audio/studio/test/listen-chrome.test.js`, after `npm install puppeteer-core`).
 
 ## How the pages are set
 

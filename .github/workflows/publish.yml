@@ -72,6 +72,7 @@ jobs:
           cp index.html guide.html sw.js *.png LICENSE README.md _site/
           mkdir _site/sacristan
           cp sacristan/index.html sacristan/sw.js sacristan/manifest.webmanifest _site/sacristan/
+          cp -r sacristan/listen _site/sacristan/
           mkdir _site/verger
           cp -r verger/index.html verger/sw.js verger/manifest.webmanifest verger/*.png verger/*.md verger/LICENSE verger/samples _site/verger/ 2>/dev/null || true
           mkdir -p _site/cartridges && cp cartridges/*.md _site/cartridges/
