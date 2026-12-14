@@ -361,11 +361,93 @@ const Readings = (() => {
       chapters: books.reduce((a, b) => a + b.have.size, 0), unplaced, summary: books.map((b) => `${b.name} (${b.have.size})`) };
   }
 
+  /* ---------- asking an LLM ----------
+     A prompt that says exactly which recordings there are and the one shape to answer in, and the answer read back
+     line by line. The director's view checks every line against the recordings before anything is saved. */
+  function recordedText(recordings) {
+    const by = new Map();
+    for (const r of recordings) { if (!by.has(r.b)) by.set(r.b, new Set()); by.get(r.b).add(r.ch); }
+    return [...by].sort((a, b) => a[0].n - b[0].n).map(([b, chs]) => {
+      const name = b.plan[0] || b.name, c = [...chs].filter((x) => x > 0).sort((x, y) => x - y);
+      if (b.chapters <= 1 && c.length <= 1) return name;
+      const runs = []; for (const x of c) { const l = runs[runs.length - 1]; if (l && l[1] === x - 1) l[1] = x; else runs.push([x, x]); }
+      return `${name} ${runs.map(([a, z]) => (a === z ? a : `${a}-${z}`)).join(", ")}`;
+    }).join("\n");
+  }
+  function askPrompt(kind, o) {
+    const step = o.step || "day", steps = o.steps || "days";
+    const head = `I'm making “${o.title}”, a set of readings I've recorded, for a phone player called Verger. It plays them one ${step} at a time, in order, and after each ${step}'s readings it can ask one question to sit with.\n\n` +
+      `These are the only recordings there are (book, then chapters):\n${o.recorded}\n\n` +
+      `Write readings the way my plan does: a chapter (“Luke 15”), a run of chapters (“Genesis 1-3”), or verses (“Psalm 119:1-88”). Use only the books and chapters above, spelled as they are there. Put “; ” between two readings.\n\n`;
+    const tail = "\n\nAnswer with only those lines, in one code block, a tab between the columns. No headings, no notes.";
+    if (kind === "questions") {
+      const days = o.plan.filter((d) => d.day >= o.from && d.day <= o.to);
+      return head + `Write one question for each ${step} from ${o.from} to ${o.to}, for after its readings. ` +
+        (o.want ? `What I want: ${o.want}` : "Make each one short and open, in plain words, something a listener can carry through the day. No yes-or-no questions.") +
+        `\n\nThose ${steps} now (number, part, readings, the question there now if any):\n` + days.map((d) => [d.day, d.part, d.readings.join("; "), d.question].filter((x, k) => k < 3 || x).join("\t")).join("\n") +
+        `\n\nAnswer with one line per ${step}: its number, a tab, the question.` + tail;
+    }
+    if (kind === "plan") {
+      return head + `Write the whole plan again. ${o.want || "Keep it as it is, but tidy anything that reads oddly."}\n\n` +
+        `The plan now (one line per ${step}: number, part, readings, question):\n` + o.plan.map((d) => [d.day, d.part, d.readings.join("; "), d.question].filter((x, k) => k < 3 || x).join("\t")).join("\n") +
+        `\n\nAnswer with the whole plan, one line per ${step}: its number (1, 2, 3, none missing), a tab, the name of its part, a tab, its readings, and if it has one, a tab and its question. A part is a run of ${steps} under one name, like “Early World”.` + tail;
+    }
+    return head + `Make a list for the ${o.shelfWord || "Books"} tab, where any reading plays any time: ${o.want || "a short list of the best-loved passages, each with a plain title."}` +
+      (o.lists && o.lists.length ? `\n\nThe lists there now: ${o.lists.join(", ")}. A list with one of these names replaces it.` : "") +
+      `\n\nAnswer with one line per entry: the list's name, a tab, the entry's title (like “The Lost Son”), a tab, its readings.` + tail;
+  }
+  // The answer's lines as cells: the first code block if there is one; tabs, or a table's "|", between the cells.
+  function answerRows(text) {
+    const t = String(text || ""), fence = t.match(/```[^\n]*\n([\s\S]*?)```/);
+    return (fence ? fence[1] : t).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && !/^\|?\s*:?-{3,}/.test(l))
+      .map((l) => (l.includes("\t") ? l.split("\t") : l.includes("|") ? l.replace(/^\||\|$/g, "").split("|") : l.split(/\s{2,}/)).map((c) => c.trim().replace(/^\*\*(.*)\*\*$/, "$1")));
+  }
+  function readAnswer(kind, text, o) {
+    const rows = answerRows(text), problems = [], dayNo = (c) => { const m = String(c).match(/^(?:day\s*)?(\d+)\.?$/i); return m ? +m[1] : null; };
+    const body = rows.filter((r, k) => !(k === 0 && dayNo(r[0]) == null && kind !== "list" && /day|number|#/i.test(r[0])));
+    if (kind === "questions") {
+      const plan = o.plan.map((d) => Object.assign({}, d, { readings: d.readings.slice() }));
+      let fresh = 0, replaced = 0; const seen = new Set();
+      for (const r of body) {
+        const n = dayNo(r[0]), q = r.slice(1).join(" ").trim();
+        if (n == null || !q) { problems.push(`Can't read “${r.join(" ").slice(0, 60)}”: a line is the number, a tab, the question.`); continue; }
+        if (!plan[n - 1]) { problems.push(`There's no ${o.step || "day"} ${n}.`); continue; }
+        if (seen.has(n)) { problems.push(`${n} has two questions.`); continue; }
+        seen.add(n); if (plan[n - 1].question) { if (plan[n - 1].question !== q) replaced++; } else fresh++;
+        plan[n - 1].question = q;
+      }
+      if (!seen.size && !problems.length) problems.push("No lines read. Paste the LLM's whole answer.");
+      return { problems, plan, count: seen.size, summary: `${seen.size} ${seen.size === 1 ? "question" : "questions"}: ${fresh} new, ${replaced} replacing the one there.` };
+    }
+    if (kind === "plan") {
+      const plan = [];
+      for (const r of body) {
+        const n = dayNo(r[0]);
+        if (n == null || r.length < 3) { problems.push(`Can't read “${r.join(" ").slice(0, 60)}”: a line is the number, the part, the readings, then the question if any.`); continue; }
+        if (n !== plan.length + 1) { problems.push(`Number ${n} comes where ${plan.length + 1} should.`); continue; }
+        plan.push({ day: n, part: r[1], readings: r[2].split(";").map((x) => x.trim()).filter(Boolean), question: r.slice(3).join(" ").trim() });
+      }
+      if (!plan.length && !problems.length) problems.push("No lines read. Paste the LLM's whole answer.");
+      for (const d of plan) if (!d.readings.length) problems.push(`${d.day} has no readings.`);
+      const parts = periods(plan).length, was = o.plan.length;
+      return { problems, plan, count: plan.length, summary: `${plan.length} ${plan.length === 1 ? o.step || "day" : o.steps || "days"} in ${parts} ${parts === 1 ? "part" : "parts"}` + (plan.length === was ? "." : `, ${plan.length < was ? was - plan.length + " fewer" : plan.length - was + " more"} than now.`) };
+    }
+    const sections = [];
+    for (const r of body) {
+      if (r.length < 3 || !r[0] || !r[1] || !r[2]) { problems.push(`Can't read “${r.join(" ").slice(0, 60)}”: a line is the list's name, the title, the readings.`); continue; }
+      let sct = sections.find((x) => x.title === r[0]); if (!sct) sections.push((sct = { title: r[0], items: [] }));
+      sct.items.push({ title: r[1], readings: r.slice(2).join(";").split(";").map((x) => x.trim()).filter(Boolean) });
+    }
+    if (!sections.length && !problems.length) problems.push("No lines read. Paste the LLM's whole answer.");
+    const n = sections.reduce((a, x) => a + x.items.length, 0), names = sections.map((x) => (o.lists || []).includes(x.title) ? `${x.title} (replacing the one there)` : x.title);
+    return { problems, sections, count: n, summary: `${n} ${n === 1 ? "entry" : "entries"} in ${names.join(", ")}.` };
+  }
+
   // The plain copy's day lists: one .m3u per day, pointing at the book folders beside it, for any player.
   function playlists(r, pathOf) {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, recordedText, askPrompt, answerRows, readAnswer, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;

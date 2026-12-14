@@ -219,6 +219,12 @@ a period like the one before it joins the two. They're kept in `Source/plan.tsv`
 a tab between), the earlier file in Source › Older versions. **The cartridge itself** sets how a listener moves
 through it (`seek`).
 
+**Ask an LLM.** In the same Director's view, **Ask an LLM** writes a prompt for questions for the days (a period's
+or every day's), the whole plan again (say what to change, like "spread it over 90 days"), or a list for the shelf.
+The prompt names every recording there is and the one shape to answer in. **Copy the prompt**, paste it into Claude or
+any LLM, and paste its whole answer back. Every line is checked against the recordings as it's pasted; **Use it**
+saves only an answer that plays, and keeps the earlier file in Source › Older versions.
+
 **Lists** (optional). The shelf can open with lists before the books, like Wisdom, Parables or Stories. Make them in
 Sacristan: on this screen press **Director's view**, then **+ New list**, and add entries, each a title and its
 readings as the plan writes them ("Luke 15", "Psalm 23; Psalm 103"). Each entry is checked against the recordings as

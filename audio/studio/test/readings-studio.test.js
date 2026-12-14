@@ -287,6 +287,38 @@ async function rememberedSacristy() {
     srow(/Wisdom/).click(); await sleep(20);
     link(sheet(), "Remove list").click(); await sleep(20); btn(sheet(), "Remove it").click(); await sleep(40);
     ok(!/Wisdom/.test(lists()) && /Light/.test(lists()), "Remove list takes only that list out");
+    // Ask an LLM: copy a prompt, paste the answer, every line checked before it's saved
+    let copied = ""; Object.defineProperty(w.navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+    const ask = (id) => $(id), useIt = async () => { ask("rdvAskUse").click(); await sleep(60); };
+    srow(/Ask an LLM/).click(); await sleep(20);
+    ask("rdvAskCopy").click(); await sleep(20);
+    ok(/Genesis 1-2/.test(copied) && /Psalm 1-2/.test(copied) && /one line per day: its number, a tab, the question/.test(copied) && /“The Bible”/.test(copied), "the prompt lists the recordings there are and the one shape to answer in");
+    type(ask("rdvAskAnswer"), "Here you go:\n```\n1\tWhat did you notice first?\n9\tAnything?\n```");
+    ok(/no day 9/.test(ask("rdvAskCheck").textContent) && ask("rdvAskUse").disabled, "a line for a day that isn't there is caught, and nothing can be saved: " + ask("rdvAskCheck").textContent);
+    type(ask("rdvAskAnswer"), "| Day | Question |\n|---|---|\n| 1 | What did you notice first? |");
+    ok(/^1 question/.test(ask("rdvAskCheck").textContent) && !ask("rdvAskUse").disabled, "a table answer is read too: " + ask("rdvAskCheck").textContent);
+    await useIt();
+    ok(/^1\t[^\t]+\t[^\t]+\tWhat did you notice first\?$/m.test(plan()) && S("rdv.view") === "plan", "Use it saves the question and shows the days");
+    srow(/Ask an LLM/).click(); await sleep(20);
+    ask("rdvAskKind").value = "plan"; ask("rdvAskKind").dispatchEvent(new w.Event("change")); await sleep(20);
+    const rows = plan().split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
+    type(ask("rdvAskAnswer"), rows.map((r) => [r[0], "Beginnings", r[2], ...r.slice(3)].join("\t")).join("\n") + "\n4\tBeginnings\tGenesis 9");
+    ok(/no recording of Genesis 9/.test(ask("rdvAskCheck").textContent) && ask("rdvAskUse").disabled, "a plan that names a chapter not recorded is refused: " + ask("rdvAskCheck").textContent);
+    type(ask("rdvAskAnswer"), "```\n" + rows.map((r) => [r[0], "Beginnings", r[2], ...r.slice(3)].join("\t")).join("\n") + "\n```");
+    ok(/^3 days in 1 part\. Every reading plays/.test(ask("rdvAskCheck").textContent), "the whole plan back: " + ask("rdvAskCheck").textContent);
+    await useIt();
+    ok(plan().split("\n").filter((l) => l && !l.startsWith("#")).every((l) => l.split("\t")[1] === "Beginnings") && Object.keys(walk(library)).some((k) => /Source\/Older versions\/plan /.test(k)), "the plan is saved, the earlier one kept");
+    srow(/Ask an LLM/).click(); await sleep(20);
+    ask("rdvAskKind").value = "list"; ask("rdvAskKind").dispatchEvent(new w.Event("change")); await sleep(20);
+    ask("rdvAskCopy").click(); await sleep(20);
+    ok(/one line per entry: the list's name, a tab, the entry's title/.test(copied), "a list prompt asks for name, title, readings");
+    type(ask("rdvAskAnswer"), "Comfort\tThe shepherd\tPsalm 2\nComfort\tA made-up book\tHezekiah 3");
+    ok(/A made-up book/.test(ask("rdvAskCheck").textContent) && ask("rdvAskUse").disabled, "a book there's no recording of is named and refused: " + ask("rdvAskCheck").textContent);
+    type(ask("rdvAskAnswer"), "Comfort\tThe shepherd\tPsalm 2\nComfort\tAfter the flood\tGenesis 9");
+    ok(/Not recorded yet: After the flood/.test(ask("rdvAskCheck").textContent), "a chapter not recorded yet is said, as for a list made by hand: " + ask("rdvAskCheck").textContent);
+    type(ask("rdvAskAnswer"), "Comfort\tThe shepherd\tPsalm 2\nComfort\tThe beginning\tGenesis 1");
+    await useIt();
+    ok(/^Comfort\tThe shepherd\tPsalm 2$/m.test(lists()) && /Light/.test(lists()) && S("rdv.view") === "list", "the list is saved beside the others");
     $("dvBack").click(); await sleep(40);
     ok(S("state.screen") === "readings", "← goes back to the readings screen");
   }

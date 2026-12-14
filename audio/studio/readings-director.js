@@ -3,7 +3,8 @@
    Source/plan.tsv (the days: Readings.planText), Source/lists.tsv (Readings.listsText) and cartridge.json's "seek",
    keeps the earlier file in Source › Older versions, and never touches a recording. What's typed is checked against
    the recordings as it's typed, and a change that would leave the plan needing a fix isn't saved. */
-const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null, busy: false, back: "", L: null, P: null };
+const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null, busy: false, back: "", L: null, P: null,
+  llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
   if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return; } }
@@ -25,7 +26,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "cart") rdvCartSheet(); else rdvSheet();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -115,7 +116,9 @@ function rdvRail() {
   rail.append(bk);
   const it = dvEl("div", "grp"); it.style.marginTop = "26px";
   const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = go("cart", () => {}); it.append(cr); rail.append(it);
+  cr.onclick = go("cart", () => {}); it.append(cr);
+  const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
+  lr.onclick = go("llm", () => {}); it.append(lr); rail.append(it);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);
@@ -438,4 +441,82 @@ function rdvCartSheet() {
     row.append(ok, no); b.append(sel, err, row); v.append(b);
   }
   rows.append(r);
+}
+
+/* ---------- asking an LLM: copy a prompt, paste the answer back, every line checked before it's saved ---------- */
+function rdvLlmOpts() {
+  const ps = Readings.periods(rdv.P), p = ps[Math.min(rdv.per, ps.length - 1)] || { from: 0, to: rdv.P.length - 1 };
+  const [from, to] = rdv.llm.scope === "all" ? [1, rdv.P.length] : [p.from + 1, p.to + 1];
+  return { title: RD.cart.title, step: T.step, steps: T.steps, recorded: Readings.recordedText(RD.r.recordings), plan: rdv.P, from, to,
+    want: rdv.llm.want.trim(), shelfWord: rdvShelf(), lists: rdv.L.sections.filter((x) => x.items.length).map((x) => x.title) };
+}
+// What the answer would do: { cls, text, apply } where apply() saves it (or says why it can't).
+function rdvLlmCheck() {
+  const kind = rdv.llm.kind, raw = rdv.llm.answer;
+  if (!raw.trim()) return { cls: "", text: "" };
+  const a = Readings.readAnswer(kind, raw, rdvLlmOpts());
+  if (a.problems.length) return { cls: "bad", text: a.problems.slice(0, 4).join(" ") + (a.problems.length > 4 ? ` And ${a.problems.length - 4} more.` : "") + " Ask the LLM to fix those lines, or fix them here." };
+  if (kind === "list") {
+    const bad = [], later = [];
+    for (const sct of a.sections) for (const it of sct.items) { const says = rdvSays(it.readings); if (says.cls === "bad") bad.push(`${it.title}: ${says.text}`); else if (says.cls === "warn") later.push(it.title); }
+    if (bad.length) return { cls: "bad", text: bad.slice(0, 3).join(" ") + (bad.length > 3 ? ` And ${bad.length - 3} more.` : "") };
+    return { cls: later.length ? "warn" : "ok", text: `${a.summary} ` + (later.length ? `Not recorded yet: ${later.join(", ")}. ${later.length === 1 ? "It shows" : "They show"} once recorded.` : "Every reading plays."), apply: async () => {
+      const next = rdvCopy().filter((x) => !a.sections.some((n) => n.title === x.title)).concat(a.sections);
+      const why = await rdvWrite(next); if (why) return why;
+      rdv.view = "list"; rdv.list = Math.max(0, rdv.L.sections.findIndex((x) => x.title === a.sections[0].title)); return "";
+    } };
+  }
+  let trial;
+  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: Readings.planText(a.plan, Readings.planHead(RD.text.plan)) }), RD.files); }
+  catch (e) { return { cls: "bad", text: `That can't be read: ${e.message || e}` }; }
+  const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
+  if (fresh.length) return { cls: "bad", text: fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "") };
+  return { cls: "ok", text: `${a.summary} Every reading plays.`, apply: async () => { const why = await rdvWritePlan(a.plan); if (why) return why; rdv.view = "plan"; return ""; } };
+}
+function rdvLlmSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  sh.append(dvEl("div", "eyebrow", "Ask an LLM"));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Write it with an LLM")); sh.append(hr);
+  sh.append(dvEl("p", "meta", "Copy the prompt into Claude or any LLM, then paste its answer here. Every line is checked against your recordings, and nothing is saved until you press Use it. The earlier file is kept in Source › Older versions."));
+  const L = rdv.llm, sec = dvSection(sh, "The prompt", true, "What to ask for"), box = dvEl("div", "rbox editing rdv-llm"); sec.append(box);
+  const kind = dvEl("select"); for (const [v, t] of [["questions", `Questions for the ${T.steps}`], ["plan", `The whole plan: every ${T.step}, its readings and parts`], ["list", `A list for the ${rdvShelf()} tab`]]) { const o = dvEl("option", "", t); o.value = v; o.selected = v === L.kind; kind.append(o); }
+  kind.id = "rdvAskKind";
+  const scope = dvEl("select"); scope.id = "rdvAskScope";
+  const ps = Readings.periods(rdv.P), p = ps[Math.min(rdv.per, ps.length - 1)];
+  if (p) { const o = dvEl("option", "", `${p.name || W.group}: ${W.steps} ${p.from + 1}–${p.to + 1}`); o.value = "per"; scope.append(o); }
+  { const o = dvEl("option", "", `Every ${T.step}: 1–${rdv.P.length}`); o.value = "all"; scope.append(o); }
+  scope.value = p && L.scope === "per" ? "per" : "all"; L.scope = scope.value;
+  const want = dvEl("textarea"); want.id = "rdvAskWant"; want.rows = 2; want.value = L.want;
+  want.placeholder = { questions: "Optional: what kind of question, like short ones a teenager would answer honestly", plan: `What to change, like spread it over 90 ${T.steps}, a Gospel and a psalm each ${T.step}`, list: "What the list is, like ten psalms for a hard day" }[L.kind];
+  const pre = dvEl("textarea"); pre.id = "rdvAskPrompt"; pre.rows = 8; pre.readOnly = true;
+  const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
+  const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "rdvAskCopy";
+  const paintPrompt = () => { pre.value = Readings.askPrompt(L.kind, rdvLlmOpts()); };
+  kind.onchange = () => { L.kind = kind.value; L.answer = ""; rdvRender(); };
+  scope.onchange = () => { L.scope = scope.value; paintPrompt(); paintCheck(); };
+  want.oninput = () => { L.want = want.value; paintPrompt(); };
+  copy.onclick = async () => {
+    paintPrompt();
+    try { await navigator.clipboard.writeText(pre.value); toast("Copied. Paste it into Claude or any LLM, then paste its answer below."); }
+    catch (e) { det.open = true; pre.focus(); pre.select(); toast("Press ⌘C to copy the prompt, then paste it into an LLM."); }
+  };
+  box.append(dvEl("div", "k", "What for"), kind);
+  if (L.kind === "questions") box.append(dvEl("div", "k", `Which ${T.steps}`), scope);
+  const crow = dvEl("div", "edrow"); crow.append(copy);
+  box.append(dvEl("div", "k", "What you want"), want, crow, det);
+  const sec2 = dvSection(sh, "The answer", true, "Pasted back and checked"), box2 = dvEl("div", "rbox editing rdv-llm"); sec2.append(box2);
+  const ans = dvEl("textarea"); ans.id = "rdvAskAnswer"; ans.rows = 8; ans.value = L.answer; ans.placeholder = "Paste the LLM's whole answer here.";
+  const chk = dvEl("div", "rdv-says"); chk.id = "rdvAskCheck";
+  const err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow"), use = dvEl("button", "btn primary", "Use it"); use.id = "rdvAskUse";
+  const paintCheck = () => { const c = rdvLlmCheck(); chk.textContent = c.text; chk.className = "rdv-says" + (c.cls ? " rdv-" + c.cls : ""); use.disabled = !c.apply; err.classList.add("hidden"); return c; };
+  ans.oninput = () => { L.answer = ans.value; paintCheck(); };
+  use.onclick = async () => {
+    const c = paintCheck(); if (!c.apply || rdv.busy) return;
+    use.disabled = true; use.textContent = "Saving…";
+    const why = await c.apply();
+    if (why) { err.textContent = why; err.classList.remove("hidden"); use.disabled = false; use.textContent = "Use it"; return; }
+    L.answer = ""; rdv.edit = null; rdvRender(false); window.scrollTo(0, 0);
+  };
+  row.append(use); box2.append(ans, chk, err, row);
+  paintPrompt(); paintCheck();
 }
