@@ -67,7 +67,9 @@ The tests need `jsdom` (`npm install jsdom`). Several run against a long real ca
 point `SACRISTY_FIXTURES` at a folder holding one (`ndc/`, a daily course; `bible/`, a readings cartridge) to
 run them. Without it they run on the example, or skip with a note.
 
-## License
+## Credits and license
+
+Made by xYoBro and Claude.
 
 MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
 `audio/studio/vendor/README.md`.
