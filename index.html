@@ -101,7 +101,7 @@
 
   /* the device switch under Play */
   .pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 28px 0 6px; }
-  .pick input { position: absolute; opacity: 0; pointer-events: none; }
+  .part > input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
   .pick label { cursor: pointer; padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; font-size: 16px; }
   .pick label small { font-weight: 400; color: var(--ink3); margin-left: 6px; }
   #d-phone:checked ~ .pick label[for=d-phone], #d-mac:checked ~ .pick label[for=d-mac], #d-other:checked ~ .pick label[for=d-other] { background: var(--rubric); color: var(--rubric-ink); border-color: var(--rubric); }
@@ -111,9 +111,9 @@
   #d-phone:focus-visible ~ .pick label[for=d-phone], #d-mac:focus-visible ~ .pick label[for=d-mac], #d-other:focus-visible ~ .pick label[for=d-other] { outline: 3px solid var(--rubric); outline-offset: 2px; }
 
   /* one step: a short note beside a large picture */
-  .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: center; padding: 52px 0; border-bottom: 1px solid var(--line); }
+  .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: start; padding: 52px 0; border-bottom: 1px solid var(--line); }
   .step:last-child { border-bottom: 0; }
-  .note { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 18px; align-content: center; }
+  .note { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 18px; align-content: start; position: sticky; top: 40px; padding-top: 8px; }
   .note .n { grid-row: 1 / span 12; font: 400 50px/1 var(--serif); color: var(--rubric); }
   .note > :not(.n) { grid-column: 2; justify-self: start; }
   .note p { margin: 8px 0 0; color: var(--ink2); max-width: 440px; }
@@ -245,7 +245,7 @@
     .moves { grid-template-columns: 1fr; }
     .moves a { font-size: 20px; }
     .step { grid-template-columns: 1fr; gap: 28px; padding: 40px 0; }
-    .note { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; }
+    .note { grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; position: static; }
     .note .n { font-size: 40px; }
     .pic { min-height: 0; }
     .refs { grid-template-columns: 1fr; }
