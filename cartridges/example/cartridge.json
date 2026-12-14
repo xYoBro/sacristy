@@ -1,0 +1,17 @@
+{
+  "cartridge": 1,
+  "id": "short-pause",
+  "code": "SP",
+  "title": "A Short Pause",
+  "narrator": "Your name",
+  "language": "en",
+  "genre": "Spoken Word",
+  "pace": "free",
+  "scripts": "Source/scripts.txt",
+  "words": { "step": "Day", "steps": "Days", "group": "Week", "groups": "Weeks" },
+  "intro": "Before you start",
+  "afterPanel": "Afterwards",
+  "end": { "title": "That's the week.", "text": "Every day is still here." },
+  "bellSeconds": 6,
+  "kbps": 64
+}

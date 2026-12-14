@@ -1,0 +1,17 @@
+# Recordings and cartridges never go in git: they live in your Cartridges folder.
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.aac
+*.aif
+*.aiff
+*.caf
+*.ogg
+*.opus
+*.verger.zip
+# test scratch
+audio/studio/test/lib.js
+node_modules/
+__pycache__/
+.DS_Store

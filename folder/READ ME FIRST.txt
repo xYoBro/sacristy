@@ -1,0 +1,17 @@
+CARTRIDGES
+
+Recordings to listen to a step at a time, all in this one folder.
+
+Open "Start Here.html" (double-click it). It shows every step with pictures.
+
+The short version, to listen:
+  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.
+    AirDrop a file ending in .verger.zip from this folder to the phone, then tap "Load a cartridge" in Verger
+    and pick it. Each one is named for what is on it. It is an ordinary zip file.
+  - Anything else: open the folder "MP3s for any player". The folders and files are numbered,
+    so any music player plays them in the right order.
+  - If Verger's web address ever stops working: open Sacristy (offline copy) > Verger > index.html.
+
+To record: open Sacristan (xyobro.github.io/sacristy) in Google Chrome and pick this folder.
+
+This folder is everything that's yours. Copy the whole folder to a drive to keep it safe.

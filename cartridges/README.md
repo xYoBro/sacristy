@@ -1,0 +1,213 @@
+# Cartridges
+
+A cartridge is one guided course: its scripts, its recordings, and the one file Verger plays
+(`<title>.verger.zip`, the cartridge packed for the phone).
+`example/` is a three-day one that shows the smallest cartridge that works.
+
+## The path
+
+1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
+   `Cartridges/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
+   or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
+2. **Open** that folder in Sacristan (its web address, or `Sacristy (offline copy)/Sacristan.html`, in Chrome). It checks the
+   cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
+   step with nothing to say, two silences in a row) is listed, and it won't record until it's fixed.
+   For the full report, with what's worth a look too (timing, a missing aim, a part too long to read in one
+   take): `python3 audio/pipeline/course_data.py <cartridge folder> --check`.
+3. **Record and Finish** in Sacristan. Takes save into the cartridge's `takes/`; Finish writes each step's
+   MP3 into its `Finished/` and packs the cartridge for Verger, `<title>.verger.zip`, beside them.
+4. **Play** the zip in Verger on the phone.
+
+Edit a cartridge any time in Sacristan's **director's view** (Days › Director's view): every step by group,
+each piece in place (what it's for, the recording part by part, what's around it, notes for you), and steps
+added, moved or removed. Every change is checked before it's saved; the earlier `scripts.txt` is kept in
+`Source/Older versions`. When a recorded part's words change, that part alone is marked to record again, and
+its old take stays beside it. Moving a step takes its takes and MP3 with it; removing one sets its takes aside
+in `takes/Set aside`, never deleted. Editing the text files by hand still works: Sacristan reads the folder
+fresh each time it opens, and a step whose script changed after it was recorded says so.
+
+Nothing else changes per cartridge: the code reads everything below.
+
+## Folder
+
+    Cartridges/Sources/<name>/
+    ├── cartridge.json    what the cartridge is and what it calls things
+    ├── Source/
+    │   ├── scripts.txt   every step's script
+    │   ├── library.json  optional: reference pages (prayers, how-tos), in Verger's library format
+    │   ├── pages/        optional: a step's own pages (.md or .txt) and their pictures, for @page
+    │   ├── Older versions/  earlier scripts.txt, kept by the director's view at every change
+    │   └── <bible>.tsv   optional: Scripture text, for a reading panel per step
+    ├── takes/            Sacristan's raw recordings: the kept take per part, as FLAC, once a step is finished
+    └── Finished/         the MP3s and Quality report.html
+
+Sacristan writes the packed cartridge, `<title>.verger.zip`, to the top of the `Cartridges` folder, and the same MP3s
+as numbered folders to `Cartridges/MP3s for any player/<title>/`.
+Each build replaces the file in place, then removes older copies of the same cartridge beside it: the old short name
+(`EX.verger.zip`) and numbered copies iCloud or Finder leave ("BIB.verger 2.zip"). The extension stays `.verger.zip`
+on purpose: every computer opens a zip, and a phone's file picker only offers types it knows. Verger knows a
+cartridge by the `id` inside, so the file name can change without losing anyone's place.
+
+Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/scripts.txt"`).
+
+## cartridge.json
+
+```json
+{
+  "cartridge": 1,
+  "id": "short-pause",
+  "code": "SP",
+  "title": "A Short Pause",
+  "narrator": "Your name",
+  "language": "en",
+  "genre": "Spoken Word",
+  "pace": "free",
+  "scripts": "Source/scripts.txt",
+  "words": { "step": "Day", "steps": "Days", "group": "Week", "groups": "Weeks" },
+  "intro": "Before you start",
+  "end": { "title": "That's the week.", "text": "Every day is still here." },
+  "bellSeconds": 6,
+  "kbps": 64
+}
+```
+
+| Field | | |
+|---|---|---|
+| `cartridge` | required | Always `1`. |
+| `id` | required | The cartridge's id in Verger. Letters, digits, `-`. Never change it once people use it: Verger keeps their place by it. |
+| `code` | required | 2 to 4 capital letters. Starts every file name and id (`SP-D01`). |
+| `title` | required | The album name in every MP3, the cartridge's title in Verger, and its file name (`<title>.verger.zip`, characters no computer allows taken out). |
+| `narrator` | | The voice. Written as the MP3's artist. |
+| `language` | | Two-letter code (`en`). Written as the MP3's language. |
+| `genre` | | Default `Spoken Word`. |
+| `pace` | | `daily`: one step a day, the next opens tomorrow. `free` (default): all open. |
+| `scripts` | required | The scripts file. |
+| `library` | | Reference pages, as a Verger `library` array. A step's `@guide` links to one by id or title. |
+| `bible` | | Tab-separated Scripture text, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. |
+| `words` | | What things are called: `step`, `steps`, `group`, `groups`, `library`, `libraryTitle`. Defaults: Step, Steps, Section, Sections, Library. Sacristan and Verger use these words everywhere they'd say "day" or "stage". The `step` word is also how headings are read (`=== DAY 7` is step 7 when `step` is `Day`). |
+| `intro` | | The label for a step 0 (an introduction before step 1). |
+| `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Lectio's Read, Stay, Speak, Rest. |
+| `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
+| `end` | | `{title, text}` that Verger shows when every step is done. |
+| `prayers` | | Openings of set prayers (`"Our Father"`). A line that starts with one is marked as a prayer for the narrator. |
+| `levelCheck` | | The line Sacristan asks the narrator to read for the level check. Default: the opening of step 1's longest part. |
+| `bellSeconds` | | How long each bell rings. Default 6. |
+| `kbps` | | MP3 bit rate. Default 64 (mono speech). |
+
+## scripts.txt
+
+Plain text, one step after another. Blank lines don't matter.
+
+    === DAY 1 | Arriving | Week 1: Beginning | 2
+    @aim Sit down and stay for one minute.
+    @reflect What pulled at you to get up?|What was it like to stay?
+    * bell
+    Day 1. Arriving.
+    Sit where your back can be straight without straining. Let your hands rest.
+    ~ 0:10
+    Today has one task: stay.
+    ~ 1:00
+    Carry this into your day: you showed up.
+    * bell
+
+**Heading:** `=== label | title | group | minutes`
+
+- `label`: `DAY 7` (the `step` word and a number). Anything else, like `BEFORE DAY 1`, is the introduction, step 0.
+- `title`: the step's theme, a few words.
+- `group`: `Week 1: Beginning` (any word, the number, a colon, the name). The introduction can leave it blank-ish (`Orientation`) and files with the first group.
+- `minutes`: how long the step should run. `--check` holds the script to it (within 20%, at 130 words a minute).
+
+**Fields** (any order, right after the heading):
+
+| | |
+|---|---|
+| `@aim` | One sentence: what the step is for. Shown in Verger and written into the MP3. Required. |
+| `@reflect` | Questions for afterwards, separated by `\|`. |
+| `@lectio` | A Scripture reference (`Mark 4:35-40`), when the cartridge has a `bible`. |
+| `@sources` | What the script quotes, for the record. Not shown. |
+| `@guide` | A library page to link from the step, by id or title. Several: `@guide Rosary\|Confession`. |
+| `@carry` | A line to carry into the day, if you want it kept apart from the script. |
+| `@text` | For a step to **read** instead of record: one paragraph per `@text` line. A step with `@text` and no script has nothing to record; Verger shows the words and a Done button. |
+| `@page` | A page of the step's own, from `Source/pages`: `@page How to sit.md`. Its first `# heading` is its name; pictures beside it (`![A chair](chair.png)`) go into the cartridge with it. Add `\| after` to the one page that opens when the recording ends, in place of the questions. Pages are written the way Verger's own tools read them (`tools/pages.js`). |
+| `@note` | A reading note for the narrator (`Heli is said HEE-lye.`). Shown in Sacristan only, and changing it doesn't mark the step as changed. |
+
+**The script:**
+
+| | |
+|---|---|
+| `* bell` | A bell. |
+| `~ m:ss` | A silence that long. |
+| any other line | Spoken, one sentence or a few. Text in `"double quotes"` is a quotation, shown in Sacristan as such. |
+
+Every run of spoken lines between two bells or silences is one **part**: one take in Sacristan.
+That's why every edit falls inside a silence, where it can't be heard. Keep a part under about 140
+words so it can be read cleanly in one go; break a long one with a short `~ 0:03`.
+
+The step's **version** is a hash of its text (notes left out). When a script changes after it was
+recorded, Sacristan says so.
+
+## What Finish writes into every MP3
+
+Title, album, artist, album artist, track (`7/90`), disc number (`1/9`, the group; the MP3 tag's own name), grouping, genre, year,
+language, length, encoder, the aim (comment), the whole script (lyrics), and these named fields:
+
+| | |
+|---|---|
+| `CARTRIDGE`, `STEP_ID`, `SCRIPT_VERSION` | Which cartridge, which step, which script it was read from. |
+| `RECORDED`, `FINISHED` | When the kept takes were recorded (a date, or a range), and when it was finished. |
+| `LOUDNESS_LUFS`, `REPLAYGAIN_TRACK_GAIN`, `REPLAYGAIN_TRACK_PEAK` | Its loudness, for players that even out volume. |
+| `TIMELINE` | Where each bell, spoken part and silence falls, in seconds: `[{"k":"bell","at":0.75,"s":6},{"k":"voice","part":1,"at":6.75,"s":9.61},{"k":"quiet","at":16.36,"s":9.4},…]`. |
+
+The packed cartridge gets the same facts per step under `recording` (`seconds`, `recorded`, `finished`,
+`loudnessLUFS`, `timeline`), and the cartridge's `narrator`, `language` and `genre` under `meta`.
+Verger ignores what it doesn't use yet, so a player can grow into them.
+
+## Readings: recordings made before Sacristan
+
+Some cartridges are recordings that already exist, read along a plan, such as a Bible read along a
+yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` has a `readings` section in place of
+`scripts`, and Sacristan opens it on one screen with one button, **Finish and pack**.
+
+    Cartridges/Sources/A Bible plan/
+    ├── cartridge.json    with "readings": where the recordings and the three lists are
+    ├── Source/
+    │   ├── books.tsv     the books in order: name, how the files name it, how the plan names it, section, chapters
+    │   ├── plan.tsv      one line a day: day, period, readings ("Genesis 1-2; Psalm 19"), a question for afterwards
+    │   └── splits.tsv    chapters the plan reads over two days: verse count, and optionally where to cut (m:ss)
+    ├── Chapters/         the recordings, one file per chapter, in any folders ("Genesis 1.m4a", "Proverbs 1_1-7.m4a")
+    └── Finished/         finished.json (what's done) and Quality report.html
+
+```json
+"readings": {
+  "recordings": "Chapters",
+  "books": "Source/books.tsv", "plan": "Source/plan.tsv", "splits": "Source/splits.tsv",
+  "shelfWord": "Books", "shelfTitle": "Every book, any time",
+  "translation": "World English Bible", "recorded": "2024",
+  "moves": [["Recall", "Which word or line stays with you?"], ["Ponder", "Turn the question over."], ["Rest", "Sit quietly for a moment."]]
+}
+```
+
+**Finish and pack** finishes every recording once with `Finish.chapter` (the same cleanup as a recorded day, tuned
+for a long reading: taps and handling trimmed, room tone evened, quiet strays in pauses taken out, -18 LUFS, peaks
+under -3 dB), writes each as a plain MP3 in `Cartridges/MP3s for any player/<title>/<NN Book>/`, adds a playlist a
+day in `The Year/`, then packs `<title>.verger.zip` with two doors: the days, one a day in the plan's order (each
+day plays its readings in a row, then a short guided panel with that day's question; its steps are the cartridge's
+`readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
+the **Books** shelf, where any book plays any time and keeps its own place.
+
+- The recordings are only read. A recording is finished again only when its file changes (new size or date), when
+  its cut in `splits.tsv` changes, or when its MP3 goes missing. **Stop for now** keeps everything done so far.
+- A chapter read over two days is cut at the longest pause near where the verses divide (by the verse count, in
+  proportion). The quality report lists each cut with the verse to listen for. To move one, write the moment in
+  `splits.tsv`'s last column and press Finish and pack again.
+- A file that won't open is named in the result and the report, with the reason read from its bytes (empty, never
+  finished saving, Apple Lossless, another codec); the rest still packs. For a file the Mac can open but Chrome can't,
+  `Sacristy (offline copy)/Make readable copies.command` writes a 24-bit WAV at
+  `<cartridge>/Readable copies/<same path>.wav`, and Finish uses it. The recording itself is never touched.
+- What the quality report flags (checks version 2): clipping only at 100+ full-scale samples; "may be cut off" only
+  when a sustained sound (300 ms+, mostly 12 dB over the room, peaking 25 dB over it) runs into the end, so a phone's
+  stop tap doesn't count; a noisy room only above -40 dB before cleaning; MP3 peaks only above -1 dBTP (the master is
+  held at -3.2 dBTP, and MP3 encoding overshoots by 1 to 2 dB, which is normal; AES TD1008 gives -1 dBTP for lossy
+  files). Older entries are re-judged on the next run without finishing them again.
+- Tests: `node audio/studio/test/readings.test.js` (the plan and the files) and, with jsdom,
+  `node audio/studio/test/readings-studio.test.js /tmp/S.html` (the screen, end to end, with stand-in audio).

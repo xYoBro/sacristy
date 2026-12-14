@@ -1,0 +1,253 @@
+// The director's view: changes to a cartridge, line by line, and what they mean for recordings.
+// Part 1 runs director.js on the real cartridges (a long course from $SACRISTY_FIXTURES, and the example) in Node.
+// Part 2 drives Sacristan.html in jsdom on a copy of the example with made-up takes, in an in-memory Sacristy.
+// Usage (needs jsdom): cp ../lib.js . && SACRISTY_LAME_STUB=1 python3 ../build.py /tmp/S.html && node director.test.js /tmp/S.html
+const fs = require("fs"), path = require("path");
+const C = require("../cartridge.js"), D = require("../director.js");
+const REPO = path.join(__dirname, "..", "..", "..");
+const FIX = process.env.SACRISTY_FIXTURES || `${REPO}/cartridges`;   // ndc lives in a private folder of real cartridges
+const where = (c) => c === "example" ? `${REPO}/cartridges/example` : `${FIX}/${c}`;
+const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL ") + msg); if (!c) process.exitCode = 1; };
+const cartOf = (c) => C.settings(JSON.parse(fs.readFileSync(`${where(c)}/cartridge.json`, "utf8")));
+const scriptsOf = (c) => fs.readFileSync(`${where(c)}/Source/scripts.txt`, "utf8");
+const diff = (a, b) => { const x = a.split("\n"), y = b.split("\n"); let n = 0; for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) n++; return n; };
+
+/* ---------- part 1: director.js ---------- */
+// Sacristan uses Verger's own page converter, from the verger submodule (git submodule update --init)
+const PAGES = `${REPO}/verger/tools/pages.js`;
+ok(fs.existsSync(PAGES), "Verger's page converter is there (verger submodule)");
+for (const c of ["ndc", "example"]) {
+  const cart = cartOf(c), t = scriptsOf(c), data = C.build(cart, t), doc = D.scan(t);
+  // the scan agrees with the reader, step by step and part by part
+  let same = doc.days.length === data.days.length;
+  doc.days.forEach((d, i) => d.items.forEach((it, k) => { const x = data.days[i].items[k]; if (!x || it.t !== x.t || it.t === "part" && it.lines.map((j) => doc.lines[j]).join("\n") !== D.partText(x)) same = false; }));
+  ok(same, `${c}: the director reads every step, bell, pause and part where the reader does`);
+  // saving what's already there changes nothing, anywhere
+  let still = D.renumber(t, cart) === t;
+  data.days.forEach((d, i) => {
+    for (const k of D.FIELDS) if (d[k] && (k !== "reflect" || d.reflect.length)) still = still && D.setField(t, i, k, k === "reflect" ? d.reflect : d[k]).text === t;
+    for (const p of d.items.filter((x) => x.t === "part")) still = still && D.setPart(t, i, p.p, D.partText(p)).text === t;
+    still = still && D.setHeading(t, i, {}).text === t && D.setList(t, i, "note", d.notes).text === t;
+  });
+  ok(still, `${c}: saving any piece unchanged leaves scripts.txt byte for byte the same`);
+}
+{
+  const cart = cartOf("ndc"), t = scriptsOf("ndc"), data = C.build(cart, t);
+  const r = D.setField(t, 5, "aim", "A new aim for this day.");
+  const d2 = C.build(cart, r.text);
+  ok(diff(t, r.text) === 1, "changing one aim changes one line of the long course");
+  ok(d2.days.every((d, i) => i === 5 ? d.version !== data.days[i].version : d.version === data.days[i].version), "only that day's script version changes; the other 90 stay as they are");
+  const p = D.setPart(t, 7, 2, D.partText(data.days[7].items.filter((x) => x.t === "part")[1]) + " One more sentence.");
+  ok(diff(t, p.text) === 1 && C.build(cart, p.text).days[7].parts === data.days[7].parts, "new words for one part change only its line");
+  const ins = D.insertDay(t, cart, 10, D.newDayLines(cart, { group: "Stage 1: Arriving", minutes: 2 }));
+  const back = D.removeDay(ins.text, cart, 10);
+  ok(back.text === t, "adding a day and taking it out again gives back the same file");
+  const dIns = C.build(cart, ins.text);
+  ok(dIns.days.length === 92 && dIns.days[10].n === 10 && dIns.days[11].n === 11 && dIns.days[11].theme === data.days[10].theme && C.check(dIns).err.length === 0, "a day added before Day 10 becomes Day 10, and the old Day 10 is Day 11");
+  ok(ins.follow[10] === null && ins.follow[11] === 10 && ins.follow[9] === 9, "the change says which old day each day was");
+  const mv = D.moveDay(t, cart, 4, 5), mvBack = D.moveDay(mv.text, cart, 5, 4);
+  ok(mvBack.text === t && C.build(cart, mv.text).days[5].theme === data.days[4].theme && C.build(cart, mv.text).days[5].n === 5, "moving a day later and back gives the same file");
+  const stage2 = data.days.findIndex((d) => d.stage === 2);
+  const g = D.setHeading(t, stage2, { group: "Stage 2: Changed" });
+  ok(diff(t, g.text) === 1, "a heading change touches its own heading only");
+}
+{ // what changes mean for recordings
+  const cart = cartOf("example"), t = scriptsOf("example"), data = C.build(cart, t), d = data.days[2];
+  const parts = d.items.filter((x) => x.t === "part");
+  const m = { id: d.id, folder: d.folder, scriptVersion: d.version, finishedAt: "2026-12-01", finished: 1, parts: {} };
+  for (const p of parts) m.parts[p.id] = { takes: [{ n: 1, file: `${p.id}-T01.flac` }], keep: `${p.id}-T01.flac` };
+  // new words for part 2
+  const r1 = D.setPart(t, 2, 2, "Today, rest your attention on your breath, as it comes and goes.");
+  const pl1 = D.plan(data.days, C.build(cart, r1.text).days, r1.follow, { [d.id]: m });
+  const m1 = pl1.changes[0].manifest;
+  ok(pl1.changes.length === 1 && m1.parts[parts[1].id].keep === null && m1.parts[parts[1].id].changed && m1.parts[parts[0].id].keep && m1.parts[parts[2].id].keep, "new words for part 2: part 2 is to record again, parts 1 and 3 keep their takes");
+  ok(m1.parts[parts[1].id].takes.length === 1 && m1.finishedAt === null && pl1.changes[0].files.length === 0, "its old take stays beside it, and the day is to finish again");
+  // a pause added inside part 1 splits it: part 1's words change, the old part 2 and 3 become 3 and 4 and keep their takes
+  const p1 = D.partText(parts[0]).split("\n"), r2 = D.setPart(t, 2, 1, [p1[0], "~ 0:05", ...p1.slice(1)].join("\n"));
+  const nd = C.build(cart, r2.text).days[2], pl2 = D.plan(data.days, C.build(cart, r2.text).days, r2.follow, { [d.id]: m }), m2 = pl2.changes[0].manifest;
+  ok(nd.parts === parts.length + 1 && m2.parts[`${d.id}-P04`].keep === `${d.id}-P04-T01.flac` && m2.parts[`${d.id}-P03`].keep === `${d.id}-P03-T01.flac`, "a pause splitting part 1: the later parts keep their takes under their new numbers");
+  ok(pl2.changes[0].files.some(([a, b]) => a === `${parts[2].id}-T01.flac` && b === `${d.id}-P04-T01.flac`), "their take files are renamed to match, so a new take can't land on an old one");
+  ok(!m2.parts[`${d.id}-P02`] || !m2.parts[`${d.id}-P02`].keep, "the new part 2 has nothing kept");
+  // unchanged day: nothing to do
+  const r3 = D.setField(t, 2, "aim", "Another aim.");
+  ok(D.plan(data.days, C.build(cart, r3.text).days, r3.follow, { [d.id]: m }).changes.length === 0, "a new aim leaves the recordings alone (only the cartridge needs updating)");
+  // moving it renumbers: folders and ids follow
+  const r4 = D.moveDay(t, cart, 2, 1), pl4 = D.plan(data.days, C.build(cart, r4.text).days, r4.follow, { [d.id]: m });
+  const c4 = pl4.changes.find((x) => x.old.id === d.id);
+  ok(c4 && c4.to.endsWith("/D01") && c4.manifest.id.endsWith("-D01") && Object.keys(c4.manifest.parts).every((k) => k.includes("-D01-")) && c4.mp3, "moving Day 2 earlier: its takes, ids and MP3 go with it as Day 1");
+  ok(D.moveOrder([{ from: "a", to: "b" }, { from: "b", to: "a" }], []).length === 3, "two days trading places go through a spare folder");
+}
+{ // a new cartridge, days to read, and pages
+  const made0 = D.newCartridge({ title: "Morning Walks", step: "Session", group: "Week", pace: "daily" }), made = { ...made0, cart: C.settings(made0.cart) };
+  const data = C.build(made.cart, made.scripts);
+  ok(made.cart.code === "MW" && made.cart.words.steps === "Sessions" && data.days.length === 1 && data.days[0].label === "SESSION 1" && C.check(data).err.length === 0, "a new cartridge starts with one session that checks out");
+  let threw = ""; try { D.newCartridge({ title: "X", step: "Part" }); } catch (e) { threw = e.message; }
+  ok(/taken/.test(threw), "“Part” is refused as a step word: " + threw);
+  const r = D.insertDay(made.scripts, made.cart, 1, D.newDayLines(made.cart, { group: "Week 1: First week", read: true, minutes: 0 }));
+  const d2 = C.build(made.cart, r.text);
+  const man = C.manifest(made.cart, d2, null, null, "2026-01-01");
+  ok(d2.days[1].parts === 0 && C.check(d2).err.length === 0 && !man.steps[1].audio && man.steps[1].blocks[0].t === "p", "a session to read: no recording, its words on the step, and it checks out");
+  const withPage = D.setList(made.scripts, 0, "page", ["Map.md | after"]);
+  const dp = C.build(made.cart, withPage.text);
+  const P = require(PAGES), pages = { "Map.md": P.fromFile("pages/Map.md", "# The map\n\nGo left.\n\n![Trail](trail.png)\n") };
+  const m2 = C.manifest(made.cart, dp, null, null, "2026-01-01", pages), pn = m2.steps[0].panels.find((p) => p.id === "page-1");
+  ok(pn && pn.after && pn.title === "The map" && pn.blocks.some((b) => b.t === "image" && b.src === "pages/trail.png"), "a page marked after opens when it ends, with its picture from Source/pages");
+}
+
+/* ---------- part 2: the page ---------- */
+const file = process.argv[2];
+if (!file) { console.log(results.join("\n")); console.log("(give Sacristan.html to run the page too)"); return; }
+const { JSDOM } = require("jsdom");
+const html = fs.readFileSync(file, "utf8");
+class FFile { constructor(name) { this.kind = "file"; this.name = name; this.data = new Uint8Array(0); }
+  async createWritable() { const f = this; let buf = []; return { async write(d) { buf.push(d); }, async abort() { buf = []; }, async close() {
+    const parts = []; for (const d of buf) parts.push(typeof d === "string" ? new TextEncoder().encode(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(await d.arrayBuffer()));
+    const n = parts.reduce((a, p) => a + p.length, 0); const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } f.data = o; } }; }
+  async getFile() { const d = this.data; return { arrayBuffer: async () => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), size: d.length }; } }
+class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
+  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FDir(n)); } const h = this.e.get(n); if (h.kind !== "directory") throw new Error("TypeMismatch"); return h; }
+  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FFile(n)); } const h = this.e.get(n); if (h.kind !== "file") throw new Error("TypeMismatch"); return h; }
+  async removeEntry(n) { if (!this.e.has(n)) throw new Error("NotFound " + n); const h = this.e.get(n); if (h.kind === "directory" && h.e.size) throw new Error("InvalidModification"); this.e.delete(n); }
+  async *entries() { yield* [...this.e.entries()]; }
+  async queryPermission() { return "granted"; } async requestPermission() { return "granted"; } }
+function walk(d, p = "") { const out = {}; for (const [k, v] of d.e) { if (v.kind === "file") out[p + k] = v; else Object.assign(out, walk(v, p + k + "/")); } return out; }
+const text = (f) => new TextDecoder().decode(f.data);
+const library = new FDir("Cartridges"), sources = new FDir("Sources"), root = new FDir("A Short Pause");
+library.e.set("Sources", sources); sources.e.set(root.name, root);
+(function copyIn(from, to) { for (const n of fs.readdirSync(from)) { const f = from + "/" + n;
+  if (fs.statSync(f).isDirectory()) { const d = new FDir(n); to.e.set(n, d); copyIn(f, d); } else { const x = new FFile(n); x.data = new Uint8Array(fs.readFileSync(f)); to.e.set(n, x); } } })(`${REPO}/cartridges/example`, root);
+const put = async (p, data) => { const parts = p.split("/"), n = parts.pop(); let d = root; for (const x of parts) d = await d.getDirectoryHandle(x, { create: true }); const f = await d.getFileHandle(n, { create: true }); f.data = typeof data === "string" ? new TextEncoder().encode(data) : data; };
+const get = (p) => walk(root)[p];
+let pickFolder = library;
+const kvStore = {};
+
+const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://studio.local/", beforeParse(w) {
+  w.showDirectoryPicker = async () => pickFolder;
+  w.navigator.mediaDevices = { getUserMedia: async () => { throw new Error("no mic in this test"); }, enumerateDevices: async () => [] };
+  w.AudioContext = class { constructor() { this.state = "running"; this.currentTime = 0; } async resume() {} createBuffer(c, n, sr) { return { length: n, duration: n / sr, copyToChannel() {}, getChannelData: () => new Float32Array(n) }; } createBufferSource() { return { connect() {}, start() {}, stop() {} }; } };
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.scrollTo = () => {};
+} });
+const w = dom.window, doc = w.document, $ = (id) => doc.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, what, ms = 4000) { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error("timeout: " + what); await sleep(5); } }
+const S = (expr) => w.eval(expr);
+const click = (el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+const byText = (sel, re) => [...doc.querySelectorAll(sel)].find((x) => re.test(x.textContent));
+const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "saved", 8000); await sleep(30); };
+
+(async () => {
+  await sleep(50);
+  // made-up recordings: Day 1 finished, Day 2 recorded, as Sacristan writes them
+  const data = C.build(cartOf("example"), scriptsOf("example")), [d0, d1, d2] = data.days;
+  const VERSION = S("Finish.VERSION");
+  for (const [d, fin] of [[d1, true], [d2, false]]) {
+    const m = { id: d.id, day: d.n, title: d.title, theme: d.theme, stage: d.stage, stageName: d.stageName, folder: d.folder, scriptVersion: d.version, parts: {}, finishedAt: fin ? "2026-12-10T10:00:00Z" : null };
+    for (const p of d.items.filter((x) => x.t === "part")) { const f = `${p.id}-T01.flac`; m.parts[p.id] = { takes: [{ n: 1, file: f, session: "S1", at: "2026-12-10T09:00:00Z" }], keep: f }; await put(`takes/${d.folder}/${f}`, new Uint8Array([1, 2, 3, p.p])); }
+    if (fin) { m.finished = 1; m.qc = { finishVersion: VERSION, redo: [], warnings: [], recording: { seconds: 60 } }; await put(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`, new Uint8Array([9, 9, 9])); }
+    await put(`takes/${d.folder}/manifest.json`, JSON.stringify(m, null, 2));
+  }
+  const before = text(get("Source/scripts.txt"));
+
+  // open Sacristy, skip the mic, open the director's view
+  $("startBtn").click(); await until(() => S("state.screen") === "setup", "setup");
+  ok(!$("newBtn").classList.contains("hidden"), "Home offers Start a new cartridge");
+  $("skipDirector").click(); await until(() => S("state.screen") === "director", "director");
+  ok($("dvTitle").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the director's view lists every day of the cartridge, by week");
+  const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
+  ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
+  ok(/1 day to finish/.test($("dvState").textContent) && byText("#dvState button", /Finish them/), "the top says what's left to do: " + $("dvState").textContent);
+
+  // Day 2, part 2: new words
+  click([...doc.querySelectorAll("#dvRail .srow:not(.plain)")][2]); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent.startsWith("Breathing") && byText("#dvSheet .sl .name", /The recording/) && byText("#dvSheet .sl .name", /Around it/), "a day shows what it's for, the recording, around it, and for you only");
+  const p2 = data.days[2].items.filter((x) => x.t === "part")[1];
+  S(`dv.edit = ${JSON.stringify(p2.id)}; dvRender();`); await sleep(20);
+  const ta = doc.querySelector("#dvSheet .part.editing textarea");
+  ok(ta && /recorded/.test(doc.querySelector("#dvSheet .part.editing .ednote").textContent), "editing a recorded part says it will need recording again");
+  ta.value = "Today, rest your attention on your breath. Just notice it, coming in and going out.\nWhen your mind wanders, and it will, come back to the next breath.\nTwo minutes. Begin.";
+  ta.dispatchEvent(new w.Event("input"));
+  ok(/Checks out · \d+ words/.test(doc.querySelector("#dvSheet .part.editing .edcheck").textContent), "the box checks as you type: " + doc.querySelector("#dvSheet .part.editing .edcheck").textContent);
+  click(byText("#dvSheet .part.editing button", /^Save$/)); await settle();
+  const after = text(get("Source/scripts.txt"));
+  ok(diff(before, after) === 1, "saving changed one line of scripts.txt");
+  ok(Object.keys(walk(root)).some((k) => k.startsWith("Source/Older versions/scripts ") && text(walk(root)[k]) === before), "the earlier scripts.txt is kept in Source › Older versions");
+  const m2 = JSON.parse(text(get(`takes/${d2.folder}/manifest.json`)));
+  ok(m2.parts[p2.id].keep === null && m2.parts[p2.id].changed && m2.parts[`${d2.id}-P01`].keep, "part 2 is to record again; part 1 keeps its take");
+  ok(/1 part to record again/.test($("dvState").textContent) && byText("#dvState button", /Record it/), "the top bar says so, with Record it: " + $("dvState").textContent);
+  ok(S("dayStatus(DAYS[2]).label") === "3 of 4 parts", "Days shows 3 of 4 parts, so recording picks up at part 2: " + S("dayStatus(DAYS[2]).label"));
+
+  // an aim on the finished day: no recording changes, the cartridge needs updating
+  click([...doc.querySelectorAll("#dvRail .srow:not(.plain)")][1]); await sleep(20);
+  S(`dv.edit = "aim"; dvRender();`); await sleep(20);
+  const at = doc.querySelector("#dvSheet .piece.editing textarea"); at.value = "Sit down, and stay for one whole minute."; at.dispatchEvent(new w.Event("input"));
+  click(byText("#dvSheet .piece.editing button", /^Save$/)); await settle();
+  const m1 = JSON.parse(text(get(`takes/${d1.folder}/manifest.json`)));
+  ok(m1.finishedAt && S("dayStatus(DAYS[1]).label") === "Finished" && S("DISC.steps[1].aim") === "Sit down, and stay for one whole minute.", "a new aim keeps the finished day finished; the cartridge carries the new aim");
+
+  // a check that fails: nothing written
+  const now1 = text(get("Source/scripts.txt"));
+  const why = await S(`dvApply((t) => Director.setSilence(t, 1, 2, 17))`);
+  ok(why === "" && text(get("Source/scripts.txt")) !== now1 && S("DAYS[1].items[2].s") === 17, "a silence can be made longer: " + why);
+  const r = await S(`dvApply((t) => { const d = Director.scan(t).days[1], L = Director.scan(t).lines.slice(); L.splice(d.items[2].lines[0] + 1, 0, "~ 0:05"); return { text: L.join("\\n"), follow: DAYS.map((_, i) => i) }; })`);
+  ok(/two silences in a row/.test(r), "a change that breaks the check isn't saved, and says why: " + r);
+
+  // move Day 2 earlier: it becomes Day 1, its takes and MP3 go with it
+  const beforeMove = text(get("Source/scripts.txt"));
+  S(`dv.di = 2; dvAsk({ kind: "move", from: 2, to: 1 })`); await sleep(20);
+  ok(/renumbered/.test(doc.querySelector("#dvSheet .askbox").textContent), "moving says what renumbers: " + doc.querySelector("#dvSheet .askbox p").textContent);
+  click(byText("#dvSheet .askbox button", /Move it/)); await settle();
+  const mA = JSON.parse(text(get(`takes/${d1.folder}/manifest.json`))), mB = JSON.parse(text(get(`takes/${d2.folder}/manifest.json`)));
+  ok(mA.theme === "Breathing" && mA.id === d1.id && mB.theme === "Arriving" && mB.id === d2.id, "the two days traded numbers, and each took its takes along");
+  ok(Object.keys(mA.parts).every((k) => k.startsWith(d1.id)) && mA.parts[`${d1.id}-P01`].keep === `${d1.id}-P01-T01.flac` && get(`takes/${d1.folder}/${d1.id}-P01-T01.flac`).data[3] === 1, "the takes now carry their new day's numbers");
+  ok(!Object.keys(walk(root)).some((k) => k.includes(".moving")) && get(`Finished/${d2.folder.split("/")[0]}/${d2.id}_Arriving.mp3`), "nothing left halfway, and the finished MP3 moved with its day");
+  ok(mB.finishedAt === null && /finish again/i.test(S("dayStatus(DAYS[2]).label")) && !Object.values(mB.parts).some((p) => !p.keep), "the moved finished day is to finish again, with nothing to record again: " + S("dayStatus(DAYS[2]).label"));
+  ok(diff(beforeMove, text(get("Source/scripts.txt"))) >= 2, "scripts.txt has the two days in their new order");
+
+  // add a day to read after the last one
+  S(`dv.di = 2; dvAsk({ kind: "add", at: 3, group: { n: 1, name: "Beginning" } })`); await sleep(20);
+  click(byText("#dvSheet .askbox button", /to read/)); await settle();
+  ok(S("DAYS.length") === 4 && S("DAYS[3].parts") === 0 && S("DAYS[3].n") === 3 && S("DISC.steps[3].blocks.length") === 1 && !S("DISC.steps[3].audio"), "a day to read is added as Day 3, with its words on the step and nothing to record");
+  ok(S("dvDay().id") === S("DAYS[3].id") && doc.querySelector("#dvSheet .read.editing textarea"), "it opens with its words ready to write");
+  const rt = doc.querySelector("#dvSheet .read.editing textarea"); rt.value = "First paragraph to read.\n\nSecond paragraph, after a blank line."; rt.dispatchEvent(new w.Event("input"));
+  click(byText("#dvSheet .read.editing button", /^Save$/)); await settle();
+  ok(S("DISC.steps[3].blocks.length") === 2 && S("progress().total") === 3 && S("dayStatus(DAYS[3]).label") === "To read", "its paragraphs are on the step; Days counts only what there is to record");
+
+  // a page of its own, opening when the recording ends, with a picture
+  S(`dv.di = 1; dv.edit = "page+"; dvRender();`); await sleep(40);
+  const box = doc.querySelector("#dvSheet .sec .piece.editing");
+  box.querySelector("input.dv-input").value = "How to sit";
+  box.querySelector("textarea").value = "## Your back\n\nStraight, not stiff.\n\n- Feet flat\n- Hands resting\n\n![A chair](chair.png)";
+  box.querySelector("input[type=checkbox]").checked = true;
+  await put("Source/pages/chair.png", new Uint8Array([137, 80, 78, 71]));
+  click(byText("#dvSheet .sec .piece.editing button", /^Save$/)); await settle();
+  const step3 = S("DISC.steps[1]"), pg = step3.panels.find((p) => p.id === "page-1"), q = step3.panels.find((p) => p.id === "after");
+  ok(get("Source/pages/How to sit.md") && pg && pg.title === "How to sit" && pg.after && q && !q.after, "the page is saved in Source/pages and opens when the recording ends; the questions stay a row");
+  ok(pg.blocks.map((b) => b.t).join(",") === "h,p,ul,image", "it becomes Verger's own blocks: " + pg.blocks.map((b) => b.t).join(","));
+
+  // update the cartridge: verger.json with the page's picture inside
+  await until(() => byText("#dvState button", /Update the cartridge|Finish them|Record it/), "state button");
+  await S("buildDisc()");
+  const zip = walk(library)["A Short Pause.verger.zip"], zs = Buffer.from(zip.data).toString("latin1");
+  ok(zs.includes("pages/chair.png") && zs.includes("verger.json"), "the packed cartridge carries the page's picture");
+
+  // remove the day to read; remove the recorded Day 3: its takes are set aside
+  S(`dv.di = 3; dvAsk({ kind: "remove", di: 3 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
+  ok(S("DAYS.length") === 3, "a day can be removed");
+  S(`dv.di = 2; dvAsk({ kind: "remove", di: 2 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
+  const aside = Object.keys(walk(root)).filter((k) => k.startsWith("takes/Set aside/"));
+  ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");
+
+  // a new cartridge from Home
+  S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");
+  $("ncName").value = "Morning Walks"; $("ncStep").value = "Session"; $("ncGroup").value = "Week"; $("ncPace").value = "daily";
+  $("ncMake").click(); await until(() => S("state.screen") === "director", "new one open", 8000);
+  const nw = walk(sources)["Morning Walks/cartridge.json"], ns = walk(sources)["Morning Walks/Source/scripts.txt"];
+  ok(nw && ns && JSON.parse(text(nw)).words.step === "Session" && S("DATA.title") === "Morning Walks" && S("DAYS.length") === 1, "Start a new cartridge makes its folder in Sources and opens it, one session ready to write");
+  ok(doc.querySelector("#dvSheet .piece.editing textarea"), "its first script is open to write");
+
+  // the long course itself was never touched by any of this
+  ok(fs.readFileSync(`${FIX}/ndc/Source/scripts.txt`, "utf8") === scriptsOf("ndc"), "the long course's own files are untouched");
+  console.log(results.join("\n"));
+  console.log(process.exitCode ? "SOME FAILED" : "ALL PASS");
+  process.exit();
+})().catch((e) => { console.log(results.join("\n")); console.log("ERROR", e); process.exit(1); });

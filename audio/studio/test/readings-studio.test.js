@@ -1,0 +1,276 @@
+// Drives Sacristan's readings screen (the Bible) in jsdom with stand-in recordings and an in-memory Sacristy.
+// Usage (needs jsdom): cp ../lib.js . && SACRISTY_LAME_STUB=1 python3 ../build.py /tmp/S.html && node readings-studio.test.js /tmp/S.html
+// Stand-in audio only: made-up voices in a made-up room, written as WAV under .m4a names. The stand-in encoder
+// writes the samples as bytes after the ID3 tag, so the read-back here decodes those.
+const fs = require("fs"), zlib = require("zlib");
+const { JSDOM } = require("jsdom");
+const [, , file] = process.argv;
+const html = fs.readFileSync(file, "utf8");
+const Lib = (() => { const src = fs.readFileSync(__dirname + "/lib.js", "utf8"); const m = { exports: {} }; new Function("module", src)(m); return m.exports; })();
+const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL ") + msg); if (!c) process.exitCode = 1; };
+
+/* ---------- fake folder (as in playback.test.js, with file dates) ---------- */
+let clockMs = Date.parse("2022-03-01T12:00:00Z");
+class FFile { constructor(name, data) { this.kind = "file"; this.name = name; this.data = data || new Uint8Array(0); this.mtime = clockMs; this.writes = 0; }
+  async createWritable() { const f = this; let buf = []; return { async write(d) { buf.push(d); }, async abort() { buf = []; }, async close() {
+    const parts = []; for (const d of buf) parts.push(typeof d === "string" ? new TextEncoder().encode(d) : ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(await d.arrayBuffer()));
+    const n = parts.reduce((a, p) => a + p.length, 0); const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } f.data = o; f.mtime = ++clockMs; f.writes++; } }; }
+  async getFile() { const d = this.data; return { arrayBuffer: async () => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), size: d.length, lastModified: this.mtime, name: this.name }; } }
+class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
+  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n)); } const x = this.e.get(n); if (x.kind !== "directory") throw new Error("TypeMismatch " + n); return x; }
+  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } const x = this.e.get(n); if (x.kind !== "file") throw new Error("TypeMismatch " + n); return x; }
+  async removeEntry(n) { if (!this.e.has(n)) throw new Error("NotFound " + n); this.e.delete(n); }
+  async *entries() { yield* [...this.e.entries()]; }
+  async queryPermission() { return "granted"; } async requestPermission() { return "granted"; } }
+function walk(d, p = "") { const out = {}; for (const [k, v] of d.e) { if (v.kind === "file") out[p + k] = v; else Object.assign(out, walk(v, p + k + "/")); } return out; }
+const mk = (d, path) => path.split("/").reduce((x, n) => { if (!x.e.has(n)) x.e.set(n, new FDir(n)); return x.e.get(n); }, d);
+const put = (d, path, data) => { const parts = path.split("/"), name = parts.pop(), dd = parts.length ? mk(d, parts.join("/")) : d; dd.e.set(name, new FFile(name, typeof data === "string" ? new TextEncoder().encode(data) : data)); return dd.e.get(name); };
+
+/* ---------- stand-in recordings ---------- */
+const SR = 48000; let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+function reading(L, pauses) {   // L seconds of a voice reading, a long pause at each [from, to], a tap at the start
+  const y = new Float32Array(Math.round(L * SR));
+  for (let i = 0; i < y.length; i++) y[i] = rnd() * 0.004;
+  for (let i = 0; i < 0.15 * SR; i++) y[Math.round(0.3 * SR) + i] += 0.3 * Math.exp(-i / (0.002 * SR)) * Math.sign(Math.sin(i * 0.9));
+  const quiet = (t) => pauses.some(([a, b]) => t >= a && t < b);
+  for (let i = Math.round(1.6 * SR); i < y.length - 1.2 * SR; i++) {
+    const t = i / SR; if (quiet(t) || t % 3.4 > 3.0) continue;   // sentences with short breaths, and the long pauses
+    const syl = 0.55 + 0.45 * Math.sin(2 * Math.PI * 4 * t); let v = 0;
+    for (let h = 1; h <= 10; h++) v += Math.sin(2 * Math.PI * 118 * h * t) * (118 * h < 900 ? 1 : 900 / (118 * h)) / h ** 0.5;
+    y[i] += 0.15 * syl * v / 4;
+  }
+  return new Uint8Array(Lib.encodeWav(y, SR, 16));
+}
+
+/* ---------- the Cartridges folder ---------- */
+const library = new FDir("Cartridges"), sources = mk(library, "Sources");
+const bible = mk(sources, "Bible readings");
+const cj = JSON.parse(fs.readFileSync((process.env.SACRISTY_FIXTURES || __dirname + "/../../../cartridges") + "/bible/cartridge.json", "utf8"));
+put(bible, "cartridge.json", JSON.stringify(cj, null, 2));
+put(bible, "Source/books.tsv", "# order\tbook\tfile\tplan\tsection\tchapters\n1\tGenesis\tGenesis\tGenesis\tThe Pentateuch\t2\n23\tPsalms\tPsalm\tPsalm|Psalms\tThe Wisdom Books\t2\n24\tProverbs\tProverbs\tProverbs\tThe Wisdom Books\t31\n");
+put(bible, "Source/plan.tsv", "# day\tpart\treadings\tquestion\n1\tEarly World\tGenesis 1; Psalm 1:1-3\tWhat did God make first?\n2\tEarly World\tGenesis 2; Psalm 1:4-6; Proverbs 1:1-7\tWhere do you rest?\n3\tPatriarchs\tPsalm 2\tWho is your refuge?\n");
+put(bible, "Source/splits.tsv", "# recording\tverses\tcut at\nPsalm 1\t6\t\n");
+const recs = {
+  "Chapters/01 Genesis/Genesis 1.m4a": reading(14, []),
+  "Chapters/01 Genesis/Genesis 2.m4a": reading(12, []),
+  "Chapters/23 Psalms/Psalm 1.m4a": reading(16, [[7.4, 8.8]]),   // verse 4 of 6 starts near the middle: the long pause
+  "Chapters/23 Psalms/Psalm 2.m4a": reading(11, []),
+  "Chapters/24 Proverbs/Proverbs 1_1-7.m4a": reading(9, []),
+};
+const srcFiles = {}; for (const [p, d] of Object.entries(recs)) srcFiles[p] = put(bible, p, d);
+const srcCopy = Object.fromEntries(Object.entries(srcFiles).map(([p, f]) => [p, Buffer.from(f.data)]));
+
+/* ---------- decoding: WAV for the reader's recordings, the stand-in MP3 for read-back ---------- */
+let decodes = 0;
+class FakeBuffer { constructor(x, sr) { this.d = x; this.length = x.length; this.sampleRate = sr; this.duration = x.length / sr; this.numberOfChannels = 1; } getChannelData() { return this.d; } }
+class FakeCtx { constructor(ch, len, sr) { this.sampleRate = sr || 48000; }
+  async decodeAudioData(ab) {
+    const u = new Uint8Array(ab);
+    if (u[0] === 0x52 && u[1] === 0x49) { decodes++; const w = Lib.decodeWav(u); return new FakeBuffer(w.samples, w.sr); }
+    if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) {
+      const size = ((u[6] & 127) << 21) | ((u[7] & 127) << 14) | ((u[8] & 127) << 7) | (u[9] & 127), o = 10 + size;
+      const v = new DataView(ab, o), n = (u.length - o) >> 1, x = new Float32Array(n);
+      for (let i = 0; i < n; i++) x[i] = v.getInt16(2 * i, true) / 32768;
+      return new FakeBuffer(x, 44100);
+    }
+    throw new Error("EncodingError: can't decode");
+  } }
+
+/* ---------- page ---------- */
+const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://studio.local/", beforeParse(w) {
+  w.showDirectoryPicker = async () => library;
+  w.AudioContext = FakeCtx; w.OfflineAudioContext = FakeCtx; w.Blob = Blob; w.Response = Response; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
+  w.navigator.mediaDevices = { getUserMedia: async () => { throw new Error("no mic needed here"); }, enumerateDevices: async () => [] };
+  w.scrollTo = () => {}; w.URL.createObjectURL = () => "blob:x"; w.URL.revokeObjectURL = () => {};
+} });
+const w = dom.window, doc = w.document, $ = (id) => doc.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(f, what, ms = 120000) { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error("timeout: " + what); await sleep(20); } }
+const S = (expr) => w.eval(expr);
+
+function unzip(u8) {   // the cartridge, read the way a plain zip reader would
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let e = u8.length - 22; while (v.getUint32(e, true) !== 0x06054b50) e--;
+  const n = v.getUint16(e + 10, true); let o = v.getUint32(e + 16, true); const out = {};
+  for (let i = 0; i < n; i++) {
+    const meth = v.getUint16(o + 10, true), crc = v.getUint32(o + 16, true), cs = v.getUint32(o + 20, true), size = v.getUint32(o + 24, true), nl = v.getUint16(o + 28, true), xl = v.getUint16(o + 30, true), cl = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(o + 46, o + 46 + nl));
+    const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u8.subarray(ds, ds + cs);
+    const data = meth === 8 ? new Uint8Array(zlib.inflateRawSync(raw)) : raw;
+    out[name] = { data, crc, size, ok: data.length === size && (zlib.crc32 ? zlib.crc32(data) >>> 0 === crc : true) };
+    o += 46 + nl + xl + cl;
+  }
+  return out;
+}
+
+// Sacristan remembers Sacristy and the last cartridge (here the course): "Open something else" lists what's in
+// Sacristy without asking for the folder again. A tiny stand-in for the browser's saved settings.
+function fakeIDB(store) {
+  const req = (v) => { const r = {}; setTimeout(() => { r.result = v; r.onsuccess && r.onsuccess(); }, 0); return r; };
+  const db = { createObjectStore() {}, transaction: () => { const t = { objectStore: () => ({ get: (k) => req(store[k]), put: (v, k) => { store[k] = v; setTimeout(() => t.oncomplete && t.oncomplete(), 0); } }) }; return t; } };
+  return { open: () => req(db) };
+}
+(function copyIn(from, to) { for (const n of fs.readdirSync(from)) { const f = from + "/" + n;
+  if (fs.statSync(f).isDirectory()) { const d = new FDir(n); to.e.set(n, d); copyIn(f, d); } else to.e.set(n, new FFile(n, new Uint8Array(fs.readFileSync(f)))); } })((process.env.SACRISTY_FIXTURES || __dirname + "/../../../cartridges") + "/ndc", mk(sources, "Daily course"));
+async function rememberedSacristy() {
+  let picked = 0;
+  const d2 = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://studio.local/", beforeParse(w2) {
+    w2.showDirectoryPicker = async () => { picked++; return library; };
+    w2.indexedDB = fakeIDB({ lib: library, cart: "Daily course" });
+    w2.AudioContext = FakeCtx; w2.OfflineAudioContext = FakeCtx; w2.Blob = Blob; w2.TextEncoder = TextEncoder; w2.TextDecoder = TextDecoder;
+    w2.navigator.mediaDevices = { getUserMedia: async () => { throw new Error("no mic here"); }, enumerateDevices: async () => [] };
+    w2.scrollTo = () => {};
+  } });
+  const $2 = (id) => d2.window.document.getElementById(id);
+  await until(() => !$2("resumeBtn").classList.contains("hidden"), "Continue shown");
+  ok($2("resumeBtn").textContent === "Continue “Daily course”" && $2("startBtn").textContent === "Open something else", "home: Continue the course, or Open something else");
+  $2("startBtn").click();
+  await until(() => !$2("cartPick").classList.contains("hidden"), "choice of cartridges");
+  const btns = [...$2("cartPick").querySelectorAll("button")].map((b) => b.textContent);
+  ok(picked === 0 && btns.join("|") === "Bible readings|Daily course", "Open something else lists the folder's cartridges without asking for the folder: " + btns.join(", "));
+  $2("cartPick").querySelector("button").click();
+  await until(() => d2.window.eval("state.screen") === "readings" && !$2("rdGo").disabled, "Bible opened");
+  ok($2("rdGo").textContent === "Finish and pack", "picking the Bible opens its Finish and pack screen");
+  d2.window.close();
+}
+
+(async () => {
+  await rememberedSacristy();
+  await sleep(50);
+  $("startBtn").click();
+  await until(() => !$("cartPick").classList.contains("hidden"), "choice");
+  [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Bible readings").click();
+  await until(() => S("state.screen") === "readings" && !$("rdGo").disabled || !$("rdRes").classList.contains("hidden"), "readings screen");
+  ok(S("state.screen") === "readings" && S("state.readings") === true, "Sacristy with the Bible opens the readings screen, no mic step");
+  ok($("rdTitle").textContent === "The Bible" && doc.title === "Sacristan · The Bible", "title from cartridge.json");
+  ok(/5 recordings in 3 books, on 3 days/.test($("rdSub").textContent), "counts the recordings: " + $("rdSub").textContent);
+  ok($("rdGo").textContent === "Finish and pack" && /0 of 5/.test($("rdBig").textContent), "nothing finished yet: " + $("rdBig").textContent);
+  ok($("rdRes").classList.contains("hidden"), "no error shown: " + $("rdRes").textContent);
+
+  // last night's build under the old short name, and the numbered copy iCloud left beside it; another cartridge stays
+  put(library, "BIB.verger.zip", "old"); put(library, "BIB.verger 2.zip", "older"); put(library, "Daily course.verger.zip", "keep");
+  const t0 = Date.now();
+  $("rdGo").click();
+  await until(() => !S("RD.running") && !$("rdRes").classList.contains("hidden"), "finish and pack");
+  const secs = (Date.now() - t0) / 1000;
+  ok(/is ready: Cartridges › The Bible\.verger\.zip/.test($("rdRes").textContent), "says where the cartridge is: " + $("rdRes").textContent);
+  ok(/5 of 5/.test($("rdBig").textContent) && $("rdGo").textContent === "Pack again", "all finished, button says Pack again (" + secs.toFixed(1) + " s)");
+
+  const all = walk(library), names = Object.keys(all).sort();
+  const mp3s = names.filter((n) => n.startsWith("MP3s for any player/The Bible/") && n.endsWith(".mp3"));
+  ok(mp3s.join("|") === [
+    "MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3", "MP3s for any player/The Bible/01 Genesis/002 Genesis 2.mp3",
+    "MP3s for any player/The Bible/23 Psalms/001 Psalm 1.1-3.mp3", "MP3s for any player/The Bible/23 Psalms/002 Psalm 1.4-6.mp3",
+    "MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3", "MP3s for any player/The Bible/24 Proverbs/001 Proverbs 1.1-7.mp3"].join("|"),
+    "plain MP3s by book, in reading order, Psalm 1 in two: " + mp3s.map((n) => n.split("/").slice(-2).join("/")).join(", "));
+  const pls = names.filter((n) => n.startsWith("MP3s for any player/The Bible/The Year/"));
+  ok(pls.length === 3, "a playlist a day for a plain player: " + pls.map((n) => n.split("/").pop()).join(", "));
+  const day2 = pls[1] && new TextDecoder().decode(all[pls[1]].data);
+  ok(day2 && /\.\.\/01 Genesis\/002 Genesis 2\.mp3/.test(day2) && /\.\.\/23 Psalms\/002 Psalm 1\.4-6\.mp3/.test(day2) && /Proverbs 1\.1-7/.test(day2), "day 2 playlist: Genesis 2, second half of Psalm 1, Proverbs");
+  ok(Object.entries(srcCopy).every(([p, d]) => Buffer.compare(Buffer.from(srcFiles[p].data), d) === 0 && srcFiles[p].writes === 0), "the reader's recordings are untouched");
+  ok(!names.some((n) => n.startsWith("Sources/Bible readings/Chapters/") && !(n.replace("Sources/Bible readings/", "") in recs)), "nothing new written into the Chapters folder");
+
+  const log = JSON.parse(new TextDecoder().decode(all["Sources/Bible readings/Finished/finished.json"].data));
+  const ps1 = log.recordings[Object.keys(log.recordings).find((k) => /Psalm/.test(log.recordings[k].source) && /Psalm 1\./.test(log.recordings[k].source))];
+  ok(ps1 && ps1.pieces.length === 2 && ps1.qc.splitAtS.length === 1, "Psalm 1 finished as two pieces");
+  if (ps1) ok(ps1.qc.splitAtS[0] > 7.3 && ps1.qc.splitAtS[0] < 8.9, "cut in the long pause (7.4–8.8 s): " + ps1.qc.splitAtS[0]);
+  const pieces = Object.values(log.recordings).flatMap((e) => e.pieces || []);
+  ok(pieces.length === 6 && pieces.every((p) => Math.abs(p.loudnessLUFS + 18) <= 1 && p.truePeakDb <= -3), "every piece at -18 LUFS, peaks under -3 dB: " + pieces.map((p) => p.loudnessLUFS).join(", "));
+  ok(pieces.every((p) => p.truePeakMp3Db != null), "every MP3 read back after writing");
+  ok(Object.values(log.recordings).every((e) => !e.error), "no recording failed");
+
+  const zipF = all["The Bible.verger.zip"];
+  ok(!!zipF, "cartridge at the top of Cartridges, named for its title");
+  ok(!all["BIB.verger.zip"] && !all["BIB.verger 2.zip"] && !!all["Daily course.verger.zip"], "the old BIB copies are replaced, the other cartridge is left alone");
+  ok(/It replaces BIB\.verger\.zip and BIB\.verger 2\.zip/.test($("rdRes").textContent), "the result says what it replaced: " + $("rdRes").textContent);
+  const z = unzip(zipF.data), man = JSON.parse(new TextDecoder().decode(z["verger.json"].data));
+  ok(Object.values(z).every((x) => x.ok), "every file in the zip reads back whole (sizes and CRCs)");
+  ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 7, `3 days, 6 tracks, ${Object.keys(z).length - 1} audio files`);
+  ok(man.steps[1].tracks.length === 3 && man.steps[1].tracks.map((id) => man.tracks.find((t) => t.id === id).title).join(", ") === "Genesis 2, Psalm 1:4-6, Proverbs 1:1-7", "day 2 plays its three readings in order");
+  ok(man.tracks.every((t) => z[t.src] && t.seconds > 0), "every track's audio is in the zip, with its length");
+  ok(man.collection && man.collection.word === "Books" && man.collection.sections.length === 2 && man.collection.sections.flatMap((s) => s.items).length === 3, "Books shelf: two sections, three books");
+  const mp3Bytes = all["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"].data, inZip = z[man.tracks.find((t) => t.title === "Psalm 2").src].data;
+  ok(Buffer.compare(Buffer.from(mp3Bytes), Buffer.from(inZip)) === 0, "the cartridge carries the very same MP3s");
+  const rep = all["Sources/Bible readings/Finished/Quality report.html"];
+  ok(rep && /divided between two days/.test(new TextDecoder().decode(rep.data)) && /Psalm 1:1-3/.test(new TextDecoder().decode(rep.data)), "quality report says where Psalm 1 is cut");
+  ok(!$("rdReport").classList.contains("hidden"), "report button shown");
+
+  // pressing again finishes nothing again, only packs
+  const before = decodes, writesBefore = Object.fromEntries(mp3s.map((n) => [n, all[n].writes]));
+  $("rdGo").click(); await sleep(30);
+  await until(() => !S("RD.running"), "pack again");
+  ok(decodes === before && mp3s.every((n) => all[n].writes === writesBefore[n]), "Pack again decodes nothing and rewrites no MP3");
+  ok(/is ready/.test($("rdRes").textContent), "packed again");
+
+  // a recording the reader re-exports (new date): only that one is made again
+  srcFiles["Chapters/01 Genesis/Genesis 2.m4a"].mtime = ++clockMs;
+  // and one finished MP3 that went missing is made again too
+  all["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"]; (await library.getDirectoryHandle("MP3s for any player")).e.get("The Bible").e.get("23 Psalms").e.delete("003 Psalm 2.mp3");
+  // back to the screen: it should see two to do
+  await S("showReadings()");
+  ok(/4 of 5/.test($("rdBig").textContent) || /3 of 5/.test($("rdBig").textContent), "screen sees what changed: " + $("rdBig").textContent);
+  ok($("rdGo").textContent === "Carry on", "button says Carry on");
+  const d0 = decodes; $("rdGo").click(); await sleep(30);
+  await until(() => !S("RD.running"), "carry on");
+  ok(decodes - d0 === 2, "only Genesis 2 and Psalm 2 made again: " + (decodes - d0) + " decoded");
+  ok(!!walk(library)["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"], "the missing MP3 is back");
+
+  // stop for now: a fresh start with more to do, then Stop, keeps what's done
+  const log2 = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/finished.json"].data));
+  ok(Object.keys(log2.recordings).length === 5, "finished.json lists all 5 recordings");
+
+  // a recording still only in iCloud: said plainly, nothing starts
+  const ph = put(bible, "Chapters/24 Proverbs/.Proverbs 2_1-5.m4a.icloud", new Uint8Array(4));
+  await S("showReadings()");
+  ok(/1 recording is still only in iCloud/.test($("rdRes").textContent) && $("rdGo").disabled, "a recording only in iCloud stops it, with how to fix: " + $("rdRes").textContent.slice(0, 60));
+  mk(bible, "Chapters/24 Proverbs").e.delete(".Proverbs 2_1-5.m4a.icloud");
+
+  // a broken recording: said plainly, the rest still packs
+  put(bible, "Chapters/24 Proverbs/Proverbs 1_1-7.m4a", new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
+  await S("showReadings()"); const d1 = decodes; $("rdGo").click(); await sleep(30);
+  await until(() => !S("RD.running"), "with a bad file");
+  ok(/couldn't be read/.test($("rdRes").textContent), "a file that won't open is named in the result: " + $("rdRes").textContent);
+  const rep2 = new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data);
+  ok(/Proverbs 1_1-7\.m4a/.test(rep2) && /Couldn't be read/.test(rep2), "report lists it under Couldn't be read");
+  const man2 = JSON.parse(new TextDecoder().decode(unzip(walk(library)["The Bible.verger.zip"].data)["verger.json"].data));
+  ok(man2.tracks.length === 5 && !man2.tracks.some((t) => /Proverbs/.test(t.title)), "the cartridge still packs, without that one");
+
+  // a recording finished before the checks changed: its old warnings are looked at again, without finishing it again
+  { const lf = walk(library)["Sources/Bible readings/Finished/finished.json"], lg = JSON.parse(new TextDecoder().decode(lf.data));
+    const g1 = Object.values(lg.recordings).find((e) => /Genesis 1\.m4a$/.test(e.source));
+    delete g1.qc.checks; g1.pieces[0].truePeakMp3Db = -2.5; g1.qc.roomFloorDb = -48;
+    g1.qc.warnings = ["It clipped (3 samples at full scale), so it may sound harsh in places.", "It may be cut off: it is still loud when the recording ends.",
+      "The room was noisy (-48 dB before cleaning).", "The MP3 peaks at -2.5 dB, above the -3 dB ceiling."];
+    lf.data = new TextEncoder().encode(JSON.stringify(lg));
+    await S("showReadings()"); const dd = decodes, mw = all["MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3"].writes;
+    $("rdGo").click(); await sleep(30); await until(() => !S("RD.running"), "recheck");
+    const lg2 = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/finished.json"].data));
+    const g2 = Object.values(lg2.recordings).find((e) => /Genesis 1\.m4a$/.test(e.source));
+    ok(g2.qc.checks === 2 && g2.qc.warnings.length === 0, "old false flags cleared (3 samples, a tap at the end, a -48 dB room, an MP3 at -2.5 dB): " + g2.qc.warnings.join(" "));
+    ok(decodes - dd === 1 && walk(library)["MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3"].writes === mw, "only the end is checked again (one read), nothing is finished again");
+    const rep3 = new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data);
+    ok(!/Genesis 1 \(/.test(rep3), "Genesis 1 is no longer in Worth a listen");
+  }
+  // a recording saved as Apple Lossless: the report says so, in words the reader can act on
+  { const fake = new Uint8Array(64); fake.set([0, 0, 0, 24], 0); fake.set([..."ftypM4A "].map((c) => c.charCodeAt(0)), 4); fake.set([..."moov"].map((c) => c.charCodeAt(0)), 30); fake.set([..."alac"].map((c) => c.charCodeAt(0)), 50);
+    put(bible, "Chapters/24 Proverbs/Proverbs 1_1-7.m4a", fake);
+    await S("showReadings()"); $("rdGo").click(); await sleep(30); await until(() => !S("RD.running"), "alac");
+    const rep4 = new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data);
+    ok(/Apple Lossless/.test(rep4), "a file Chrome can't open says why (Apple Lossless)");
+    put(bible, "Chapters/24 Proverbs/Proverbs 1_1-7.m4a", new Uint8Array(0));
+    await S("showReadings()"); $("rdGo").click(); await sleep(30); await until(() => !S("RD.running"), "empty");
+    ok(/file is empty \(0 bytes\)/.test(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data)), "an empty (not downloaded) file says to Download Now");
+    // the Mac made a readable copy (Make readable copies): Sacristan uses it, and the recording stays as it was
+    put(bible, "Chapters/24 Proverbs/Proverbs 1_1-7.m4a", fake);
+    put(bible, "Readable copies/Chapters/24 Proverbs/Proverbs 1_1-7.wav", srcCopy["Chapters/24 Proverbs/Proverbs 1_1-7.m4a"]);
+    await S("showReadings()"); $("rdGo").click(); await sleep(30); await until(() => !S("RD.running"), "copy");
+    const lg5 = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/finished.json"].data));
+    const p5 = Object.values(lg5.recordings).find((e) => /Proverbs 1_1-7\.m4a$/.test(e.source));
+    ok(p5 && !p5.error && p5.pieces.length === 1, "a readable copy is used when Chrome can't open the recording");
+    ok(!/Couldn't be read/.test(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data)), "and the report no longer lists it");
+    ok(Buffer.from(walk(library)["Sources/Bible readings/Chapters/24 Proverbs/Proverbs 1_1-7.m4a"].data).equals(Buffer.from(fake)), "the recording is untouched");
+  }
+
+  console.log(results.join("\n"));
+  console.log(results.filter((r) => r.startsWith("FAIL")).length ? "SOME FAILED" : "ALL PASS");
+  process.exit();
+})().catch((e) => { console.log(results.join("\n")); console.log("CRASH", e && e.stack || e); console.log("rdRes:", $("rdRes").textContent, "| line:", $("rdLine").textContent); process.exit(1); });

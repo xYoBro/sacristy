@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sacristan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3d5a80">
+<style>
+:root{
+  --bg:#f7f5f0; --panel:#ffffff; --ink:#1f1d1a; --soft:#6b665e; --faint:#a39d92; --line:#e4dfd5;
+  --accent:#3d5a80; --good:#2f7d4f; --warn:#b26b00; --bad:#b23a3a; --quote:#4a3f6b;
+  --serif:"New York","Iowan Old Style","Palatino",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#16150f;--panel:#1f1e18;--ink:#ece8df;--soft:#aaa498;--faint:#6f6a60;--line:#34322a;--accent:#8fb0d8;--good:#6cc08f;--warn:#e0a54a;--bad:#e07a7a;--quote:#c4b5f0;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:40px 32px 120px}
+h1{font-size:28px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--soft);font-size:15px;margin:0 0 32px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 30px;margin:0 0 18px}
+.muted{color:var(--soft)} .small{font-size:13px} .faint{color:var(--faint)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 18px;cursor:pointer;font-size:15px}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hidden{display:none !important}
+ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
+.steps{display:flex;gap:8px;margin:0 0 22px}
+.steps span{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps span.on{background:var(--accent)}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin:0 0 8px}
+.result{margin-top:16px;font-size:15px;line-height:1.5}
+.result.good{color:var(--good)} .result.warn{color:var(--warn)} .result.bad{color:var(--bad)}
+.nc-in{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px;width:100%;max-width:520px}
+select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px}
+.readline{font-family:var(--serif);font-size:24px;line-height:1.5;margin:6px 0 18px}
+
+/* meter */
+.meter{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden;width:100%}
+.meter .zone{position:absolute;top:0;bottom:0;background:rgba(47,125,79,.18)}
+.meter .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width 60ms linear}
+.meter.hot .bar{background:var(--bad)}
+
+/* library */
+.stage{margin:0 0 26px}
+.stage h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;cursor:pointer;gap:12px}
+.stage h3 .n{letter-spacing:0;text-transform:none;font-weight:500;font-variant-numeric:tabular-nums}
+.stage.full h3,.stage.full h3 .n{color:var(--good)}
+.stage.closed .day{display:none}
+.sbar{height:3px;border-radius:2px;background:var(--line);margin:0 0 10px;overflow:hidden}
+.sbar i{display:block;height:100%;background:var(--accent)}
+.stage.full .sbar i{background:var(--good)}
+.course{padding:24px 30px}
+.course .big{font-size:34px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.course .big span{font-size:17px;font-weight:400;color:var(--soft)}
+.cbar{height:6px;border-radius:3px;background:var(--line);margin:14px 0 10px;overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--accent)}
+.course.full .big{color:var(--good)} .course.full .cbar i{background:var(--good)}
+.day{display:grid;grid-template-columns:120px 1fr auto 34px;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;cursor:pointer}
+.day:hover{background:var(--panel)}
+.day .t{font-weight:600}
+.chip{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.chip.done{border-color:var(--good);color:var(--good)}
+.chip.sent{border-color:var(--accent);color:var(--accent)}
+.chip.part{border-color:var(--warn);color:var(--warn)}
+.chip.redo{border-color:var(--bad);color:var(--bad)}
+.fprog{height:4px;background:var(--line);border-radius:2px;margin-top:12px;overflow:hidden;max-width:420px}
+.fprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#redoList .redo{display:flex;align-items:center;gap:14px;margin-top:12px;font-size:15px}
+#redoList .redo span{color:var(--bad)}
+#redoList p{font-size:14px;color:var(--soft);margin:14px 0 0;max-width:620px}
+.skip{display:block;margin-top:18px;font-size:13px;color:var(--soft);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* record screen */
+.top{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.top .in{max-width:860px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:auto 1fr 220px;gap:20px;align-items:center}
+.top a{color:var(--soft);text-decoration:none;cursor:pointer;font-size:14px}
+.where{font-size:14px;color:var(--soft)} .where b{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:5px;margin-top:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line);display:block;cursor:pointer}
+.dots i.has{background:var(--good)} .dots i.cur{outline:2px solid var(--accent);outline-offset:1px}
+.before,.after{font-size:14px;color:var(--faint);margin:0}
+.before{margin-bottom:22px} .after{margin-top:26px;color:var(--soft)}
+.lines p{font-size:26px;line-height:1.55;margin:0 0 20px;max-width:36em}
+.lines p.prayer{padding-left:16px;border-left:3px solid var(--line)}
+q{quotes:none;font-family:var(--serif);font-style:italic;color:var(--quote)}
+.notes{font-size:14px;color:var(--warn);margin:0 0 18px}
+.ctrl{display:flex;align-items:center;gap:22px;margin-top:40px}
+.rec{width:76px;height:76px;border-radius:50%;border:2px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center;flex:none}
+.rec i{width:26px;height:26px;border-radius:50%;background:var(--bad);display:block;transition:all .15s}
+.rec.on{border-color:var(--bad)} .rec.on i{border-radius:5px;width:22px;height:22px}
+.keys{font-size:13px;color:var(--faint);line-height:1.8}
+kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--soft)}
+.takes{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.takes button{font-size:13px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--soft)}
+.takes button.keep{border-color:var(--good);color:var(--good)}
+.over{margin-top:40px;font-size:13px;color:var(--faint)} .over a{color:var(--soft);cursor:pointer;text-decoration:underline;text-underline-offset:3px} .over a.go{color:var(--bad)}
+.status{font-size:15px;margin-top:14px;min-height:22px}
+.status.good{color:var(--good)} .status.warn{color:var(--warn)} .status.bad{color:var(--bad)}
+.micline{font-size:13px;color:var(--faint);margin:0 0 14px}
+.micline a,.micwrap a{color:var(--accent);cursor:pointer;text-decoration:none}
+.recdot{color:var(--bad);font-weight:600}
+.review{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.pp{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+.pp i{display:block;width:0;height:0;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent var(--ink);margin-left:3px}
+.pp.on i{width:11px;height:14px;border:0;margin:0;border-left:3px solid var(--ink);border-right:3px solid var(--ink)}
+.scrub{flex:1;min-width:160px;height:40px;position:relative;cursor:pointer;touch-action:none}
+.scrub canvas{display:block;width:100%;height:100%}
+.scrubrow{display:flex;align-items:center;gap:14px;margin-top:14px}
+.pbt{font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums;min-width:76px}
+.btn kbd{margin-left:6px}
+.btn.primary kbd{color:#fff;border-color:rgba(255,255,255,.55)}
+.hear{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;padding:0;display:grid;place-items:center}
+.hear:hover{border-color:var(--accent)}
+.hear i{display:block;width:0;height:0;border-left:9px solid var(--accent);border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:2px}
+.fin{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 24px;display:flex;gap:14px;align-items:center;justify-content:center;z-index:5}
+.fin #finT{font-size:14px;color:var(--soft);white-space:nowrap}
+.fin .scrub{max-width:560px}
+.fin button{font:inherit;font-size:14px;color:var(--accent);cursor:pointer;background:none;border:0;padding:4px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:.92}
+/* director's view */
+#director .dv-top{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+#director .dv-top .in{max-width:1180px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:200px 1fr auto;gap:20px;align-items:center}
+#director .dv-top a{color:var(--soft);text-decoration:none;font-size:14px;cursor:pointer}
+#director .ttl{font-size:15px;color:var(--soft)} #director .ttl b{color:var(--ink);font-weight:600}
+#director .state{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--soft)}
+#director .ok{color:var(--good)}
+#director .btn{padding:9px 16px;font-size:14px}
+#director .btn.small{padding:3px 10px;font-size:12px;border-radius:8px}
+#director .dv-redb{background:var(--bad);border-color:var(--bad);color:#fff}
+#director .dv-grid{max-width:1180px;margin:0 auto;padding:34px 32px 140px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:56px}
+#director .rail{font-size:14px;position:sticky;top:90px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;padding-bottom:20px}
+#director .rail h4{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600;margin:0 0 6px 12px}
+#director .grp{margin:22px 0 8px}
+#director .srow{display:grid;grid-template-columns:12px 52px minmax(0,1fr);gap:8px;align-items:center;padding:8px 12px;border-radius:9px;cursor:pointer}
+#director .srow.plain{grid-template-columns:0 1fr;gap:0;color:var(--soft)}
+#director .srow:hover{background:var(--panel)}
+#director .srow.on{background:var(--panel);box-shadow:0 0 0 1px var(--line);color:var(--ink)}
+#director .srow .lab{color:var(--soft);font-variant-numeric:tabular-nums}
+#director .srow .th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#director .dot{width:9px;height:9px;border-radius:50%;display:block;border:1.5px solid var(--faint)}
+#director .dot.d-fin{background:var(--accent);border-color:var(--accent)}
+#director .dot.d-rec{background:var(--good);border-color:var(--good)}
+#director .dot.d-half{border-color:var(--warn);background:linear-gradient(90deg,var(--warn) 50%,transparent 50%)}
+#director .dot.d-again{background:var(--warn);border-color:var(--warn)}
+#director .dot.d-redo{background:var(--bad);border-color:var(--bad)}
+#director .dot.d-read{border-radius:2px;border-color:var(--soft)}
+#director .add{display:block;padding:8px 12px;color:var(--accent);font-size:14px;cursor:pointer}
+#director .legend{margin-top:26px;padding:0 12px;font-size:12px;color:var(--faint);line-height:2.1}
+#director .legend span{display:inline-flex;align-items:center;gap:7px;margin-right:12px}
+#director .sheet{max-width:740px}
+#director .eyebrow{font-size:13px;color:var(--soft);margin:0 0 6px}
+#director .headrow{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
+#director h1{font-size:34px;font-weight:600;margin:0;letter-spacing:-.01em}
+#director h1 .rn{font-size:13px;font-weight:400;color:var(--accent);margin-left:14px;cursor:pointer;opacity:.75;letter-spacing:0}
+#director .headrow .piece{flex:1}
+#director .meta{color:var(--soft);font-size:14px;margin:8px 0 0;line-height:1.8}
+#director .mlink{color:var(--accent);cursor:pointer}
+#director .dv-warn{font-size:13px;color:var(--warn);margin:6px 0 0}
+#director .more{position:relative}
+#director .more>a{font-size:14px;color:var(--soft);cursor:pointer;white-space:nowrap}
+#director .menu{position:absolute;right:0;top:28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:6px;width:250px;z-index:4}
+#director .menu div{padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+#director .menu div:hover{background:var(--bg)}
+#director .menu .sep{height:1px;background:var(--line);padding:0;margin:6px 4px;cursor:default}
+#director .menu .del{color:var(--bad)}
+#director .menu small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+#director .askbox{margin:18px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;font-size:15px;line-height:1.5}
+#director .askbox p{margin:0}
+#director .sec{margin-top:42px}
+#director .sl{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+#director .sl .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
+#director .tag{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--faint)}
+#director .tag.core{border-color:var(--accent);color:var(--accent)}
+#director .sl .why{font-size:13px;color:var(--faint);margin-left:auto}
+#director .piece{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+#director .edit{position:absolute;right:16px;top:14px;font-size:13px;color:var(--accent);cursor:pointer;opacity:.75}
+#director .aim{font-family:var(--serif);font-size:21px;line-height:1.45;padding-right:50px}
+#director .aim.none{color:var(--faint)}
+#director .piece.read p{font-family:var(--serif);font-size:18px;line-height:1.6;margin:0 0 12px;padding-right:40px}
+#director .tl{display:flex;flex-direction:column}
+#director .mark{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--faint);padding:10px 4px 10px 20px}
+#director .mark i{width:18px;text-align:center;font-style:normal}
+#director .mark .edit,#director .ph .edit{position:static;margin-left:auto}
+#director .part{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px 18px}
+#director .part.redo{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+#director .ph{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+#director .ph .pn{font-size:13px;font-weight:600;color:var(--soft)}
+#director .ph .wc{font-size:12px;color:var(--faint)}
+#director .hear{width:26px;height:26px}
+#director .part p{font-family:var(--serif);font-size:18px;line-height:1.55;margin:0 0 6px}
+#director .part p.prayer{padding-left:14px;border-left:3px solid var(--line)}
+#director .editing{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(61,90,128,.12)}
+#director textarea{width:100%;font-family:var(--serif);font-size:18px;line-height:1.55;border:0;outline:0;resize:none;background:transparent;color:var(--ink);padding:0;margin:0}
+#director .dv-input{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);outline:0}
+#director .inl{display:inline-block;min-width:280px;vertical-align:middle;margin:4px 0}
+#director .ednote{font-size:13px;color:var(--warn);margin:12px 0 0}
+#director .edcheck{font-size:13px;color:var(--good);margin:6px 0 0}
+#director .ederr{font-size:13px;color:var(--bad);margin:8px 0 0;white-space:pre-wrap}
+#director .edrow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+#director .tip{font-size:12px;color:var(--faint);margin-left:auto}
+#director .piece>.tip{display:block;margin:10px 0 0}
+#director kbd{font-family:var(--sans);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--soft)}
+#director .rows{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#director .r{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:18px;padding:15px 20px;border-top:1px solid var(--line);align-items:baseline}
+#director .r:first-child{border-top:0}
+#director .r .k{font-size:14px;color:var(--soft)}
+#director .r .v{font-size:15px;line-height:1.5}
+#director .r .v ol{margin:0;padding-left:18px}
+#director .r .v .none{color:var(--faint)}
+#director .r .v .lnk{color:var(--accent)}
+#director .r .e{font-size:13px;color:var(--accent);opacity:.75;cursor:pointer}
+#director .r.note .v{color:var(--warn)}
+#director .r .v textarea,#director .piece textarea{font-size:16px;font-family:var(--sans)}
+#director .part textarea,#director .aim+textarea,#director .read textarea{font-family:var(--serif);font-size:18px}
+#director .dv-check{display:block;font-size:14px;color:var(--soft);margin:12px 0 0}
+#director .dv-pic{display:inline-block;font-size:14px;color:var(--accent);margin:8px 0 0;cursor:pointer}
+#director .dv-pic input{display:none}
+#director .piece .dv-input{margin:0 0 12px}
+#director .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}
+#director .muted{color:var(--soft)}
+.chip.read{border-color:var(--line);color:var(--faint)}
+</style>
+</head>
+<body>
+
+<!-- Not Chrome -->
+<div id="unsupported" class="wrap hidden">
+  <h1>Open this in Chrome</h1>
+  <p class="sub">Sacristan needs Chrome itself, to save into your folder and to use your mic. Drag Sacristan.html onto Chrome in your Dock.</p>
+</div>
+
+<!-- Home -->
+<div id="home" class="wrap hidden">
+  <h1>Sacristan</h1>
+  <p class="sub" id="cartTitle"></p>
+  <div class="card">
+    <div class="label">Before you start</div>
+    <ol class="check">
+      <li>Same chair, same spot, same mic position as last time.</li>
+      <li>Phone silent and away. Fans, heating and the fridge off if you can.</li>
+      <li>Mic about a hand's width from your mouth, a little off to the side.</li>
+      <li>Water nearby. A few sips before you start helps mouth noise.</li>
+      <li>Headphones on, if you like to hear yourself.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <div class="label">How a session goes</div>
+    <ol class="check">
+      <li><b>Set up.</b> Three quick checks: mic, level, and 30 seconds of quiet room. Back later the same day? You can reuse that room tone.</li>
+      <li><b>Record.</b> Each recording comes in short parts. Read a part, listen back, keep it or redo it. Stumbled? Just redo the part.</li>
+      <li><b>Finish.</b> When one is recorded, press Finish. It cleans the takes, joins them inside the silences with your room tone, levels it and makes the MP3. The MP3 goes in the cartridge's Finished folder, and the cartridge for Verger goes at the top of your Cartridges folder. Then only the take you kept for each part stays, saved without loss at about half the size. Nothing leaves your laptop.</li>
+      <li><b>Redo, if asked.</b> If a part clipped or was cut off, Finish says which. Redo that part and press Finish again.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <div class="label">Reading</div>
+    <ol class="check">
+      <li>Slower than talking. Read as if to one person sitting near you.</li>
+      <li>A small pause before and after each quotation.</li>
+      <li>Lines you know by heart (a prayer, a poem) get the same care as new ones.</li>
+      <li>Before a silence, let the last words settle. Breathe, then stop.</li>
+      <li>Stumbled? Just record the part again. Only the take you keep is used.</li>
+    </ol>
+  </div>
+  <div class="row">
+    <button id="resumeBtn" class="btn primary hidden"></button>
+    <button id="startBtn" class="btn">Open Cartridges</button>
+    <button id="newBtn" class="btn">Start a new cartridge</button>
+  </div>
+  <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
+  <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
+  <p class="small faint" style="margin-top:14px">Open your Cartridges folder, then pick what you are recording. Its takes and MP3s are kept in Cartridges › Sources.</p>
+  <p class="small faint" style="margin-top:14px">Everything is saved on your laptop as you go. Nothing is uploaded until you send it.</p>
+</div>
+
+<!-- Setup -->
+<div id="setup" class="wrap hidden">
+  <div class="steps"><span></span><span></span><span></span></div>
+  <a class="skip" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
+  <a class="skip" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
+
+  <div id="s-mic" class="card hidden">
+    <div class="label">Step 1 of 3</div>
+    <h2>Microphone</h2>
+    <p class="muted">Pick your podcast mic and say a few words.</p>
+    <div class="row" style="margin:18px 0"><select id="micSel"></select></div>
+    <div class="meter" id="m1"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
+    <div class="result" id="micState"></div>
+    <p class="small faint hidden" id="micDiag"></p>
+    <div class="row" style="margin-top:20px">
+      <button class="btn primary" id="micNext" disabled>This is my mic</button>
+      <button class="btn hidden" id="micRetry">Try again</button>
+      <button class="btn hidden" id="micPick">Choose another mic</button>
+    </div>
+  </div>
+
+  <div id="s-level" class="card hidden">
+    <div class="label">Step 2 of 3</div>
+    <p class="micline">Mic: <span class="micName"></span> · <a class="micChange">Change</a></p>
+    <h2>Level check</h2>
+    <p class="muted">Press <kbd>Space</kbd>, read this in your normal reading voice, then press <kbd>Space</kbd> again.</p>
+    <p class="readline" id="levelLine"></p>
+    <div class="meter" id="m2"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="levelBtn">Start reading</button>
+      <button class="btn hidden" id="levelPlay" data-play>Play it back</button>
+      <button class="btn primary hidden" id="levelNext">Sounds right, go on</button>
+    </div>
+    <div class="scrubrow hidden" id="levelScrub"><div class="scrub" title="Click or drag to move"><canvas></canvas></div><span class="pbt"></span></div>
+    <div class="result" id="levelRes"></div>
+  </div>
+
+  <div id="s-room" class="card hidden">
+    <div class="label">Step 3 of 3</div>
+    <p class="micline">Mic: <span class="micName"></span> · <a class="micChange">Change</a></p>
+    <h2>Room tone</h2>
+    <p class="muted">Thirty seconds of your room with nobody talking. Sit still and breathe quietly. This sound fills every silence you record, so the edits can't be heard.</p>
+    <div class="row" style="margin-top:20px">
+      <button class="btn" id="roomBtn">Record 30 seconds</button>
+      <button class="btn hidden" id="roomPlay" data-play>Play it back</button>
+      <button class="btn hidden" id="roomReuse"></button>
+      <span id="roomCount" class="muted"></span>
+    </div>
+    <p class="small muted hidden" id="roomReuseNote">Same mic and level as earlier today. Use it only if nothing in the room has changed.</p>
+    <div class="scrubrow hidden" id="roomScrub"><div class="scrub" title="Click or drag to move"><canvas></canvas></div><span class="pbt"></span></div>
+    <div class="result" id="roomRes"></div>
+    <div class="row" style="margin-top:20px"><button class="btn primary hidden" id="roomNext">Go to the {steps}</button></div>
+  </div>
+</div>
+
+<!-- Library -->
+<div id="library" class="wrap hidden">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><h1>The {steps}</h1><p class="sub" id="libSub"></p></div>
+    <div class="row"><button class="btn" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
+  </div>
+  <div class="card course" id="course">
+    <div class="big" id="cBig"></div>
+    <div class="cbar"><i id="cBar"></i></div>
+    <div class="small muted" id="cSub"></div>
+    <button class="btn primary hidden" id="cNext" style="margin-top:16px"></button>
+  </div>
+  <div id="stages"></div>
+</div>
+
+<!-- Recording -->
+<div id="record" class="hidden">
+  <div class="top"><div class="in">
+    <a id="backLib">← {Steps}</a>
+    <div>
+      <div class="where" id="where"></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div><div class="meter" id="m3"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
+      <div class="small faint" id="recTime" style="margin-top:6px">&nbsp;</div>
+      <div class="small faint micwrap" id="recMic" style="margin-top:6px"><span class="micName"></span> · <a class="micChange">Change</a></div></div>
+  </div></div>
+  <div class="wrap" style="padding-top:44px">
+    <p class="notes" id="notes"></p>
+    <p class="before" id="before"></p>
+    <div class="lines" id="lines"></div>
+    <p class="after" id="after"></p>
+    <div class="ctrl">
+      <button class="rec" id="recBtn" title="Record (Space)"><i></i></button>
+      <div class="keys">
+        <kbd>Space</kbd> record, and again to stop &nbsp;·&nbsp; <kbd>P</kbd> play &nbsp;·&nbsp; <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> skip 3 s &nbsp;·&nbsp; <kbd>←</kbd> back
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="review hidden" id="review">
+      <button class="pp" id="pp" title="Play (P)"><i></i></button>
+      <div class="scrub" id="pb" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div>
+      <span class="pbt" id="pbt"></span>
+      <button class="btn" id="redoBtn">Redo<kbd>Space</kbd></button>
+      <button class="btn primary" id="keepBtn">Keep<kbd>→</kbd></button>
+      <button class="btn hidden" id="useBtn">Use this take</button>
+    </div>
+    <div class="takes" id="takes"></div>
+    <div class="over hidden" id="over"><a id="overBtn">Start this {step} over</a><span id="overAsk" class="hidden"></span></div>
+  </div>
+</div>
+
+<!-- A cartridge of recordings made before Sacristan (the Bible): finish each once, then pack -->
+<div id="readings" class="wrap hidden">
+  <h1 id="rdTitle"></h1>
+  <p class="sub" id="rdSub"></p>
+  <div class="card course" id="rdCard">
+    <div class="big" id="rdBig"></div>
+    <div class="cbar"><i id="rdBar"></i></div>
+    <div class="small muted" id="rdLine"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="rdGo" disabled>Finish and pack</button>
+      <button class="btn hidden" id="rdStop">Stop for now</button>
+      <button class="btn hidden" id="rdReport">Open the quality report</button>
+    </div>
+  </div>
+  <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
+  <div class="card hidden" id="rdNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="rdNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
+  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in Cartridges › MP3s for any player, the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
+</div>
+
+<!-- Day done -->
+<div id="done" class="wrap hidden">
+  <h1 id="doneTitle"></h1>
+  <p class="sub" id="doneSub"></p>
+  <div class="row">
+    <button class="btn primary" id="packOne">Finish it</button>
+    <button class="btn hidden" id="hearOne">Hear it finished</button>
+    <button class="btn" id="nextDay"></button>
+    <button class="btn" id="toLib">All {steps}</button>
+  </div>
+  <div class="result" id="packRes"></div>
+  <div class="fprog hidden" id="packProg"><i></i></div>
+  <div id="redoList"></div>
+</div>
+
+<!-- The finished day, as it came out: cleaned, joined and leveled -->
+<div class="fin hidden" id="fin"><span id="finT"></span><button class="pp" id="finPP" title="Play (P)"><i></i></button><div class="scrub" id="finPB" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div><span class="pbt" id="finPBT"></span><button id="finX">Close</button></div>
+
+<!-- Director's view: see a cartridge and change it (director-view.js) -->
+<div id="director" class="hidden">
+  <div class="dv-top"><div class="in">
+    <a id="dvBack">← The {steps}</a>
+    <div class="ttl"><b id="dvTitle"></b> · Director's view</div>
+    <div class="state" id="dvState"></div>
+  </div></div>
+  <div class="dv-grid"><nav class="rail" id="dvRail"></nav><main class="sheet" id="dvSheet"></main></div>
+</div>
+
+<!-- A new cartridge -->
+<div id="newcart" class="wrap hidden">
+  <a class="skip" id="ncBack" style="margin:0 0 18px">← Back</a>
+  <h1>Start a new cartridge</h1>
+  <p class="sub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
+  <div class="card">
+    <div class="label">Its name</div>
+    <input id="ncName" class="nc-in" placeholder="A Short Pause">
+    <div class="label" style="margin-top:22px">Each one is called a</div>
+    <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
+    <div class="label" style="margin-top:22px">They're grouped in</div>
+    <select id="ncGroup"><option>Week</option><option selected>Section</option><option>Stage</option><option>Unit</option><option>Book</option></select>
+    <div class="label" style="margin-top:22px">Pace</div>
+    <select id="ncPace"><option value="free">Any pace: every one is open</option><option value="daily">One a day: each opens the morning after the one before</option></select>
+    <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
+    <input id="ncNarr" class="nc-in" placeholder="Your name">
+  </div>
+  <div class="row"><button class="btn primary" id="ncMake">Make it</button></div>
+  <div class="result bad hidden" id="ncErr"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*LIB*/
+</script>
+<script>
+/*CARTRIDGE*/
+</script>
+<script id="src-lame">
+/* lamejs 1.2.1, the LAME MP3 encoder in JavaScript (LGPL-3.0, https://github.com/zhuker/lamejs; licence in vendor/lame.LICENSE) */
+/*LAME*/
+</script>
+<script id="src-finish">
+/*FINISH*/
+</script>
+<script>
+/*READINGS*/
+</script>
+<script>
+/*PAGES*/
+</script>
+<script>
+// The open cartridge, read from its folder when the reader opens it (cartridge.js): DATA for recording, DISC for Verger.
+// W is what this cartridge calls things (defaults filled in); T is the same, lower case, for mid-sentence.
+let DATA = null, DISC = null, CART = null, W = null, T = null;
+// Page text says {step}, {steps}, {Step}, {Steps}, {group}, {groups}: filled in once, from the cartridge.
+function fillWords(root) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), sub = { step: T.step, steps: T.steps, Step: W.step, Steps: W.steps, group: T.group, groups: T.groups };
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.nodeValue.includes("{")) n.nodeValue = n.nodeValue.replace(/\{(step|steps|Step|Steps|group|groups)\}/g, (_, k) => sub[k]);
+}
+const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] || String(n);
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "director", "newcart"];
+function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+
+// The key that starts a take clicks, and the mic hears it. A take keeps nothing from before the key is let go,
+// plus this much after (at least this much after the press, for a mouse click on the button).
+const KEY_QUIET_S = 0.15;
+const PEAK_LO = -18, PEAK_HI = -6;   // where a normal read should peak, in dBFS
+const state = { screen: "home", root: null, lib: null, session: null, day: null, partIdx: 0, manifests: {}, review: null, listen: null, busy: false, openStages: new Set() };
+
+/* ---------- small IndexedDB store for the folder handle ---------- */
+const kv = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open("sacristan", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { let d; try { d = await this.open(); } catch (e) { return null; } return new Promise((res) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); },
+  async set(k, v) { let d; try { d = await this.open(); } catch (e) { return; } return new Promise((res) => { try { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(); t.onerror = () => res(); } catch (e) { res(); } }); },
+};
+
+/* ---------- files ---------- */
+async function dir(path, create = true) {
+  let d = state.root;
+  for (const p of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(p, { create });
+  return d;
+}
+async function writeFile(path, data) {
+  const parts = path.split("/"), name = parts.pop();
+  const d = await dir(parts.join("/"));
+  const fh = await d.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(data); await w.close();
+}
+async function readFile(path) {
+  const parts = path.split("/"), name = parts.pop();
+  const d = await dir(parts.join("/"), false);
+  const fh = await d.getFileHandle(name);
+  return new Uint8Array(await (await fh.getFile()).arrayBuffer());
+}
+async function readJSON(path, fallback) {
+  try { return JSON.parse(new TextDecoder().decode(await readFile(path))); } catch (e) { return fallback; }
+}
+const writeJSON = (path, obj) => writeFile(path, JSON.stringify(obj, null, 2));
+
+/* ---------- audio engine ---------- */
+const eng = {
+  ctx: null, stream: null, node: null, frames: 0, chan: 0, chunks: null, ring: [], ringLen: 0, peak: 0, rms: 0, recording: false, deviceLabel: "",
+  lockChan: false, heardAt: 0, openedAt: 0, everNonZero: false, e0: 0, e1: 0,
+  async open(deviceId) {
+    await this.close();
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, voiceIsolation: false, channelCount: { ideal: 2 } };
+    if (deviceId) audio.deviceId = { exact: deviceId };
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio });
+    const track = this.stream.getAudioTracks()[0];
+    this.deviceLabel = track.label || "Microphone";
+    this.frames = 0; this.openedAt = performance.now(); this.heardAt = 0; this.everNonZero = false;
+    try { this.ctx = new AudioContext({ sampleRate: 48000 }); } catch (e) { this.ctx = new AudioContext(); }
+    // Chrome may hold an audio engine until the page is clicked: never wait on it here; a click wakes it (see boot).
+    this.ctx.resume().catch(() => {});
+    let src;
+    try { src = this.ctx.createMediaStreamSource(this.stream); }
+    catch (e) { try { await this.ctx.close(); } catch (e2) {} this.ctx = new AudioContext(); this.ctx.resume().catch(() => {}); src = this.ctx.createMediaStreamSource(this.stream); }
+    this.src = src;
+    const mute = this.ctx.createGain(); mute.gain.value = 0; mute.connect(this.ctx.destination);
+    const onData = (c0, c1) => this.onData(c0, c1);
+    try {
+      const code = `class Cap extends AudioWorkletProcessor{process(i){const c=i[0];if(c&&c.length){this.port.postMessage([c[0].slice(0),c.length>1?c[1].slice(0):null]);}return true}}registerProcessor('cap',Cap);`;
+      const url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+      await this.ctx.audioWorklet.addModule(url);
+      this.node = new AudioWorkletNode(this.ctx, "cap", { numberOfInputs: 1, numberOfOutputs: 1, channelCountMode: "explicit", channelCount: 2 });
+      this.node.port.onmessage = (e) => onData(e.data[0], e.data[1]);
+    } catch (e) {
+      this.node = this.ctx.createScriptProcessor(4096, 2, 1);
+      this.node.onaudioprocess = (e) => { const b = e.inputBuffer; onData(b.getChannelData(0).slice(0), b.numberOfChannels > 1 ? b.getChannelData(1).slice(0) : null); };
+    }
+    src.connect(this.node); this.node.connect(mute); this.mute = mute;
+    this.sr = this.ctx.sampleRate;
+    this.chan = 0; this.e0 = this.e1 = 0; this.peak = 0; this.lockChan = false;
+    this.heardAt = 0; this.everNonZero = false; this.openedAt = performance.now();
+    // A worklet that loads but never delivers: switch to the older capture node.
+    const ctx = this.ctx;
+    setTimeout(() => {
+      if (this.ctx !== ctx || this.frames || ctx.state !== "running" || !(this.node instanceof AudioWorkletNode)) return;
+      try { this.src.disconnect(); this.node.disconnect(); } catch (e) {}
+      this.node = ctx.createScriptProcessor(4096, 2, 1);
+      this.node.onaudioprocess = (e) => { const b = e.inputBuffer; onData(b.getChannelData(0).slice(0), b.numberOfChannels > 1 ? b.getChannelData(1).slice(0) : null); };
+      this.src.connect(this.node); this.node.connect(this.mute);
+    }, 1500);
+  },
+  async close() {
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+    if (this.ctx) try { await this.ctx.close(); } catch (e) {}
+    this.stream = this.ctx = this.node = null;
+  },
+  onData(c0, c1) {
+    this.frames++;
+    // Two-input interfaces often carry the mic on one input only. Until setup is done, follow the input that has the voice.
+    if (c1) {
+      let s0 = 0, s1 = 0;
+      for (let i = 0; i < c0.length; i++) { s0 += c0[i] * c0[i]; s1 += c1[i] * c1[i]; }
+      const k = Math.exp(-c0.length / ((this.sr || 48000) * 3));   // about three seconds of memory
+      this.e0 = this.e0 * k + s0; this.e1 = this.e1 * k + s1;
+      if (!this.lockChan && !this.recording) { if (this.e1 > this.e0 * 4) this.chan = 1; else if (this.e0 > this.e1 * 4) this.chan = 0; }
+    }
+    const x = this.chan === 1 && c1 ? c1 : c0;
+    let p = 0;
+    for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > p) p = a; }
+    if (!this.everNonZero && (p > 0 || (c1 && c1.some((v) => v !== 0)))) this.everNonZero = true;
+    if (p > 0.0056) this.heardAt = performance.now();   // louder than -45 dBFS: a voice, not hiss
+    this.peak = Math.max(p, this.peak * 0.9);
+    if (this.recording) this.chunks.push(x);
+  },
+  start() { this.chunks = []; this.recording = true; this.t0 = performance.now(); this.upAt = 0; },
+  keyUp() { if (this.recording && !this.upAt) this.upAt = performance.now(); },
+  stop() {
+    this.recording = false;
+    const n = this.chunks.reduce((a, c) => a + c.length, 0), out = new Float32Array(n);
+    let o = 0; for (const c of this.chunks) { out.set(c, o); o += c.length; }
+    this.chunks = null;
+    // Drop the key's click: everything up to the key coming back up, and a little after.
+    const quiet = Math.min(1, Math.max(KEY_QUIET_S, this.upAt ? (this.upAt - this.t0) / 1000 + KEY_QUIET_S : KEY_QUIET_S));
+    return out.slice(Math.min(n, Math.round(quiet * (this.sr || 48000))));
+  },
+  // Playback. One sound at a time; pos() says where it is, in seconds.
+  buffer(samples, sr) { const b = this.ctx.createBuffer(1, samples.length, sr || this.sr); b.copyToChannel(samples, 0); return b; },
+  play(buf, from = 0, id = null) {
+    if (!this.ctx) return;
+    this.stopPlay(); this.playingId = id;
+    const s = this.ctx.createBufferSource(); s.buffer = buf; s.connect(this.ctx.destination);
+    s.onended = () => { if (this.player === s) { this.player = null; this.at = buf.duration; } };
+    this.player = s; this.at0 = this.ctx.currentTime - from; this.at = from;
+    s.start(0, Math.min(from, Math.max(0, buf.duration - 0.01)));
+  },
+  stopPlay() { const s = this.player; this.player = null; if (s) { this.at = this.ctx ? this.ctx.currentTime - this.at0 : 0; try { s.stop(); } catch (e) {} } },
+  pos() { return this.player ? this.ctx.currentTime - this.at0 : this.at || 0; },
+};
+
+/* ---------- scrubbers: a waveform to click or drag through, with the time ---------- */
+// One per place a recording plays back. id is the playback id, so only one sound plays at a time.
+const scrubs = [];
+function scrubber(box, timeEl, id) {
+  const S = { box, timeEl, id, cv: box.querySelector("canvas"), buf: null, peaks: null, at: 0, drag: false, drawn: "" };
+  const xAt = (e) => { const b = box.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * (S.buf ? S.buf.duration : 0); };
+  box.addEventListener("pointerdown", (e) => { if (!S.buf) return; e.preventDefault(); box.setPointerCapture(e.pointerId); S.drag = true; eng.stopPlay(); scrubSeek(S, xAt(e), false); });
+  box.addEventListener("pointermove", (e) => { if (S.drag) scrubSeek(S, xAt(e), false); });
+  const up = (e) => { if (!S.drag) return; S.drag = false; scrubSeek(S, xAt(e), true); };
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", () => (S.drag = false));
+  scrubs.push(S); return S;
+}
+function scrubSet(S, buf) {
+  S.buf = buf; S.at = 0; S.drawn = "";
+  const d = buf.getChannelData(0), n = 400, step = Math.max(1, Math.floor(d.length / n)), pk = new Float32Array(n);
+  let top = 1e-4;
+  for (let i = 0; i < n; i++) { let m = 0; const a = i * step, b = Math.min(d.length, a + step); for (let j = a; j < b; j++) { const v = Math.abs(d[j]); if (v > m) m = v; } pk[i] = m; if (m > top) top = m; }
+  for (let i = 0; i < n; i++) pk[i] = Math.sqrt(pk[i] / top);   // square root, so quiet words still show
+  S.peaks = pk;
+}
+function scrubPos(S) { return S.buf ? Math.min(S.buf.duration, eng.playingId === S.id ? eng.pos() : S.at) : 0; }
+function scrubSeek(S, t, play) {
+  if (!S.buf) return;
+  t = Math.max(0, Math.min(S.buf.duration, t)); S.at = t;
+  if (play) eng.play(S.buf, t >= S.buf.duration - 0.05 ? 0 : t, S.id);
+  else if (eng.playingId === S.id) { eng.stopPlay(); eng.at = t; }
+}
+function scrubToggle(S) {
+  if (!S.buf) return;
+  if (eng.player && eng.playingId === S.id) { eng.stopPlay(); S.at = eng.at; }
+  else scrubSeek(S, scrubPos(S), true);
+}
+function scrubNudge(S, dt) { if (!S || !S.buf) return; const playing = eng.player && eng.playingId === S.id; scrubSeek(S, scrubPos(S) + dt, playing); }
+function drawScrub(S) {
+  if (!S.buf || !S.box.offsetParent) return;
+  const cs = getComputedStyle(document.documentElement), dpr = window.devicePixelRatio || 1;
+  const w = Math.round(S.box.clientWidth * dpr), h = Math.round(S.box.clientHeight * dpr), dur = S.buf.duration, at = scrubPos(S);
+  const key = `${w}x${h}:${(at / dur * w) | 0}:${cs.getPropertyValue("--accent")}`;
+  if (key !== S.drawn) {
+    S.drawn = key;
+    if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; }
+    const g = S.cv.getContext("2d"), px = dur ? (at / dur) * w : 0, n = S.peaks.length, bw = w / n;
+    g.clearRect(0, 0, w, h);
+    const played = cs.getPropertyValue("--accent").trim(), rest = cs.getPropertyValue("--faint").trim();
+    for (let i = 0; i < n; i++) {
+      const x = i * bw, bh = Math.max(dpr, S.peaks[i] * (h - 4 * dpr));
+      g.fillStyle = x + bw / 2 <= px ? played : rest; g.globalAlpha = x + bw / 2 <= px ? 1 : 0.55;
+      g.fillRect(x, (h - bh) / 2, Math.max(dpr, bw * 0.7), bh);
+    }
+    g.globalAlpha = 1; g.fillStyle = cs.getPropertyValue("--ink").trim(); g.fillRect(Math.min(w - 2 * dpr, px), 0, 2 * dpr, h);
+  }
+  if (S.timeEl) { const t = `${Lib.clock(at)} / ${Lib.clock(dur)}`; if (S.timeEl.textContent !== t) S.timeEl.textContent = t; }
+}
+function activeScrub() {
+  if (state.screen === "record") return state.review || state.listen ? revScrub : null;
+  if (state.screen === "setup") return [levelScrub, roomScrub].find((S) => S.buf && S.box.offsetParent) || null;
+  return finOpen() ? finScrub : null;
+}
+const finOpen = () => !$("fin").classList.contains("hidden") && finScrub.buf;
+
+function drawMeters() {
+  const d = Lib.db(eng.peak);
+  const pct = Math.max(0, Math.min(100, ((d + 60) / 60) * 100));
+  for (const id of ["m1", "m2", "m3"]) {
+    const m = $(id); if (!m) continue;
+    m.querySelector(".bar").style.width = pct + "%";
+    m.classList.toggle("hot", d > -3);
+  }
+  if (eng.recording) $("recTime").textContent = "Recording  " + Lib.clock((performance.now() - eng.t0) / 1000);
+  micWatch();
+  for (const el of document.querySelectorAll(".micName")) if (el.textContent !== eng.deviceLabel) el.textContent = eng.deviceLabel || "none";
+  $("recMic").classList.toggle("hidden", eng.recording);
+  for (const b of document.querySelectorAll("[data-play]")) { const t = eng.player && eng.playingId === b.id ? "Stop" : "Play it back"; if (b.textContent !== t) b.textContent = t; }
+  for (const S of scrubs) drawScrub(S);
+  if (state.review || state.listen) $("pp").classList.toggle("on", !!(eng.player && eng.playingId === "review"));
+  $("finPP").classList.toggle("on", !!(eng.player && eng.playingId === "fin"));
+  requestAnimationFrame(drawMeters);
+}
+
+/* ---------- course helpers ---------- */
+let DAYS = [];
+const dayByN = (n) => DAYS.find((d) => d.n === n);
+const partsOf = (d) => d.items.filter((i) => i.t === "part");
+const manPath = (d) => `takes/${d.folder}/manifest.json`;
+
+function emptyManifest(d) {
+  return { id: d.id, day: d.n, title: d.title, theme: d.theme, stage: d.stage, stageName: d.stageName, folder: d.folder,
+    scriptVersion: d.version, parts: {}, finishedAt: null };
+}
+async function loadManifest(d) {
+  if (!state.manifests[d.id]) state.manifests[d.id] = await readJSON(manPath(d), null) || emptyManifest(d);
+  return state.manifests[d.id];
+}
+function dayStatus(d) {
+  if (!d.parts) return { label: "To read", cls: "read" };   // a step to read: nothing to record
+  const m = state.manifests[d.id];
+  if (!m) return { label: "Not started", cls: "" };
+  const have = partsOf(d).filter((p) => m.parts[p.id] && m.parts[p.id].keep).length;
+  if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "Started over" : "Not started", cls: "" };
+  if (have < d.parts) return { label: `${have} of ${d.parts} parts`, cls: "part" };
+  if (m.finishedAt) {
+    // finished with an older recipe: offered again, so "Finish recorded" brings it up to date (takes stay as they are)
+    if (((m.qc && m.qc.finishVersion) || 1) < Finish.VERSION) return { label: "Finished · newer cleanup ready", cls: "done" };
+    const r = m.qc && m.qc.redo && m.qc.redo.length ? m.qc.redo : null;
+    return r ? { label: `Finished · redo part ${r.map((x) => x.part).join(", ")}`, cls: "redo" } : { label: "Finished", cls: "sent" };
+  }
+  return { label: m.finished ? "Changed, finish again" : "Recorded", cls: "done" };
+}
+// After Finish has written a day's MP3 and read it back, only the take kept for each part stays,
+// saved as FLAC: lossless, about half the size of a WAV, and read back sample for sample before the WAV goes.
+const liveTakes = (e) => (e ? e.takes.filter((t) => !t.dropped) : []);
+async function keepOnlyChosen(d, m) {
+  const folder = await dir(`takes/${d.folder}`);
+  const gone = async (name) => { try { await folder.removeEntry(name); } catch (e) {} };
+  for (const e of Object.values(m.parts)) {
+    if (!e.keep) continue;
+    for (const t of e.takes) if (t.file !== e.keep) await gone(t.file);
+    e.takes = e.takes.filter((t) => t.file === e.keep);
+    const t = e.takes[0];
+    if (!t || !/\.wav$/i.test(t.file)) continue;
+    const wav = Lib.decodeWav(await readFile(`takes/${d.folder}/${t.file}`));
+    const name = t.file.replace(/\.wav$/i, ".flac"), flac = Lib.encodeFlac(Lib.toInt24(wav.samples), wav.sr);
+    await writeFile(`takes/${d.folder}/${name}`, flac);
+    const back = Lib.decodeAudio(await readFile(`takes/${d.folder}/${name}`)).samples;
+    let same = back.length === wav.samples.length;
+    for (let i = 0; same && i < back.length; i++) same = back[i] === wav.samples[i];
+    if (!same) { await gone(name); continue; }   // keep the WAV if the copy isn't exact
+    await gone(t.file); t.file = name; e.keep = name;
+  }
+  await writeJSON(manPath(d), m);
+}
+
+/* ---------- start ---------- */
+// The level check's line: the cartridge's own (levelCheck), or the opening of the first step's longest part.
+function levelLine() {
+  let text = CART.levelCheck;
+  if (!text) {
+    const d = DAYS.find((x) => x.n === 1) || DAYS[0], say = (p) => p.lines.filter((l) => !l.text.startsWith(d.title)).map((l) => l.text).join(" ");
+    const p = partsOf(d).slice().sort((a, b) => say(b).length - say(a).length)[0];
+    const words = p ? say(p).split(/\s+/) : [];
+    text = words.slice(0, 30).join(" ").replace(/[,;:]?$/, words.length > 30 ? "…" : "");
+  }
+  const el = $("levelLine"); el.textContent = "";
+  for (const bit of text.split(/("[^"]+")/)) if (bit) { const n = bit.startsWith('"') ? document.createElement("q") : document.createTextNode(bit); if (bit.startsWith('"')) n.textContent = bit; el.append(n); }
+}
+// The Cartridges folder: Sacristan opens the whole library once, then the cartridge being recorded, from Sources.
+// Each cartridge's takes, scripts and MP3s live in Sources/<name>; the packed cartridge goes at the top of the folder.
+const hasDir = async (h, name) => { try { return await h.getDirectoryHandle(name); } catch (e) { return null; } };
+const oldLayout = async (h) => !!((await hasDir(h, "Studio")) || (await hasDir(h, "Players")));   // before the one-time move: Studio and Players folders, zips in Cartridges
+const hasFile = async (h, name) => { try { await h.getFileHandle(name); return true; } catch (e) { return false; } };
+async function cartridgesIn(h) {
+  const found = [];
+  for await (const [, sub] of h.entries()) if (sub.kind === "directory" && await hasFile(sub, "cartridge.json")) found.push(sub);
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+async function openCartridge(h) {
+  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
+  box.classList.add("hidden"); $("cartPick").classList.add("hidden");
+  if (state.lib) refreshOffline(state.lib).catch(() => {});   // the offline copy, in the background (only from the web address)
+  // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
+  state.readings = false;
+  let cj = null;
+  try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
+  if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
+  let r;
+  try { r = await Cartridge.fromFolder(h); }
+  catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); }
+  if (!r.disc) return say(`“${h.name}” needs a fix in its scripts before it can be recorded:\n` + r.check.err.map((x) => "• " + x).join("\n"));
+  if (r.check.warn.length) console.info(r.report);   // worth a look, but fine to record
+  DATA = r.data; DISC = r.disc; CART = DATA.cartridge; W = CART.words; DAYS = DATA.days;
+  T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
+  // Everything about the cartridge (its name, narrator, words) comes from its cartridge.json.
+  CFG = { narrator: CART.narrator, album: DATA.title, year: String(new Date().getFullYear()), kbps: CART.kbps };
+  DISC_NAME = cartFile({ title: DATA.title, code: CART.code });
+  document.title = `Sacristan · ${DATA.title}`; $("cartTitle").textContent = DATA.title;
+  fillWords(document.body); levelLine();
+  state.root = h;
+  if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
+  return true;
+}
+// The folder the reader picked: Cartridges (the usual), or one cartridge folder on its own.
+// Resolves to the cartridge to open, or shows a choice when the library holds several.
+async function openPicked(picked) {
+  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return null; };
+  box.classList.add("hidden");
+  const sources = await hasDir(picked, "Sources");
+  if (!sources) {
+    if (await hasFile(picked, "cartridge.json")) { state.lib = null; return picked; }
+    return say(`“${picked.name}” isn't your Cartridges folder. Open the one with Sources in it.`);
+  }
+  if (await oldLayout(picked)) return say(`“${picked.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`);
+  state.lib = picked; await kv.set("lib", picked);
+  const carts = await cartridgesIn(sources);
+  if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
+  if (carts.length === 1) return carts[0];
+  const row = $("cartPick"); row.innerHTML = ""; row.classList.remove("hidden");
+  for (const c of carts) {
+    const btn = document.createElement("button"); btn.className = "btn"; btn.textContent = c.name;
+    btn.onclick = async () => {
+      if (state.busy) return; state.busy = true;
+      try { if (await openCartridge(c)) { state.busy = false; await beginSetup(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
+      finally { state.busy = false; }
+    };
+    row.append(btn);
+  }
+  return null;   // the reader picks one above
+}
+async function begin(picked) {
+  const h = await openPicked(picked);
+  if (h && await openCartridge(h)) { state.busy = false; await beginSetup(); }
+}
+async function boot() {
+  // Needs Chrome (or Edge) itself: folder saving and the microphone. App viewers and other browsers lack one or both.
+  if (!window.showDirectoryPicker || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show("unsupported"); return; }
+  document.querySelectorAll(".micChange").forEach((a) => (a.onclick = changeMic));
+  show("home");
+  const lib = await kv.get("lib").catch(() => null), cart = await kv.get("cart").catch(() => null);
+  if (lib && cart) {
+    $("resumeBtn").textContent = `Continue “${cart}”`;
+    $("resumeBtn").classList.remove("hidden");
+    $("startBtn").textContent = "Open something else";
+    $("resumeBtn").onclick = async () => {
+      if (state.busy) return; state.busy = true;
+      try {
+        if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
+        if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+        state.lib = lib;
+        const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
+        if (await openCartridge(h)) { state.busy = false; await beginSetup(); }
+      } catch (e) {
+        // the folder was renamed or moved: ask for it once more
+        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open Cartridges";
+        toast("Couldn't find your Cartridges folder. Press Open Cartridges and pick it again.");
+      }
+      finally { state.busy = false; }
+    };
+  }
+  $("startBtn").onclick = async () => {
+    if (state.busy) return;
+    // The Cartridges folder is already known: show what's in it, without asking for the folder again
+    if (lib && cart && !$("resumeBtn").classList.contains("hidden")) {
+      state.busy = true;
+      try {
+        if (((await lib.queryPermission({ mode: "readwrite" })) === "granted" || (await lib.requestPermission({ mode: "readwrite" })) === "granted") && await hasDir(lib, "Sources")) { await begin(lib); return; }
+      } catch (e) { /* moved or renamed: ask for it below */ }
+      finally { state.busy = false; }
+    }
+    let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
+    state.busy = true;
+    try { await begin(h2); }
+    catch (e) { toast("Couldn't open that folder. Open it again."); }
+    finally { state.busy = false; }
+  };
+  requestAnimationFrame(drawMeters);
+  const wake = () => { if (eng.ctx && eng.ctx.state !== "running") eng.ctx.resume().catch(() => {}); };
+  document.addEventListener("pointerdown", wake, true); document.addEventListener("keydown", wake, true);
+}
+
+/* ---------- setup: mic, level, room tone ---------- */
+function setStep(i) {
+  ["s-mic", "s-level", "s-room"].forEach((id, k) => $(id).classList.toggle("hidden", k !== i));
+  document.querySelectorAll("#setup .steps span").forEach((s, k) => s.classList.toggle("on", k <= i));
+}
+async function beginSetup() {
+  if (state.readings) return showReadings();
+  await dir("takes/_sessions");
+  show("setup"); setStep(0);
+  $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
+  $("micRetry").onclick = setupMic;
+  // Chrome hides the list from a file page and offers its own picker each time it asks: a reload asks again.
+  $("micPick").onclick = () => location.reload();
+  $("micSel").onchange = () => openMic($("micSel").value);
+  $("levelBtn").onclick = levelToggle;
+  $("roomBtn").onclick = roomTone;
+  $("skipSetup").onclick = () => { eng.close && eng.close(); openLibrary(); };
+  await setupMic();
+}
+// Built-in, phone, headset and virtual inputs: not the podcast mic, so not picked on a first run.
+const NOT_PODCAST_MIC = /default|communications|built-in|macbook|imac|iphone|ipad|airpods|headset|webcam|camera|facetime|virtual|blackhole|loopback|soundflower|zoom|teams|krisp|obs/i;
+// Newer Chrome asks with its own mic picker and then lets the page see only the mic chosen there: the list
+// comes back as one unnamed entry. We show that mic's name and send the reader to Chrome's own picker to switch.
+const micEnv = { hidden: false, perm: "" };
+async function listInputs() {
+  let devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+  if (devs.every((d) => !d.label)) { await new Promise((r) => setTimeout(r, 400)); devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput"); }
+  micEnv.hidden = devs.length > 0 && devs.every((d) => !d.label);
+  try { micEnv.perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) { micEnv.perm = ""; }
+  return devs;
+}
+function fillMicList(devs) {
+  const sel = $("micSel"), cur = sel.value; sel.innerHTML = "";
+  for (const d of devs) {
+    const o = document.createElement("option"); o.value = d.deviceId;
+    o.textContent = d.label || (micEnv.hidden ? `${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "The mic you picked"} (picked in Chrome)` : "Microphone");
+    sel.appendChild(o);
+  }
+  sel.disabled = micEnv.hidden;
+  if (devs.some((d) => d.deviceId === cur)) sel.value = cur;
+}
+async function setupMic() {
+  $("micRetry").classList.add("hidden");
+  let perm = ""; try { perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
+  const opening = openMic();                 // the default input first: this is what asks for permission
+  if (perm !== "granted") micState("Chrome is asking to use your mic, at the top left. Pick your podcast mic in its list (its little meter moves when you talk), then press Allow.", "warn");
+  if (!(await opening)) return;
+  const devs = await listInputs();
+  fillMicList(devs);
+  const last = await kv.get("micLabel");
+  const pick = devs.find((d) => d.label && d.label === last) || devs.find((d) => d.label && !NOT_PODCAST_MIC.test(d.label)) || devs.find((d) => d.label === eng.deviceLabel);
+  if (pick) { $("micSel").value = pick.deviceId; if (pick.label !== eng.deviceLabel) await openMic(pick.deviceId); }
+}
+// A mic plugged in, or the list unlocked, while step 1 shows: list again, keep the choice.
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", async () => {
+  if (state.screen !== "setup" || !eng.stream) return;
+  fillMicList(await listInputs());
+});
+async function openMic(deviceId) {
+  $("micNext").disabled = true; micState("", "");
+  try { await eng.open(deviceId); return true; }
+  catch (e) { micError(e); return false; }
+}
+function micState(text, cls) { const el = $("micState"); if (el.textContent !== text) el.textContent = text; el.className = "result " + cls; }
+function micError(e) {
+  const n = e && e.name, sys = /system/i.test((e && e.message) || "");
+  micState(n === "NotAllowedError" && sys ? "Your Mac isn't letting Chrome use the microphone. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then restart Chrome."
+    : n === "NotAllowedError" || n === "SecurityError" ? "Chrome isn't allowed to use the microphone. Click the icon at the left end of the address bar, set Microphone to Allow, then press Try again. No address bar? Then this isn't Chrome: drag Sacristan.html onto Chrome instead."
+    : n === "NotFoundError" || n === "OverconstrainedError" ? "No microphone found. Plug in your mic, then press Try again."
+    : n === "NotReadableError" ? "Another app is using the microphone. Quit it, then press Try again."
+    : "Chrome couldn't open the microphone. Check the cable, then press Try again.", "bad");
+  $("micRetry").classList.remove("hidden");
+}
+// Back to step 1 from anywhere it isn't recording. A new mic means a new level check and room tone.
+function changeMic() {
+  if (eng.recording || state.busy) return;
+  if (typeof closeReview === "function") closeReview();
+  eng.stopPlay(); eng.lockChan = false; eng.heardAt = 0; eng.openedAt = performance.now();
+  $("levelRes").textContent = ""; $("levelPlay").classList.add("hidden"); $("levelScrub").classList.add("hidden"); $("levelNext").classList.add("hidden"); $("levelBtn").textContent = "Start reading";
+  show("setup"); setStep(0);
+}
+// One plain line of what Chrome reports, so a screenshot shows the cause.
+let diagCount = -1;
+async function micDiag() {
+  const now = Math.floor(performance.now() / 1000); if (now === diagCount) return; diagCount = now;
+  const tr = eng.stream && eng.stream.getAudioTracks()[0];
+  const n = $("micSel").options.length, ver = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1];
+  const bits = [`Chrome ${ver || "?"} reports ${n} input${n === 1 ? "" : "s"}${micEnv.hidden ? ", names hidden" : ""}`,
+    `mic permission: ${micEnv.perm || "unknown"}`,
+    tr ? `using "${tr.label || "no name"}", ${tr.readyState}${tr.muted ? ", muted by the system" : ""}` : "no mic open",
+    tr && tr.getSettings ? `${tr.getSettings().sampleRate || "?"} Hz, ${tr.getSettings().channelCount || "?"} ch` : "",
+    eng.ctx ? `audio ${eng.ctx.state}, ${eng.node && eng.node.constructor.name === "AudioWorkletNode" ? "worklet" : "script"}, ${eng.frames} blocks` : "no audio engine",
+    `signal: ${eng.everNonZero ? (Lib.db(eng.peak) | 0) + " dB" : eng.frames ? "none, pure zeros" : "none"}`].filter(Boolean);
+  const el = $("micDiag"); el.textContent = "What Chrome reports: " + bits.join(" · "); el.classList.remove("hidden");
+}
+// Runs every frame while step 1 shows: says plainly whether sound is coming in.
+function micWatch() {
+  if (state.screen !== "setup" || $("s-mic").classList.contains("hidden") || !eng.ctx) return;
+  if (eng.heardAt) $("micDiag").classList.add("hidden");
+  if (eng.heardAt && micEnv.hidden) { micState(`Hearing you on ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked in Chrome"}. If that isn't your podcast mic, press Choose another mic and pick it in Chrome's list.`, NOT_PODCAST_MIC.test(eng.deviceLabel) ? "warn" : "good"); $("micNext").disabled = false; $("micPick").classList.remove("hidden"); }
+  else if (eng.heardAt) { micState("Hearing you.", "good"); $("micNext").disabled = false; }
+  else if (performance.now() - eng.openedAt > 4000) {
+    const tr = eng.stream && eng.stream.getAudioTracks()[0];
+    if (eng.ctx.state !== "running") { micState("Click anywhere on this page to start the mic.", "warn"); micDiag(); return; }
+    if (!eng.frames) { micState("Chrome opened the mic, but no audio is reaching the page. Reload the page and try again.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
+    if (tr && (tr.muted || tr.readyState === "ended") && !eng.everNonZero) { micState("Your Mac is giving Chrome no sound. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome. Also check System Settings, Sound, Input: pick your podcast mic and raise its input volume.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
+    const block = " If every mic is silent, your Mac is blocking Chrome: System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome.";
+    const lid = /macbook|built-in/i.test(eng.deviceLabel) && !eng.everNonZero ? " A MacBook's own mic is off while its lid is closed." : "";
+    if (micEnv.hidden) micState(`No voice is coming from ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked"}.${lid} Press Choose another mic, and when Chrome asks, pick your podcast mic in its list. If Chrome's little meter doesn't move for any mic, turn on Google Chrome in System Settings, Privacy & Security, Microphone, then quit and reopen Chrome.`, "bad");
+    else if (!eng.everNonZero) micState(`Chrome is getting no sound at all from ${eng.deviceLabel || "this input"}. Pick your mic in the list.` + lid + block, "bad");
+    else micState("Nothing loud enough is coming in. Pick your mic in the list, or turn up its gain.", "warn");
+    if (micEnv.hidden) $("micPick").classList.remove("hidden");
+    else if (!eng.everNonZero) $("micRetry").classList.remove("hidden");
+    micDiag();
+  }
+}
+let levelSamples = null;
+async function levelToggle() {
+  if (!eng.recording) { eng.stopPlay(); eng.start(); $("levelBtn").textContent = "Stop"; $("levelRes").textContent = ""; $("levelNext").classList.add("hidden"); $("levelPlay").classList.add("hidden"); $("levelScrub").classList.add("hidden"); return; }
+  const s = eng.stop(); $("levelBtn").textContent = "Read it again";
+  const a = Lib.analyse(s, eng.sr);
+  const buf = eng.buffer(s, eng.sr);
+  $("levelPlay").classList.remove("hidden");
+  scrubSet(levelScrub, buf); $("levelScrub").classList.remove("hidden");
+  $("levelPlay").onclick = () => scrubToggle(levelScrub);
+  if (a.peakDb < -45) {
+    $("levelRes").textContent = `No voice came in (peaks at ${a.peakDb.toFixed(0)} dB). The wrong input is probably picked.`; $("levelRes").className = "result bad";
+    $("levelNext").classList.remove("hidden"); $("levelNext").textContent = "Pick the mic again"; $("levelNext").onclick = changeMic;
+    return;
+  }
+  scrubSeek(levelScrub, 0, true);
+  levelSamples = a;
+  const sessions = await readJSON("takes/_sessions/index.json", []);
+  const prev = sessions.length ? sessions[sessions.length - 1] : null;
+  let msg, cls;
+  if (a.speechS < 2) { msg = "I didn't hear much. Read the whole line, then stop."; cls = "bad"; }
+  else if (a.clips > 0 || a.peakDb > -3) { msg = `Too loud: peaks at ${a.peakDb.toFixed(1)} dB. Turn the gain down a little, or sit a little farther back.`; cls = "bad"; }
+  else if (a.peakDb > PEAK_HI) { msg = `A little hot: peaks at ${a.peakDb.toFixed(1)} dB. Turn the gain down a touch.`; cls = "warn"; }
+  else if (a.peakDb < PEAK_LO) { msg = `Too quiet: peaks at ${a.peakDb.toFixed(1)} dB. Turn the gain up, or come a little closer.`; cls = "warn"; }
+  else { msg = `Good: peaks at ${a.peakDb.toFixed(1)} dB.`; cls = "good"; }
+  if (prev && prev.speechDb && a.speechS >= 2) {
+    const diff = a.speechDb - prev.speechDb;
+    if (Math.abs(diff) > 3) { msg += ` You're ${Math.abs(diff).toFixed(0)} dB ${diff > 0 ? "louder" : "quieter"} than last session, so check your distance and gain so the recordings match.`; if (cls === "good") cls = "warn"; }
+    else msg += " That matches last session.";
+  }
+  $("levelRes").textContent = msg; $("levelRes").className = "result " + cls;
+  $("levelNext").classList.remove("hidden");
+  $("levelNext").textContent = cls === "good" ? "Sounds right, go on" : "Use it anyway";
+  $("levelNext").onclick = () => { setStep(2); offerRoomReuse(); };
+}
+// Back within a few hours, same mic, same level: offer the room tone already recorded today, so a break or a reload costs no 30 seconds.
+async function offerRoomReuse() {
+  $("roomReuse").classList.add("hidden"); $("roomReuseNote").classList.add("hidden");
+  const idx = await readJSON("takes/_sessions/index.json", []), prev = idx[idx.length - 1];
+  if (!prev || !levelSamples || prev.speechDb == null || state.session) return;
+  const age = Date.now() - Date.parse(prev.at);
+  if (!(age >= 0 && age < 4 * 3600e3) || prev.mic !== eng.deviceLabel || Math.abs(levelSamples.speechDb - prev.speechDb) > 3) return;
+  const sess = await readJSON(`takes/_sessions/${prev.id}/session.json`, null);
+  try { await readFile(`takes/_sessions/${prev.id}/roomtone.wav`); } catch (e) { return; }
+  if (!sess) return;
+  const t = new Date(prev.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("roomReuse").textContent = `Use the one from ${t}`;
+  $("roomReuse").classList.remove("hidden"); $("roomReuseNote").classList.remove("hidden");
+  $("roomReuse").onclick = () => { state.session = sess; afterSetup(); };
+}
+async function roomTone() {
+  eng.stopPlay(); $("roomReuse").classList.add("hidden"); $("roomReuseNote").classList.add("hidden"); $("roomBtn").disabled = true; $("roomRes").textContent = ""; $("roomNext").classList.add("hidden"); $("roomPlay").classList.add("hidden"); $("roomScrub").classList.add("hidden");
+  await new Promise((r) => setTimeout(r, 1500));
+  eng.start(); const t0 = Date.now();
+  await new Promise((res) => { const iv = setInterval(() => { const left = 30 - Math.floor((Date.now() - t0) / 1000); $("roomCount").textContent = left > 0 ? `${left} seconds. Stay still.` : ""; if (left <= 0) { clearInterval(iv); res(); } }, 200); });
+  const s = eng.stop();
+  $("roomBtn").disabled = false; $("roomBtn").textContent = "Record it again";
+  const roomBuf = eng.buffer(s, eng.sr);
+  $("roomPlay").classList.remove("hidden");
+  scrubSet(roomScrub, roomBuf); $("roomScrub").classList.remove("hidden");
+  $("roomPlay").onclick = () => scrubToggle(roomScrub);
+  // the quiet stretches Finish will make the silences from, and any sound it will leave out (a growl, a voice, a car)
+  const rr = Finish.roomRuns(s), k48 = Finish.SR / eng.sr, heard = rr.heard.map((t) => t * k48);
+  let e = 0, qn = 0; for (const [a, b] of rr.runs) { for (let i = a; i < b; i++) e += s[i] * s[i]; qn += b - a; }
+  const floor = Lib.db(Math.sqrt(e / Math.max(1, qn))), quietS = qn / eng.sr;
+  const id = Lib.sessionId();
+  state.session = { id, startedAt: new Date().toISOString(), mic: eng.deviceLabel, channel: eng.chan + 1, sampleRate: eng.sr,
+    check: levelSamples ? { peakDb: +levelSamples.peakDb.toFixed(1), speechDb: +levelSamples.speechDb.toFixed(1) } : null,
+    noiseFloorDb: +floor.toFixed(1), browser: navigator.userAgent };
+  await writeFile(`takes/_sessions/${id}/roomtone.wav`, Lib.encodeWav(s, eng.sr, 24));
+  await writeJSON(`takes/_sessions/${id}/session.json`, state.session);
+  const idx = (await readJSON("takes/_sessions/index.json", [])).filter((x) => x.id !== id);
+  idx.push({ id, at: state.session.startedAt, mic: eng.deviceLabel, speechDb: state.session.check && state.session.check.speechDb, noiseFloorDb: state.session.noiseFloorDb });
+  await writeJSON("takes/_sessions/index.json", idx);
+  let msg, cls;
+  if (floor <= -60) { msg = `Quiet room: ${floor.toFixed(0)} dB. That's studio quiet.`; cls = "good"; }
+  else if (floor <= -50) { msg = `Usable: ${floor.toFixed(0)} dB. I'll clean it up, but anything you can switch off helps.`; cls = "warn"; }
+  else { msg = `Noisy: ${floor.toFixed(0)} dB. Something in the room is humming or running. Find it and record this again if you can.`; cls = "bad"; }
+  if (heard.length) {
+    msg += ` I heard ${heard.length === 1 ? "a sound" : `${heard.length} sounds`} at ${heard.map((t) => Lib.clock(t)).join(", ")}. The silences will be made without ${heard.length === 1 ? "it" : "them"}.`;
+    if (quietS < 10) { msg += " That leaves too little quiet for good silences. Record it again if you can."; cls = cls === "good" ? "warn" : cls; }
+  }
+  $("roomRes").textContent = msg; $("roomRes").className = "result " + cls;
+  $("roomNext").classList.remove("hidden");
+  $("roomNext").onclick = afterSetup;
+}
+
+/* ---------- progress: counted from the manifests in the cartridge folder ---------- */
+// A day is recorded when every part has a kept take; a stage when all its days are; the course when all stages are.
+function progress() {
+  const rec = DAYS.filter((d) => d.parts);   // steps to read have nothing to record
+  const out = { done: 0, finished: 0, total: rec.length, stages: {}, stagesFull: 0 };
+  for (const st of DATA.stages) out.stages[st.n] = { done: 0, total: 0, full: false };
+  for (const d of rec) {
+    const s = dayStatus(d), sp = out.stages[d.stage]; sp.total++;
+    if (["done", "sent", "redo"].includes(s.cls)) { out.done++; sp.done++; }
+    if (s.cls === "sent" || s.cls === "redo") out.finished++;
+  }
+  for (const n in out.stages) if ((out.stages[n].full = out.stages[n].done === out.stages[n].total)) out.stagesFull++;
+  out.full = out.done === out.total;
+  return out;
+}
+
+/* ---------- library ---------- */
+function afterSetup() { const p = state.pending; state.pending = null; return p ? openDay(p[0], p[1]) : openLibrary(); }
+async function openLibrary() {
+  for (const d of DAYS) { if (!state.manifests[d.id]) { const m = await readJSON(manPath(d), null); if (m) state.manifests[d.id] = m; } }
+  const box = $("stages"); box.innerHTML = "";
+  const p = progress();
+  for (const st of DATA.stages) {
+    const days = DAYS.filter((x) => x.stage === st.n), sp = p.stages[st.n];
+    const sec = document.createElement("div"); sec.className = "stage" + (sp.full ? " full" : "");
+    // A finished stage folds to one line; click its name to open it.
+    if (sp.full && !state.openStages.has(st.n)) sec.classList.add("closed");
+    const h = document.createElement("h3"); h.innerHTML = `<span></span><span class="n"></span>`;
+    h.children[0].textContent = `${W.group} ${st.n} · ${st.name}`;
+    h.children[1].textContent = !sp.total ? "To read" : sp.full ? `✓ All ${sp.total} recorded` : `${sp.done} of ${sp.total}`;
+    h.onclick = () => { sec.classList.toggle("closed"); state.openStages[sec.classList.contains("closed") ? "delete" : "add"](st.n); };
+    sec.appendChild(h);
+    const bar = document.createElement("div"); bar.className = "sbar"; bar.innerHTML = `<i style="width:${sp.total ? (sp.done / sp.total) * 100 : 0}%"></i>`; sec.appendChild(bar);
+    for (const d of days) {
+      const s = dayStatus(d);
+      const r = document.createElement("div"); r.className = "day";
+      r.innerHTML = `<span class="t"></span><span class="muted"></span><span class="chip ${s.cls}"></span><span></span>`;
+      r.children[0].textContent = d.title; r.children[1].textContent = d.theme; r.children[2].textContent = s.label;
+      if (state.manifests[d.id] && state.manifests[d.id].finished) {
+        const h = document.createElement("button"); h.className = "hear"; h.title = `Hear ${d.title} as it was finished`; h.innerHTML = "<i></i>";
+        h.onclick = (e) => { e.stopPropagation(); hearFinished(d); };
+        r.children[3].replaceWith(h);
+      }
+      r.onclick = () => (d.parts ? openDay(d) : openDirector(d));
+      sec.appendChild(r);
+    }
+    box.appendChild(sec);
+  }
+  $("libSub").textContent = `Session ${state.session ? state.session.id : "not started"}`;
+  $("course").classList.toggle("full", p.full);
+  $("cBig").innerHTML = p.full ? `Every ${T.step} is recorded` : `${p.done} <span>of ${p.total} recorded</span>`;
+  $("cBar").style.width = (p.done / p.total) * 100 + "%";
+  const waiting = p.done - p.finished;
+  $("cSub").textContent = [`${p.stagesFull} of ${DATA.stages.length} ${T.groups} done`, `${p.finished} finished`, waiting ? `${waiting} ready to finish` : ""].filter(Boolean).join(" · ");
+  $("packAll").classList.toggle("hidden", !waiting);
+  // The next day to record, so the reader never hunts through 91 rows: a half-done day first, else the first not started.
+  const nx = DAYS.find((x) => dayStatus(x).cls === "part") || DAYS.find((x) => !["done", "sent", "redo", "read"].includes(dayStatus(x).cls));
+  $("cNext").classList.toggle("hidden", !nx);
+  if (nx) { const st = dayStatus(nx); $("cNext").textContent = st.cls === "part" ? `Carry on: ${nx.title} · ${nx.theme} (${st.label})` : `Record next: ${nx.title} · ${nx.theme}`; $("cNext").onclick = () => openDay(nx); }
+  $("packAll").onclick = packAll;
+  show("library");
+}
+
+/* ---------- recording ---------- */
+async function openDay(d, at) {
+  if (!d.parts) return openDirector(d);   // a step to read: nothing to record, so it opens where it's written
+  // Recording needs the mic checks first (the reader may have skipped them to finish days): do them, then come back here.
+  if (!state.session) { state.pending = [d, at]; beginSetup(); return; }
+  state.day = d; const m = await loadManifest(d);
+  const parts = partsOf(d);
+  state.partIdx = at != null ? at : Math.max(0, parts.findIndex((p) => !(m.parts[p.id] && m.parts[p.id].keep)));
+  if (state.partIdx < 0) state.partIdx = 0;
+  show("record"); renderPart();
+}
+function describeGap(it, before) {
+  if (!it) return before ? "At the start" : "";
+  if (it.t === "bell") return before ? (state.day.items.indexOf(it) === 0 ? "After the opening bell" : "After the bell") : "Then the closing bell. Let the last words settle, breathe, then stop.";
+  if (before) return it.s >= 60 ? `After ${Lib.clock(it.s)} of silence` : `After a ${it.s} second pause`;
+  return it.s >= 60 ? `Then ${Lib.clock(it.s)} of silence. Let your last words fall slowly, breathe, then stop.` : `Then a ${it.s} second pause. Breathe, then stop.`;
+}
+function renderPart() {
+  const d = state.day, parts = partsOf(d), p = parts[state.partIdx], m = state.manifests[d.id];
+  const idx = d.items.indexOf(p);
+  $("where").innerHTML = ""; const w = $("where");
+  const b = document.createElement("b"); b.textContent = `${d.title} · ${d.theme}`; w.appendChild(b);
+  w.appendChild(document.createTextNode(`  ·  Part ${state.partIdx + 1} of ${parts.length}`));
+  const dots = $("dots"); dots.innerHTML = "";
+  parts.forEach((q, k) => { const i = document.createElement("i"); if (m.parts[q.id] && m.parts[q.id].keep) i.className = "has"; if (k === state.partIdx) i.classList.add("cur"); i.onclick = () => go(k); dots.appendChild(i); });
+  $("notes").textContent = d.notes.length ? "Reading note: " + d.notes.join(" ") : "";
+  $("before").textContent = describeGap(d.items[idx - 1], true);
+  $("after").textContent = describeGap(d.items[idx + 1], false);
+  const box = $("lines"); box.innerHTML = "";
+  for (const l of p.lines) {
+    const el = document.createElement("p"); if (l.kind === "prayer") el.className = "prayer";
+    for (const [k, t] of l.spans) { const s = document.createElement(k === "q" ? "q" : "span"); s.textContent = t; el.appendChild(s); }
+    box.appendChild(el);
+  }
+  closeReview();
+  renderTakes(); renderOver(); $("status").textContent = ""; $("status").className = "status";
+  $("recTime").innerHTML = "&nbsp;";
+}
+function renderTakes() {
+  const d = state.day, p = partsOf(d)[state.partIdx], e = state.manifests[d.id].parts[p.id];
+  const box = $("takes"); box.innerHTML = "";
+  if (!liveTakes(e).length) return;
+  const lab = document.createElement("span"); lab.className = "small faint"; lab.textContent = "Takes"; lab.style.marginRight = "6px"; box.appendChild(lab);
+  for (const t of liveTakes(e)) {
+    const b = document.createElement("button"); b.textContent = `${t.n}${t.file === e.keep ? " · kept" : ""}`;
+    if (t.file === e.keep) b.className = "keep";
+    b.title = "Click to listen";
+    b.onclick = () => { if (eng.recording || state.busy) return; closeReview(); listen(d, t.file); };
+    box.appendChild(b);
+  }
+}
+// Start the whole day over: every take is set aside (kept on disk for a while), nothing is deleted now.
+function renderOver() {
+  const d = state.day, m = state.manifests[d.id];
+  const any = Object.values(m.parts).some((e) => e.keep);
+  $("over").classList.toggle("hidden", !any); $("overBtn").classList.remove("hidden"); $("overAsk").classList.add("hidden");
+}
+function askOver() {
+  const d = state.day, ask = $("overAsk"); ask.innerHTML = "";
+  ask.append(`Set aside every take of ${d.title} and record it fresh? `);
+  const y = document.createElement("a"); y.className = "go"; y.textContent = "Start over"; y.onclick = startOver;
+  const n = document.createElement("a"); n.textContent = "Cancel"; n.onclick = renderOver;
+  ask.append(y, "  ·  ", n);
+  $("overBtn").classList.add("hidden"); ask.classList.remove("hidden");
+}
+async function startOver() {
+  if (eng.recording || state.busy) return;
+  const d = state.day, m = state.manifests[d.id], now = new Date().toISOString();
+  closeReview();
+  const undo = { keeps: {}, dropped: [], finishedAt: m.finishedAt, n: Object.values(m.parts).reduce((a, e) => a + e.takes.length, 0) };
+  for (const [pid, e] of Object.entries(m.parts)) {
+    undo.keeps[pid] = e.keep;
+    for (const t of e.takes) if (!t.dropped) { t.dropped = now; undo.dropped.push(t); }
+    e.keep = null;
+  }
+  m.finishedAt = null; (m.restarts = m.restarts || []).push(now);
+  await saveManifest(d);
+  state.partIdx = 0; renderPart();
+  const st = $("status"); st.className = "status"; st.innerHTML = "";
+  st.append(`${d.title} starts fresh. The old takes stay until you finish it again. `);
+  const u = document.createElement("a"); u.textContent = "Undo"; u.style.cssText = "color:var(--accent);cursor:pointer";
+  u.onclick = async () => {
+    if (eng.recording || state.busy) return;
+    for (const t of undo.dropped) delete t.dropped;
+    for (const [pid, k] of Object.entries(undo.keeps)) if (m.parts[pid] && !m.parts[pid].keep) m.parts[pid].keep = k;
+    m.restarts.pop(); if (Object.values(m.parts).reduce((a, e) => a + e.takes.length, 0) === undo.n) m.finishedAt = undo.finishedAt;
+    await saveManifest(d); state.partIdx = 0; renderPart(); toast("Your takes are back.");
+  };
+  st.append(u);
+}
+function renderDotsOnly() { const d = state.day, m = state.manifests[d.id]; [...$("dots").children].forEach((i, k) => { const q = partsOf(d)[k]; i.classList.toggle("has", !!(m.parts[q.id] && m.parts[q.id].keep)); }); }
+async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = new Date().toISOString(); await writeJSON(manPath(d), m); }
+
+async function toggleRecord() {
+  if (state.busy) return;
+  if (!eng.recording && state.review) return redo();
+  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
+  state.busy = true;
+  const samples = eng.stop(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
+  const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
+  const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
+  const n = (e.takes.reduce((a, t) => Math.max(a, t.n), 0)) + 1;
+  const file = Lib.takeName(p.id, n);
+  const a = Lib.analyse(samples, eng.sr, state.session.noiseFloorDb);
+  try {
+    await writeFile(`takes/${d.folder}/${file}`, Lib.encodeFlac(samples, eng.sr));
+  } catch (err) { $("status").textContent = "Couldn't save that take. Is the folder still there?"; $("status").className = "status bad"; state.busy = false; return; }
+  const undo = { keep: e.keep, finishedAt: m.finishedAt };
+  e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
+  e.keep = file; m.scriptVersion = d.version;
+  if (m.finishedAt) { m.finishedAt = null; }
+  await writeJSON(manPath(d), m);
+  // judge the take
+  const notes = []; let cls = "good";
+  if (a.speechS < 0.5) { notes.push("I barely heard anything. Was the mic muted?"); cls = "bad"; }
+  if (a.clips > 0 || a.peakDb > -3) { notes.push("Too loud in places. Read it again a little farther back."); cls = "bad"; }
+  const ref = state.session.check && state.session.check.speechDb;
+  if (ref && a.speechS >= 0.5) { const diff = a.speechDb - ref; if (Math.abs(diff) > 4) { notes.push(`${Math.abs(diff).toFixed(0)} dB ${diff > 0 ? "louder" : "quieter"} than your level check. Check your distance.`); if (cls === "good") cls = "warn"; } }
+  if (a.speechS >= 0.5 && a.tailDb > a.speechDb - 8) { notes.push("The end may be cut off. Leave a breath before you stop."); if (cls === "good") cls = "warn"; }
+  // a sound in a pause that isn't the reader's voice (a child calling, a stomach): Finish takes it out, so it needs no redo
+  let sounds = [];
+  if (a.speechS >= 0.5) {   // only between the first word and the last: anything outside them is trimmed off anyway
+    const hp = Finish.highpass(samples), [t0, t1] = Finish.trimSpan(hp, state.session.noiseFloorDb);
+    sounds = Finish.strays(hp, state.session.noiseFloorDb).filter(([x, z]) => x >= t0 && z <= t1);
+  }
+  if (sounds.length) notes.push(`${sounds.length === 1 ? "A sound" : "Sounds"} in a pause at ${sounds.map(([x]) => Lib.clock(x / eng.sr)).join(", ")}, not your voice. Finish takes ${sounds.length === 1 ? "it" : "them"} out.`);
+  const head = `Take ${n} · ${Lib.clock(a.durS)}`;
+  $("status").textContent = notes.length ? `${head}. ${notes.join(" ")}` : `${head}. Sounds clean.`;
+  $("status").className = "status " + cls;
+  renderTakes(); renderDotsOnly(); renderOver();
+  // Hear it straight away, read back from the saved file, exactly what Finish will use.
+  try {
+    const buf = await packagedBuffer(d, file);
+    state.review = { d, p, file, undo, buf };
+    showReviewRow(buf, true);
+    scrubSeek(revScrub, 0, true);
+  } catch (err) { $("status").textContent = `${head} saved, but it couldn't be played back.`; $("status").className = "status warn"; }
+  state.busy = false;
+}
+
+/* ---------- review: hear the take, then keep or redo ---------- */
+// Read back from the saved file, as Finish reads it.
+async function packagedBuffer(d, file) {
+  const w = Lib.decodeAudio(await readFile(`takes/${d.folder}/${file}`));
+  return eng.buffer(w.samples, w.sr);
+}
+function showReviewRow(buf, choose) {
+  scrubSet(revScrub, buf);
+  $("redoBtn").classList.toggle("hidden", !choose); $("keepBtn").classList.toggle("hidden", !choose); $("useBtn").classList.add("hidden");
+  $("review").classList.remove("hidden");
+  const rv = $("review"); if (rv.scrollIntoView) rv.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+// Listening back to a kept take (P, or double-click a take): the same bar, without Keep and Redo.
+async function listen(d, file) {
+  try {
+    const buf = await packagedBuffer(d, file); if (state.review) return;
+    state.listen = file; showReviewRow(buf, false);
+    const e = state.manifests[d.id].parts[partsOf(d)[state.partIdx].id];
+    $("useBtn").classList.toggle("hidden", !e || e.keep === file);
+    scrubSeek(revScrub, 0, true);
+  } catch (e) {}
+}
+async function useTake() {
+  const d = state.day, e = state.manifests[d.id].parts[partsOf(d)[state.partIdx].id];
+  if (!state.listen || !e || state.busy) return;
+  e.keep = state.listen; state.manifests[d.id].finishedAt = null; await saveManifest(d);
+  $("useBtn").classList.add("hidden"); renderTakes(); renderDotsOnly(); renderOver();
+}
+function closeReview() {
+  if ((state.review || state.listen) && eng.playingId === "review") eng.stopPlay();
+  state.review = null; state.listen = null;
+  $("review").classList.add("hidden");
+}
+function keepTake() { if (state.review && !state.busy) go(state.partIdx + 1); }
+async function redo() {
+  const r = state.review; if (!r || state.busy) return;
+  state.busy = true; closeReview();
+  const m = state.manifests[r.d.id], e = m.parts[r.p.id];
+  const t = e.takes.find((x) => x.file === r.file); if (t) t.dropped = new Date().toISOString();   // set aside, not deleted
+  e.keep = r.undo.keep; m.finishedAt = r.undo.finishedAt;
+  await saveManifest(r.d);
+  renderTakes(); renderDotsOnly(); renderOver();
+  state.busy = false;
+  toggleRecord();
+}
+function playPause() {
+  const r = state.review;
+  if (r || (state.listen && revScrub.buf)) { scrubToggle(revScrub); return; }
+  const d = state.day, e = d && state.manifests[d.id].parts[partsOf(d)[state.partIdx].id];
+  if (eng.player) eng.stopPlay(); else if (e && e.keep) listen(d, e.keep);
+}
+async function go(k) {
+  if (eng.recording || state.busy) return;
+  closeReview();
+  const parts = partsOf(state.day);
+  if (k >= parts.length) return dayDone();
+  state.partIdx = Math.max(0, k); renderPart();
+}
+async function dayDone() {
+  const d = state.day, m = state.manifests[d.id];
+  const missing = partsOf(d).filter((p) => !(m.parts[p.id] && m.parts[p.id].keep)).map((p) => partsOf(d).indexOf(p) + 1);
+  const p = progress(), sp = p.stages[d.stage], st = DATA.stages.find((x) => x.n === d.stage);
+  $("doneTitle").textContent = missing.length ? `${d.title} is almost done` : p.full ? `${DATA.title} is all recorded` : sp.full ? `${W.group} ${st.n} is recorded` : `${d.title} is recorded`;
+  $("doneSub").textContent = missing.length ? `Part ${missing.join(", ")} still needs a take.`
+    : `${p.full ? `All ${p.total} ${W.steps.toLowerCase()}, all ${wordFor(DATA.stages.length)} ${W.groups.toLowerCase()}.` : sp.full ? `${st.name}: all ${sp.total} ${W.steps.toLowerCase()}. ${p.done} of ${p.total} recorded in all.` : `${p.done} of ${p.total} recorded · ${W.group} ${st.n}: ${sp.done} of ${sp.total}.`} Press Finish to make its MP3.`;
+  $("hearOne").classList.toggle("hidden", !m.finished); $("hearOne").onclick = () => hearFinished(d);
+  $("packOne").disabled = !!missing.length; $("packRes").textContent = ""; $("redoList").innerHTML = ""; $("packProg").classList.add("hidden");
+  $("packOne").onclick = () => finishOne(d);
+  if (m.finishedAt && m.qc && m.qc.redo) showRedo(d, m.qc);   // what the last Finish found
+  const nd = dayByN(d.n + 1);
+  $("nextDay").classList.toggle("hidden", !nd);
+  if (nd) { $("nextDay").textContent = `Next: ${nd.title}`; $("nextDay").onclick = () => openDay(nd); }
+  $("toLib").onclick = openLibrary;
+  show("done");
+}
+
+/* ---------- hearing a finished day, read back from its MP3 in Finished ---------- */
+// The MP3 in Finished, decoded and played on the same waveform bar as every take: what the phone will hear.
+async function hearFinished(d) {
+  let data;
+  try { data = await readFile(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`); }
+  catch (e) { toast(`I can't find ${d.name}.mp3 in Finished. Press Finish for ${d.title} again.`); return; }
+  if (!eng.ctx) { eng.ctx = new AudioContext(); eng.ctx.resume().catch(() => {}); }   // only finishing today: no mic open, so a context just to play
+  let buf;
+  try { buf = await eng.ctx.decodeAudioData(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)); }
+  catch (e) { toast(`${d.name}.mp3 won't play. Press Finish for ${d.title} again.`); return; }
+  scrubSet(finScrub, buf); $("finT").textContent = `${d.title} · ${d.theme}, finished`;
+  $("fin").classList.remove("hidden"); scrubSeek(finScrub, 0, true);
+}
+function closeFinished() { if (eng.playingId === "fin") eng.stopPlay(); $("fin").classList.add("hidden"); finScrub.buf = null; }
+$("finX").onclick = closeFinished;
+
+/* ---------- finishing: cleaned, joined, leveled, an MP3 and the cartridge Verger plays, all in this folder ---------- */
+// The work is finish.js (a port of the Mac script audio/pipeline/process.py, checked against it).
+// Out: Finished/<stage>/<name>.mp3 and <title>.verger.zip at the top of Cartridges (every finished day, for the phone).
+// The cartridge's file is named for its title, safe on any computer or phone: "The Example Course.verger.zip".
+// (The extension stays .verger.zip: any computer can open a zip, and phones only let you pick files they know.)
+function cartFile(c) {
+  const t = String(c.title || "").normalize("NFC").replace(/[\/\\:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80);
+  return `${t && !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(t) ? t : c.code}.verger.zip`;
+}
+// Older copies of the same cartridge beside the one just written: its old short name (EX.verger.zip) and the numbered
+// copies iCloud or Finder leave when a file is replaced while it syncs ("BIB.verger 2.zip"). The new file replaces them.
+async function tidyCartridges(folder, c, keep) {
+  const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), base = cartFile(c).slice(0, -".verger.zip".length);
+  const re = new RegExp(`^(${rx(base)}|${rx(c.code)})( \\d+)?\\.verger( \\d+)?\\.zip$`, "i"), gone = [];
+  for await (const [n, h] of folder.entries()) if (h.kind === "file" && re.test(n) && n.toLowerCase() !== keep.toLowerCase()) gone.push(n);
+  for (const n of gone) { try { await folder.removeEntry(n); } catch (e) {} }
+  return gone;
+}
+let CFG = null, DISC_NAME = "", DISC_TIDIED = [];
+function progressTo(text, frac) {
+  $("packRes").textContent = text; $("packRes").className = "result";
+  $("packProg").classList.remove("hidden"); $("packProg").firstElementChild.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+}
+async function finishDay(d, say) {
+  const m = await loadManifest(d);
+  const get = async (path) => Lib.decodeAudio(await readFile(path));
+  const steps = partsOf(d).length * 2 + 4; let k = 0;
+  const { buf, qc } = await Finish.master(d, m, get, CFG, (msg) => say(msg, ++k / steps * 0.7));
+  say("Making the MP3", 0.72);
+  const tag = Finish.id3(Finish.tagsFor(d, DATA, CFG, qc));
+  const audio = await Finish.mp3(buf, CFG.kbps, (f) => say("Making the MP3", 0.72 + f * 0.2));
+  const mp3 = new Blob([tag, ...audio], { type: "audio/mpeg" });
+  // what a phone will hear: decode the MP3 and check its peaks too
+  let readsBack = false;
+  try {
+    const ab = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await mp3.arrayBuffer());
+    const tp = Finish.truePeakDb(ab.getChannelData(0));
+    qc.truePeakMp3Db = Math.round(tp * 10) / 10;
+    if (tp > -3) qc.warnings.push(`The MP3 peaks at ${qc.truePeakMp3Db} dB, above the -3 dB ceiling.`);
+    readsBack = ab.length > 0;
+  } catch (e) {}
+  const stage = d.folder.split("/")[0], sdir = await dir(`Finished/${stage}`);
+  for await (const [name] of sdir.entries()) if (name.startsWith(d.id + "_") && name !== d.name + ".mp3") { try { await sdir.removeEntry(name); } catch (e) {} }
+  await writeFile(`Finished/${stage}/${d.name}.mp3`, mp3);
+  m.finishedAt = new Date().toISOString(); m.finished = (m.finished || 0) + 1;
+  m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
+    sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size,
+    recording: qc.recording };
+  await writeJSON(manPath(d), m);
+  // the MP3 is written: read it back from the folder, then the other takes can go
+  if (readsBack) { try { const back = await readFile(`Finished/${stage}/${d.name}.mp3`); if (back.length === mp3.size) await keepOnlyChosen(d, m); } catch (e) {} }
+  return qc;
+}
+// The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
+async function buildDisc(say) {
+  DISC_TIDIED = [];
+  const fin = state.lib || await dir("Finished"), entries = [];
+  if (state.lib) { try { const f = await dir("Finished", false); await tidyCartridges(f, { title: DATA.title, code: CART.code }, ""); } catch (e) {} }   // one copy, at the top of Cartridges
+  const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
+  let off = 0;
+  const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+  try {
+    // Each finished step carries its recording's facts (built once, by Finish), so a player can show the right thing at the right time.
+    const steps = [];
+    for (const st of DISC.steps) {
+      const d = DAYS.find((x) => x.id === st.id); let m = null;
+      try { m = d && await loadManifest(d); } catch (e) {}
+      const r = m && m.finished && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
+      steps.push(r ? Object.assign({}, st, { recording: r }) : st);
+    }
+    const man = Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps });
+    const json = new TextEncoder().encode(JSON.stringify(man));
+    let body = json, method = 0;
+    if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
+    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+    await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
+    const ids = DISC.steps.map((s) => s.id); let i = 0;
+    const plain = state.lib ? await plainCopy() : null;
+    for (const sid of ids) {
+      const d = DAYS.find((x) => x.id === sid); if (!d) continue;
+      let data = null;
+      try { data = await readFile(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`); } catch (e) {}
+      if (!data) continue;
+      say && say(`Packing the cartridge for Verger`, 0.93 + 0.06 * (++i / ids.length));
+      await add(`audio/${sid}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      if (plain) await plain.put(sid, data);
+    }
+    // pictures in pages of the cartridge's own (Source/pages), stored as they are
+    const media = new Set();
+    for (const st of DISC.steps) for (const p of st.panels || []) for (const b of p.blocks || []) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) media.add(b.src);
+    for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
+    if (plain) await plain.done();
+    try { await writeReport(); } catch (e) {}
+    for (const part of Finish.zipCentral(entries, off)) await w.write(part);
+    await w.close();
+  } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+  try { DISC_TIDIED = await tidyCartridges(fin, { title: DATA.title, code: CART.code }, DISC_NAME); } catch (e) {}
+  try { await kv.set(`packed:${state.root.name}`, Cartridge.sha1(JSON.stringify(DISC))); } catch (e) {}   // the director's view says when it's out of date
+  return entries.length - 1;
+}
+// One page to check instead of listening to everything: Finished › Quality report.html, rewritten at every Pack.
+async function writeReport() {
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const rows = [], redo = [], look = [];
+  for (const d of DAYS) {
+    const m = state.manifests[d.id] || await readJSON(manPath(d), null), q = m && m.finishedAt && m.qc;
+    if (!q) continue;
+    const peak = q.truePeakMp3Db ?? q.truePeakDb, loud = q.loudnessLUFS;
+    const notes = [];
+    for (const r of q.redo || []) notes.push(`<b class="bad">Redo part ${r.part}:</b> ${esc(r.why)}.`);
+    for (const w of q.warnings || []) if (!/clipped|cut off/.test(w)) notes.push(`<span class="warn">Worth a listen:</span> ${esc(w)}`);
+    for (const f of q.fixed || []) notes.push(`<span class="ok">Taken out:</span> ${esc(f)}`);
+    if ((q.redo || []).length) redo.push(d.title); else if (notes.some((n) => n.includes("Worth a listen"))) look.push(d.title);
+    const loudOk = Math.abs(loud + 18) <= 1, peakOk = peak <= -3;
+    rows.push(`<tr><td>${esc(d.title)}<div class="t">${esc(d.theme || "")}</div></td><td>${Lib.clock(q.durationS)}</td>` +
+      `<td class="${loudOk ? "" : "warn"}">${loud} LUFS</td><td class="${peakOk ? "" : "warn"}">${peak} dB</td>` +
+      `<td>${notes.length ? notes.join("<br>") : '<span class="ok">Good</span>'}</td></tr>`);
+  }
+  const head = !rows.length ? "Nothing finished yet." : redo.length ? `Redo something in ${redo.join(", ")}.` : look.length ? `All good. Worth a listen: ${look.join(", ")}.` : `All ${rows.length} finished recordings are good.`;
+  const html = `<!doctype html><meta charset="utf-8"><title>Quality report · ${esc(DATA.title)}</title>
+<style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 18px;color:#222}h1{font-size:22px;margin:0}
+p.top{font-size:18px;margin:10px 0 18px}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #ddd}
+th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}</style>
+<h1>${esc(DATA.title)}: quality report</h1><p class="top">${esc(head)}</p>
+<table><tr><th>Recording</th><th>Length</th><th>Loudness</th><th>Peak</th><th>Notes</th></tr>${rows.join("\n")}</table>
+<p><small>Made ${new Date().toLocaleString()} by Sacristan. Loudness aims at -18 LUFS (within 1 is right). Peaks stay at -3 dB or below. A red line means redo that part, then press Finish again.</small></p>`;
+  await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
+}
+// The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
+// Cartridges › MP3s for any player › <title> › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
+function plainPath(sid) {
+  const k = DISC.steps.findIndex((s) => s.id === sid), st = DISC.steps[k], gi = DISC.groups.findIndex((g) => g.id === st.group);
+  const group = gi < 0 ? `00 ${plainName(st.label)}` : `${Lib.pad(gi + 1)} ${plainName(DISC.groups[gi].title)}`;
+  const title = st.title && st.title !== st.label ? `${st.label} - ${st.title}` : st.label;
+  return [group, `${Lib.pad(k + 1, DISC.steps.length > 999 ? 4 : 3)} ${plainName(title)}.mp3`];
+}
+async function plainCopy() {
+  const top = await state.lib.getDirectoryHandle("MP3s for any player", { create: true });
+  const home = await top.getDirectoryHandle(plainName(DATA.title), { create: true }), wrote = new Map();
+  return {
+    async put(sid, data) {
+      const [g, f] = plainPath(sid), gd = await home.getDirectoryHandle(g, { create: true });
+      (wrote.get(g) || wrote.set(g, new Set()).get(g)).add(f);
+      const d = DAYS.find((x) => x.id === sid), m = state.manifests[d.id], at = Date.parse((m && m.finishedAt) || 0) || Date.now();
+      try { const old = await (await gd.getFileHandle(f)).getFile(); if (old.size === data.length && old.lastModified >= at) return; } catch (e) {}
+      const w = await (await gd.getFileHandle(f, { create: true })).createWritable(); await w.write(data); await w.close();
+    },
+    async done() {   // anything not in the cartridge any more goes, so the folder is always exactly the cartridge
+      for await (const [g, gd] of home.entries()) {
+        if (gd.kind !== "directory") continue;
+        const keep = wrote.get(g), gone = [];
+        for await (const [f, fh] of gd.entries()) if (fh.kind === "file" && /\.mp3$/i.test(f) && !(keep && keep.has(f))) gone.push(f);
+        for (const f of gone) { try { await gd.removeEntry(f); } catch (e) {} }
+        if (!keep) { let empty = true; for await (const _ of gd.entries()) { empty = false; break; } if (empty) try { await home.removeEntry(g); } catch (e) {} }
+      }
+    },
+  };
+}
+function showRedo(d, qc) {
+  const box = $("redoList"); box.innerHTML = "";
+  for (const r of qc.redo) {
+    const row = document.createElement("div"); row.className = "redo";
+    const t = document.createElement("span"); t.textContent = `Part ${r.part}: ${r.why}.`;
+    const b = document.createElement("button"); b.className = "btn"; b.textContent = `Redo part ${r.part}`;
+    b.onclick = () => openDay(d, r.part - 1);
+    row.append(t, b); box.append(row);
+  }
+  const other = qc.warnings.filter((w) => !/clipped|cut off/.test(w));
+  if (other.length) { const p = document.createElement("p"); p.textContent = "Worth a listen: " + other.slice(0, 3).join(" ") + (other.length > 3 ? ` And ${other.length - 3} more like these.` : ""); box.append(p); }
+  if (qc.fixed && qc.fixed.length) { const p = document.createElement("p"); p.textContent = "Taken out: " + qc.fixed.join(" "); box.append(p); }
+}
+async function finishOne(d) {
+  if (state.busy) return;
+  state.busy = true; $("packOne").disabled = true; $("redoList").innerHTML = "";
+  const say = (t, f) => progressTo(`${d.title}: ${t.toLowerCase()}…`, f);
+  try {
+    const qc = await finishDay(d, say);
+    const n = await buildDisc(say);
+    $("packProg").classList.add("hidden");
+    const where = `Finished › ${d.folder.split("/")[0]}`;
+    $("packRes").textContent = qc.redo.length
+      ? `${d.name}.mp3 is in ${where}, but ${qc.redo.length === 1 ? "one part needs" : "some parts need"} redoing first.`
+      : `Finished. ${d.name}.mp3 is in ${where} (${Lib.clock(qc.durationS)}), and the cartridge for Verger (${DISC_NAME}) now has ${n} ${n === 1 ? T.step : T.steps}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}`;
+    $("packRes").className = "result " + (qc.redo.length ? "bad" : qc.warnings.length ? "warn" : "good");
+    showRedo(d, qc);
+    $("hearOne").classList.remove("hidden");
+  } catch (e) {
+    $("packProg").classList.add("hidden");
+    $("packRes").textContent = `Couldn't finish ${d.title}: ${e.message || e}`; $("packRes").className = "result bad";
+  }
+  state.busy = false; $("packOne").disabled = false;
+}
+async function packAll() {
+  if (state.busy) return;
+  const todo = DAYS.filter((d) => dayStatus(d).cls === "done");
+  if (!todo.length) { toast("Nothing new to finish."); return; }
+  state.busy = true; let n = 0, took = 0; const redo = [];
+  const btn = $("packAll"), label = btn.textContent;
+  try {
+    for (const d of todo) {
+      const qc = await finishDay(d, (t, f) => (btn.textContent = `${d.title}: ${Math.round(f * 100)}%`));
+      n++; if (qc.redo.length) redo.push(`${d.title} part ${qc.redo.map((r) => r.part).join(", ")}`);
+      if (qc.fixed && qc.fixed.length) took++;
+    }
+    btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
+    const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
+    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? ", and the cartridge for Verger is in your Cartridges folder" : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
+  } catch (e) { toast(`Stopped: ${e.message || e}`); }
+  btn.textContent = label; state.busy = false;
+  openLibrary();
+}
+
+// Closing the tab mid-take would lose it: Chrome asks first.
+window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- keys ---------- */
+document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });
+document.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+  if (e.code === "Space" && e.repeat) { e.preventDefault(); return; }   // holding Space must not stop and start again
+  if (e.shiftKey && (e.code === "ArrowLeft" || e.code === "ArrowRight")) { e.preventDefault(); scrubNudge(activeScrub(), e.code === "ArrowLeft" ? -3 : 3); return; }
+  if (state.screen === "setup" && e.code === "Space" && !$("s-level").classList.contains("hidden")) { e.preventDefault(); levelToggle(); return; }
+  if (state.screen !== "record") { if ((e.code === "KeyP" || e.code === "Space") && finOpen()) { e.preventDefault(); scrubToggle(finScrub); } return; }
+  if (e.code === "Space") { e.preventDefault(); toggleRecord(); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); go(state.partIdx + 1); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); go(state.partIdx - 1); }
+  else if (e.code === "KeyP") playPause();
+  else if (e.code === "Enter" && state.review) { e.preventDefault(); keepTake(); }
+});
+$("recBtn").onclick = toggleRecord;
+$("keepBtn").onclick = keepTake;
+$("redoBtn").onclick = redo;
+$("overBtn").onclick = askOver;
+$("useBtn").onclick = useTake;
+$("pp").onclick = playPause;
+/*READINGS_STUDIO*/
+/*DIRECTOR*/
+/*OFFLINE*/
+const revScrub = scrubber($("pb"), $("pbt"), "review");
+const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScrub").querySelector(".pbt"), "levelPlay");
+const roomScrub = scrubber($("roomScrub").querySelector(".scrub"), $("roomScrub").querySelector(".pbt"), "roomPlay");
+const finScrub = scrubber($("finPB"), $("finPBT"), "fin");
+$("finPP").onclick = () => scrubToggle(finScrub);
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) b.blur(); });
+$("backLib").onclick = () => { if (!eng.recording && !state.busy) { closeReview(); eng.stopPlay(); openLibrary(); } };
+// From its web address, Sacristan keeps working with no internet (sw.js), and Chrome can install it as an app.
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+boot();
+</script>
+</body>
+</html>

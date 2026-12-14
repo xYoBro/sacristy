@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start Here · Cartridges</title>
+<style>
+  :root {
+    --bg: #F6F2EB; --ink: #1F1C19; --ink2: #5C554D; --ink3: #968D83; --line: rgba(31,28,25,.12);
+    --accent: #7A2E2E; --accent-ink: #FBF7F2; --soft: rgba(122,46,46,.08); --card: #FFFDF9;
+    --tap: #E2A12B; --frame: #1b1917; --screen: #F6F2EB;
+    --serif: "New York", ui-serif, "Iowan Old Style", Palatino, Georgia, serif;
+    --sans: -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121110; --ink: #ECE6DC; --ink2: #B2A99D; --ink3: #7B746B; --line: rgba(236,230,220,.14);
+      --accent: #D8A48C; --accent-ink: #1A1412; --soft: rgba(216,164,140,.10); --card: #1c1a18; --frame: #000; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.5 var(--sans); }
+  main { max-width: 1180px; margin: 0 auto; padding: 56px 44px 90px; }
+  a { color: var(--accent); }
+  b { font-weight: 600; }
+  h1 { font: 400 56px/1.05 var(--serif); margin: 0; letter-spacing: -.01em; }
+  h2 { font: 400 36px/1.15 var(--serif); margin: 0; }
+  h3 { font: 600 22px/1.25 var(--sans); margin: 0 0 6px; }
+  .lede { color: var(--ink2); font-size: 20px; margin: 10px 0 0; max-width: 620px; }
+
+  /* three doors */
+  .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 40px 0 8px; }
+  .door { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+    border-radius: 22px; padding: 26px 26px 24px; transition: transform .15s, border-color .15s; }
+  .door:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .door .ic { width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; margin-bottom: 18px; }
+  .door .ic svg { width: 28px; height: 28px; }
+  .door h2 { font-size: 34px; }
+  .door p { margin: 6px 0 0; color: var(--ink2); }
+  .door .who { display: inline-block; margin-top: 14px; font-size: 14px; color: var(--ink3); }
+  .door.later .ic { background: var(--soft); color: var(--accent); }
+
+  /* a section per door */
+  .part { padding-top: 64px; }
+  .part > header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .part > header p { margin: 0; color: var(--ink2); }
+  .tag { font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+  .tag.opt { background: transparent; color: var(--ink3); border: 1px solid var(--line); }
+
+  /* the device switch under Play */
+  .pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 6px; }
+  .pick input { position: absolute; opacity: 0; pointer-events: none; }
+  .pick label { cursor: pointer; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 17px; }
+  .pick label small { font-weight: 400; color: var(--ink3); margin-left: 6px; }
+  #d-phone:checked ~ .pick label[for=d-phone], #d-mac:checked ~ .pick label[for=d-mac], #d-other:checked ~ .pick label[for=d-other] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #d-phone:checked ~ .pick label[for=d-phone] small, #d-mac:checked ~ .pick label[for=d-mac] small, #d-other:checked ~ .pick label[for=d-other] small { color: var(--accent-ink); opacity: .8; }
+  .way { display: none; }
+  #d-phone:checked ~ .way.for-phone, #d-mac:checked ~ .way.for-mac, #d-other:checked ~ .way.for-other { display: block; }
+  #d-phone:focus-visible ~ .pick label[for=d-phone], #d-mac:focus-visible ~ .pick label[for=d-mac], #d-other:focus-visible ~ .pick label[for=d-other] { outline: 3px solid var(--tap); outline-offset: 2px; }
+
+  /* one step: a short note beside a large picture */
+  .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: center; padding: 44px 0; border-bottom: 1px solid var(--line); }
+  .step:last-child { border-bottom: 0; }
+  .note .n { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 600 20px/1 var(--sans); margin-bottom: 16px; }
+  .note p { margin: 6px 0 0; color: var(--ink2); max-width: 440px; }
+  .note .alt { margin-top: 14px; font-size: 16px; color: var(--ink3); }
+  .btn { display: inline-block; margin-top: 16px; padding: 13px 22px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+  .addr { font: 600 19px/1.3 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: inline-block; margin-top: 12px; }
+  .pic { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 28px; min-height: 300px; }
+  .done { text-align: center; padding: 30px 0 0; color: var(--ink2); }
+
+  /* drawn screens */
+  .phone { width: 260px; height: 520px; border-radius: 42px; background: var(--frame); padding: 10px; flex: none; box-shadow: 0 18px 40px rgba(0,0,0,.14); }
+  .phone .s { position: relative; height: 100%; border-radius: 33px; background: #F6F2EB; color: #1F1C19; overflow: hidden; font: 13px/1.35 var(--sans); }
+  .phone .bar { height: 34px; display: flex; justify-content: center; align-items: center; }
+  .phone .bar i { width: 74px; height: 20px; border-radius: 12px; background: var(--frame); }
+  .vg { padding: 70px 20px 0; }
+  .vg .t { font: 400 38px/1 var(--serif); }
+  .vg .sub { color: #968D83; margin-top: 8px; }
+  .vg .load { margin-top: 44px; background: #7A2E2E; color: #FBF7F2; border-radius: 999px; padding: 13px 0; text-align: center; font-weight: 600; font-size: 14px; }
+  .vg .try { text-align: center; color: #968D83; margin-top: 12px; font-size: 12px; }
+  .tap { position: relative; box-shadow: 0 0 0 3px var(--tap), 0 0 0 9px rgba(226,161,43,.28); border-radius: 12px; }
+  .tapl { position: absolute; right: -6px; top: -26px; background: var(--tap); color: #1a1208; font: 700 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; }
+  .safari { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(255,255,255,.95); border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.12); font-size: 12px; text-align: center; color: #333; }
+  .safari .tools { display: flex; justify-content: space-around; margin-top: 8px; color: #2f6bd8; }
+  .safari svg { width: 20px; height: 20px; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #f1eee9; border-radius: 22px 22px 0 0; padding: 14px 14px 22px; box-shadow: 0 -6px 20px rgba(0,0,0,.12); }
+  .sheet .hd { font-weight: 600; text-align: center; margin-bottom: 10px; }
+  .sheet .it { background: #fff; padding: 11px 12px; display: flex; justify-content: space-between; border-bottom: 1px solid #e8e4de; }
+  .sheet .it:first-of-type { border-radius: 12px 12px 0 0; } .sheet .it:last-child { border-radius: 0 0 12px 12px; border-bottom: 0; }
+  .home { padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 12px; background: linear-gradient(160deg, #8a7f72, #3e3a35); height: 100%; align-content: start; }
+  .home div { text-align: center; color: #fff; font-size: 10px; }
+  .home span { display: block; width: 46px; height: 46px; margin: 0 auto 5px; border-radius: 12px; background: rgba(255,255,255,.22); }
+  .home img { display: block; width: 46px; height: 46px; margin: 0 auto 5px; border-radius: 12px; }
+  .files { padding: 52px 14px 0; }
+  .files .crumb { color: #2f6bd8; font-size: 12px; }
+  .files .ttl { font: 700 24px/1.2 var(--sans); margin: 6px 0 14px; }
+  .files .f { display: flex; gap: 10px; align-items: center; padding: 10px 6px; border-bottom: 1px solid #e6e1d9; }
+  .files .f .zip { width: 30px; height: 36px; border-radius: 5px; background: #d9d3c9; flex: none; }
+  .files .f .fold { width: 34px; height: 26px; border-radius: 5px; background: #6aa7e8; flex: none; }
+  .files .f small { display: block; color: #968D83; }
+  .today { padding: 52px 18px 0; }
+  .today .eb { font: 600 10px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: #968D83; }
+  .today .h { font: 400 28px/1.1 var(--serif); margin: 10px 0 8px; }
+  .today .aim { color: #5C554D; }
+  .today .play { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
+  .today .play i { width: 58px; height: 58px; border-radius: 50%; background: #7A2E2E; display: grid; place-items: center; }
+  .today .play i::after { content: ""; border-left: 18px solid #FBF7F2; border-top: 11px solid transparent; border-bottom: 11px solid transparent; margin-left: 5px; }
+  .today .play span { color: #968D83; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 58px; border-top: 1px solid rgba(31,28,25,.1); display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; align-items: center; font-size: 10px; color: #968D83; }
+  .tabs .on { color: #7A2E2E; font-weight: 600; }
+
+  .mac { width: 100%; max-width: 560px; border-radius: 12px; background: #fbfaf8; color: #222; box-shadow: 0 18px 40px rgba(0,0,0,.14); overflow: hidden; font: 13px/1.3 var(--sans); border: 1px solid rgba(0,0,0,.12); }
+  .mac .top { height: 38px; background: #ecebe8; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid #d9d7d2; }
+  .mac .top i { width: 12px; height: 12px; border-radius: 50%; background: #e0605a; } .mac .top i + i { background: #e3b341; } .mac .top i + i + i { background: #5fb85a; }
+  .mac .top b { margin-left: 14px; font-weight: 600; color: #444; }
+  .mac .body { display: grid; grid-template-columns: 130px 1fr; min-height: 250px; }
+  .mac .side { background: #efeeeb; padding: 12px; color: #666; font-size: 12px; line-height: 2; }
+  .mac .side .on { color: #222; font-weight: 600; }
+  .mac .list { padding: 8px 0; position: relative; }
+  .mac .row { display: flex; gap: 10px; align-items: center; padding: 7px 16px; }
+  .mac .row .fold { width: 20px; height: 15px; border-radius: 3px; background: #6aa7e8; }
+  .mac .row .doc { width: 15px; height: 19px; border-radius: 2px; background: #d9d3c9; }
+  .mac .row.sel { background: #2f6bd8; color: #fff; }
+  .mac .menu { position: absolute; left: 150px; top: 46px; background: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 5px; width: 190px; }
+  .mac .menu div { padding: 6px 10px; border-radius: 5px; }
+  .mac .menu .hi { background: #2f6bd8; color: #fff; }
+  .mac .menu hr { border: 0; border-top: 1px solid #eee; margin: 4px 0; }
+  .mac .menu .tapl, .mac .row .tapl { position: static; display: inline-block; margin-left: 8px; vertical-align: 1px; }
+  .picker .foot { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 14px; border-top: 1px solid #e3e1dc; }
+  .picker .foot span { padding: 5px 14px; border-radius: 6px; background: #e6e4df; }
+  .picker .foot .sel { background: #2f6bd8; color: #fff; }
+  .ask { width: 270px; background: #fff; color: #222; border-radius: 12px; box-shadow: 0 18px 40px rgba(0,0,0,.18); padding: 16px 18px; font: 13px/1.4 var(--sans); border: 1px solid rgba(0,0,0,.1); }
+  .ask b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .ask .bt { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .ask .bt span { padding: 6px 12px; border-radius: 16px; border: 1px solid #d5d2cc; }
+  .ask .bt .p { background: #2f6bd8; color: #fff; border-color: #2f6bd8; }
+
+  .sac { width: 100%; max-width: 520px; border-radius: 12px; background: #faf7f2; color: #24211d; box-shadow: 0 18px 40px rgba(0,0,0,.14); padding: 26px 28px; font: 14px/1.4 var(--sans); border: 1px solid rgba(0,0,0,.1); }
+  .sac .k { color: #8a5a2b; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+  .sac .t { font: 600 24px/1.2 Georgia, serif; margin: 8px 0 16px; }
+  .sac .b { display: inline-block; padding: 10px 16px; border-radius: 10px; border: 1px solid #d8d0c4; background: #fff; margin: 0 8px 8px 0; font-weight: 600; }
+  .sac .b.p { background: #8a5a2b; color: #fff; border-color: #8a5a2b; }
+  .sac .d { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee6da; }
+  .sac .d span { color: #8a8174; }
+  .sac .d .ok { color: #3f6b5a; font-weight: 600; }
+
+  .drive { display: flex; align-items: center; gap: 30px; }
+  .bigfold { width: 150px; height: 115px; border-radius: 12px; background: #6aa7e8; position: relative; color: #fff; display: grid; place-items: end center; padding-bottom: 12px; font-weight: 600; }
+  .bigfold::before { content: ""; position: absolute; left: 0; top: -12px; width: 60px; height: 20px; border-radius: 8px 8px 0 0; background: #6aa7e8; }
+  .arrow { font-size: 44px; color: var(--ink3); }
+  .disk { width: 120px; height: 150px; border-radius: 16px; background: #3b3733; color: #eee; display: grid; place-items: end center; padding-bottom: 14px; font-size: 14px; box-shadow: inset 0 -26px 0 #2a2724; }
+
+  /* optional reference */
+  details.ref { margin-top: 70px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  details.ref > summary { cursor: pointer; list-style: none; padding: 24px 28px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  details.ref > summary::-webkit-details-marker { display: none; }
+  details.ref > summary h2 { font-size: 28px; }
+  details.ref > summary .more { margin-left: auto; color: var(--accent); font-weight: 600; }
+  details.ref[open] > summary .more::after { content: " ▲"; } details.ref:not([open]) > summary .more::after { content: " ▼"; }
+  .refs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; padding: 0 28px 28px; }
+  .refs section { padding: 22px 0; border-top: 1px solid var(--line); }
+  .refs h3 { font: 400 24px/1.2 var(--serif); }
+  .refs p, .refs li { color: var(--ink2); font-size: 16px; }
+  .refs ul { padding-left: 18px; margin: 8px 0 0; } .refs li { margin: 6px 0; }
+  .tree div { padding: 4px 0; font-size: 16px; } .tree .i1 { padding-left: 22px; } .tree .i2 { padding-left: 44px; }
+  .tree b { color: var(--ink); } .tree span { color: var(--ink3); font-size: 14px; margin-left: 8px; }
+  footer { color: var(--ink3); font-size: 14px; padding-top: 36px; }
+
+  @media (max-width: 900px) {
+    main { padding: 34px 20px 70px; }
+    h1 { font-size: 44px; }
+    .doors { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
+    .door { display: grid; grid-template-columns: 56px 1fr; gap: 4px 16px; padding: 18px; align-items: center; }
+    .door .ic { margin: 0; grid-row: span 2; } .door h2 { font-size: 28px; } .door p { margin: 0; font-size: 16px; } .door .who { display: none; }
+    .step { grid-template-columns: 1fr; gap: 26px; padding: 34px 0; }
+    .pic { min-height: 0; }
+    .refs { grid-template-columns: 1fr; padding: 0 20px 20px; }
+    details.ref > summary { padding: 20px; }
+    .mac .body { grid-template-columns: 96px 1fr; } .mac .menu { left: 70px; width: 170px; }
+  }
+  @media (max-width: 420px) { .phone { width: 230px; height: 470px; } .drive { gap: 14px; } .bigfold { width: 110px; } .disk { width: 90px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cartridges</h1>
+  <p class="lede">Recordings to listen to a step at a time, all in this one folder. Pick what you want to do.</p>
+
+  <nav class="doors" aria-label="What do you want to do?">
+    <a class="door" href="#play">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+      <h2>Play</h2><p>Listen on a phone, this Mac, or any player.</p><span class="who">For everyone</span>
+    </a>
+    <a class="door" href="#record">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <h2>Record</h2><p>Make new recordings in Sacristan.</p><span class="who">For whoever records</span>
+    </a>
+    <a class="door later" href="#backup">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></div>
+      <h2>Back up</h2><p>Keep a copy on a drive.</p><span class="who">Once a year</span>
+    </a>
+  </nav>
+
+  <!-- PLAY -->
+  <section class="part" id="play">
+    <header><h2>Play</h2><span class="tag">Do these, in order</span></header>
+    <input type="radio" name="dev" id="d-phone" checked><input type="radio" name="dev" id="d-mac"><input type="radio" name="dev" id="d-other">
+    <div class="pick" role="group" aria-label="Where do you want to listen?">
+      <label for="d-phone">iPhone or iPad<small>best</small></label>
+      <label for="d-mac">This Mac</label>
+      <label for="d-other">Any other player<small>car, Android, MP3 player</small></label>
+    </div>
+
+    <div class="way for-phone">
+      <div class="step">
+        <div class="note"><div class="n">1</div>
+          <h3>Open Verger on the phone</h3>
+          <p>In Safari on the iPhone, go to this address:</p>
+          <span class="addr">xyobro.github.io/verger</span>
+        </div>
+        <div class="pic">
+          <div class="phone"><div class="s"><div class="bar"><i></i></div>
+            <div class="vg"><div class="t">Verger</div><div class="sub">One step at a time.</div><div class="load">Load a cartridge</div><div class="try">Try a sample</div></div>
+            <div class="safari tap">xyobro.github.io/verger<span class="tapl">Type</span>
+              <div class="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="note"><div class="n">2</div>
+          <h3>Put it on the Home Screen</h3>
+          <p>Tap the Share button, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+          <p class="alt">From now on, open Verger from its icon. It keeps your place.</p>
+        </div>
+        <div class="pic">
+          <div class="phone"><div class="s"><div class="bar"><i></i></div>
+            <div class="vg" style="opacity:.35"><div class="t">Verger</div></div>
+            <div class="sheet"><div class="hd">Share</div>
+              <div class="it">Copy<span>⧉</span></div><div class="it">Add to Bookmarks<span>☆</span></div>
+              <div class="it tap">Add to Home Screen<span>⊞</span><span class="tapl">Tap</span></div><div class="it">Find on Page<span>⌕</span></div>
+            </div>
+          </div></div>
+          <div class="phone"><div class="s"><div class="home">
+            <div><span></span>Photos</div><div><span></span>Camera</div><div><span></span>Mail</div><div><span></span>Notes</div>
+            <div><span></span>Music</div><div><span></span>Maps</div><div class="tap" style="border-radius:14px;padding:4px 0"><img alt="" src="data:image/png;base64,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">Verger</div><div><span></span>Files</div>
+          </div></div></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="note"><div class="n">3</div>
+          <h3>Get the cartridge onto the phone</h3>
+          <p>A cartridge is one file holding a whole course or book. They are in this folder, next to this page, each ending in <b>.verger.zip</b>.</p>
+          <p><b>Someone else's phone:</b> on this Mac, right-click the cartridge, choose <b>Share › AirDrop</b>, and pick the phone. It saves in Files › Downloads.</p>
+          <p class="alt">A phone signed in to the same iCloud already has it, in iCloud Drive › Cartridges. Skip to step 4.</p>
+        </div>
+        <div class="pic">
+          <div class="mac"><div class="top"><i></i><i></i><i></i><b>Cartridges</b></div>
+            <div class="body"><div class="side">iCloud Drive<br><span class="on">Cartridges</span><br>Downloads<br>Desktop</div>
+              <div class="list"><div class="row sel"><span class="doc"></span>A Short Pause.verger.zip</div>
+                <div class="menu"><div>Open</div><div>Get Info</div><hr><div class="hi tap">Share › AirDrop<span class="tapl">Click</span></div><div>Copy</div></div>
+              </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="note"><div class="n">4</div>
+          <h3>Load it into Verger</h3>
+          <p>Open Verger and tap <b>Load a cartridge</b>. Find the file and tap it.</p>
+          <p class="alt">Each file is named for what's on it, like <b>A Short Pause.verger.zip</b>. Loading a newer copy replaces the old one and keeps your place.</p>
+        </div>
+        <div class="pic">
+          <div class="phone"><div class="s"><div class="bar"><i></i></div>
+            <div class="vg"><div class="t">Verger</div><div class="sub">One step at a time.</div><div class="load tap">Load a cartridge<span class="tapl">Tap</span></div><div class="try">Try a sample</div></div>
+          </div></div>
+          <div class="phone"><div class="s"><div class="bar"><i></i></div>
+            <div class="files"><div class="crumb">‹ Browse</div><div class="ttl">Downloads</div>
+              <div class="f tap"><span class="zip"></span><div>A Short Pause.verger.zip<small>Today</small></div><span class="tapl">Tap</span></div>
+              <div class="f"><span class="fold"></span><div>Other files</div></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="note"><div class="n">5</div>
+          <h3>Press play</h3>
+          <p>Today shows the day to listen to. Tap the round button.</p>
+          <p class="alt">One day opens each day. Tomorrow, Day 2 will be waiting.</p>
+        </div>
+        <div class="pic">
+          <div class="phone"><div class="s"><div class="bar"><i></i></div>
+            <div class="today"><div class="eb">A Short Pause · Beginning</div><div class="h">Day 1<br>Arriving</div>
+              <div class="aim">Sit down and stay for one minute.</div>
+              <div class="play"><i class="tap" style="border-radius:50%"></i><span>2 min</span></div></div>
+            <div class="tabs"><div class="on">Today</div><div>Days</div><div>Cartridges</div></div>
+          </div></div>
+        </div>
+      </div>
+      <p class="done">That's it. When there are new recordings, load the new cartridge the same way; the place you're at is kept.</p>
+    </div>
+
+    <div class="way for-mac">
+      <div class="step">
+        <div class="note"><div class="n">1</div>
+          <h3>Open Verger</h3>
+          <a class="btn" href="https://xyobro.github.io/verger/">Open Verger</a>
+          <p class="alt">No internet? Open <b>Sacristy (offline copy) › Verger</b> › index.html instead.</p>
+        </div>
+        <div class="pic"><div class="phone"><div class="s"><div class="bar"><i></i></div>
+          <div class="vg"><div class="t">Verger</div><div class="sub">One step at a time.</div><div class="load tap">Load a cartridge<span class="tapl">Click</span></div><div class="try">Try a sample</div></div>
+        </div></div></div>
+      </div>
+      <div class="step">
+        <div class="note"><div class="n">2</div>
+          <h3>Load a cartridge</h3>
+          <p>Click <b>Load a cartridge</b>, go to iCloud Drive › <b>Cartridges</b>, and pick one.</p>
+        </div>
+        <div class="pic"><div class="mac"><div class="top"><i></i><i></i><i></i><b>Cartridges</b></div>
+          <div class="body"><div class="side">iCloud Drive<br><span class="on">Cartridges</span><br>Downloads</div>
+            <div class="list"><div class="row sel tap" style="border-radius:0">A Short Pause.verger.zip<span class="tapl">Pick</span></div></div></div>
+        </div></div>
+      </div>
+      <div class="step">
+        <div class="note"><div class="n">3</div><h3>Press play</h3><p>Click the round button on Today.</p></div>
+        <div class="pic"><div class="phone"><div class="s"><div class="bar"><i></i></div>
+          <div class="today"><div class="eb">A Short Pause</div><div class="h">Day 1<br>Arriving</div><div class="play"><i class="tap" style="border-radius:50%"></i><span>2 min</span></div></div>
+          <div class="tabs"><div class="on">Today</div><div>Days</div><div>Cartridges</div></div>
+        </div></div></div>
+      </div>
+    </div>
+
+    <div class="way for-other">
+      <div class="step">
+        <div class="note"><div class="n">1</div>
+          <h3>Copy the MP3s</h3>
+          <p>Open <b>MP3s for any player</b>, in this folder. Copy the folder you want onto the player, a USB stick or a phone.</p>
+          <p class="alt">The folders and files are numbered, so any player plays them in the right order. There is no daily lock here.</p>
+        </div>
+        <div class="pic"><div class="mac"><div class="top"><i></i><i></i><i></i><b>MP3s for any player</b></div>
+          <div class="body"><div class="side">iCloud Drive<br><span class="on">Cartridges</span></div>
+            <div class="list">
+              <div class="row sel"><span class="fold"></span>A Short Pause</div>
+              <div class="row" style="padding-left:40px"><span class="fold"></span>01 Beginning</div>
+              <div class="row" style="padding-left:64px"><span class="doc"></span>002 Day 1 - Arriving.mp3</div>
+              <div class="row" style="padding-left:64px"><span class="doc"></span>003 Day 2 - …</div>
+              <div class="row" style="padding-left:40px"><span class="fold"></span>02 …</div>
+            </div></div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORD -->
+  <section class="part" id="record">
+    <header><h2>Record</h2><span class="tag">Do these, in order</span><p>In Google Chrome on the Mac. Safari can't record.</p></header>
+    <div class="step">
+      <div class="note"><div class="n">1</div>
+        <h3>Open Sacristan in Chrome</h3>
+        <a class="btn" href="https://xyobro.github.io/sacristy/">Open Sacristan</a>
+        <p>Or go to <span class="addr">xyobro.github.io/sacristy</span> in Chrome.</p>
+        <p class="alt">To keep it in the Dock, click the install icon at the right end of Chrome's address bar. It updates itself. No internet? Open <b>Sacristy (offline copy)</b> › Sacristan.html with Chrome.</p>
+      </div>
+      <div class="pic"><div class="sac"><div class="t" style="font-size:30px;margin-bottom:16px">Sacristan</div>
+        <span class="b p">Open Cartridges</span><span class="b">Start a new cartridge</span></div></div>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">2</div>
+        <h3>Press Continue</h3>
+        <p>It opens where you left off.</p>
+        <p class="alt">The first time, or if it can't find the folder, press <b>Open Cartridges</b> instead. Chrome then asks for the folder: step 3.</p>
+      </div>
+      <div class="pic"><div class="sac"><div class="t" style="font-size:30px;margin-bottom:4px">Sacristan</div><div style="color:#8a8174;margin-bottom:16px">A Short Pause</div>
+        <span class="b p tap">Continue “A Short Pause”<span class="tapl">Click</span></span><span class="b">Open something else</span></div></div>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">3</div>
+        <h3>If Chrome asks for a folder, pick Cartridges</h3>
+        <p>It says “Select where this site can save changes”.</p>
+        <p>Click <b>iCloud Drive</b> on the left, click <b>Cartridges</b> once, and press <b>Select</b>. Then press <b>Edit files</b>.</p>
+        <p class="alt">Chrome may start in Documents. Cartridges isn't there; it's in iCloud Drive. Chrome remembers it after this.</p>
+      </div>
+      <div class="pic">
+        <div class="mac picker"><div class="top"><i></i><i></i><i></i><b>Select where this site can save changes</b></div>
+          <div class="body"><div class="side">Recents<br>Downloads<br>Documents<br><span class="on tap" style="border-radius:6px;padding:0 4px">iCloud Drive</span> <span class="tapl" style="position:static;display:inline-block">1</span></div>
+            <div class="list"><div class="row sel"><span class="fold"></span>Cartridges<span class="tapl">2</span></div><div class="row"><span class="fold"></span>Other folders</div></div></div>
+          <div class="foot"><span>Cancel</span><span class="sel tap">Select</span><span class="tapl" style="position:static">3</span></div>
+        </div>
+        <div class="ask"><b>Let this site edit files?</b>It will be able to edit files in Cartridges.<div class="bt"><span>Cancel</span><span class="p tap">Edit files</span><span class="tapl" style="position:static">4</span></div></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">4</div>
+        <h3>Check, then read</h3>
+        <p>Three quick checks: mic, level, 30 seconds of quiet room. Then read each part. Keep it, or redo it.</p>
+      </div>
+      <div class="pic"><div class="sac"><div class="k">Step 3 of 3</div><div class="t">Room tone</div>
+        <p style="margin:0 0 14px;color:#8a8174">Thirty seconds of your room with nobody talking. Sit still and breathe quietly.</p><span class="b">Record 30 seconds</span></div></div>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">5</div>
+        <h3>Press Finish recorded days</h3>
+        <p>It cleans and joins the takes, makes the MP3s, and updates the cartridge and the plain MP3s.</p>
+        <p class="alt">To check them all on one page, open Sources › the cartridge's folder › Finished › <b>Quality report.html</b>.</p>
+      </div>
+      <div class="pic"><div class="sac"><div class="k">A Short Pause</div><div class="t">Days</div>
+        <div class="d">Day 1 · Arriving<span>Finished</span></div><div class="d">Day 2 · Breathing<span class="ok">Recorded</span></div><div class="d">Day 3 · Staying<span class="ok">Recorded</span></div>
+        <div style="margin-top:16px"><span class="b p tap">Finish recorded days<span class="tapl">Click</span></span></div></div></div>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">6</div>
+        <h3>Recordings you already made</h3>
+        <p>For a cartridge of recordings made before Sacristan, read along a plan: steps 1 and 2, but press <b>Open something else</b> and pick it. No mic needed.</p>
+        <p>Press <b>Finish and pack</b> and leave the Mac plugged in, with Chrome open. The first time takes a few hours. <b>Stop for now</b> keeps what's done.</p>
+        <p class="alt">It makes the cartridge in this folder and in MP3s for any player. Your recordings are only read. Open the quality report after; it lists anything worth a listen.</p>
+      </div>
+      <div class="pic"><div class="sac"><div class="t" style="font-size:26px;margin-bottom:4px">A Year of Readings</div><div style="color:#8a8174;margin-bottom:14px">400 recordings on 365 days.</div>
+        <div class="d">0 of 400 recordings finished<span></span></div>
+        <div style="margin-top:16px"><span class="b p tap">Finish and pack<span class="tapl">Click</span></span></div></div></div>
+    </div>
+  </section>
+
+  <!-- BACK UP -->
+  <section class="part" id="backup">
+    <header><h2>Back up</h2><span class="tag opt">One-click backup coming soon</span></header>
+    <div class="step">
+      <div class="note"><div class="n">1</div>
+        <h3>Copy this folder to a drive</h3>
+        <p>Plug in a drive. Drag the whole <b>Cartridges</b> folder onto it. Do it once a year, or after recording a lot.</p>
+        <p class="alt">This folder is everything that's yours. The apps are online, with a copy in Sacristy (offline copy), so nothing else is needed to play or record.</p>
+      </div>
+      <div class="pic"><div class="drive"><div class="bigfold">Cartridges</div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
+    </div>
+  </section>
+
+  <!-- REFERENCE -->
+  <details class="ref">
+    <summary><h2>Reference</h2><span class="tag opt">Optional</span><span style="color:var(--ink3)">Skip unless something goes wrong.</span><span class="more">Show</span></summary>
+    <div class="refs">
+      <section>
+        <h3>What lives where</h3>
+        <div class="tree">
+          <div><b>Cartridges</b><span>this folder, in iCloud Drive</span></div>
+          <div class="i1"><b>Start Here, READ ME FIRST</b><span>this page and its short version</span></div>
+          <div class="i1"><b>… .verger.zip</b><span>what Verger plays, one file each</span></div>
+          <div class="i1"><b>MP3s for any player</b><span>the same recordings, numbered</span></div>
+          <div class="i1"><b>Sources</b><span>what each cartridge is made from: scripts, takes, MP3s, plans</span></div>
+          <div class="i1"><b>Sacristy (offline copy)</b><span>Sacristan, Verger, the guides, the Mac helpers, logs</span></div>
+        </div>
+      </section>
+      <section>
+        <h3>If something goes wrong</h3>
+        <ul>
+          <li><b>Verger shows an old day:</b> load the cartridge again. Your place stays.</li>
+          <li><b>Verger's address stops working:</b> open Sacristy (offline copy) › Verger › index.html.</li>
+          <li><b>A cartridge or MP3 is wrong or missing:</b> in Sacristan, press Finish recorded days.</li>
+          <li><b>The quality report says redo a part:</b> redo it, then Finish again.</li>
+          <li><b>A sound under your voice:</b> Finish can't take that out. Redo the part.</li>
+          <li><b>A recording split between two days is cut in the wrong place:</b> the quality report says how to move it.</li>
+          <li><b>The mic is silent:</b> pick your mic in Chrome's pop-up. A laptop's own mic is off with the lid closed.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>How recordings are kept</h3>
+        <ul>
+          <li><b>The take you keep:</b> FLAC, full quality, about 60% the size of a WAV.</li>
+          <li><b>Other takes:</b> removed once that day is finished and its MP3 is checked.</li>
+          <li><b>The MP3:</b> made from the kept takes, and can always be made again.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Something new to record</h3>
+        <ul>
+          <li>Design its shape with Sacristy (offline copy) › <b>Design an experience</b>: pick a pattern, answer the brief, and let an LLM propose the design before anything is written.</li>
+          <li>Keep <b>Cartridge format</b>, in the same folder, beside it: every field the design can use.</li>
+          <li>Draft it with <b>Write a cartridge with an LLM</b>, in the same folder. Check every quotation word for word.</li>
+          <li>Or press <b>Start a new cartridge</b> on Sacristan's first screen: name it, and its first step opens ready to write.</li>
+          <li>Otherwise make its folder in Sources, then press Open Cartridges in Sacristan. It checks the new one and lists anything to fix.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Change a cartridge</h3>
+        <ul>
+          <li>In Sacristan, on Days, press <b>Director's view</b>. Every step is on the left; click one to see and edit what it's for, its recording part by part, what's around it, and your notes.</li>
+          <li>Every change is checked before it's saved. The earlier script is kept in the cartridge's Source › <b>Older versions</b>.</li>
+          <li>Change the words of a recorded part and only that part turns red: <b>Record it</b> takes you straight there. Its old take is kept.</li>
+          <li>Moving a step takes its recordings with it. Removing one moves them to takes › <b>Set aside</b>; nothing is deleted.</li>
+          <li>When the top says <b>Update the cartridge</b>, press it so the phones get the change.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Built to last</h3>
+        <p>Plain files: web pages, text, FLAC, MP3 and zips in a written-down format. No accounts, nothing that expires. GitHub serves Sacristan's and Verger's web addresses and keeps their code; a copy of both stays in Sacristy (offline copy).</p>
+      </section>
+      <section>
+        <h3>Updates</h3>
+        <p>Sacristan updates itself: open it from its web address and it's the newest. Each time it opens this folder, it refreshes Sacristy (offline copy) and this page. Recordings, sources and cartridges are never touched.</p>
+      </section>
+    </div>
+  </details>
+
+  <footer>Updated 14 December 2026. Kept current whenever the system changes.</footer>
+</main>
+</body>
+</html>

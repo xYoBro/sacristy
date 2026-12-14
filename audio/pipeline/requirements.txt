@@ -1,0 +1,7 @@
+numpy
+scipy
+soundfile
+pyloudnorm
+mutagen
+noisereduce
+imageio-ffmpeg

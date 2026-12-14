@@ -1,0 +1,591 @@
+/* ---------- the director's view: see a cartridge and change it ---------- */
+// Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
+// scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
+// and carries recordings along when steps move. Nothing here deletes a recording.
+const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, busy: false, warn: [] };
+const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
+const dvText = async (path) => new TextDecoder().decode(await readFile(path));
+const dvWords = (s) => String(s).split(/\s+/).filter(Boolean).length;
+
+/* ---------- reading, checking and writing ---------- */
+// The cartridge as it would be with some files changed (over: { path: text }), read and checked like a fresh open.
+async function dvLoad(over = {}) {
+  const cj = "cartridge.json" in over ? over["cartridge.json"] : await dvText("cartridge.json");
+  return Cartridge.load(cj, async (p) => (p in over ? over[p] : dvText(p)));
+}
+async function dvManifests() {
+  const out = {};
+  for (const d of DAYS) { const m = state.manifests[d.id] || await readJSON(manPath(d), null); if (m) out[d.id] = state.manifests[d.id] = m; }
+  return out;
+}
+// Moves files, two steps: every file goes to a spare name first, then to where it belongs, so no move lands on a file
+// another move is about to take away. Each copy is read back before the old one goes.
+async function dvMoveFiles(pairs) {
+  const split = (p) => { const i = p.lastIndexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
+  const one = async (from, to) => {
+    const [fd, fn] = split(from), [td, tn] = split(to);
+    const src = await (await dir(fd, false)).getFileHandle(fn), dst = await dir(td);
+    if (src.move) { try { await src.move(dst, tn); return; } catch (e) { /* not on this disk: copy */ } }
+    const data = new Uint8Array(await (await src.getFile()).arrayBuffer());
+    await writeFile(to, data);
+    if ((await readFile(to)).length !== data.length) throw new Error(`Couldn't copy ${fn}.`);
+    await (await dir(fd, false)).removeEntry(fn);
+  };
+  const real = pairs.filter(([a, b]) => a !== b), mid = [];
+  for (let k = 0; k < real.length; k++) { const [a, b] = real[k], [td, tn] = split(b), t = `${td}/.moving ${k + 1} ${tn}`; await one(a, t); mid.push([t, b]); }
+  for (const [t, b] of mid) await one(t, b);
+}
+async function dvFiles(path) {
+  const out = [];
+  try { for await (const [n, h] of (await dir(path, false)).entries()) if (h.kind === "file") out.push(n); } catch (e) {}
+  return out;
+}
+async function dvDropEmpty(path) {
+  const parts = path.split("/"), name = parts.pop();
+  try { const p = await dir(parts.join("/"), false), h = await p.getDirectoryHandle(name); for await (const _ of h.entries()) return; await p.removeEntry(name); } catch (e) {}
+}
+// What a change means for recordings (Director.plan), carried out: folders follow their steps, renamed parts keep
+// their takes, removed steps and parts go to Set aside.
+async function dvCarry(plan, stamp) {
+  const pairs = [], emptied = new Set();
+  for (const d of plan.removed) {
+    for (const f of await dvFiles(`takes/${d.folder}`)) pairs.push([`takes/${d.folder}/${f}`, `takes/Set aside/${stamp} ${d.id} ${Cartridge.slug(d.theme)}/${f}`]);
+    emptied.add(d.folder);
+  }
+  for (const c of plan.changes) {
+    const ren = new Map(c.files || []);
+    for (const f of await dvFiles(`takes/${c.from}`)) pairs.push([`takes/${c.from}/${f}`, `takes/${c.to}/${ren.get(f) || f}`]);
+    if (c.from !== c.to) emptied.add(c.from);
+    if (c.mp3) { try { await readFile(c.mp3[0]); pairs.push(c.mp3); } catch (e) {} }
+  }
+  await dvMoveFiles(pairs);
+  for (const c of plan.changes) if (c.manifest) await writeJSON(`takes/${c.to}/manifest.json`, c.manifest);
+  for (const f of emptied) { if (plan.changes.some((c) => c.to === f)) continue; await dvDropEmpty(`takes/${f}`); await dvDropEmpty(`takes/${f.split("/")[0]}`); }
+}
+// The cartridge again, after a change: what Sacristan reads when it opens a folder.
+async function dvReload() {
+  const r = await Cartridge.fromFolder(state.root);
+  DATA = r.data; DISC = r.disc; CART = DATA.cartridge; W = CART.words; DAYS = DATA.days;
+  T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
+  CFG = { narrator: CART.narrator, album: DATA.title, year: String(new Date().getFullYear()), kbps: CART.kbps };
+  DISC_NAME = cartFile({ title: DATA.title, code: CART.code });
+  document.title = `Sacristan · ${DATA.title}`;
+  dv.warn = r.check.warn;
+  state.manifests = {};
+  await dvManifests();
+}
+// One change to scripts.txt, start to end: checked before anything is written, the old file kept, recordings carried.
+// make(text, cart) returns { text, follow } (see director.js). Returns a reason it can't, or "".
+async function dvApply(make, extra = {}) {
+  if (dv.busy) return "Still saving the last change.";
+  dv.busy = true;
+  try {
+    const cart = Cartridge.settings(JSON.parse(await dvText("cartridge.json"))), sp = cart.scripts, before = await dvText(sp);
+    let r;
+    try { r = make(before, cart); } catch (e) { return e.message; }
+    const over = Object.assign({ [sp]: r.text }, extra);
+    if (r.text === before && !Object.keys(extra).length) return "";
+    let res;
+    try { res = await dvLoad(over); } catch (e) { return e.message; }
+    if (res.check.err.length) return res.check.err.join(" ");
+    const stamp = dvStamp(), plan = Director.plan(DAYS, res.data.days, r.follow, await dvManifests());
+    if (r.text !== before) await writeFile(`Source/Older versions/scripts ${stamp}.txt`, before);
+    for (const [p, t] of Object.entries(extra)) {
+      try { await writeFile(`Source/Older versions/${p.split("/").pop().replace(/(\.[^.]+)$/, ` ${stamp}$1`)}`, await dvText(p)); } catch (e) { /* a new file */ }
+      await writeFile(p, t);
+    }
+    await dvCarry(plan, stamp);
+    if (r.text !== before) await writeFile(sp, r.text);
+    await dvReload();
+    dv.saved = plan;
+    return "";
+  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  finally { dv.busy = false; }
+}
+
+/* ---------- what each piece is ---------- */
+const dvDay = () => DAYS[Math.min(dv.di, DAYS.length - 1)];
+function dvPart(d, p) {
+  const m = state.manifests[d.id], e = m && m.parts[p.id];
+  if (e && e.keep) return m.finishedAt ? { cls: "sent", label: "Finished" } : { cls: "done", label: "Recorded" };
+  if (e && e.changed) return { cls: "redo", label: "Record again" };
+  return { cls: "", label: d.parts ? "Not recorded" : "" };
+}
+const dvAgain = (d) => partsOf(d).filter((p) => dvPart(d, p).cls === "redo");
+function dvDot(d) {
+  if (!d.parts) return "read";
+  if (dvAgain(d).length) return "redo";
+  const s = dayStatus(d);
+  if (s.cls === "sent") return "fin";
+  if (s.cls === "redo") return "redo";
+  if (s.cls === "part") return "half";
+  if (s.cls === "done") return s.label === "Recorded" ? "rec" : "again";
+  return "";
+}
+async function dvPackedSig() { return kv.get(`packed:${state.root.name}`).catch(() => null); }
+const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
+
+/* ---------- the screen ---------- */
+async function openDirector(d) {
+  if (state.readings) return;
+  closeReview && state.review && closeReview();
+  if (d) dv.di = Math.max(0, DAYS.indexOf(d));
+  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;
+  if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
+  await dvManifests();
+  $("dvTitle").textContent = DATA.title;
+  show("director");
+  await dvRender();
+}
+async function dvRender(keepScroll = true) {
+  const y = window.scrollY;
+  dvState(); dvRail(); dv.cartSheet ? dvCartSheet() : dvSheet();
+  if (keepScroll) window.scrollTo(0, y);
+}
+async function dvState() {
+  const st = $("dvState"); st.innerHTML = "";
+  const again = DAYS.flatMap((d) => dvAgain(d).map((p) => [d, p]));
+  if (again.length) {
+    st.append(dvEl("span", "", `${again.length} ${again.length === 1 ? "part" : "parts"} to record again`));
+    const b = dvEl("button", "btn dv-redb", "Record it");
+    b.onclick = () => { const [d, p] = again[0]; openDay(d, partsOf(d).indexOf(p)); };
+    st.append(b); return;
+  }
+  const ready = DAYS.filter((d) => dayStatus(d).cls === "done");
+  if (ready.length) {
+    st.append(dvEl("span", "", `${ready.length} ${ready.length === 1 ? T.step : T.steps} to finish`));
+    const b = dvEl("button", "btn primary", "Finish them"); b.onclick = packAll; st.append(b); return;
+  }
+  const finished = DAYS.some((d) => ["sent", "redo"].includes(dayStatus(d).cls)), packed = await dvPackedSig();
+  const reads = DAYS.some((d) => !d.parts);
+  if ((finished || reads) && packed !== dvSig()) {
+    st.append(dvEl("span", "", "Changes not in the cartridge yet"));
+    const b = dvEl("button", "btn primary", "Update the cartridge");
+    b.onclick = async () => {
+      if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
+      try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
+      catch (e) { toast(`Couldn't update it: ${e.message || e}`); }
+      state.busy = false; dvState();
+    };
+    st.append(b); return;
+  }
+  st.append(dvEl("span", "ok", "✓ Checked, ready to record"));
+}
+function dvRail() {
+  const rail = $("dvRail"); rail.innerHTML = "";
+  const cr = dvEl("div", "srow plain" + (dv.cartSheet ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = () => { dv.cartSheet = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
+  rail.append(cr);
+  for (const g of DATA.stages) {
+    const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
+    for (const d of DAYS.filter((x) => x.stage === g.n)) {
+      const r = dvEl("div", "srow" + (!dv.cartSheet && d === dvDay() ? " on" : ""));
+      r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); };
+      box.append(r);
+    }
+    const add = dvEl("a", "add", `+ Add a ${T.step}`);
+    add.onclick = () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === g.n).pop()) + 1, group: g });
+    box.append(add);
+    rail.append(box);
+  }
+  const ng = dvEl("a", "add", `+ New ${T.group}`); ng.style.marginTop = "-8px";
+  ng.onclick = () => { const n = Math.max(...DATA.stages.map((s) => s.n)) + 1; dvAsk({ kind: "add", at: DAYS.length, group: { n, name: `New ${T.group}` } }); };
+  rail.append(ng);
+  if (DISC.library && DISC.library.length) {
+    const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(dvEl("h4", "", W.library));
+    for (const p of DISC.library) { const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", p.title)); lib.append(r); }
+    rail.append(lib);
+  }
+  const lg = dvEl("div", "legend");
+  for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
+    if (c === "read" && !DAYS.some((d) => !d.parts)) continue;
+    const s = dvEl("span"); s.append(dvEl("i", "dot" + (c ? " d-" + c : "")), document.createTextNode(t)); lg.append(s);
+  }
+  rail.append(lg);
+}
+
+/* ---------- small pieces of the sheet ---------- */
+function dvSection(sh, name, core, why) {
+  const s = dvEl("section", "sec"), l = dvEl("div", "sl");
+  l.append(dvEl("span", "name", name), dvEl("span", "tag" + (core ? " core" : ""), core ? "Core" : "Optional"));
+  if (why) l.append(dvEl("span", "why", why));
+  s.append(l); sh.append(s); return s;
+}
+// An edit box in place: its words, a live check, Save and Cancel. save(value) returns a reason it can't, or "".
+function dvEditor(box, { value, rows = 3, note, live, save, tip, input }) {
+  const ta = input ? dvEl("input", "dv-input") : dvEl("textarea");
+  ta.value = value; if (!input) ta.rows = Math.max(rows, String(value).split("\n").length);
+  const n = note ? dvEl("div", "ednote", note) : null, chk = dvEl("div", "edcheck"), err = dvEl("div", "ederr hidden");
+  const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const paint = () => { const t = live ? live(ta.value) : ""; chk.textContent = t; chk.classList.toggle("hidden", !t); };
+  ta.oninput = () => { if (!input) ta.rows = Math.max(rows, ta.value.split("\n").length); paint(); err.classList.add("hidden"); };
+  ta.onkeydown = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); no.onclick(); }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey || input)) { e.preventDefault(); ok.onclick(); }
+  };
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await save(ta.value);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    dv.edit = null; dvRender();
+  };
+  no.onclick = () => { dv.edit = null; dvRender(); };
+  row.append(ok, no);
+  if (tip) { const t = dvEl("span", "tip"); t.innerHTML = tip; row.append(t); }
+  box.classList.add("editing"); box.append(ta);
+  if (n) box.append(n);
+  box.append(chk, err, row); paint();
+  setTimeout(() => { ta.focus(); if (!input) ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+}
+const dvEditLink = (text, key) => { const a = dvEl("a", "edit", text); a.onclick = () => { dv.edit = key; dv.menu = false; dv.ask = null; dvRender(); }; return a; };
+function dvRows(sec) { const rows = dvEl("div", "rows"); sec.append(rows); return rows; }
+// One row of Around it or For you only: what it is, what it says now, and Edit (or Add when it's empty).
+function dvRow(rows, key, label, shown, editor, cls) {
+  const r = dvEl("div", "r" + (cls ? " " + cls : ""));
+  r.append(dvEl("div", "k", label));
+  const v = dvEl("div", "v"); r.append(v);
+  if (dv.edit === key) { r.classList.add("open"); const b = dvEl("div", "rbox"); v.append(b); editor(b); }
+  else {
+    if (shown == null || shown === "") v.append(dvEl("span", "none", "None")); else if (typeof shown === "string") v.textContent = shown; else v.append(shown);
+    const e = dvEditLink(shown == null || shown === "" ? "Add" : "Edit", key); e.className = "e"; r.append(e);
+  }
+  rows.append(r);
+}
+async function dvSave(make, extra) { const why = await dvApply(make, extra); if (!why) toast("Saved. The earlier version is kept in Source › Older versions."); return why; }
+const dvList = (t) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+const dvParas = (t) => t.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+function dvReadTime(words) { const s = Math.round(words / 130 * 60); return s < 60 ? `about ${Math.max(5, Math.round(s / 5) * 5)} seconds` : `about ${(s / 60).toFixed(1)} minutes`; }
+
+/* ---------- a step ---------- */
+function dvSheet() {
+  const sh = $("dvSheet"), d = dvDay(), di = DAYS.indexOf(d); sh.innerHTML = "";
+  const m = state.manifests[d.id], st = d.parts ? dayStatus(d) : { label: "To read, nothing to record" };
+  sh.append(dvEl("div", "eyebrow", `${d.title} · ${W.group} ${d.stage}: ${d.stageName}`));
+  const hr = dvEl("div", "headrow");
+  if (dv.edit === "theme") { const b = dvEl("div", "piece"); dvEditor(b, { value: d.theme, input: true, save: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })) : "Give it a name." }); hr.append(b); }
+  else { const h = dvEl("h1", "", d.theme); const e = dvEditLink("Rename", "theme"); e.className = "rn"; h.append(e); hr.append(h); }
+  hr.append(dvMenu(d, di)); sh.append(hr);
+  if (dv.ask) sh.append(dvAskBox());
+  // meta: minutes, reading pace, where it stands
+  const meta = dvEl("p", "meta");
+  if (d.parts) {
+    const words = d.items.reduce((a, it) => a + (it.t === "part" ? it.words : 0), 0);
+    const est = (words / 130 * 60 + d.items.reduce((a, it) => a + (it.t !== "part" ? it.s : 0), 0)) / 60;
+    if (dv.edit === "minutes") {
+      meta.append("Minutes planned: ");
+      const b = dvEl("span", "inl"); meta.append(b);
+      dvEditor(b, { value: String(d.target), input: true, save: (v) => (/^\d+$/.test(v.trim()) ? dvSave((t) => Director.setHeading(t, di, { minutes: v.trim() })) : "A whole number of minutes.") });
+    } else { const a = dvEl("a", "mlink", `${d.target} ${d.target === 1 ? "minute" : "minutes"} planned`); a.onclick = () => { dv.edit = "minutes"; dvRender(); }; meta.append(a); }
+    meta.append(` · about ${est < 1 ? Math.max(5, Math.round(est * 12) * 5) + " seconds" : est.toFixed(1) + " minutes"} as written · ${st.label}`);
+    if (m && m.finished) { const a = dvEl("a", "mlink", "▶ Hear it finished"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
+  } else meta.append(st.label);
+  sh.append(meta);
+  const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
+  if (warns.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + warns.join(" ")));
+
+  // What it's for
+  const s1 = dvSection(sh, "What it's for", true, d.parts ? "Shown above Play, and written into the MP3" : "Shown above the words");
+  const aim = dvEl("div", "piece");
+  if (dv.edit === "aim") dvEditor(aim, { value: d.aim, rows: 2, save: (v) => dvSave((t) => Director.setField(t, di, "aim", v)) });
+  else { aim.append(dvEl("div", "aim", d.aim || "Nothing yet. One or two sentences: what this is for.")); if (!d.aim) aim.firstChild.classList.add("none"); aim.append(dvEditLink("Edit", "aim")); }
+  s1.append(aim);
+
+  if (d.parts) dvRecording(sh, d, di); else dvReading(sh, d, di);
+  dvAround(sh, d, di);
+  dvYours(sh, d, di);
+}
+function dvRecording(sh, d, di) {
+  const s2 = dvSection(sh, "The recording", true, "Read in this order. Each part is one take.");
+  if (dv.edit === "script") {
+    const box = dvEl("div", "piece"); s2.append(box);
+    const text = d.items.map((it) => (it.t === "bell" ? "* bell" : it.t === "sil" ? `~ ${dvClock(it.s)}` : Director.partText(it))).join("\n");
+    const anyKept = partsOf(d).some((p) => dvPart(d, p).cls === "sent" || dvPart(d, p).cls === "done");
+    dvEditor(box, { value: text, rows: 8,
+      note: anyKept ? "Parts whose words don't change keep their recordings, wherever they move. A part with new words is marked to record again." : "",
+      tip: "<kbd>* bell</kbd> a bell · <kbd>~ 0:05</kbd> a pause, which also starts a new part",
+      save: (v) => dvSave((t) => dvSetScript(t, di, v)) });
+    return;
+  }
+  const tl = dvEl("div", "tl");
+  d.items.forEach((it, idx) => {
+    if (it.t === "bell") { const mk = dvEl("div", "mark"); mk.append(dvEl("i", "", "◦"), document.createTextNode(`Bell · ${it.s} s`)); tl.append(mk); return; }
+    if (it.t === "sil") {
+      const mk = dvEl("div", "mark"); mk.append(dvEl("i", "", "·"));
+      if (dv.edit === "sil" + idx) {
+        mk.append("Silence ");
+        const b = dvEl("span", "inl"); mk.append(b);
+        dvEditor(b, { value: dvClock(it.s), input: true, save: (v) => { const x = v.trim().match(/^(\d+):(\d{1,2})$|^(\d+)$/); if (!x) return "Write it as m:ss, like 0:30."; const s = x[3] ? +x[3] : +x[1] * 60 + +x[2]; return dvSave((t) => Director.setSilence(t, di, idx, s)); } });
+      } else { mk.append(document.createTextNode(`Silence · ${dvClock(it.s)}`)); const e = dvEditLink("Change", "sil" + idx); mk.append(e); }
+      tl.append(mk); return;
+    }
+    const ps = dvPart(d, it), card = dvEl("div", "part" + (ps.cls === "redo" ? " redo" : ""));
+    const h = dvEl("div", "ph"); h.append(dvEl("span", "pn", `Part ${it.p}`), dvEl("span", "chip " + ps.cls, ps.label));
+    const e = state.manifests[d.id] && state.manifests[d.id].parts[it.id];
+    if (e && e.keep) { const b = dvEl("button", "hear"); b.title = "Hear the take you kept"; b.append(dvEl("i")); b.onclick = () => dvHearTake(d, it, e.keep); h.append(b); }
+    const wc = dvEl("span", "wc", `${it.words} words`); h.append(wc);
+    card.append(h);
+    if (dv.edit === it.id) {
+      dvEditor(card, { value: Director.partText(it), rows: 3,
+        note: ps.cls === "sent" || ps.cls === "done" ? "This part is recorded. Changing its words marks it to record again. Its other parts keep their recordings." : "",
+        live: (v) => { const n = dvWords(v); wc.textContent = `${n} words`; return n ? `${n > 140 ? "Long for one take. A pause (~ 0:03) splits it." : "✓ Checks out"} · ${n} words, ${dvReadTime(n)} to read` : "An empty part is taken out."; },
+        tip: "A line like <kbd>~ 0:05</kbd> adds a pause and splits the part",
+        save: (v) => dvSave((t) => Director.setPart(t, di, it.p, v)) });
+    } else {
+      h.append(dvEditLink("Edit", it.id));
+      if (ps.cls === "redo") { const b = dvEl("button", "btn dv-redb small", "Record it"); b.onclick = () => openDay(d, it.p - 1); h.append(b); }
+      for (const l of it.lines) { const p = dvEl("p", l.kind === "prayer" ? "prayer" : ""); for (const [k, t] of l.spans) p.append(dvEl(k === "q" ? "q" : "span", "", t)); card.append(p); }
+    }
+    tl.append(card);
+  });
+  s2.append(tl);
+  const all = dvEl("a", "add", "Change the whole script: bells, pauses and parts"); all.onclick = () => { dv.edit = "script"; dvRender(); }; s2.append(all);
+}
+// The whole script of one step in one box: the lines between its first bell, pause or word and its last.
+function dvSetScript(text, di, typed) {
+  const doc = Director.scan(text), d = doc.days[di], L = doc.lines.slice();
+  const now = Director.scriptLines(typed);
+  if (!now.some((l) => !l.startsWith("* bell") && !l.startsWith("~ "))) throw new Error("There's nothing to read aloud. Use a day to read for words only.");
+  if (!d.items.length) return { text, follow: doc.days.map((_, i) => i) };
+  const a = d.items[0].lines[0], z = d.items[d.items.length - 1].lines.slice(-1)[0], keep = [];
+  const inItems = new Set(d.items.flatMap((it) => it.lines));
+  for (let i = a; i <= z; i++) if (!inItems.has(i) && L[i].trim()) keep.push(L[i]);
+  L.splice(a, z - a + 1, ...keep, ...now);
+  return { text: doc.bom + L.join(doc.eol), follow: doc.days.map((_, i) => i) };
+}
+function dvReading(sh, d, di) {
+  const s = dvSection(sh, "The words to read", true, "Shown on the step. The listener reads them, then taps Done.");
+  const box = dvEl("div", "piece read");
+  if (dv.edit === "text") dvEditor(box, { value: (d.text || []).join("\n\n"), rows: 8, tip: "A blank line starts a new paragraph",
+    live: (v) => { const n = dvWords(v); return n ? `${n} words, ${dvReadTime(n * 0.8)} to read` : ""; },
+    save: (v) => (dvParas(v).length ? dvSave((t) => Director.setList(t, di, "text", dvParas(v))) : "Write something to read, or remove this one.") });
+  else { for (const p of d.text || []) box.append(dvEl("p", "", p)); box.append(dvEditLink("Edit", "text")); }
+  s.append(box);
+}
+function dvAround(sh, d, di) {
+  const s3 = dvSection(sh, "Around it", false, "What the listener sees beside the " + (d.parts ? "recording" : "words")), rows = dvRows(s3);
+  const after = CART.afterPanel || "Afterwards";
+  const ol = d.reflect.length ? dvEl("ol") : null; for (const q of d.reflect) ol.append(dvEl("li", "", q.trim()));
+  dvRow(rows, "reflect", `${after}: questions`, ol, (b) => dvEditor(b, { value: d.reflect.map((q) => q.trim()).join("\n"), rows: 3, tip: "One question a line",
+    save: (v) => dvSave((t) => Director.setField(t, di, "reflect", dvList(v))) }));
+  if (CART.pace === "daily" || d.carry) dvRow(rows, "carry", "Carry into the day", d.carry, (b) => dvEditor(b, { value: d.carry, input: true, save: (v) => dvSave((t) => Director.setField(t, di, "carry", v)) }));
+  if (DISC.library && DISC.library.length) {
+    const titles = DISC.library.map((p) => p.title);
+    dvRow(rows, "guide", `${W.library} to link`, d.guide ? dvEl("span", "lnk", d.guide.split("|").map((x) => x.trim()).join(", ")) : null,
+      (b) => dvEditor(b, { value: d.guide.split("|").map((x) => x.trim()).filter(Boolean).join("\n"), rows: 2, tip: `One a line: ${titles.join(", ")}`,
+        save: (v) => { const bad = dvList(v).filter((x) => !DISC.library.some((p) => p.id === x || p.title.toLowerCase() === x.toLowerCase())); return bad.length ? `Not in ${W.library}: ${bad.join(", ")}.` : dvSave((t) => Director.setField(t, di, "guide", dvList(v).join("|"))); } }));
+  }
+  if (CART.bible) dvRow(rows, "lectio", CART.readingPanel && CART.readingPanel.title || "Reading", d.lectio, (b) => dvEditor(b, { value: d.lectio, input: true, tip: "Like Romans 8:14–16",
+    save: (v) => dvSave((t) => Director.setField(t, di, "lectio", v)) }));
+  // pages of its own
+  (d.pages || []).forEach((p, k) => {
+    const pd = DISC.steps.find((x) => x.id === d.id), panel = pd && pd.panels.find((x) => x.id === `page-${k + 1}`);
+    const shown = dvEl("span"); shown.append(dvEl("span", "", panel ? panel.title : p.file));
+    if (p.after) shown.append(dvEl("span", "small faint", d.parts ? " · opens when the recording ends" : " · opens on Done"));
+    dvRow(rows, "page" + k, "Page", shown, (b) => dvPageEditor(b, d, di, k));
+  });
+  const add = dvEl("a", "add", "+ Add a page"); add.onclick = () => { dv.edit = "page+"; dvRender(); };
+  if (dv.edit === "page+") { const b = dvEl("div", "piece"); s3.append(b); dvPageEditor(b, d, di, -1); }
+  else s3.append(add);
+}
+function dvYours(sh, d, di) {
+  const s4 = dvSection(sh, "For you only", false, "Never shown to the listener"), rows = dvRows(s4);
+  dvRow(rows, "notes", "Reading note", d.notes.join(" "), (b) => dvEditor(b, { value: d.notes.join("\n"), rows: 2, tip: "Shown to you while you record",
+    save: (v) => dvSave((t) => Director.setList(t, di, "note", dvList(v))) }), "note");
+  dvRow(rows, "sources", "Sources", d.sources, (b) => dvEditor(b, { value: d.sources, input: true, save: (v) => dvSave((t) => Director.setField(t, di, "sources", v)) }));
+}
+
+/* ---------- pages of its own (Source/pages, turned into Verger blocks when it's packed) ---------- */
+const DV_PAGE_TIP = "<kbd>## </kbd>heading · <kbd>- </kbd>list · <kbd>&gt; </kbd>prayer · <kbd>? </kbd>question · a blank line starts a paragraph";
+async function dvPageEditor(box, d, di, k) {
+  const p = k >= 0 ? d.pages[k] : null;
+  let name = "", body = "";
+  if (p) {
+    try { const raw = await dvText(`Source/pages/${p.file}`); const m = raw.match(/^﻿?#\s+(.*)\n+/); name = m ? m[1].trim() : VergerPages.titleOf(p.file); body = m ? raw.slice(m[0].length) : raw; }
+    catch (e) { name = VergerPages.titleOf(p.file); }
+  }
+  const nm = dvEl("input", "dv-input"); nm.placeholder = "Its name, as the row shows it"; nm.value = name;
+  const ta = dvEl("textarea"); ta.rows = Math.max(6, body.split("\n").length); ta.value = body.replace(/\n+$/, ""); ta.placeholder = "What the page says.";
+  const afterBox = dvEl("label", "dv-check"), cb = dvEl("input"); cb.type = "checkbox"; cb.checked = !!(p && p.after);
+  afterBox.append(cb, document.createTextNode(d.parts ? " Open it when the recording ends" : " Open it when Done is tapped"));
+  const pic = dvEl("label", "dv-pic"), fi = dvEl("input"); fi.type = "file"; fi.accept = "image/png,image/jpeg,image/webp,image/gif"; pic.append(document.createTextNode("Add a picture"), fi);
+  fi.onchange = async () => {
+    const f = fi.files[0]; if (!f) return;
+    const safe = f.name.replace(/[^A-Za-z0-9._ -]/g, "").replace(/\s+/g, " ").trim() || "picture.png";
+    await writeFile(`Source/pages/${safe}`, new Uint8Array(await f.arrayBuffer()));
+    ta.value = ta.value.replace(/\s*$/, "") + `\n\n![${VergerPages.titleOf(safe)}](${encodeURI(safe)})\n`; ta.rows = Math.max(6, ta.value.split("\n").length);
+  };
+  const err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  row.append(ok, no);
+  if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; row.append(rm); }
+  const tip = dvEl("span", "tip"); tip.innerHTML = DV_PAGE_TIP;
+  no.onclick = () => { dv.edit = null; dvRender(); };
+  ok.onclick = async () => {
+    const title = nm.value.replace(/\s+/g, " ").trim();
+    if (!title) { err.textContent = "Give the page a name."; err.classList.remove("hidden"); return; }
+    if (!ta.value.trim()) { err.textContent = "Write what the page says."; err.classList.remove("hidden"); return; }
+    const file = p ? p.file : `${plainName(title) || "Page"}.md`;
+    if (!p && (d.pages || []).some((x) => x.file === file)) { err.textContent = "This " + T.step + " already has a page with that name."; err.classList.remove("hidden"); return; }
+    const md = `# ${title}\n\n${ta.value.replace(/\r\n?/g, "\n").replace(/\s+$/, "")}\n`;
+    const list = (d.pages || []).map((x) => ({ file: x.file, after: x.after }));
+    if (p) list[k] = { file, after: cb.checked }; else list.push({ file, after: cb.checked });
+    if (cb.checked) list.forEach((x) => { if (x.file !== file) x.after = false; });
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await dvSave((t) => Director.setList(t, di, "page", list.map((x) => x.file + (x.after ? " | after" : ""))), { [`Source/pages/${file}`]: md });
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    dv.edit = null; dvRender();
+  };
+  box.classList.add("editing");
+  box.append(nm, ta, afterBox, pic, err, row, tip);
+  setTimeout(() => (p ? ta : nm).focus(), 0);
+}
+
+/* ---------- move, add, remove ---------- */
+function dvMenu(d, di) {
+  const more = dvEl("div", "more"), a = dvEl("a", "", "Move or remove ▾"); more.append(a);
+  a.onclick = () => { dv.menu = !dv.menu; dv.ask = null; dvRender(); };
+  if (!dv.menu) return more;
+  const m = dvEl("div", "menu");
+  const it = (t, s, cls, go) => { const x = dvEl("div", cls || "", t); if (s) x.append(dvEl("small", "", s)); x.onclick = () => { dv.menu = false; go(); }; m.append(x); };
+  const num = (k) => { const x = DAYS[k]; return x ? x.title : ""; };
+  if (di > 0) it("Move earlier", d.n > 0 && DAYS[di - 1].n > 0 ? `Becomes ${W.step} ${d.n - 1}` : "", "", () => dvAsk({ kind: "move", from: di, to: di - 1 }));
+  if (di < DAYS.length - 1) it("Move later", d.n > 0 ? `Becomes ${W.step} ${d.n + 1}` : `Swaps with ${num(di + 1)}`, "", () => dvAsk({ kind: "move", from: di, to: di + 1 }));
+  m.append(dvEl("div", "sep"));
+  it(`Add a ${T.step} after this one`, "", "", () => dvAsk({ kind: "add", at: di + 1, group: { n: d.stage, name: d.stageName } }));
+  it(`Add a ${T.step} before this one`, "", "", () => dvAsk({ kind: "add", at: di, group: { n: d.stage, name: d.stageName } }));
+  m.append(dvEl("div", "sep"));
+  if (DAYS.length > 1) it(`Remove this ${T.step}`, d.parts ? "Its recordings are set aside, not deleted" : "", "del", () => dvAsk({ kind: "remove", di }));
+  more.append(m);
+  return more;
+}
+// What a move or removal does to numbering and to recordings, said before it's done.
+function dvShift(fromIdx) {
+  const later = DAYS.slice(fromIdx).filter((x) => x.n > 0), done = later.filter((x) => state.manifests[x.id] && state.manifests[x.id].finished);
+  if (!later.length) return "";
+  const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
+  return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
+}
+function dvAsk(a) { dv.ask = a; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+function dvAskBox() {
+  const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
+  const go = async (make, after) => {
+    const why = await dvApply(make);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); return; }
+    dv.ask = null; if (after) after(); dvRender(false);
+  };
+  const no = dvEl("button", "btn", "Cancel"); no.onclick = () => { dv.ask = null; dvRender(); };
+  if (a.kind === "move") {
+    const lo = Math.min(a.from, a.to), target = DAYS[a.to];
+    const cross = target.stage !== d.stage;
+    box.append(dvEl("p", "", `Move ${d.theme} ${a.to < a.from ? "earlier" : "later"}${cross ? `, into ${W.group} ${target.stage}: ${target.stageName}` : ""}? ` + dvShift(lo)));
+    const y = dvEl("button", "btn primary", "Move it");
+    y.onclick = () => go((t, cart) => {
+      let r = Director.moveDay(t, cart, a.from, a.to);
+      if (cross) { const g = Director.heading(Director.scan(r.text).lines[Director.scan(r.text).days[a.to].head]).group, tg = Director.heading(Director.scan(t).lines[Director.scan(t).days[a.to].head]).group; if (g !== tg) { const r2 = Director.setHeading(r.text, a.to, { group: tg }); r = { text: r2.text, follow: r.follow }; } }
+      return r;
+    }, () => { dv.di = a.to; });
+    row.append(y, no);
+  } else if (a.kind === "remove") {
+    box.append(dvEl("p", "", `Remove ${d.title}, ${d.theme}?` + (d.parts && state.manifests[d.id] ? " Its recordings go to takes › Set aside, nothing is deleted." : "") + " " + dvShift(a.di + 1)));
+    const y = dvEl("button", "btn dv-redb", "Remove it");
+    y.onclick = () => go((t, cart) => Director.removeDay(t, cart, a.di), () => { dv.di = Math.max(0, a.di - 1); });
+    row.append(y, no);
+  } else if (a.kind === "add") {
+    const g = a.group, groupField = g.n === undefined ? g.name : `${W.group} ${g.n}: ${g.name}`;
+    box.append(dvEl("p", "", `A new ${T.step} in ${W.group} ${g.n}: ${g.name}. ` + (a.at < DAYS.length ? dvShift(a.at) : "")));
+    const rec = dvEl("button", "btn primary", `A ${T.step} to record`), read = dvEl("button", "btn", `A ${T.step} to read`);
+    const add = (isRead) => go((t, cart) => Director.insertDay(t, cart, a.at, Director.newDayLines(cart, { group: groupField, read: isRead, minutes: isRead ? 0 : 2 })), () => { dv.di = a.at; dv.edit = isRead ? "text" : "script"; });
+    rec.onclick = () => add(false); read.onclick = () => add(true);
+    row.append(rec, read, no);
+  }
+  box.append(row, err);
+  return box;
+}
+
+/* ---------- the cartridge itself ---------- */
+function dvCartSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", DATA.title)); sh.append(hr);
+  const total = DAYS.length, rec = DAYS.filter((d) => d.parts).length;
+  sh.append(dvEl("p", "meta", `${total} ${total === 1 ? T.step : T.steps}${rec < total ? ` (${total - rec} to read)` : ""} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups} · ${CART.pace === "daily" ? `one a ${T.step === "day" ? "day" : "day, each opening the morning after the one before"}` : "any pace, all open"}`));
+  const cj = async (change) => {
+    const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
+    return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
+  };
+  const s1 = dvSection(sh, "What it is", true, "Shown on every phone"), rows = dvRows(s1);
+  dvRow(rows, "title", "Name", DATA.title, (b) => dvEditor(b, { value: DATA.title, input: true, note: "Phones keep their place: the cartridge's id stays the same. The next update writes it under the new name.", save: (v) => (v.trim() ? cj((c) => (c.title = v.trim())) : "Give it a name.") }));
+  dvRow(rows, "pace", "Pace", CART.pace === "daily" ? `One a ${T.step === "day" ? "day" : "day"}: each opens the morning after the one before` : "Any pace: every one is open", (b) => {
+    const sel = dvEl("select"); for (const [v, t] of [["daily", "One a day"], ["free", "Any pace"]]) { const o = dvEl("option", "", t); o.value = v; o.selected = CART.pace === v; sel.append(o); }
+    const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel"), err = dvEl("div", "ederr hidden");
+    ok.onclick = async () => { const why = await cj((c) => (c.pace = sel.value)); if (why) { err.textContent = why; err.classList.remove("hidden"); } else { dv.edit = null; dvRender(); } };
+    no.onclick = () => { dv.edit = null; dvRender(); };
+    row.append(ok, no); b.append(sel, err, row);
+  });
+  dvRow(rows, "narrator", "Read by", CART.narrator, (b) => dvEditor(b, { value: CART.narrator || "", input: true, tip: "Written into each MP3", save: (v) => cj((c) => (c.narrator = v.trim())) }));
+  const end = CART.end || {};
+  dvRow(rows, "endT", "When it's all done", end.title ? `${end.title} ${end.text || ""}` : "", (b) => dvEditor(b, { value: [end.title || "", end.text || ""].join("\n").trim(), rows: 2, tip: "First line big, the rest under it",
+    save: (v) => { const [t1, ...rest] = dvList(v); return cj((c) => { if (t1) c.end = { title: t1, text: rest.join(" ") }; else delete c.end; }); } }));
+  const s2 = dvSection(sh, W.groups, true, `Each ${T.group}'s name`), gr = dvRows(s2);
+  for (const g of DATA.stages) {
+    dvRow(gr, "g" + g.n, `${W.group} ${g.n}`, g.name, (b) => dvEditor(b, { value: g.name, input: true,
+      note: DAYS.some((d) => d.stage === g.n && state.manifests[d.id] && state.manifests[d.id].finished) ? `Its finished ${T.steps} need Finish again, for the new name in their MP3s. Nothing to record again.` : "",
+      save: (v) => (v.trim() ? dvSave((t) => { let r = { text: t, follow: DAYS.map((_, i) => i) }; DAYS.forEach((d, i) => { if (d.stage === g.n && d.n !== 0) r = { text: Director.setHeading(r.text, i, { group: `${W.group} ${g.n}: ${v.trim()}` }).text, follow: r.follow }; }); return r; }) : "Give it a name.") }));
+  }
+  const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
+  s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
+}
+
+/* ---------- hearing a take ---------- */
+async function dvHearTake(d, p, file) {
+  if (!eng.ctx) { eng.ctx = new AudioContext(); eng.ctx.resume().catch(() => {}); }
+  try { const buf = await packagedBuffer(d, file); scrubSet(finScrub, buf); $("finT").textContent = `${d.title} · Part ${p.p}, the take you kept`; $("fin").classList.remove("hidden"); scrubSeek(finScrub, 0, true); }
+  catch (e) { toast("That take won't play."); }
+}
+
+/* ---------- a new cartridge ---------- */
+async function openNewCartridge() {
+  $("ncErr").classList.add("hidden"); $("ncName").value = ""; show("newcart"); setTimeout(() => $("ncName").focus(), 0);
+}
+async function makeNewCartridge() {
+  const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
+  if (!state.lib) return say("Open your Cartridges folder first.");
+  let made;
+  try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
+  catch (e) { return say(e.message); }
+  const name = plainName(made.cart.title);
+  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  // the same code as a cartridge already there would mix their files: give this one its own
+  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
+  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
+  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  const h = await sources.getDirectoryHandle(name, { create: true });
+  const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
+  await put(h, "cartridge.json", made.json);
+  await put(await h.getDirectoryHandle("Source", { create: true }), "scripts.txt", made.scripts);
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  dv.warn = [];
+  await openDirector(DAYS[0]);
+  dv.edit = "script"; dvRender(false);
+  toast(`Made “${made.cart.title}” in Cartridges › Sources. Write its first ${T.step} here.`);
+}
+$("dvBack").onclick = () => { if (!dv.busy) { closeFinished(); openLibrary(); } };
+$("libDirector").onclick = () => openDirector();
+$("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
+$("ncBack").onclick = () => show("home");
+$("skipDirector").onclick = () => { eng.close && eng.close(); openDirector(); };
+$("newBtn").onclick = async () => {
+  if (state.busy) return;
+  let lib = state.lib || await kv.get("lib").catch(() => null);
+  try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
+  if (!lib || !(await hasDir(lib, "Sources"))) {
+    try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
+    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return; }
+    if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+  }
+  state.lib = lib; await kv.set("lib", lib);
+  openNewCartridge();
+};

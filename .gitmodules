@@ -1,0 +1,3 @@
+[submodule "verger"]
+	path = verger
+	url = https://github.com/xYoBro/verger

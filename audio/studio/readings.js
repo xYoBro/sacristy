@@ -1,0 +1,229 @@
+// Readings: a cartridge built from recordings made before Sacristan, one file a chapter (for example, a Bible read along a yearly plan).
+// No scripts and no takes. Its folder holds cartridge.json with a "readings" section, the recordings in Chapters/
+// (any folders inside), and in Source/ the list of books, the plan (which readings on which day, with a question for
+// afterwards) and the chapters the plan reads over two days. Sacristan finishes each recording once and packs a
+// cartridge with two doors: the plan, a day at a time, and every book on an open shelf.
+// No browser APIs here, so it runs in Node too (test/readings.test.js).
+const Readings = (() => {
+  const lines = (t) => t.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n").filter((l) => l.trim() && !l.startsWith("#"));
+  const cols = (l) => l.split("\t").map((x) => x.trim());
+  const pad = (n, w) => String(n).padStart(w, "0");
+  const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  const clockToS = (x) => { if (!x) return null; const m = String(x).trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; };
+
+  function parseBooks(text) {
+    return lines(text).map((l, k) => {
+      const [order, name, file, plan, section, chapters] = cols(l);
+      return { n: +order || k + 1, name, file: file || name, plan: (plan || name).split("|").map((x) => x.trim()).filter(Boolean), section: section || "", chapters: +chapters || 1 };
+    });
+  }
+  function parsePlan(text) {
+    return lines(text).map((l) => { const [day, part, readings, question] = cols(l); return { day: +day, part: part || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean), question: question || "" }; });
+  }
+  function parseSplits(text) {
+    const m = {};
+    for (const l of lines(text || "")) { const [rec, verses, at] = cols(l); m[norm(rec)] = { verses: +verses, at: clockToS(at) }; }
+    return m;
+  }
+
+  // Book names, longest first, so "1 John" is never read as "John".
+  function namer(books) {
+    const byPlan = [], byFile = [];
+    for (const b of books) { for (const p of b.plan) byPlan.push([norm(p), b]); byFile.push([norm(b.file), b]); byFile.push([norm(b.name), b]); }
+    byPlan.sort((x, y) => y[0].length - x[0].length); byFile.sort((x, y) => y[0].length - x[0].length);
+    const find = (list, s) => { const t = norm(s); for (const [k, b] of list) if (t === k || t.startsWith(k + " ")) return [b, t.slice(k.length).trim()]; return [null, t]; };
+    return { plan: (s) => find(byPlan, s), file: (s) => find(byFile, s) };
+  }
+
+  // A recording's file name (without .m4a): "Genesis 1", "Obadiah", "Proverbs 1_1-7", "Sirach 0_ The Prologue".
+  // Its key: book order, chapter (0 for a prologue), and the verses when the file holds only part of a chapter.
+  function fileKey(stem, nm) {
+    const [b, rest] = nm.file(stem);
+    if (!b) return null;
+    if (!rest) return b.chapters === 1 ? { b, ch: 1, part: "" } : null;
+    const m = rest.match(/^(\d+)(?:\s*_\s*(.*))?$/);
+    if (!m) return null;
+    const ch = +m[1], sub = (m[2] || "").trim();
+    if (ch === 0) return { b, ch: 0, part: "" };
+    return { b, ch, part: /^\d+\s*-\s*\d+$/.test(sub) ? sub.replace(/\s+/g, "") : sub ? null : "" };
+  }
+  const keyOf = (b, ch, part) => `${b.n}|${ch}|${part || ""}`;
+
+  // A plan's reading: "Genesis 1-2", "Psalm 119:1-88", "Luke 20-22:38", "Esther 15, 6-7", "Proverbs 3:1-4", "2 John".
+  // Out: the chapters in order, each {b, ch, verses: [from, to] | null (whole chapter)}.
+  function readingParts(ref, nm) {
+    const [b, rest0] = nm.plan(ref);
+    if (!b) return { error: `“${ref}”: not a book I know.` };
+    const rest = rest0.replace(/\s+/g, "");
+    if (!rest) return b.chapters === 1 ? { b, items: [{ b, ch: 1, verses: null }] } : { error: `“${ref}”: which chapters?` };
+    const items = [];
+    for (const piece of rest.split(",")) {
+      let m;
+      if ((m = piece.match(/^(\d+):(\d+)-(\d+)$/))) items.push({ b, ch: +m[1], verses: [+m[2], +m[3]] });
+      else if ((m = piece.match(/^(\d+):(\d+)-(\d+):(\d+)$/))) {
+        items.push({ b, ch: +m[1], verses: [+m[2], null] });
+        for (let c = +m[1] + 1; c < +m[3]; c++) items.push({ b, ch: c, verses: null });
+        items.push({ b, ch: +m[3], verses: [1, +m[4]] });
+      } else if ((m = piece.match(/^(\d+)-(\d+):(\d+)$/))) {
+        for (let c = +m[1]; c < +m[2]; c++) items.push({ b, ch: c, verses: null });
+        items.push({ b, ch: +m[2], verses: [1, +m[3]] });
+      } else if ((m = piece.match(/^(\d+):(\d+)-(\d+)$/))) items.push({ b, ch: +m[1], verses: [+m[2], +m[3]] });
+      else if ((m = piece.match(/^(\d+)-(\d+)$/))) { for (let c = +m[1]; c <= +m[2]; c++) items.push({ b, ch: c, verses: null }); }
+      else if ((m = piece.match(/^(\d+)$/))) items.push({ b, ch: +m[1], verses: null });
+      else return { error: `“${ref}”: I can't read “${piece}”.` };
+    }
+    // "Luke 22:39-24" reads from verse 39 to the end of 22, then 23 and 24
+    const fix = [];
+    for (const it of items) fix.push(it);
+    return { b, items: fix };
+  }
+  // "Luke 22:39-24" is written chapter:verse-chapter; the pattern above reads it as one chapter's verses 39 to 24.
+  function readingPartsFixed(ref, nm) {
+    const m = ref.replace(/\s+/g, " ").match(/^(.*?)\s(\d+):(\d+)-(\d+)$/);
+    if (m && +m[4] < +m[3]) {
+      const [b] = nm.plan(m[1]);
+      if (b) { const items = [{ b, ch: +m[2], verses: [+m[3], null] }]; for (let c = +m[2] + 1; c <= +m[4]; c++) items.push({ b, ch: c, verses: null }); return { b, items }; }
+    }
+    return readingParts(ref, nm);
+  }
+
+  const bookTitle = (b) => b.name === "Psalms" ? "Psalm" : b.name;
+  const chapterTitle = (b, ch, part) => ch === 0 ? `${b.name}: The Prologue` : part ? `${bookTitle(b)} ${ch}:${part}` : b.chapters === 1 ? b.name : `${bookTitle(b)} ${ch}`;
+
+  /* Everything that can be worked out without opening a recording.
+     files: [{path, name, size, mtime}] for every audio file under the recordings folder.
+     Out: recordings (one per source file, with the pieces it becomes), tracks (one per finished MP3, in Bible order),
+     days (the plan, each with its tracks), and problems: what must be fixed (errors) and what's worth knowing (notes). */
+  function resolve(cart, text, files) {
+    const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits), nm = namer(books);
+    const code = cart.code, errors = [], notes = [], byKey = new Map(), recs = [], unused = [];
+    for (const f of files) {
+      const stem = f.name.replace(/\.[^.]+$/, ""), k = fileKey(stem, nm);
+      if (!k) { unused.push(f.path); continue; }
+      const key = keyOf(k.b, k.ch, k.part);
+      if (byKey.has(key)) {   // the same chapter twice: the newer file is the one the reader meant
+        const o = byKey.get(key);
+        notes.push(`Two recordings of ${chapterTitle(k.b, k.ch, k.part)}: ${o.file.path} and ${f.path}. Using ${(f.mtime || 0) > (o.file.mtime || 0) ? f.path : o.file.path}.`);
+        if ((f.mtime || 0) <= (o.file.mtime || 0)) continue;
+        recs.splice(recs.indexOf(o), 1);
+      }
+      const r = { key, b: k.b, ch: k.ch, part: k.part, file: f, pieces: null, splits: [] };
+      byKey.set(key, r); recs.push(r);
+    }
+    const sortKey = (r) => r.b.n * 1e6 + r.ch * 1e3 + (r.part ? +r.part.split("-")[0] : 0);
+    recs.sort((x, y) => sortKey(x) - sortKey(y));
+    // which recordings the plan cuts, and where (by verse)
+    const cutAt = new Map();   // key -> [verse where the second part starts, ...]
+    const daysRaw = [], planned = new Set();   // planned: every chapter some day reads
+    for (const d of plan) {
+      const items = [];
+      for (const ref of d.readings) {
+        const r = readingPartsFixed(ref, nm);
+        if (r.error) { errors.push(`Day ${d.day}: ${r.error}`); continue; }
+        for (const it of r.items) {
+          planned.add(`${it.b.n}|${it.ch}`);
+          const whole = byKey.get(keyOf(it.b, it.ch, ""));
+          if (it.verses && !whole) {
+            // recordings of part of a chapter (Proverbs 1:1-7 is its own file): each goes on the day whose verses it starts in,
+            // so a recording split a little differently from the plan is still heard once, on the right day
+            const lo = it.verses[0], hi = it.verses[1] ?? 999;
+            const subs = recs.filter((x) => x.b === it.b && x.ch === it.ch && x.part).filter((x) => { const s = +x.part.split("-")[0]; return s >= lo && s <= hi; });
+            subs.sort((x, y) => +x.part.split("-")[0] - +y.part.split("-")[0]);
+            for (const x of subs) items.push({ rec: x });
+            if (!subs.length && !recs.some((x) => x.b === it.b && x.ch === it.ch && x.part && +x.part.split("-")[0] < lo && +x.part.split("-")[1] >= lo))
+              errors.push(`Day ${d.day}: no recording of ${chapterTitle(it.b, it.ch, `${lo}-${it.verses[1] ?? ""}`)}.`);
+            continue;
+          }
+          if (!whole) { errors.push(`Day ${d.day}: no recording of ${chapterTitle(it.b, it.ch)} (${ref}).`); continue; }
+          if (it.ch === 1 && it.b.n && byKey.has(keyOf(it.b, 0, "")) && !items.some((x) => x.rec === byKey.get(keyOf(it.b, 0, "")))) items.push({ rec: byKey.get(keyOf(it.b, 0, "")) });   // a book's prologue comes with its first chapter
+          if (it.verses) {
+            const at = it.verses[0] > 1 ? it.verses[0] : it.verses[1] != null ? it.verses[1] + 1 : null;
+            if (at) { const l = cutAt.get(whole.key) || []; if (!l.includes(at)) l.push(at); cutAt.set(whole.key, l); }
+            items.push({ rec: whole, from: it.verses[0] });
+          } else items.push({ rec: whole });
+        }
+      }
+      daysRaw.push({ d, items });
+    }
+    // the pieces each recording becomes
+    for (const r of recs) {
+      const at = (cutAt.get(r.key) || []).sort((x, y) => x - y), base = `${code}-${pad(r.b.n, 2)}-${pad(r.ch, 3)}${r.part ? "-" + r.part.replace("-", "_") : ""}`;
+      if (!at.length) { r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
+      const sp = splits[norm(chapterTitle(r.b, r.ch))] || splits[norm(r.file.name.replace(/\.[^.]+$/, ""))];
+      if (!sp || !sp.verses) { errors.push(`The plan reads ${chapterTitle(r.b, r.ch)} over two days, but Source/splits.tsv doesn't say how many verses it has.`); r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch), from: 1 }]; continue; }
+      const edges = [1, ...at, sp.verses + 1];
+      r.pieces = edges.slice(0, -1).map((v, k) => ({ id: `${base}${"abcdefgh"[k]}`, title: `${bookTitle(r.b)} ${r.ch}:${v}-${edges[k + 1] - 1}`, from: v }));
+      r.splits = at.map((v, k) => ({ at: (v - 1) / sp.verses, near: 0.04, verse: v, manualS: k === 0 ? sp.at : null }));
+    }
+    const pieceOf = (it) => { const ps = it.rec.pieces; if (it.from == null) return ps; return [ps.filter((p) => p.from <= it.from).pop()]; };
+    const days = daysRaw.map(({ d, items }) => {
+      const ids = [];
+      for (const it of items) for (const p of pieceOf(it)) if (!ids.includes(p.id)) ids.push(p.id);
+      return { day: d.day, part: d.part, readings: d.readings, question: d.question, tracks: ids };
+    });
+    // checks: every day once and in order, every recording heard somewhere
+    plan.forEach((d, k) => { if (d.day !== k + 1) errors.push(`Source/plan.tsv: line ${k + 1} is day ${d.day}; the days must run 1, 2, 3 in order.`); });
+    const heard = new Set(days.flatMap((d) => d.tracks)), tracks = recs.flatMap((r) => r.pieces.map((p) => ({ ...p, b: r.b, rec: r })));
+    const notInPlan = tracks.filter((t) => !heard.has(t.id));
+    if (notInPlan.length) notes.push(`Not in the plan, so only on the Books shelf: ${notInPlan.map((t) => t.title).join(", ")}.`);
+    const counts = new Map(); for (const d of days) for (const t of d.tracks) counts.set(t, (counts.get(t) || 0) + 1);
+    const twice = [...counts].filter(([, c]) => c > 1).map(([t]) => tracks.find((x) => x.id === t).title);
+    if (twice.length) notes.push(`On more than one day: ${twice.join(", ")}.`);
+    for (const b of books) {
+      const have = new Set(recs.filter((r) => r.b === b && !r.part).map((r) => r.ch));
+      const missing = [];
+      if (!recs.some((r) => r.b === b && r.part)) for (let c = 1; c <= b.chapters; c++) if (!have.has(c)) missing.push(c);
+      if (missing.length === b.chapters) errors.push(`No recordings of ${b.name}.`);
+      else if (missing.length) {
+        const unread = missing.filter((c) => !planned.has(`${b.n}|${c}`));
+        notes.push(`${b.name} has no recording of chapter ${missing.join(", ")}${unread.length === missing.length ? `, and the plan doesn't read ${missing.length > 1 ? "them" : "it"}, so no day is missing anything` : ""}.`);
+      }
+    }
+    if (unused.length) notes.push(`Not a chapter I can place, so left out: ${unused.join(", ")}.`);
+    return { books, plan, days, recordings: recs, tracks, errors, notes };
+  }
+
+  /* The cartridge Verger plays. done: {trackId: {seconds}} for every finished track (others are left out).
+     The plan's days become steps, one a day, each playing its readings in order; the books become a shelf. */
+  function manifest(cart, r, done = {}) {
+    const R = cart.readings || {}, parts = [], partOf = new Map();   // a period is a run of days with one name
+    for (const d of r.days) { if (!parts.length || parts[parts.length - 1] !== d.part || !d.part) parts.push(d.part); partOf.set(d, parts.length - 1); }
+    const gid = (k) => "p" + pad(k + 1, 2);
+    const track = (t) => ({ id: t.id, src: `audio/${t.id}.mp3`, title: t.title, seconds: done[t.id] ? done[t.id].seconds : undefined });
+    const tracks = r.tracks.filter((t) => done[t.id]).map(track);
+    const have = new Set(tracks.map((t) => t.id));
+    // The guided steps after a day come from the cartridge (readings.moves); this neutral set is only the fallback.
+    const moves = R.moves || [["Recall", "Which word or line stays with you? Say it again, slowly."], ["Ponder", "Turn the question over. No need to answer quickly."], ["Rest", "Sit quietly for a moment."]];
+    const steps = r.days.map((d) => {
+      const ids = d.tracks.filter((t) => have.has(t)), secs = ids.reduce((s, t) => s + (done[t].seconds || 0), 0);
+      return {
+        id: `${cart.code}-D${pad(d.day, 3)}`, label: `${cart.words.step} ${d.day}`, short: String(d.day), title: d.readings.join(" · "), group: gid(partOf.get(d)),
+        tracks: ids, minutes: secs ? Math.max(1, Math.round(secs / 60)) : undefined, carry: d.question || undefined,
+        panels: d.question ? [{ id: "after", title: cart.afterPanel || "Afterwards", after: true, guided: { moves, dimLast: true, end: cart.readingPanel?.end || "Done" }, blocks: [{ t: "questions", items: [d.question] }] }] : undefined,
+      };
+    });
+    const sections = [];
+    for (const b of r.books) {
+      const ids = r.tracks.filter((t) => t.b === b && have.has(t.id)).map((t) => t.id);
+      if (!ids.length) continue;
+      let s = sections.find((x) => x.title === b.section); if (!s) sections.push((s = { title: b.section, items: [] }));
+      const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
+      for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
+      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
+    }
+    return JSON.parse(JSON.stringify({
+      verger: 1, id: cart.id, title: cart.title, pace: cart.pace || "daily", words: cart.words,
+      groups: parts.map((p, k) => ({ id: gid(k), title: p || `${cart.words.group || "Part"} ${k + 1}` })), tracks, steps,
+      collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", sections },
+      end: cart.end,
+    }));
+  }
+
+  // The plain copy's day lists: one .m3u per day, pointing at the book folders beside it, for any player.
+  function playlists(r, pathOf) {
+    return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
+  }
+
+  return { parseBooks, parsePlan, parseSplits, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+})();
+if (typeof module !== "undefined") module.exports = Readings;
