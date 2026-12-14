@@ -283,6 +283,7 @@ const Cartridge = (() => {
     if (lib.length) man.library = lib;
     if (cart.end) man.end = cart.end;
     if (cart.shelf) man.shelf = cart.shelf;   // the kind of cartridge, for Verger's shelves
+    if (["anywhere", "shelf", "nowhere"].includes(cart.seek)) man.seek = cart.seek;   // whether a listener can drag the ring and skip ahead
     return man;
   }
 

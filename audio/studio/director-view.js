@@ -525,6 +525,18 @@ function dvCartSheet() {
     no.onclick = () => { dv.edit = null; dvRender(); };
     row.append(ok, no); b.append(sel, err, row);
   });
+  // Verger's default for a cartridge without a shelf: a daily one is heard straight through, a free one can be dragged.
+  const seekNow = ["anywhere", "shelf", "nowhere"].includes(CART.seek) ? CART.seek : CART.pace === "daily" ? "nowhere" : "anywhere";
+  const SEEK = [["nowhere", "Heard straight through", "no dragging the circle or skipping ahead; going back 15 seconds still works"], ["anywhere", "Free to move", "drag around the circle to go back and forward"]];
+  const seekSays = (v) => { const o = SEEK.find((x) => x[0] === (v === "shelf" ? "nowhere" : v)); return `${o[1]}: ${o[2]}`; };
+  dvRow(rows, "seek", "Moving through", seekSays(seekNow), (b) => {
+    const sel = dvEl("select"); for (const [v, t] of SEEK) { const o = dvEl("option", "", t); o.value = v; o.selected = (seekNow === "shelf" ? "nowhere" : seekNow) === v; sel.append(o); }
+    const tip = dvEl("span", "tip", seekSays(sel.value)); tip.style.cssText = "display:block;margin:8px 0 0;margin-left:0"; sel.onchange = () => (tip.textContent = seekSays(sel.value));
+    const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel"), err = dvEl("div", "ederr hidden");
+    ok.onclick = async () => { const why = await cj((c) => (c.seek = sel.value)); if (why) { err.textContent = why; err.classList.remove("hidden"); } else { dv.edit = null; dvRender(); } };
+    no.onclick = () => { dv.edit = null; dvRender(); };
+    row.append(ok, no); b.append(sel, tip, err, row);
+  });
   dvRow(rows, "shelf", "Shelf", CART.shelf || "", (b) => dvEditor(b, { value: CART.shelf || "", input: true, tip: "One word for its kind, like Faith, Training or Family. Phones holding many cartridges group them by it",
     save: (v) => cj((c) => { const w = v.trim().replace(/\s+/g, " "); if (w) c.shelf = w; else delete c.shelf; }) }));
   dvRow(rows, "narrator", "Read by", CART.narrator, (b) => dvEditor(b, { value: CART.narrator || "", input: true, tip: "Written into each MP3", save: (v) => cj((c) => (c.narrator = v.trim())) }));

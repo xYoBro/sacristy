@@ -224,11 +224,23 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(get("Source/pages/How to sit.md") && pg && pg.title === "How to sit" && pg.after && q && !q.after, "the page is saved in Source/pages and opens when the recording ends; the questions stay a row");
   ok(pg.blocks.map((b) => b.t).join(",") === "h,p,ul,image", "it becomes Verger's own blocks: " + pg.blocks.map((b) => b.t).join(","));
 
+  // the cartridge itself: whether listeners can drag the circle
+  S(`dv.cartSheet = true; dv.edit = null; dvRender()`); await sleep(20);
+  const seekRow = () => [...doc.querySelectorAll("#dvSheet .r")].find((r) => /Moving through/.test(r.textContent));
+  ok(seekRow() && /Free to move/.test(seekRow().textContent), "an any-pace cartridge is free to move by default: " + (seekRow() && seekRow().querySelector(".v").textContent));
+  S(`dv.edit = "seek"; dvRender()`); await sleep(20);
+  const sel = seekRow().querySelector("select"); sel.value = "nowhere"; sel.dispatchEvent(new w.Event("change"));
+  ok(/no dragging/.test(seekRow().querySelector(".tip").textContent), "the choice says what it means");
+  click(byText("#dvSheet .r.open button", /^Save$/)); await settle();
+  ok(JSON.parse(text(walk(root)["cartridge.json"])).seek === "nowhere" && /Heard straight through/.test(seekRow().textContent), "Heard straight through is written to cartridge.json");
+  S(`dv.cartSheet = false; dv.edit = null; dvRender()`); await sleep(20);
+
   // update the cartridge: verger.json with the page's picture inside
   await until(() => byText("#dvState button", /Update the cartridge|Finish them|Record it/), "state button");
   await S("buildDisc()");
   const zip = walk(library)["A Short Pause.verger.zip"], zs = Buffer.from(zip.data).toString("latin1");
   ok(zs.includes("pages/chair.png") && zs.includes("verger.json"), "the packed cartridge carries the page's picture");
+  ok(S("DISC.seek") === "nowhere", "and the cartridge tells Verger it's heard straight through");
 
   // remove the day to read; remove the recorded Day 3: its takes are set aside
   S(`dv.di = 3; dvAsk({ kind: "remove", di: 3 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();

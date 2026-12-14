@@ -82,6 +82,7 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | `language` | | Two-letter code (`en`). Written as the MP3's language. |
 | `genre` | | Default `Spoken Word`. |
 | `pace` | | `daily`: one step a day, the next opens tomorrow. `free` (default): all open. |
+| `seek` | | Whether a listener can drag around Verger's circle to go back and forward, and skip ahead. `nowhere`: heard straight through (going back 15 seconds still works). `anywhere`: free to move. `shelf`: only on a reading cartridge's Books tab, while each day is heard through. Default: heard straight through for a daily pace, free for any pace, and `shelf` for a reading cartridge. Set it in the director's view under What it is. |
 | `scripts` | required | The scripts file. |
 | `library` | | Reference pages, as a Verger `library` array. A step's `@guide` links to one by id or title. |
 | `bible` | | Tab-separated Scripture text, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. |
