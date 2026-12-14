@@ -2268,6 +2268,13 @@ const Readings = (() => {
     return m;
   }
 
+  // Source/stories.tsv (optional): section, story, readings (as in the plan, ";" between them). A story plays its
+  // chapters from the same recordings as the books and the year, so what's heard is ticked everywhere.
+  function parseStories(text) {
+    return lines(text || "").map((l) => { const [section, title, readings] = cols(l); return { section: section || "Stories", title: title || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean) }; })
+      .filter((x) => x.title && x.readings.length);
+  }
+
   // Book names, longest first, so "1 John" is never read as "John".
   function namer(books) {
     const byPlan = [], byFile = [];
@@ -2406,6 +2413,29 @@ const Readings = (() => {
     // checks: every day once and in order, every recording heard somewhere
     plan.forEach((d, k) => { if (d.day !== k + 1) errors.push(`Source/plan.tsv: line ${k + 1} is day ${d.day}; the days must run 1, 2, 3 in order.`); });
     const heard = new Set(days.flatMap((d) => d.tracks)), tracks = recs.flatMap((r) => r.pieces.map((p) => ({ ...p, b: r.b, rec: r })));
+    // the stories, each as the tracks that hold its chapters (and, for verses, the pieces those verses are in)
+    const span = (t) => { const ps = t.rec.pieces, k = ps.findIndex((p) => p.id === t.id);
+      if (ps.length > 1) return [t.from, k + 1 < ps.length ? ps[k + 1].from - 1 : Infinity];
+      if (t.rec.part) { const [a, z] = t.rec.part.split("-").map(Number); return [a, z]; } return [1, Infinity]; };
+    const stories = [], slugs = new Set();
+    for (const st of parseStories(text.stories)) {
+      const ids = [], bad = [], miss = [];
+      for (const ref of st.readings) {
+        const rp = readingPartsFixed(ref, nm);
+        if (rp.error) { bad.push(rp.error); continue; }
+        for (const it of rp.items) {
+          const lo = it.verses ? it.verses[0] : 1, hi = it.verses && it.verses[1] != null ? it.verses[1] : Infinity;
+          const got = tracks.filter((t) => t.b === it.b && t.rec.ch === it.ch).filter((t) => { const [a, z] = span(t); return a <= hi && z >= lo; });
+          if (!got.length) miss.push(chapterTitle(it.b, it.ch));
+          for (const t of got) if (!ids.includes(t.id)) ids.push(t.id);
+        }
+      }
+      if (bad.length) { notes.push(`Source/stories.tsv, “${st.title}”: ${bad.join(" ")} Left out.`); continue; }
+      let slug = st.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "story", n = 2;
+      while (slugs.has(slug)) slug = slug.replace(/-\d+$/, "") + "-" + n++;
+      slugs.add(slug);
+      stories.push({ id: `${code}-S-${slug}`, section: st.section, title: st.title, readings: st.readings, tracks: ids, missing: miss });
+    }
     const notInPlan = tracks.filter((t) => !heard.has(t.id));
     if (notInPlan.length) notes.push(`Not in the plan, so only on the Books shelf: ${notInPlan.map((t) => t.title).join(", ")}.`);
     const counts = new Map(); for (const d of days) for (const t of d.tracks) counts.set(t, (counts.get(t) || 0) + 1);
@@ -2422,7 +2452,7 @@ const Readings = (() => {
       }
     }
     if (unused.length) notes.push(`Not a chapter I can place, so left out: ${unused.join(", ")}.`);
-    return { books, plan, days, recordings: recs, tracks, errors, notes };
+    return { books, plan, days, recordings: recs, tracks, stories, errors, notes };
   }
 
   /* The cartridge Verger plays. done: {trackId: {seconds}} for every finished track (others are left out).
@@ -2445,6 +2475,13 @@ const Readings = (() => {
       };
     });
     const sections = [];
+    for (const st of r.stories || []) {   // the stories first, then every book
+      const ids = st.tracks.filter((t) => have.has(t));
+      if (!ids.length) continue;
+      let s = sections.find((x) => x.title === st.section); if (!s) sections.push((s = { title: st.section, items: [] }));
+      const gone = [...st.missing, ...st.tracks.filter((t) => !have.has(t)).map((t) => r.tracks.find((x) => x.id === t).title)];
+      s.items.push({ id: st.id, title: st.title, tracks: ids, note: st.readings.join("; ") + (gone.length ? `. Not recorded yet: ${gone.join(", ")}.` : "") });
+    }
     for (const b of r.books) {
       const ids = r.tracks.filter((t) => t.b === b && have.has(t.id)).map((t) => t.id);
       if (!ids.length) continue;
@@ -2466,7 +2503,7 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseStories, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
 
@@ -4163,7 +4200,8 @@ async function openReadings(h, cj) {
 // Everything about the plan and the files, worked out without opening a recording.
 async function rdResolve() {
   const R = RD.cart.readings;
-  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "" };
+  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
+    stories: await rdText(R.stories || "Source/stories.tsv").catch(() => "") };   // optional: a Stories shelf beside the books
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);

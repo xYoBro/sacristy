@@ -50,6 +50,7 @@ put(bible, "cartridge.json", JSON.stringify(cj, null, 2));
 put(bible, "Source/books.tsv", "# order\tbook\tfile\tplan\tsection\tchapters\n1\tGenesis\tGenesis\tGenesis\tThe Pentateuch\t2\n23\tPsalms\tPsalm\tPsalm|Psalms\tThe Wisdom Books\t2\n24\tProverbs\tProverbs\tProverbs\tThe Wisdom Books\t31\n");
 put(bible, "Source/plan.tsv", "# day\tpart\treadings\tquestion\n1\tEarly World\tGenesis 1; Psalm 1:1-3\tWhat did God make first?\n2\tEarly World\tGenesis 2; Psalm 1:4-6; Proverbs 1:1-7\tWhere do you rest?\n3\tPatriarchs\tPsalm 2\tWho is your refuge?\n");
 put(bible, "Source/splits.tsv", "# recording\tverses\tcut at\nPsalm 1\t6\t\n");
+put(bible, "Source/stories.tsv", "# section\tstory\treadings\nStories\tThe first days\tGenesis 1-2\nStories\tThe second psalm\tPsalm 2\n");
 const recs = {
   "Chapters/01 Genesis/Genesis 1.m4a": reading(14, []),
   "Chapters/01 Genesis/Genesis 2.m4a": reading(12, []),
@@ -187,7 +188,10 @@ async function rememberedSacristy() {
   ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 7, `3 days, 6 tracks, ${Object.keys(z).length - 1} audio files`);
   ok(man.steps[1].tracks.length === 3 && man.steps[1].tracks.map((id) => man.tracks.find((t) => t.id === id).title).join(", ") === "Genesis 2, Psalm 1:4-6, Proverbs 1:1-7", "day 2 plays its three readings in order");
   ok(man.tracks.every((t) => z[t.src] && t.seconds > 0), "every track's audio is in the zip, with its length");
-  ok(man.collection && man.collection.word === "Books" && man.collection.sections.length === 2 && man.collection.sections.flatMap((s) => s.items).length === 3, "Books shelf: two sections, three books");
+  const shelf = man.collection ? man.collection.sections.filter((s) => s.title !== "Stories") : [];
+  ok(man.collection && man.collection.word === "Books" && shelf.length === 2 && shelf.flatMap((s) => s.items).length === 3, "Books shelf: two sections, three books");
+  const st = man.collection && man.collection.sections[0], tt = (id) => man.tracks.find((t) => t.id === id).title;
+  ok(st && st.title === "Stories" && st.items.length === 2 && st.items[0].tracks.map(tt).join(", ") === "Genesis 1, Genesis 2" && st.items[1].tracks.map(tt).join(", ") === "Psalm 2", "Stories come first and play the book's own tracks: " + (st ? st.items.map((i) => i.title + " = " + i.tracks.map(tt).join("+")).join("; ") : "none"));
   const mp3Bytes = all["Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3"].data, inZip = z[man.tracks.find((t) => t.title === "Psalm 2").src].data;
   ok(Buffer.compare(Buffer.from(mp3Bytes), Buffer.from(inZip)) === 0, "the cartridge carries the very same MP3s");
   const rep = all["Sources/Bible readings/Finished/Quality report.html"];

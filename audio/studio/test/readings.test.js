@@ -4,7 +4,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); i
 const FIX = process.env.SACRISTY_FIXTURES || path.join(__dirname, "fixtures"), dir = path.join(FIX, "readings"), rd = (p) => fs.readFileSync(path.join(dir, p), "utf8");
 if (!fs.existsSync(path.join(dir, "Source/plan.tsv")) || !(process.argv[2] || fs.existsSync(path.join(FIX, "readings-files.txt")))) {
   console.log("SKIP the full Bible plan check needs the private plan and file list ($SACRISTY_FIXTURES)"); process.exit(0); }
-const cart = JSON.parse(rd("cartridge.json")), text = { books: rd("Source/books.tsv"), plan: rd("Source/plan.tsv"), splits: rd("Source/splits.tsv") };
+const cart = JSON.parse(rd("cartridge.json")), text = { books: rd("Source/books.tsv"), plan: rd("Source/plan.tsv"), splits: rd("Source/splits.tsv"), stories: fs.existsSync(path.join(dir, "Source/stories.tsv")) ? rd("Source/stories.tsv") : "" };
 // the names as the move into Sacristy left them: two spellings fixed, the duplicate and the extras set aside
 const tree = process.argv[2] || path.join(FIX, "readings-files.txt");
 const names = fs.readFileSync(tree, "utf8").split("\n").map((l) => l.replace(/^[│├└─\s]+/, "").trim()).filter((n) => /\.(m4a|mp3)$/i.test(n))
@@ -33,7 +33,20 @@ const done = Object.fromEntries(r.tracks.map((x) => [x.id, { seconds: 300 }]));
 const m = R.manifest(cart, r, done);
 ok(m.steps.length === 365 && m.groups.length === 15, `the year: ${m.steps.length} days in ${m.groups.length} periods`);
 ok(m.steps.every((s) => s.tracks.every((id) => m.tracks.some((x) => x.id === id))), "every day's tracks are in the cartridge");
-ok(m.collection.sections.length === 6 && m.collection.sections.reduce((s, x) => s + x.items.length, 0) === 73, "the shelf: 73 books in 6 sections");
+const bookSecs = m.collection.sections.filter((x) => !r.stories.some((st) => st.section === x.title));
+ok(bookSecs.length === 6 && bookSecs.reduce((s, x) => s + x.items.length, 0) === 73, "the shelf: 73 books in 6 sections");
+if (text.stories) {   // the Stories list (Source/stories.tsv): first on the shelf, every chapter found, from the same tracks
+  const want = R.parseStories(text.stories).length, secs = m.collection.sections, stItems = secs.filter((x) => !bookSecs.includes(x)).flatMap((x) => x.items);
+  ok(r.stories.length === want && stItems.length === want, `every story placed (${stItems.length} of ${want})`);
+  ok(secs[0].title.startsWith("Stories"), `stories come first on the shelf: ${secs.map((x) => x.title).slice(0, 3).join(", ")}`);
+  ok(r.stories.every((st) => !st.missing.length), "every story's chapters have recordings" + r.stories.filter((st) => st.missing.length).map((st) => ` | ${st.title}: ${st.missing.join(", ")}`).join(""));
+  const pass = r.stories.find((st) => /Passion/.test(st.title)), tt = (id) => r.tracks.find((x) => x.id === id).title;
+  if (pass) ok(pass.tracks.map(tt).join("|") === "Luke 22:1-38|Luke 22:39-71|Luke 23", `a story over a divided chapter plays both pieces: ${pass.tracks.map(tt).join(", ")}`);
+  ok(stItems.every((it) => it.tracks.every((id) => m.tracks.some((x) => x.id === id))) && new Set(stItems.map((x) => x.id)).size === stItems.length, "story tracks are the book tracks (ticks shared), ids unique");
+  const part = R.manifest(cart, r, Object.fromEntries(r.tracks.filter((x) => x.title !== "Luke 23").map((x) => [x.id, { seconds: 300 }])));
+  const p2 = part.collection.sections.flatMap((x) => x.items).find((x) => /Passion/.test(x.title));
+  ok(p2 && /Not recorded yet: Luke 23/.test(p2.note) && p2.tracks.length === 2, `a story missing a chapter says so: ${p2 && p2.note}`);
+}
 const est = m.collection.sections.flatMap((s) => s.items).find((b) => b.title === "Esther");
 ok(est.note === "Chapter 5 isn't recorded.", `Esther says so: ${est.note}`);
 ok(m.steps[0].panels[0].blocks[0].items[0] === m.steps[0].carry, "day 1's question is its afterwards and the line to carry");

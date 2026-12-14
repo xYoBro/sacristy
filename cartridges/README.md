@@ -174,7 +174,8 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
     ├── Source/
     │   ├── books.tsv     the books in order: name, how the files name it, how the plan names it, section, chapters
     │   ├── plan.tsv      one line a day: day, period, readings ("Genesis 1-2; Psalm 19"), a question for afterwards
-    │   └── splits.tsv    chapters the plan reads over two days: verse count, and optionally where to cut (m:ss)
+    │   ├── splits.tsv    chapters the plan reads over two days: verse count, and optionally where to cut (m:ss)
+    │   └── stories.tsv   optional: well-known stories for the shelf, one a line: section, title, readings
     ├── Chapters/         the recordings, one file per chapter, in any folders ("Genesis 1.m4a", "Proverbs 1_1-7.m4a")
     ├── Finished/         finished.json (what's done) and Quality report.html
     └── <title> - MP3s/   every chapter as a plain MP3, by book, and a playlist a day in The Year/
@@ -183,6 +184,7 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
 "readings": {
   "recordings": "Chapters",
   "books": "Source/books.tsv", "plan": "Source/plan.tsv", "splits": "Source/splits.tsv",
+  "stories": "Source/stories.tsv",
   "shelfWord": "Books", "shelfTitle": "Every book, any time",
   "translation": "World English Bible", "recorded": "2024",
   "moves": [["Recall", "Which word or line stays with you?"], ["Ponder", "Turn the question over."], ["Rest", "Sit quietly for a moment."]]
@@ -196,6 +198,13 @@ day in `The Year/`, then packs `<title>.verger.zip` with two doors: the days, on
 day plays its readings in a row, then a short guided panel with that day's question; its steps are the cartridge's
 `readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
 the **Books** shelf, where any book plays any time and keeps its own place.
+
+**Stories** (optional). If `stories.tsv` is there, the shelf opens with its stories before the books. Each line is
+`section`, `title`, `readings` in the plan's own way of writing them ("Genesis 37; Genesis 39-45", "Luke 22-23").
+A story plays the very same tracks as its books and days, so a chapter heard in one place is ticked in all of them.
+A divided chapter is played in the pieces the story covers. To change the list, edit the file and press Finish and
+pack again; nothing is finished twice. A line it can't read is named in the result and left out, and a story whose
+chapters aren't recorded yet waits until they are.
 
 - The recordings are only read. A recording is finished again only when its file changes (new size or date), when
   its cut in `splits.tsv` changes, or when its MP3 goes missing. **Stop for now** keeps everything done so far.

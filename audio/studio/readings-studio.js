@@ -40,7 +40,8 @@ async function openReadings(h, cj) {
 // Everything about the plan and the files, worked out without opening a recording.
 async function rdResolve() {
   const R = RD.cart.readings;
-  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "" };
+  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
+    stories: await rdText(R.stories || "Source/stories.tsv").catch(() => "") };   // optional: a Stories shelf beside the books
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
