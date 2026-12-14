@@ -27,10 +27,10 @@ const open = (url) => new JSDOM(html, { runScripts: "dangerously", pretendToBeVi
   const zipF = await lib.getFileHandle("A Course.verger.zip", { create: true }); zipF.data = new Uint8Array([9]);
   const want = fs.readFileSync(path.join(REPO, "folder", "READ ME FIRST.txt"));
 
-  const local = open("file:///Users/x/Code/sacristy/index.html");
+  const local = open("file:///Users/x/Code/sacristy/sacristan/index.html");
   ok((await local.eval("refreshReadme")(lib)) === 0 && !lib.e.has("READ ME FIRST.txt"), "opened from a local copy (file://): nothing is written");
 
-  const w = open("https://xyobro.github.io/sacristy/");
+  const w = open("https://xyobro.github.io/sacristy/sacristan/");
   const n1 = await w.eval("refreshReadme")(lib), all = walk(lib);
   ok(n1 === 1 && Buffer.from(all["READ ME FIRST.txt"].data).equals(want), "from the web: READ ME FIRST.txt is written, the same as folder/READ ME FIRST.txt");
   ok(Object.keys(all).sort().join("|") === ["A Course.verger.zip", "READ ME FIRST.txt", "Sources/A Course/take.flac"].join("|"), "nothing else is written: no app code, no offline copy, no Start Here");

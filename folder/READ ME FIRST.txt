@@ -15,7 +15,7 @@ To listen:
   - Any other player, now or years from now: open Sources, then the cartridge, then its "- MP3s" folder.
     The folders and files are numbered, so any music player plays them in the right order.
 
-To record: open Sacristan (xyobro.github.io/sacristy) in Google Chrome and pick this folder.
-Both apps, and how everything works, are kept at github.com/xYoBro/sacristy.
+To record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.
+Both apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.
 
 To keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.

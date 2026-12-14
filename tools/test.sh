@@ -29,7 +29,7 @@ FIX=${SACRISTY_FIXTURES:-$T/fixtures}; export SACRISTY_FIXTURES=$FIX VERGER_REPO
 cp "$S/lib.js" "$T/lib.js"
 SACRISTY_LAME_STUB=1 python3 "$S/build.py" "$O/S.html" > "$O/build.txt" 2>&1 || { echo "FAIL build"; cat "$O/build.txt"; exit 1; }
 python3 "$S/build.py" "$O/real.html" > /dev/null 2>&1 || { echo "FAIL build (with the real encoder)"; exit 1; }
-cmp -s "$O/real.html" index.html || { echo "FAIL index.html is out of date: run python3 audio/studio/build.py and commit it"; fail=$((fail + 1)); }
+cmp -s "$O/real.html" sacristan/index.html || { echo "FAIL sacristan/index.html is out of date: run python3 audio/studio/build.py and commit it"; fail=$((fail + 1)); }
 
 cd "$T"
 run playback node playback.test.js "$O/S.html" new "$O/pb.json"

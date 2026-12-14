@@ -1,7 +1,7 @@
 """Build Sacristan.html: one file with the page, its helpers, the cartridge reader, the finishing code and the
 MP3 encoder inside. No cartridge is built in: Sacristan opens any cartridge folder and reads its scripts there,
 so editing a script never needs a new build.
-Usage: python3 build.py [out.html]   (default: index.html at the top of the repo, the page GitHub Pages serves)
+Usage: python3 build.py [out.html]   (default: sacristan/index.html, the page GitHub Pages serves at /sacristy/sacristan/)
 To check a cartridge before recording: python3 ../pipeline/course_data.py <cartridge folder> --check
 (Sacristan runs the same check when it opens a folder.)"""
 import json, os, sys
@@ -19,7 +19,7 @@ def read(*p):
 LAME = (read('vendor', 'lame.min.js').replace('</script', '<\\/script') if not os.environ.get('SACRISTY_LAME_STUB') else
         'const lamejs = { Mp3Encoder: function () { this.encodeBuffer = (p) => new Int8Array(p.buffer.slice(p.byteOffset, p.byteOffset + p.byteLength)); this.flush = () => new Int8Array(0); } };')
 args = [a for a in sys.argv[1:] if not a.endswith('.json')]   # an old cartridge argument is ignored
-out_path = args[0] if args else os.path.join(REPO, 'index.html')   # the page GitHub Pages serves
+out_path = args[0] if args else os.path.join(REPO, 'sacristan', 'index.html')   # the page GitHub Pages serves
 if not os.path.exists(PAGES):
     sys.exit('verger/ is empty: run  git submodule update --init  first')
 src = read('sacristan.src.html')

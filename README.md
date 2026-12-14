@@ -1,7 +1,8 @@
 # Sacristy
 
-Sacristy is a small suite for making guided audio "cartridges" and playing them. A plain-language tour of the whole
-system, for picking it back up after a break: [guide.html](guide.html) (https://xyobro.github.io/sacristy/guide.html).
+Sacristy is a small suite for making guided audio "cartridges" and playing them. Its front page,
+**https://xyobro.github.io/sacristy/**, opens both apps and is the plain-language tour of the whole system, for
+picking it back up after a break (`index.html` here).
 What the suite is for, and the rules that keep it that way: [verger/VISION.md](verger/VISION.md).
 
 ## The model
@@ -10,13 +11,13 @@ Three things, each in one place, and each with one job.
 
 | | What it is | Where it lives | How it updates | Backed up by |
 |---|---|---|---|---|
-| **Sacristan** | The studio. Chrome on a laptop: read each step into a mic, keep or redo each take, press Finish. It cleans and levels the recordings and packs the cartridge. | This repo. Served at **https://xyobro.github.io/sacristy/** | Every push to `main` that passes every check goes live. The page fetches itself fresh whenever there's internet (`sw.js`) | GitHub |
+| **Sacristan** | The studio. Chrome on a laptop: read each step into a mic, keep or redo each take, press Finish. It cleans and levels the recordings and packs the cartridge. | This repo. Served at **https://xyobro.github.io/sacristy/sacristan/** | Every push to `main` that passes every check goes live. The page fetches itself fresh whenever there's internet (`sacristan/sw.js`) | GitHub |
 | **Verger** | The player. A phone plays any well-formed cartridge, a step at a time. | Its own repo, served at **https://xyobro.github.io/verger/**. Pinned here as the `verger/` submodule, which Sacristan builds against | Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check passes | GitHub |
 | **Cartridges** | Your data: scripts, recordings, finished MP3s and the packed `.verger.zip` files. | One folder of your own, called `Cartridges` (iCloud Drive) | Only Sacristan writes to it, and only when you record or finish. No app update touches it | You. It's the one folder to back up |
 
 So a backup is two things: the `Cartridges` folder, and GitHub (which already keeps the apps). A copy of this repo
-on your laptop (`~/Code/sacristy`) is the offline spare: open its `index.html` in Chrome with no internet, and
-`verger/index.html` for the player. Bring it up to date with `git pull --recurse-submodules`.
+on your laptop (`~/Code/sacristy`) is the offline spare: open its `index.html` in Chrome with no internet; it links
+to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
 
 ### The Cartridges folder
 
@@ -50,8 +51,9 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 
 | Folder | Holds |
 |---|---|
-| `index.html` | Sacristan, built (never edit it by hand) |
-| `guide.html` | How it all works: the plain-language guide Sacristan links to |
+| `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
+| `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
+| `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` sends you to the front page |
 | `audio/studio/` | Sacristan's source: the page (`sacristan.src.html`), the cartridge reader, Finish, the readings studio, the director's view, and the tests |
 | `audio/pipeline/` | The same finishing in Python, for batch rebuilds, checked against the page |
 | `cartridges/` | What a cartridge is and its formats, a prompt for drafting one with an LLM, and two small examples |
@@ -64,7 +66,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 
     git clone --recurse-submodules https://github.com/xYoBro/sacristy.git
     npm install jsdom fake-indexeddb
-    python3 audio/studio/build.py        # writes index.html; commit it with the change that caused it
+    python3 audio/studio/build.py        # writes sacristan/index.html; commit it with the change that caused it
     tools/test.sh                        # every check; GREEN or RED at the end
 
 The tests run on public fixtures in `audio/studio/test/fixtures/`: a long daily course with its words scrambled,
@@ -72,6 +74,24 @@ and a readings cartridge. To run them on real cartridges, point `SACRISTY_FIXTUR
 `course/` and `readings/` (with `readings-files.txt` for the full plan check). `tools/golden.txt` records how the
 fixtures read and pack; after a change you meant to make, `tools/test.sh --approve` writes it again. Verger's
 screen and phone tests need Chrome and run on their own (`verger/test/look.test.js`).
+
+## How the pages are set
+
+The front page and Sacristan share one way of setting things, taken from how the best tabletop rulebooks and
+liturgical books teach a system without a teacher in the room:
+
+- **Red is what you do; black is what it means.** Buttons, steps, what to press, and reading notes are red, as rubrics
+  are in a missal. Everything else is black. Red means nothing else (warnings and progress use other colors).
+- **Core first, reference folded.** What everyone needs, in order, is open; the rest is behind a fold marked
+  Optional, and can be skipped.
+- **Find it by what you want to do.** Procedures start from the situation ("When you want to record"), not from the
+  app's parts.
+- **A loop is drawn as a loop.** The system is four steps round a circle (write, read aloud, finish, listen), with the
+  Cartridges folder at the middle; a session in Sacristan shows its redo going back.
+- **One idea to a section, with room around it.** Large serif heads, short lines with a bold lead-in, wide margins.
+  Nothing on a screen that isn't needed there.
+
+Verger keeps its own look, which its screenshot tests hold in place.
 
 ## Credits and license
 

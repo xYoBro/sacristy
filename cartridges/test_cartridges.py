@@ -46,10 +46,10 @@ r = run(ROOT / "audio/studio/build.py", tmp / "S.html", env={**os.environ, "SACR
 good = r.returncode == 0 and (tmp / "S.html").exists() and ('"code":"%s"' % json.loads((ROOT / "cartridges/example/cartridge.json").read_text())["code"]) not in (tmp / "S.html").read_text()
 print("PASS" if good else "FAIL", "the generic Sacristan page builds", r.stderr[-300:]); ok &= good
 
-# The page GitHub Pages serves (index.html) is built from the sources here: it must match a fresh build.
+# The page GitHub Pages serves (sacristan/index.html) is built from the sources here: it must match a fresh build.
 r = run(ROOT / "audio/studio/build.py", tmp / "index.html", env={k: v for k, v in os.environ.items() if k != "SACRISTY_LAME_STUB"})
-good = r.returncode == 0 and (tmp / "index.html").read_bytes() == (ROOT / "index.html").read_bytes()
-print("PASS" if good else "FAIL", "index.html is up to date (if not: python3 audio/studio/build.py, and commit it)"); ok &= good
+good = r.returncode == 0 and (tmp / "index.html").read_bytes() == (ROOT / "sacristan/index.html").read_bytes()
+print("PASS" if good else "FAIL", "sacristan/index.html is up to date (if not: python3 audio/studio/build.py, and commit it)"); ok &= good
 
 # A broken cartridge: the check names what must be fixed (Sacristan shows the same list and won't record).
 bad = Path(tempfile.mkdtemp())

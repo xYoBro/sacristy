@@ -1,0 +1,15 @@
+{
+  "name": "Sacristan",
+  "short_name": "Sacristan",
+  "description": "The studio of Sacristy: read each step aloud, keep or redo each take, and finish it into a cartridge that Verger plays.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1ea",
+  "theme_color": "#7a2e2e",
+  "icons": [
+    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

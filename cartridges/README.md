@@ -9,7 +9,7 @@ A cartridge is one guided course: its scripts, its recordings, and the one file 
 1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
    `Cartridges/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
    or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
-2. **Open** that folder in Sacristan (https://xyobro.github.io/sacristy/, or `index.html` in your copy of this repository, in Chrome). It checks the
+2. **Open** that folder in Sacristan (https://xyobro.github.io/sacristy/sacristan/, or `sacristan/index.html` in your copy of this repository, in Chrome). It checks the
    cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
    step with nothing to say, two silences in a row) is listed, and it won't record until it's fixed.
    For the full report, with what's worth a look too (timing, a missing aim, a part too long to read in one
