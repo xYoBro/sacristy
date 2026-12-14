@@ -2545,7 +2545,10 @@ const Readings = (() => {
     const R = cart.readings || {}, parts = [], partOf = new Map();   // a period is a run of days with one name
     for (const d of r.days) { if (!parts.length || parts[parts.length - 1] !== d.part || !d.part) parts.push(d.part); partOf.set(d, parts.length - 1); }
     const gid = (k) => "p" + pad(k + 1, 2);
-    const track = (t) => ({ id: t.id, src: `audio/${t.id}.mp3`, title: t.title, seconds: done[t.id] ? done[t.id].seconds : undefined });
+    // a chapter recorded in more than one track carries its name as "unit" on each, so the shelf counts it once
+    const chKey = (t) => `${t.b.n}|${t.rec.ch}`, perCh = new Map(); for (const t of r.tracks) perCh.set(chKey(t), (perCh.get(chKey(t)) || 0) + 1);
+    const track = (t) => ({ id: t.id, src: `audio/${t.id}.mp3`, title: t.title, seconds: done[t.id] ? done[t.id].seconds : undefined,
+      unit: perCh.get(chKey(t)) > 1 ? chapterTitle(t.b, t.rec.ch) : undefined });
     const tracks = r.tracks.filter((t) => done[t.id]).map(track);
     const have = new Set(tracks.map((t) => t.id));
     // The guided steps after a day come from the cartridge (readings.moves); this neutral set is only the fallback.
@@ -2562,22 +2565,26 @@ const Readings = (() => {
     for (const st of r.lists || []) {   // the lists first, then every book
       const ids = st.tracks.filter((t) => have.has(t));
       if (!ids.length) continue;
-      let s = sections.find((x) => x.title === st.section); if (!s) sections.push((s = { title: st.section, items: [] }));
+      let s = sections.find((x) => x.title === st.section && x.door === "sel"); if (!s) sections.push((s = { title: st.section, door: "sel", items: [] }));
       const gone = [...st.missing, ...st.tracks.filter((t) => !have.has(t)).map((t) => r.tracks.find((x) => x.id === t).title)];
       s.items.push({ id: st.id, title: st.title, tracks: ids, note: st.readings.join("; ") + (gone.length ? `. Not recorded yet: ${gone.join(", ")}.` : "") });
     }
     for (const b of r.books) {
       const ids = r.tracks.filter((t) => t.b === b && have.has(t.id)).map((t) => t.id);
       if (!ids.length) continue;
-      let s = sections.find((x) => x.title === b.section); if (!s) sections.push((s = { title: b.section, items: [] }));
+      let s = sections.find((x) => x.title === b.section && x.door === "books"); if (!s) sections.push((s = { title: b.section, door: "books", items: [] }));
       const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
       for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
       s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
+    // with lists, the shelf stands behind two doors: the lists (Selections) and every book in order; without, one plain list
+    const doors = sections.some((x) => x.door === "sel") && sections.some((x) => x.door === "books")
+      ? [{ id: "sel", title: R.listsDoor || "Selections", item: "reading", items: "readings" }, { id: "books", title: R.booksDoor || "Every book", item: "book", items: "books" }] : undefined;
+    if (!doors) for (const x of sections) delete x.door;
     return JSON.parse(JSON.stringify({
       verger: 1, id: cart.id, title: cart.title, pace: cart.pace || "daily", words: cart.words,
       groups: parts.map((p, k) => ({ id: gid(k), title: p || `${cart.words.group || "Part"} ${k + 1}` })), tracks, steps,
-      collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", sections },
+      collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", doors, sections },
       end: cart.end, shelf: cart.shelf || undefined, seek: ["anywhere", "shelf", "nowhere"].includes(cart.seek) ? cart.seek : undefined,
     }));
   }

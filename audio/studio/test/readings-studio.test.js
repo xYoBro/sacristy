@@ -192,6 +192,9 @@ async function rememberedSacristy() {
   ok(man.collection && man.collection.word === "Books" && shelf.length === 2 && shelf.flatMap((s) => s.items).length === 3, "Books shelf: two sections, three books");
   const st = man.collection && man.collection.sections[0], tt = (id) => man.tracks.find((t) => t.id === id).title;
   ok(st && st.title === "Stories" && st.items.length === 2 && st.items[0].tracks.map(tt).join(", ") === "Genesis 1, Genesis 2" && st.items[1].tracks.map(tt).join(", ") === "Psalm 2", "Stories come first and play the book's own tracks: " + (st ? st.items.map((i) => i.title + " = " + i.tracks.map(tt).join("+")).join("; ") : "none"));
+  const C = man.collection || {}, unitOf = (title) => (man.tracks.find((t) => t.title === title) || {}).unit;
+  ok((C.doors || []).map((d) => d.title).join(", ") === "Selections, Every book" && C.sections.every((x) => x.door === (x.title === "Stories" ? "sel" : "books")), "with lists, the shelf stands behind two doors: Selections (the lists) and Every book");
+  ok(unitOf("Psalm 1:1-3") === "Psalm 1" && unitOf("Psalm 1:4-6") === "Psalm 1" && unitOf("Genesis 1") === undefined, "a chapter in two tracks is marked as one chapter on both; a whole chapter isn't marked");
   const mp3Bytes = all["Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3"].data, inZip = z[man.tracks.find((t) => t.title === "Psalm 2").src].data;
   ok(Buffer.compare(Buffer.from(mp3Bytes), Buffer.from(inZip)) === 0, "the cartridge carries the very same MP3s");
   const rep = all["Sources/Bible readings/Finished/Quality report.html"];

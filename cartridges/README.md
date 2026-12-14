@@ -233,6 +233,8 @@ title, readings, a tab between), the earlier file in Source › Older versions. 
 its books and days, so a chapter heard anywhere is ticked everywhere; a divided chapter plays the pieces it covers.
 Until a listener has played anything from the shelf, Verger opens it on **Start here**: the first entry of the
 first list, so put the best way in at the top.
+With lists, the shelf stands behind two doors, **Selections** (the lists) and **Every book** (the books in order),
+each list or group of books folded to one row. A chapter recorded in pieces counts as one chapter there.
 When the top says **Update the cartridge**, press it: nothing is finished twice, the cartridge is only packed again.
 
 - The recordings are only read. A recording is finished again only when its file changes (new size or date), when
