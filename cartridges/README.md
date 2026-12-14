@@ -201,6 +201,15 @@ day plays its readings in a row, then a short guided panel with that day's quest
 `readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
 the **Books** shelf, where any book plays any time and keeps its own place.
 
+**The days** are made in the same **Director's view**. On the left, the days by period; click one to see each
+day's readings, what they play and its question. **Edit** changes a day's readings and question, checked as you type;
+a change that would leave the plan needing a fix (a chapter with no recording, a reading it can't read) isn't saved.
+New days go at the end (**+ Add Day N** under the last period) and only the last day can be taken out, so no phone's
+day changes number. **+ New period** starts one after the last; **Start a new period here** splits one at a day; naming
+a period like the one before it joins the two. They're kept in `Source/plan.tsv` (day, period, readings, question,
+a tab between), the earlier file in Source › Older versions. **The cartridge itself** sets how a listener moves
+through it (`seek`).
+
 **Lists** (optional). The shelf can open with lists before the books, like Wisdom, Parables or Stories. Make them in
 Sacristan: on this screen press **Director's view**, then **+ New list**, and add entries, each a title and its
 readings as the plan writes them ("Luke 15", "Psalm 23; Psalm 103"). Each entry is checked against the recordings as

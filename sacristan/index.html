@@ -277,6 +277,10 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .rdv-says{font-size:13px;margin:4px 0 0;color:var(--soft)}
 #director .rdv-says.rdv-ok{color:var(--good)}#director .rdv-says.rdv-warn{color:var(--warn)}#director .rdv-says.rdv-bad{color:var(--bad)}
 #director .rbox>.k{font-size:13px;color:var(--soft);margin:0 0 4px}
+#director .rbox>.k~.k{margin-top:12px}
+#director .rdv-q{font:italic 15px/1.45 var(--serif);color:var(--ink);margin:6px 0 0}
+#director .rdv-q.none{font-style:normal;font-family:var(--sans);font-size:13px;color:var(--faint)}
+#director .askbox.piece .dv-input{margin:10px 0}
 #director .r .none{color:var(--faint);font-size:15px}
 #director .muted{color:var(--soft)}
 .chip.read{border-color:var(--line);color:var(--faint)}
@@ -2318,6 +2322,21 @@ const Readings = (() => {
     return { head: head ? head + "\n" : LISTS_HEAD, sections };
   }
 
+  // Source/plan.tsv as the director's view writes it: the notes at its top kept, the days numbered 1, 2, 3 in order.
+  const PLAN_HEAD = "# One line a day, in order: day, period, readings (as in the books list, \";\" between them), a question for afterwards.\n" +
+    "# A tab between the columns. Sacristan's director's view keeps this file; lines starting with # are notes.\n";
+  function planHead(text) { const h = (text || "").split(/\r?\n/).filter((l) => l.startsWith("#")).join("\n"); return h ? h + "\n" : PLAN_HEAD; }
+  function planText(days, head = PLAN_HEAD) {
+    const clean = (x) => String(x || "").replace(/[\t\r\n]+/g, " ").replace(/ {2,}/g, " ").trim();
+    return head + days.map((d, k) => { const row = [k + 1, clean(d.part), d.readings.map(clean).filter(Boolean).join("; ")]; if (clean(d.question)) row.push(clean(d.question)); return row.join("\t"); }).join("\n") + "\n";
+  }
+  // The periods: runs of days with one name, in order. [{ name, from, to }] (indexes into the plan, to inclusive).
+  function periods(plan) {
+    const out = [];
+    plan.forEach((d, k) => { const p = out[out.length - 1]; if (p && p.name === d.part && d.part) p.to = k; else out.push({ name: d.part, from: k, to: k }); });
+    return out;
+  }
+
   // Book names, longest first, so "1 John" is never read as "John".
   function namer(books) {
     const byPlan = [], byFile = [];
@@ -2550,7 +2569,7 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
 
@@ -4283,7 +4302,7 @@ const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s 
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
 // What the cartridge is made from besides the recordings: a change here means it should be packed again.
-const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || ""]));
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : [])]));
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
@@ -4648,16 +4667,18 @@ async function rdStart() {
     const c = rdCounts(); $("rdGo").textContent = c.left.length ? "Carry on" : "Pack again";
   }
 }
-/* ---------- the director's view of a reading cartridge: the lists that open its shelf ----------
-   Same screen and look as a recorded cartridge's director's view (director-view.js), its own sheet. It changes one
-   file, Source/lists.tsv (Readings.listsText), keeps the earlier one in Source › Older versions, and never touches a
-   recording. Each entry is checked against the recordings as it's typed: what it plays, or why it can't. */
-const rdv = { list: 0, edit: null, ask: null, busy: false, back: "", L: null };
+/* ---------- the director's view of a reading cartridge: its days, the lists that open its shelf, and itself ----------
+   Same screen and look as a recorded cartridge's director's view (director-view.js), its own sheets. It changes
+   Source/plan.tsv (the days: Readings.planText), Source/lists.tsv (Readings.listsText) and cartridge.json's "seek",
+   keeps the earlier file in Source › Older versions, and never touches a recording. What's typed is checked against
+   the recordings as it's typed, and a change that would leave the plan needing a fix isn't saved. */
+const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null, busy: false, back: "", L: null, P: null };
 
 async function openReadingsDirector() {
   if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return; } }
-  rdv.L = Readings.groupLists(RD.text.lists);
+  rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
+  rdv.per = Math.min(rdv.per, Math.max(0, rdvPeriods().length - 1));
   if (!rdv.back) rdv.back = $("dvBack").textContent;
   $("dvBack").textContent = "← " + RD.cart.title;
   $("dvTitle").textContent = RD.cart.title;
@@ -4672,7 +4693,8 @@ async function rdvLeave() {
 const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Books";
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
-  rdvState(); rdvRail(); rdvSheet();
+  rdvState(); rdvRail();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "cart") rdvCartSheet(); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -4734,22 +4756,37 @@ async function rdvState() {
 /* ---------- the rail: every list ---------- */
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `Lists on the ${rdvShelf()} tab`));
+  const go = (view, set) => () => { rdv.view = view; set(); rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
+  const yr = dvEl("div", "grp"); yr.append(dvEl("h4", "", `The ${T.steps}, one a ${T.step}`));
+  rdvPeriods().forEach((p, k) => {
+    const r = dvEl("div", "srow" + (rdv.view === "plan" && k === rdv.per ? " on" : "")), dot = rdvPerDot(p);
+    r.append(dvEl("i", "dot" + (dot ? " d-" + dot : "")), dvEl("span", "lab", p.from > p.to ? "0" : `${p.from + 1}–${p.to + 1}`), dvEl("span", "th", p.name || `${W.group} ${k + 1}`));
+    r.onclick = go("plan", () => (rdv.per = k));
+    yr.append(r);
+  });
+  if (!rdv.P.length && !rdvPeriods().length) { const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `No ${T.steps} yet`)); yr.append(r); }
+  const addP = dvEl("a", "add", `+ New ${T.group}`);
+  addP.onclick = () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); };
+  yr.append(addP); rail.append(yr);
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(dvEl("h4", "", `Lists on the ${rdvShelf()} tab`));
   rdv.L.sections.forEach((s, k) => {
-    const r = dvEl("div", "srow" + (k === rdv.list ? " on" : ""));
+    const r = dvEl("div", "srow" + (rdv.view === "list" && k === rdv.list ? " on" : ""));
     r.append(dvEl("i", "dot" + (rdvDot(s) ? " d-" + rdvDot(s) : "")), dvEl("span", "lab", String(s.items.length)), dvEl("span", "th", s.title || "New list"));
-    r.onclick = () => { rdv.list = k; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
+    r.onclick = go("list", () => (rdv.list = k));
     box.append(r);
   });
   const add = dvEl("a", "add", "+ New list");
-  add.onclick = () => { rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
+  add.onclick = () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
   box.append(add); rail.append(box);
   const bk = dvEl("div", "grp"); bk.style.marginTop = "26px"; bk.append(dvEl("h4", "", `After them, every book`));
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `${books} books, from your recordings`)); bk.append(r);
   rail.append(bk);
+  const it = dvEl("div", "grp"); it.style.marginTop = "26px";
+  const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = go("cart", () => {}); it.append(cr); rail.append(it);
   const lg = dvEl("div", "legend");
-  for (const [c, t] of [["fin", "Every entry plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
+  for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);
 }
 
@@ -4887,6 +4924,190 @@ function rdvEntryEditor(box, s, k, j) {
 }
 
 $("rdDirector").onclick = () => { if (!RD.running) openReadingsDirector(); };
+
+/* ---------- the days: one period at a time ---------- */
+// The periods as the rail shows them, with a new one being named (rdv.fresh) at the end until its first day is saved.
+function rdvPeriods() { const ps = Readings.periods(rdv.P); if (rdv.fresh) ps.push({ name: rdv.fresh.name, from: rdv.P.length, to: rdv.P.length - 1, fresh: true }); return ps; }
+const rdvDayErr = (n) => RD.r.errors.filter((e) => e.startsWith(`Day ${n}:`)).map((e) => e.slice(`Day ${n}:`.length).trim());
+function rdvPerDot(p) {
+  if (p.from > p.to) return "";
+  for (let k = p.from; k <= p.to; k++) if (rdvDayErr(k + 1).length) return "redo";
+  return "fin";
+}
+function rdvDaySays(n) {   // a saved day: what it plays, from the resolved plan, or what needs a fix
+  const err = rdvDayErr(n);
+  if (err.length) return { cls: "bad", text: err.join(" ") };
+  const d = RD.r.days[n - 1], done = rdDone(); if (!d) return { cls: "bad", text: "Not read yet." };
+  const titles = d.tracks.map((id) => (RD.r.tracks.find((t) => t.id === id) || { title: id }).title), secs = d.tracks.reduce((a, id) => a + ((done[id] && done[id].seconds) || 0), 0);
+  const plays = titles.length > 4 ? `${titles.slice(0, 3).join(", ")} and ${titles.length - 3} more` : titles.join(", ");
+  return { cls: "ok", text: `Plays ${plays}${secs ? `, ${hm(secs)}` : ""}.` };
+}
+// The plan as it'd be after a change: read again with every recording first, and saved only if it needs no new fix.
+async function rdvWritePlan(days) {
+  if (rdv.busy) return "Still saving the last change.";
+  const path = RD.cart.readings.plan, text = Readings.planText(days, Readings.planHead(RD.text.plan));
+  if (text === RD.text.plan) return "";
+  let trial;
+  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: text }), RD.files); } catch (e) { return `That can't be read: ${e.message || e}`; }
+  const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
+  if (fresh.length) return fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "");
+  rdv.busy = true;
+  try {
+    let before = null; try { before = await rdText(path); } catch (e) { /* a new plan */ }
+    if (before != null) await writeFile(`Source/Older versions/plan ${dvStamp()}.tsv`, before);
+    await writeFile(path, text);
+    RD.text.plan = text; RD.r = trial; rdv.P = Readings.parsePlan(text);
+    toast("Saved. The earlier plan is kept in Source › Older versions.");
+    return "";
+  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  finally { rdv.busy = false; }
+}
+const rdvPlanCopy = () => rdv.P.map((d) => ({ part: d.part, readings: d.readings.slice(), question: d.question }));
+
+function rdvPlanSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  const ps = rdvPeriods();
+  if (!ps.length) {
+    sh.append(dvEl("div", "eyebrow", `The ${T.steps}`));
+    sh.append(dvEl("h1", "", `No ${T.steps} yet`));
+    sh.append(dvEl("p", "meta", `Each ${T.step} plays its readings in order, then asks one question to carry. One ${T.step} opens at a time on the phone. ${W.groups} gather the ${T.steps} under a name, like Early World. Start with the first ${T.group}.`));
+    const b = dvEl("button", "btn primary", `Start the first ${T.group}`); b.style.marginTop = "18px";
+    b.onclick = () => { rdv.fresh = { name: "" }; rdv.per = 0; rdv.edit = "pname"; rdvRender(false); };
+    sh.append(b);
+    return;
+  }
+  const k = Math.min(rdv.per, ps.length - 1), p = ps[k], last = k === ps.length - 1;
+  sh.append(dvEl("div", "eyebrow", `${W.group} ${k + 1} of ${ps.length}${p.from <= p.to ? ` · ${W.steps} ${p.from + 1} to ${p.to + 1}` : ""}`));
+  // its name: every day in it carries the name, so renaming writes each of them
+  const hr = dvEl("div", "headrow");
+  if (rdv.edit === "pname") {
+    const b = dvEl("div", "piece"); hr.append(b);
+    rdvLine(b, p.name, `Its name over its ${T.steps}, like Early World.` + (p.fresh ? ` It's saved with its first ${T.step}.` : ` A name the same as the ${T.group} before it joins the two.`), async (v) => {
+      v = v.trim().replace(/\s+/g, " ");
+      if (!v) return "Give it a name.";
+      if (p.fresh) { rdv.fresh.name = v; rdv.edit = "new"; return ""; }
+      const next = rdvPlanCopy(); for (let i = p.from; i <= p.to; i++) next[i].part = v;
+      const why = await rdvWritePlan(next); if (!why) { rdv.edit = null; rdv.per = Math.min(k, Readings.periods(rdv.P).length - 1); } return why;
+    }, () => { if (p.fresh) { rdv.fresh = null; rdv.per = Math.max(0, k - 1); } rdv.edit = null; });
+  } else { const h = dvEl("h1", "", p.name || `${W.group} ${k + 1}`); const e = dvEl("a", "rn", "Rename"); e.onclick = () => { rdv.edit = "pname"; rdv.ask = null; rdvRender(); }; h.append(e); hr.append(h); }
+  sh.append(hr);
+  const n = p.to - p.from + 1, fix = [...Array(Math.max(0, n)).keys()].filter((i) => rdvDayErr(p.from + i + 1).length).length;
+  const secs = [...Array(Math.max(0, n)).keys()].reduce((a, i) => { const d = RD.r.days[p.from + i], done = rdDone(); return a + (d ? d.tracks.reduce((x, id) => x + ((done[id] && done[id].seconds) || 0), 0) : 0); }, 0);
+  sh.append(dvEl("p", "meta", n > 0 ? `${n} ${n === 1 ? T.step : T.steps}${secs ? ` · about ${hm(secs)} in all` : ""} · ${fix ? `${fix} to fix` : "every one plays"}` : `No ${T.steps} yet`));
+  if (rdv.ask && rdv.ask.split > p.from && rdv.ask.split <= p.to) sh.append(rdvAskSplit(p, rdv.ask.split));
+  const sec = dvSection(sh, W.steps, true, `One a ${T.step}: its readings in order, then a question to carry`);
+  const rows = dvRows(sec);
+  for (let i = p.from; i <= p.to; i++) {
+    const d = rdv.P[i], r = dvEl("div", "r");
+    if (rdv.edit === i) { r.classList.add("open"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); rdvDayEditor(b, i, p); rows.append(r); continue; }
+    const says = rdvDaySays(i + 1);
+    r.append(dvEl("div", "k", `${W.step} ${i + 1}`));
+    const v = dvEl("div", "v"); v.append(document.createTextNode(d.readings.join("; ")));
+    v.append(dvEl("div", "rdv-says rdv-" + says.cls, says.text));
+    v.append(d.question ? dvEl("div", "rdv-q", d.question) : dvEl("div", "rdv-q none", "No question"));
+    r.append(v);
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = i; rdv.ask = null; rdvRender(); }; r.append(e);
+    rows.append(r);
+  }
+  if (rdv.edit === "new") { const r = dvEl("div", "r open"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); rdvDayEditor(b, -1, p); rows.append(r); }
+  else if (last && p.name) { const a = dvEl("a", "add", `+ Add ${W.step} ${rdv.P.length + 1}`); a.onclick = () => { rdv.edit = "new"; rdv.ask = null; rdvRender(); }; sec.append(a); }
+  if (!last) sec.append(dvEl("p", "meta", `New ${T.steps} go at the end, after the last ${T.group}, so every phone keeps its place.`));
+}
+// One day: its readings, checked as they're typed, and its question. i = -1 for a new day at the end.
+function rdvDayEditor(box, i, p) {
+  const d = i >= 0 ? rdv.P[i] : { part: p.name, readings: [], question: "" }, n = i >= 0 ? i + 1 : rdv.P.length + 1;
+  const rd = dvEl("input", "dv-input"), q = dvEl("input", "dv-input");
+  rd.value = d.readings.join("; "); rd.placeholder = "Readings, like Genesis 1-2; Psalm 19";
+  q.value = d.question; q.placeholder = "A question to carry, like Where have you seen God keep a promise?";
+  const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+  const paint = () => { const says = rdvSays(rdvRefs(rd.value)); chk.textContent = rd.value.trim() ? says.text : ""; chk.className = "rdv-says rdv-" + says.cls; err.classList.add("hidden"); };
+  rd.oninput = paint; q.oninput = () => err.classList.add("hidden");
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const fail = (why) => { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; };
+  ok.onclick = async () => {
+    const refs = rdvRefs(rd.value);
+    if (!refs.length) return fail(`Write the ${T.step}'s readings, like Genesis 1-2; Psalm 19.`);
+    const says = rdvSays(refs); if (says.cls === "bad") return fail(says.text);
+    ok.disabled = true; ok.textContent = "Saving…";
+    const next = rdvPlanCopy(), e = { part: i >= 0 ? d.part : p.name, readings: refs, question: q.value };
+    if (i >= 0) next[i] = e; else next.push(e);
+    const why = await rdvWritePlan(next);
+    if (why) return fail(why);
+    if (i < 0 && rdv.fresh) { rdv.fresh = null; rdv.per = Readings.periods(rdv.P).length - 1; }
+    rdv.edit = i >= 0 ? null : "new"; rdvRender();   // after adding one, the next is ready to write
+  };
+  no.onclick = () => { rdv.edit = null; rdvRender(); };
+  for (const el of [rd, q]) el.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); no.onclick(); } if (e.key === "Enter") { e.preventDefault(); ok.onclick(); } };
+  row.append(ok, no);
+  if (i > p.from) {   // split the period here: this day and the rest of the period start a new one
+    const a = dvEl("a", "mlink", `Start a new ${T.group} here`);
+    a.onclick = () => { rdv.ask = { split: i }; rdv.edit = null; rdvRender(); };
+    row.append(a);
+  }
+  if (i >= 0 && i === rdv.P.length - 1) {   // only the last day can go: the days after any other would change number
+    const rm = dvEl("a", "rm", "Remove");
+    rm.onclick = async () => { const next = rdvPlanCopy(); next.pop(); const why = await rdvWritePlan(next); if (why) return fail(why); rdv.edit = null; rdv.per = Math.min(rdv.per, Readings.periods(rdv.P).length - 1); rdvRender(); };
+    row.append(rm);
+  }
+  row.append(Object.assign(dvEl("span", "tip"), { innerHTML: "<kbd>Enter</kbd> saves · <kbd>Esc</kbd> cancels" }));
+  box.classList.add("editing");
+  box.append(dvEl("div", "k", `${W.step} ${n}: readings`), rd, chk, dvEl("div", "k", "Question for afterwards (optional)"), q, err, row); paint();
+  setTimeout(() => rd.focus(), 0);
+}
+
+function rdvAskSplit(p, at) {
+  const box = dvEl("div", "askbox piece");
+  box.append(dvEl("p", "", `${W.step} ${at + 1} to ${p.to + 1} become a new ${T.group}. What's it called?`));
+  const b = dvEl("div"); box.append(b);
+  rdvLine(b, "", `Its name over its ${T.steps}`, async (v) => {
+    v = v.trim().replace(/\s+/g, " ");
+    if (!v) return "Give it a name.";
+    if (v === p.name) return `That's the name it has now. Give the new ${T.group} its own.`;
+    const next = rdvPlanCopy(); for (let i = at; i <= p.to; i++) next[i].part = v;
+    const why = await rdvWritePlan(next); if (why) return why;
+    rdv.ask = null; rdv.edit = null; rdv.per = Readings.periods(rdv.P).findIndex((x) => x.from === at); return "";
+  }, () => { rdv.ask = null; });
+  return box;
+}
+
+/* ---------- the cartridge itself ---------- */
+function rdvCartSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", RD.cart.title)); sh.append(hr);
+  const books = new Set(RD.r.recordings.map((x) => x.b)).size;
+  sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
+  const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
+  const SEEK = [["shelf", `${W.steps} heard straight through; the ${rdvShelf()} tab free to move`],
+    ["nowhere", "Heard straight through everywhere"], ["anywhere", "Free to move everywhere"]];
+  const now = ["anywhere", "shelf", "nowhere"].includes(RD.cart.seek) ? RD.cart.seek : "shelf";
+  const r = dvEl("div", "r" + (rdv.edit === "seek" ? " open" : "")); r.append(dvEl("div", "k", "Moving through"));
+  const v = dvEl("div", "v"); r.append(v);
+  if (rdv.edit !== "seek") {
+    v.append(document.createTextNode(SEEK.find((x) => x[0] === now)[1]));
+    v.append(dvEl("div", "rdv-q", "Free to move: drag around the circle to go back and forward, and skip to the next chapter. Going back 15 seconds always works."));
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = "seek"; rdvRender(); }; r.append(e);
+  } else {
+    const b = dvEl("div", "rbox editing"), sel = dvEl("select"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+    for (const [val, t] of SEEK) { const o = dvEl("option", "", t); o.value = val; o.selected = val === now; sel.append(o); }
+    const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+    ok.onclick = async () => {
+      if (rdv.busy) return;
+      rdv.busy = true;
+      try {
+        const raw = JSON.parse(await rdText("cartridge.json"));
+        await writeFile(`Source/Older versions/cartridge ${dvStamp()}.json`, JSON.stringify(raw, null, 2) + "\n");
+        raw.seek = sel.value; await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
+        RD.cart.seek = sel.value; rdv.edit = null;
+      } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
+      finally { rdv.busy = false; }
+      rdvRender();
+    };
+    no.onclick = () => { rdv.edit = null; rdvRender(); };
+    row.append(ok, no); b.append(sel, err, row); v.append(b);
+  }
+  rows.append(r);
+}
 
 /* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
    cartridge.json "workouts" names the source: a Liftosaur program (Source/<name>.liftoscript) or the plain

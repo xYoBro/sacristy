@@ -48,6 +48,21 @@ const Readings = (() => {
     return { head: head ? head + "\n" : LISTS_HEAD, sections };
   }
 
+  // Source/plan.tsv as the director's view writes it: the notes at its top kept, the days numbered 1, 2, 3 in order.
+  const PLAN_HEAD = "# One line a day, in order: day, period, readings (as in the books list, \";\" between them), a question for afterwards.\n" +
+    "# A tab between the columns. Sacristan's director's view keeps this file; lines starting with # are notes.\n";
+  function planHead(text) { const h = (text || "").split(/\r?\n/).filter((l) => l.startsWith("#")).join("\n"); return h ? h + "\n" : PLAN_HEAD; }
+  function planText(days, head = PLAN_HEAD) {
+    const clean = (x) => String(x || "").replace(/[\t\r\n]+/g, " ").replace(/ {2,}/g, " ").trim();
+    return head + days.map((d, k) => { const row = [k + 1, clean(d.part), d.readings.map(clean).filter(Boolean).join("; ")]; if (clean(d.question)) row.push(clean(d.question)); return row.join("\t"); }).join("\n") + "\n";
+  }
+  // The periods: runs of days with one name, in order. [{ name, from, to }] (indexes into the plan, to inclusive).
+  function periods(plan) {
+    const out = [];
+    plan.forEach((d, k) => { const p = out[out.length - 1]; if (p && p.name === d.part && d.part) p.to = k; else out.push({ name: d.part, from: k, to: k }); });
+    return out;
+  }
+
   // Book names, longest first, so "1 John" is never read as "John".
   function namer(books) {
     const byPlan = [], byFile = [];
@@ -280,6 +295,6 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
