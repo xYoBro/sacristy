@@ -166,6 +166,8 @@ def manifest(cartridge=None, qc=None):
         man["library"] = library
     if cart.get("end"):
         man["end"] = cart["end"]
+    if cart.get("shelf"):
+        man["shelf"] = cart["shelf"]   # the kind of cartridge, for Verger's shelves
     return man
 
 

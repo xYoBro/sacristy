@@ -252,7 +252,7 @@ const Readings = (() => {
       verger: 1, id: cart.id, title: cart.title, pace: cart.pace || "daily", words: cart.words,
       groups: parts.map((p, k) => ({ id: gid(k), title: p || `${cart.words.group || "Part"} ${k + 1}` })), tracks, steps,
       collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", sections },
-      end: cart.end,
+      end: cart.end, shelf: cart.shelf || undefined,
     }));
   }
 

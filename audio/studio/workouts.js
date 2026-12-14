@@ -49,7 +49,7 @@ const Workouts = (() => {
     const made = L.toSteps(program, { prefix: cart.code.toLowerCase(), rest: cart.rest, advance: cart.advance, pages });
     warnings.push(...made.warnings);
     const manifest = { verger: 1, id: cart.id, title: cart.title, version: new Date().toISOString().slice(0, 10), pace: cart.pace, words: cart.words, groups: made.groups, steps: made.steps };
-    for (const k of ["subtitle", "author", "end"]) if (cart[k]) manifest[k] = cart[k];
+    for (const k of ["subtitle", "author", "end", "shelf"]) if (cart[k]) manifest[k] = cart[k];
     // the plain file: written again from the program, so it is always there to edit if the program goes away
     const plain = from === PLAIN ? null : L.toText(program, from.split("/").pop());
     return { cart, manifest, program, from, fellBack, plain, images: [...images], warnings };

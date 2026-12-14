@@ -1077,6 +1077,7 @@ const Cartridge = (() => {
       groups: data.stages.map((s) => ({ id: String(s.n), title: s.name })), steps, meta };
     if (lib.length) man.library = lib;
     if (cart.end) man.end = cart.end;
+    if (cart.shelf) man.shelf = cart.shelf;   // the kind of cartridge, for Verger's shelves
     return man;
   }
 
@@ -2494,7 +2495,7 @@ const Readings = (() => {
       verger: 1, id: cart.id, title: cart.title, pace: cart.pace || "daily", words: cart.words,
       groups: parts.map((p, k) => ({ id: gid(k), title: p || `${cart.words.group || "Part"} ${k + 1}` })), tracks, steps,
       collection: { word: R.shelfWord || "Books", title: R.shelfTitle || "Every book", unit: R.unit || "chapter", units: R.units || "chapters", sections },
-      end: cart.end,
+      end: cart.end, shelf: cart.shelf || undefined,
     }));
   }
 
@@ -2996,7 +2997,7 @@ const Workouts = (() => {
     const made = L.toSteps(program, { prefix: cart.code.toLowerCase(), rest: cart.rest, advance: cart.advance, pages });
     warnings.push(...made.warnings);
     const manifest = { verger: 1, id: cart.id, title: cart.title, version: new Date().toISOString().slice(0, 10), pace: cart.pace, words: cart.words, groups: made.groups, steps: made.steps };
-    for (const k of ["subtitle", "author", "end"]) if (cart[k]) manifest[k] = cart[k];
+    for (const k of ["subtitle", "author", "end", "shelf"]) if (cart[k]) manifest[k] = cart[k];
     // the plain file: written again from the program, so it is always there to edit if the program goes away
     const plain = from === PLAIN ? null : L.toText(program, from.split("/").pop());
     return { cart, manifest, program, from, fellBack, plain, images: [...images], warnings };
@@ -5452,6 +5453,8 @@ function dvCartSheet() {
     no.onclick = () => { dv.edit = null; dvRender(); };
     row.append(ok, no); b.append(sel, err, row);
   });
+  dvRow(rows, "shelf", "Shelf", CART.shelf || "", (b) => dvEditor(b, { value: CART.shelf || "", input: true, tip: "One word for its kind, like Faith, Training or Family. Phones holding many cartridges group them by it",
+    save: (v) => cj((c) => { const w = v.trim().replace(/\s+/g, " "); if (w) c.shelf = w; else delete c.shelf; }) }));
   dvRow(rows, "narrator", "Read by", CART.narrator, (b) => dvEditor(b, { value: CART.narrator || "", input: true, tip: "Written into each MP3", save: (v) => cj((c) => (c.narrator = v.trim())) }));
   const end = CART.end || {};
   dvRow(rows, "endT", "When it's all done", end.title ? `${end.title} ${end.text || ""}` : "", (b) => dvEditor(b, { value: [end.title || "", end.text || ""].join("\n").trim(), rows: 2, tip: "First line big, the rest under it",

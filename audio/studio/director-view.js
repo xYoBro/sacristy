@@ -524,6 +524,8 @@ function dvCartSheet() {
     no.onclick = () => { dv.edit = null; dvRender(); };
     row.append(ok, no); b.append(sel, err, row);
   });
+  dvRow(rows, "shelf", "Shelf", CART.shelf || "", (b) => dvEditor(b, { value: CART.shelf || "", input: true, tip: "One word for its kind, like Faith, Training or Family. Phones holding many cartridges group them by it",
+    save: (v) => cj((c) => { const w = v.trim().replace(/\s+/g, " "); if (w) c.shelf = w; else delete c.shelf; }) }));
   dvRow(rows, "narrator", "Read by", CART.narrator, (b) => dvEditor(b, { value: CART.narrator || "", input: true, tip: "Written into each MP3", save: (v) => cj((c) => (c.narrator = v.trim())) }));
   const end = CART.end || {};
   dvRow(rows, "endT", "When it's all done", end.title ? `${end.title} ${end.text || ""}` : "", (b) => dvEditor(b, { value: [end.title || "", end.text || ""].join("\n").trim(), rows: 2, tip: "First line big, the rest under it",

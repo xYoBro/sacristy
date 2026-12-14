@@ -21,6 +21,7 @@ const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && 
   ok(work.guided.moves.some((m) => m.page && m.name === "Rest"), "rests after the bench press show that page");
   ok(/^\/\/\/ Made from program\.liftoscript/.test(a.plain || ""), "writes the plain workouts file from the program");
   ok(a.manifest.end && a.manifest.end.title === cj.end.title, "keeps the cartridge's closing page");
+  ok(a.manifest.shelf === "Training", "carries its shelf to Verger");
   if (check) { const c = check(a.manifest, null); ok(c.errors.length === 0, "passes Verger's cartridge check" + (c.errors.length ? ": " + c.errors.slice(0, 5).join(" | ") : "")); }
   else console.log("note: verger/ is empty (git submodule update --init), so Verger's cartridge check was skipped");
   // the program is gone: the plain file stands in, and makes the same days

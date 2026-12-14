@@ -3,10 +3,19 @@
   "id": "example-workouts",
   "code": "EW",
   "title": "Example Workouts",
+  "shelf": "Training",
   "pace": "free",
   "workouts": "Source/program.liftoscript",
   "advance": "tap",
   "rest": 120,
-  "words": { "step": "Day", "steps": "Days", "group": "Week", "groups": "Weeks" },
-  "end": { "title": "That's the program.", "text": "Every day is still here." }
+  "words": {
+    "step": "Day",
+    "steps": "Days",
+    "group": "Week",
+    "groups": "Weeks"
+  },
+  "end": {
+    "title": "That's the program.",
+    "text": "Every day is still here."
+  }
 }
