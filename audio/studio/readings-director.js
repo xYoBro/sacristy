@@ -445,37 +445,47 @@ function rdvCartSheet() {
 }
 
 /* The shelf's doors: the lists and every book behind a two-way switch (either first), or one plain list; each door's
-   name. Kept in cartridge.json as readings.doors (Readings.doorsOf reads it; counting words kept as they are). */
+   name and the words it counts its rows in. Kept in cartridge.json as readings.doors (Readings.doorsOf reads it). */
 function rdvDoorsRow() {
-  const ds = Readings.doorsOf(RD.cart), name = (id) => (ds.find((d) => d.id === id) || Readings.DOOR[id]).title;
+  const ds = Readings.doorsOf(RD.cart), door = (id) => ds.find((d) => d.id === id) || Readings.DOOR[id];
   const now = !ds.length ? "one" : ds[0].id === "books" ? "books" : "lists";
   const WAYS = [["lists", "Two doors: the lists first, then every book"], ["books", "Two doors: every book first, then the lists"], ["one", "One list: the lists, then every book, all open"]];
   const r = dvEl("div", "r" + (rdv.edit === "doors" ? " open" : "")); r.append(dvEl("div", "k", `The ${rdvShelf()} tab`));
   const v = dvEl("div", "v"); r.append(v);
   if (rdv.edit !== "doors") {
-    v.append(document.createTextNode(now === "one" ? WAYS[2][1] : `Two doors: ${ds.map((d) => d.title).join(", then ")}`));
-    v.append(dvEl("div", "rdv-q", "With doors, a switch picks which, and each list or group of books folds to one row; the phone remembers the door last used. Only shows once the shelf has lists."));
+    v.append(document.createTextNode(now === "one" ? WAYS[2][1] : `Two doors: ${ds.map((d) => `${d.title} (counted in ${d.items})`).join(", then ")}`));
+    v.append(dvEl("div", "rdv-q", "With doors, a switch picks which, and each list or group of books folds to one row that says how many it holds; the phone remembers the door last used. Only shows once the shelf has lists."));
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = "doors"; rdvRender(); }; r.append(e);
   } else {
     const b = dvEl("div", "rbox editing"), sel = dvEl("select"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
     for (const [val, t] of WAYS) { const o = dvEl("option", "", t); o.value = val; o.selected = val === now; sel.append(o); }
     const field = (label, val) => { const l = dvEl("label", "edlabel", label), i = dvEl("input", "dv-input"); i.value = val; l.append(i); return [l, i]; };
-    const [l1, n1] = field("Name of the lists' door", name("lists")), [l2, n2] = field("Name of the books' door", name("books"));
-    const names = () => { l1.classList.toggle("hidden", sel.value === "one"); l2.classList.toggle("hidden", sel.value === "one"); };
+    // each door: its name, and how its rows are counted on the phone ("1 reading", "14 readings")
+    const F = {}, labels = [];
+    for (const [id, who] of [["lists", "the lists' door"], ["books", "the books' door"]]) {
+      const d = door(id), [lt, t] = field(`Name of ${who}`, d.title), [li, i] = field("Counted as, one (like 1 reading)", d.item), [lm, m] = field("Counted as, more (like 14 readings)", d.items);
+      F[id] = { t, i, m }; labels.push(lt, li, lm);
+    }
+    const names = () => { for (const l of labels) l.classList.toggle("hidden", sel.value === "one"); };
     sel.onchange = names; names();
     const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
     ok.onclick = async () => {
       if (rdv.busy) return;
-      const t1 = n1.value.trim().replace(/\s+/g, " "), t2 = n2.value.trim().replace(/\s+/g, " ");
-      if (sel.value !== "one" && (!t1 || !t2)) { err.textContent = "Give each door a name."; err.classList.remove("hidden"); return; }
-      if (sel.value !== "one" && t1.toLowerCase() === t2.toLowerCase()) { err.textContent = "Give the two doors different names."; err.classList.remove("hidden"); return; }
+      const val = (x) => x.value.trim().replace(/\s+/g, " "), say = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+      const W2 = {}; for (const id of ["lists", "books"]) W2[id] = { title: val(F[id].t), item: val(F[id].i), items: val(F[id].m) };
+      if (sel.value !== "one") {
+        if (!W2.lists.title || !W2.books.title) return say("Give each door a name.");
+        if (W2.lists.title.toLowerCase() === W2.books.title.toLowerCase()) return say("Give the two doors different names.");
+        for (const id of ["lists", "books"]) if (!W2[id].item || !W2[id].items) return say(`Say how ${W2[id].title} counts its rows, for one and for more (like reading, readings).`);
+        if ([W2.lists, W2.books].some((w) => [w.title, w.item, w.items].some((x) => x.length > 30))) return say("Keep each name and word to 30 letters or fewer, so it fits on a phone.");
+      }
       rdv.busy = true;
       try {
         const raw = JSON.parse(await rdText("cartridge.json"));
         await writeFile(`Source/Older versions/cartridge ${dvStamp()}.json`, JSON.stringify(raw, null, 2) + "\n");
         const R = (raw.readings = raw.readings || {}), had = Array.isArray(R.doors) ? R.doors : [];
-        const keep = (holds, title) => ({ ...(had.find((d) => d && d.holds === holds) || {}), holds, title });
-        R.doors = sel.value === "one" ? false : sel.value === "books" ? [keep("books", t2), keep("lists", t1)] : [keep("lists", t1), keep("books", t2)];
+        const keep = (holds) => ({ ...(had.find((d) => d && d.holds === holds) || {}), holds, ...W2[holds] });
+        R.doors = sel.value === "one" ? false : sel.value === "books" ? [keep("books"), keep("lists")] : [keep("lists"), keep("books")];
         await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
         RD.cart.readings = { ...(RD.cart.readings || {}), doors: R.doors }; rdv.edit = null;
       } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
@@ -483,7 +493,7 @@ function rdvDoorsRow() {
       rdvRender();
     };
     no.onclick = () => { rdv.edit = null; rdvRender(); };
-    row.append(ok, no); b.append(sel, l1, l2, err, row); v.append(b);
+    row.append(ok, no); b.append(sel, ...labels, err, row); v.append(b);
   }
   return r;
 }
