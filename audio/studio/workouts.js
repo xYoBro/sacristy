@@ -80,6 +80,45 @@ const Workouts = (() => {
     return out;
   }
 
-  return { build, outline, settings, PLAIN };
+
+  // A new workout cartridge from Sacristan's New cartridge page: a name and a pasted program (Liftoscript, or the
+  // plain workouts file). → { cart, json, program, summary }. The caller writes cartridge.json and Source/program.liftoscript.
+  function newCartridge({ title, program, step = "Day", group = "Week", advance = "tap", sessions = "", perWeek = 3, shelf = "Training" }) {
+    const t = String(title || "").replace(/\s+/g, " ").trim();
+    if (!t) fail("Give it a name.");
+    const text = String(program || "").replace(/\r\n?/g, "\n").trim();
+    if (!text) fail("Paste the program into the box.");
+    const sum = summary(text);
+    if (!sum.days.length) fail("That program has no exercises Sacristan could read. Check that each day starts with “## ” and each exercise has its sets, like “Squat / 3x5”.");
+    const plural = (w) => (/(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s");
+    const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
+    let code = words.length > 1 ? words.slice(0, 4).map((w) => w.replace(/[^A-Za-z0-9]/g, "")[0] || "").join("") : t.replace(/[^A-Za-z0-9]/g, "").slice(0, 3);
+    code = ((code.length < 2 ? code + "W" : code) || "LIFT").toUpperCase();
+    const id = t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "workouts";
+    const cart = { cartridge: 1, id, code, title: t };
+    if (String(shelf || "").trim()) cart.shelf = String(shelf).trim();
+    Object.assign(cart, { pace: "free", workouts: "Source/program.liftoscript", advance: advance === "auto" ? "auto" : "tap", rest: 120,
+      words: { step, steps: plural(step), group, groups: plural(group) } });
+    const n = sessions === "" || sessions == null ? null : Number(sessions);
+    if (n != null) {
+      if (!Number.isInteger(n) || n < 1 || n > 1000) fail("Sessions is a whole number, like 36, or leave it empty.");
+      cart.sessions = n; cart.perWeek = Number(perWeek) || 3;
+    }
+    const total = cart.sessions || sum.days.length;
+    cart.end = { title: total === 1 ? "It's done." : `All ${total} ${cart.words.steps.toLowerCase()} are done.`, text: `Every ${cart.words.step.toLowerCase()} is still here.` };
+    settings(cart);   // the same checks as opening it
+    return { cart, json: JSON.stringify(cart, null, 2) + "\n", program: text + "\n", summary: sum };
+  }
+
+  // What a pasted program holds, for the New cartridge page: its days and what was left out.
+  function summary(text) {
+    let prog;
+    try { prog = L.parse(String(text || "")); } catch (e) { return { days: [], warnings: [e.message] }; }
+    const days = [];
+    prog.weeks.forEach((wk) => wk.days.forEach((d) => { const ex = d.exercises.filter((e) => e.sets && e.sets.length); if (ex.length) days.push({ week: wk.title, day: d.title, exercises: ex.map((e) => e.name) }); }));
+    return { days, weeks: prog.weeks.length, warnings: prog.warnings };
+  }
+
+  return { build, outline, settings, newCartridge, summary, PLAIN };
 })();
 if (typeof module !== "undefined") module.exports = Workouts;

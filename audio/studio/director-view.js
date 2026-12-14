@@ -549,11 +549,34 @@ async function dvHearTake(d, p, file) {
 
 /* ---------- a new cartridge ---------- */
 async function openNewCartridge() {
-  $("ncErr").classList.add("hidden"); $("ncName").value = ""; show("newcart"); setTimeout(() => $("ncName").focus(), 0);
+  $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
+  ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
 }
+// Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
+function ncKindShown() {
+  const work = $("ncKind").value === "workouts";
+  $("ncRead").classList.toggle("hidden", work); $("ncWork").classList.toggle("hidden", !work);
+  $("ncSub").textContent = work
+    ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
+    : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
+}
+function ncProgSum() {
+  const text = $("ncProg").value.trim(), box = $("ncProgSum");
+  if (!text) { box.textContent = ""; return; }
+  const s = Workouts.summary(text);
+  const lines = s.days.length
+    ? [`Read ${s.days.length} ${s.days.length === 1 ? "day" : "days"}: ` + s.days.map((d) => `${d.day} (${d.exercises.length} ${d.exercises.length === 1 ? "exercise" : "exercises"})`).join(", ") + "."]
+    : ["No exercises read yet. Each exercise needs its sets, like “Squat / 3x5”."];
+  for (const w of s.warnings.slice(0, 5)) lines.push("• " + w);
+  if (s.warnings.length > 5) lines.push(`• and ${s.warnings.length - 5} more`);
+  box.textContent = lines.join("\n");
+}
+$("ncKind").onchange = ncKindShown;
+$("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
   if (!state.lib) return say("Open your Cartridges folder first.");
+  if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
@@ -573,6 +596,25 @@ async function makeNewCartridge() {
   await openDirector(DAYS[0]);
   dv.edit = "script"; dvRender(false);
   toast(`Made “${made.cart.title}” in Cartridges › Sources. Write its first ${T.step} here.`);
+}
+async function makeNewWorkouts(say) {
+  let made;
+  try { made = Workouts.newCartridge({ title: $("ncName").value, program: $("ncProg").value, step: $("ncWStep").value, advance: $("ncAdv").value,
+    sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
+  catch (e) { return say(e.message); }
+  const name = plainName(made.cart.title);
+  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
+  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
+  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  const h = await sources.getDirectoryHandle(name, { create: true });
+  const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
+  await put(h, "cartridge.json", made.json);
+  await put(await h.getDirectoryHandle("Source", { create: true }), "program.liftoscript", made.program);
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  await showWorkouts();
+  toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
 }
 $("dvBack").onclick = () => { if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();

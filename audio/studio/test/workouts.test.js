@@ -58,5 +58,12 @@ const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && 
   ok(s4.manifest.groups.length === 2 && s4.manifest.steps.length === 4, "perWeek sets the weeks");
   ok(/sessions/.test(await err(Object.assign({}, sc, { sessions: 0 }), () => ab)), "a wrong sessions number says what it should be");
   ok(/perWeek/.test(await err(Object.assign({}, sc, { perWeek: 9 }), () => ab)), "a wrong perWeek says what it should be");
+  // a new workout cartridge from a pasted program (Sacristan's New cartridge page)
+  const nc = W.newCartridge({ title: "Two Day Lift", program: ab, step: "Session", sessions: "12" });
+  ok(nc.cart.code === "TDL" && nc.cart.sessions === 12 && nc.cart.perWeek === 3 && nc.cart.shelf === "Training" && /All 12 sessions are done/.test(nc.json), "a new cartridge: code, sessions, shelf and ending from a name and a paste");
+  const ncb = await W.build(nc.cart, (p) => (p === nc.cart.workouts ? nc.program : null));
+  ok(ncb.manifest.steps.length === 12 && ncb.manifest.groups.length === 4, "and it builds: 12 sessions over 4 weeks");
+  ok(/no exercises Sacristan could read/.test((() => { try { W.newCartridge({ title: "X", program: "just words" }); } catch (e) { return e.message; } })()), "a paste with no exercises says what to fix");
+  ok(/name/.test((() => { try { W.newCartridge({ title: " ", program: ab }); } catch (e) { return e.message; } })()), "no name says so");
   console.log(fail ? `${fail} FAILED` : "ALL PASS"); process.exit(fail ? 1 : 0);
 })();

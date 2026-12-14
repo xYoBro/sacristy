@@ -245,6 +245,10 @@ in each week, so 12 weeks. Each week is named by its days ("Day A, Day B, Day A"
 `{"step": "Session", "steps": "Sessions"}` to count them as sessions. Packing again after the program changes keeps
 every place, because the ids stay the same. The plain file stays the program itself, not the written-out run.
 
+To start one, Home › **Start a new cartridge** › What kind: **Workouts**. Name it, paste the Liftoscript (or write
+the days by hand in the same shape), and Sacristan shows what it read as you paste. It makes the folder in Sources with
+`cartridge.json` and `Source/program.liftoscript`, then opens the cartridge.
+
 In Sacristan the cartridge opens on its own screen: the days, **Edit the workouts** (the program, or the plain file
 when the program is gone) and **Pack for Verger**. If the program is ever lost, the plain file stands in; once it is
 edited by hand it becomes the source and cartridge.json is changed to say so. The format is in Verger:

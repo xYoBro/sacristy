@@ -28,7 +28,8 @@ h1{font:400 40px/1.1 var(--serif);margin:0 0 8px;letter-spacing:-.005em}
 h2{font:400 26px/1.2 var(--serif);margin:0 0 10px}
 .sub{color:var(--soft);font-size:16px;margin:0 0 32px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 30px;margin:0 0 18px}
-.muted{color:var(--soft)} .small{font-size:13px} .faint{color:var(--faint)}
+.muted{color:var(--soft)}
+.hint{color:var(--soft);font-size:14px} .small{font-size:13px} .faint{color:var(--faint)}
 .btn{border:1px solid var(--line);background:transparent;border-radius:999px;padding:10px 20px;cursor:pointer;font-size:15px;font-weight:600;color:var(--ink)}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -519,10 +520,13 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <div id="newcart" class="wrap hidden">
   <a class="skip" id="ncBack" style="margin:0 0 18px">← Back</a>
   <h1>Start a new cartridge</h1>
-  <p class="sub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
+  <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
-    <div class="label">Its name</div>
+    <div class="label">What kind</div>
+    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option></select>
+    <div class="label" style="margin-top:22px">Its name</div>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
+    <div id="ncRead">
     <div class="label" style="margin-top:22px">Each one is called a</div>
     <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
     <div class="label" style="margin-top:22px">They're grouped in</div>
@@ -531,6 +535,23 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <select id="ncPace"><option value="free">Any pace: every one is open</option><option value="daily">One a day: each opens the morning after the one before</option></select>
     <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
     <input id="ncNarr" class="nc-in" placeholder="Your name">
+    </div>
+    <div id="ncWork" class="hidden">
+      <div class="label" style="margin-top:22px">The program</div>
+      <p class="hint" style="margin:4px 0 8px">Paste a Liftoscript program: the text you see in Liftosaur's program editor. Or write the days by hand in the same shape, as below. Sets, reps, weights, timers and rests come across; progression stays in Liftosaur.</p>
+      <textarea id="ncProg" class="nc-in" spellcheck="false" style="max-width:none;min-height:240px;font:14px/1.5 ui-monospace,Menlo,monospace" placeholder="## Day A&#10;Squat / 3x5 / 135lb / 120s&#10;Pull Up / 3x8 / 90s&#10;&#10;## Day B&#10;Bench Press / 3x5 / 115lb / 120s&#10;Plank / 3x1 30s|30s"></textarea>
+      <div class="hint" id="ncProgSum" style="margin-top:8px;white-space:pre-line"></div>
+      <div class="label" style="margin-top:22px">Each workout is called a</div>
+      <select id="ncWStep"><option>Day</option><option>Session</option><option>Workout</option></select>
+      <div class="label" style="margin-top:22px">After each rest</div>
+      <select id="ncAdv"><option value="tap">Wait for a tap, so you start each set yourself</option><option value="auto">Go on by itself when the rest ends</option></select>
+      <div class="label" style="margin-top:22px">Write it out as <span style="text-transform:none;letter-spacing:0">(optional)</span></div>
+      <p class="hint" style="margin:4px 0 8px">For a program of a few days you repeat, like Day A and Day B, say how many workouts to write out. They take turns: A, B, A, B. Leave it empty to keep the program's own days.</p>
+      <input id="ncSess" class="nc-in" inputmode="numeric" style="min-width:0;width:110px" placeholder="36"> workouts,
+      <select id="ncPer" style="width:auto;min-width:0"><option value="2">2 a week</option><option value="3" selected>3 a week</option><option value="4">4 a week</option><option value="5">5 a week</option><option value="6">6 a week</option></select>
+      <div class="label" style="margin-top:22px">On the shelf</div>
+      <input id="ncShelf" class="nc-in" value="Training">
+    </div>
   </div>
   <div class="row"><button class="btn primary" id="ncMake">Make it</button></div>
   <div class="result bad hidden" id="ncErr"></div>

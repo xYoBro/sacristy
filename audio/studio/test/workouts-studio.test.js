@@ -90,5 +90,24 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   await until(() => /needs a fix/.test($("wkRes").textContent), "broken edit");
   ok(/no exercises/.test($("wkRes").textContent), "a program with no exercises: " + $("wkRes").textContent);
   ok(S('typeof openDirector') === "function" && (S("openDirector()"), S("state.screen")) !== "director", "the director's view stays out of a workouts cartridge");
+  // a new workout cartridge from Home: name it, paste a program, and it opens on its days
+  S(`state.lib = null`); S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");
+  $("ncKind").value = "workouts"; $("ncKind").dispatchEvent(new w.Event("change"));
+  ok(!$("ncWork").classList.contains("hidden") && $("ncRead").classList.contains("hidden"), "choosing Workouts shows the program box, not the recording questions");
+  $("ncName").value = "Two Day Lift";
+  $("ncProg").value = "## Day A\nSquat / 3x5 / 135lb / 120s / progress: lp(5lb)\nPull Up / 3x8 / 90s\n\n## Day B\nBench Press / 3x5 / 115lb / 120s\nPlank / 3x1 30s|30s";
+  $("ncProg").dispatchEvent(new w.Event("input"));
+  ok(/Read 2 days: Day A \(2 exercises\), Day B \(2 exercises\)/.test($("ncProgSum").textContent) && /Progression/.test($("ncProgSum").textContent), "what it read shows as it is pasted: " + $("ncProgSum").textContent.split("\n")[0]);
+  $("ncWStep").value = "Session"; $("ncSess").value = "12"; $("ncPer").value = "3";
+  $("ncMake").click();
+  await until(() => S("state.screen") === "workouts" && !$("wkPack").disabled, "new workouts open", 8000);
+  const nw = sources.e.get("Two Day Lift"), ncj = JSON.parse(text(nw, "cartridge.json"));
+  ok(ncj.workouts === "Source/program.liftoscript" && ncj.sessions === 12 && ncj.perWeek === 3 && ncj.shelf === "Training" && /Squat \/ 3x5/.test(text(nw, "Source/program.liftoscript")), "its folder is made in Sources with the pasted program");
+  ok(/12 sessions over 4 weeks/.test($("wkSub").textContent), "it opens on its days: " + $("wkSub").textContent);
+  S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "form again");
+  $("ncKind").value = "workouts"; $("ncKind").dispatchEvent(new w.Event("change"));
+  $("ncName").value = "Nothing Here"; $("ncProg").value = "just some words"; $("ncMake").click();
+  await until(() => !$("ncErr").classList.contains("hidden"), "refused");
+  ok(/no exercises Sacristan could read/.test($("ncErr").textContent) && !sources.e.has("Nothing Here"), "a paste with no exercises says what to fix and makes nothing");
   console.log(fail ? `${fail} FAILED` : "ALL PASS"); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL " + e.message); process.exit(1); });
