@@ -91,7 +91,7 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Lectio's Read, Stay, Speak, Rest. |
 | `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
 | `end` | | `{title, text}` that Verger shows when every step is done. |
-| `shelf` | | One word for the kind of cartridge (Faith, Training, Family, Games). A phone holding cartridges on two or more shelves groups them by it; set it in the director's view under What it is. |
+| `shelf` | | One word for the kind of cartridge (Faith, Training, Family or Stories; see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it in the director's view under What it is. |
 | `prayers` | | Openings of set prayers (`"Our Father"`). A line that starts with one is marked as a prayer for the narrator. |
 | `levelCheck` | | The line Sacristan asks the narrator to read for the level check. Default: the opening of step 1's longest part. |
 | `bellSeconds` | | How long each bell rings. Default 6. |
