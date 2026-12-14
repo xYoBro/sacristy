@@ -1,7 +1,9 @@
 // The Bible cartridge's plan against the real file names (a real folder list, no audio): node readings.test.js [tree.txt]
 const fs = require("fs"), path = require("path"), R = require("../readings.js");
 let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
-const FIX = process.env.SACRISTY_FIXTURES || path.join(__dirname, "../../../cartridges"), dir = path.join(FIX, "bible"), rd = (p) => fs.readFileSync(path.join(dir, p), "utf8");
+const FIX = process.env.SACRISTY_FIXTURES || path.join(__dirname, "fixtures"), dir = path.join(FIX, "readings"), rd = (p) => fs.readFileSync(path.join(dir, p), "utf8");
+if (!fs.existsSync(path.join(dir, "Source/plan.tsv")) || !(process.argv[2] || fs.existsSync(path.join(FIX, "readings-files.txt")))) {
+  console.log("SKIP the full Bible plan check needs the private plan and file list ($SACRISTY_FIXTURES)"); process.exit(0); }
 const cart = JSON.parse(rd("cartridge.json")), text = { books: rd("Source/books.tsv"), plan: rd("Source/plan.tsv"), splits: rd("Source/splits.tsv") };
 // the names as the move into Sacristy left them: two spellings fixed, the duplicate and the extras set aside
 const tree = process.argv[2] || path.join(FIX, "readings-files.txt");

@@ -1,6 +1,6 @@
 # Writing a cartridge with an LLM
 
-Design the experience first: Verger's `DESIGN.md` (in `Cartridges/Sacristy (offline copy)` as `Design an experience.md`) has the
+Design the experience first: Verger's `DESIGN.md` (in this repository at `verger/DESIGN.md`, also linked from the guide) has the
 patterns, the brief and a prompt for the design itself. This page is for the next step, writing scripts to record.
 
 Any capable LLM (Claude, ChatGPT, Gemini) can draft a cartridge. Paste the prompt below, fill in the

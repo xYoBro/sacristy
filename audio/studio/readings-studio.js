@@ -2,8 +2,8 @@
    No mic, no takes. One button: every recording is finished once (the same cleanup as a recorded day, tuned for a
    reading: Finish.chapter), written as a plain MP3, then the cartridge is packed for Verger. It can stop and carry on:
    Finished/finished.json remembers what is done, and a recording is done again only if its file changed.
-   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › MP3s for any player › <title>,
-   or the cartridge's Finished folder when it was opened on its own), Finished/finished.json, Finished/Quality report.html,
+   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › Sources › <cartridge> › <title> - MP3s,
+   whether the library or the cartridge folder alone was opened), Finished/finished.json, Finished/Quality report.html,
    and the packed cartridge (at the top of Cartridges). */
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };
 const RD_AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
@@ -51,8 +51,7 @@ async function rdResolve() {
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
 async function rdOut(create = true) {
-  if (state.lib) { const top = await state.lib.getDirectoryHandle("MP3s for any player", { create }); return top.getDirectoryHandle(plainName(RD.cart.title), { create }); }
-  return dir("Finished/MP3s", create);
+  return dir(plainMP3s(RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
 }
 function rdPlace(t) {   // [book folder, file name] for a track
   const inBook = RD.r.tracks.filter((x) => x.b === t.b), k = inBook.indexOf(t) + 1;
@@ -123,11 +122,11 @@ function rdWhy(u8) {
   const tag = String.fromCharCode(...u8.subarray(4, 8));
   if (tag !== "ftyp") return "Chrome can't read it. Check it plays in QuickTime; if it does, tell Claude.";
   if (!has("moov")) return "The recording wasn't finished when it was saved, so no app can play it. An older copy (on the iPhone, or in a backup) may be whole.";
-  if (has("alac")) return "It was saved as Apple Lossless, which Chrome can't open. In Cartridges › Sacristy (offline copy), double-click Make readable copies, then press Carry on.";
+  if (has("alac")) return "It was saved as Apple Lossless, which Chrome can't open. In your copy of the Sacristy repo › tools, double-click Make readable copies, then press Carry on.";
   if (!has("mp4a")) return "It uses a kind of audio Chrome can't open. Check it plays in QuickTime, then tell Claude.";
   return "Chrome couldn't read the audio in it, though it looks like a normal recording. Check it plays in QuickTime, then press Carry on.";
 }
-// A readable copy: Make readable copies (in Cartridges › Sacristy (offline copy)) has the Mac write a full-quality WAV of any
+// A readable copy: Make readable copies (tools/ in the Sacristy repo) has the Mac write a full-quality WAV of any
 // recording Chrome couldn't open, at Readable copies/<same path>.wav in the cartridge folder. His recording is untouched.
 async function rdCopy(rec) {
   const parts = ("Readable copies/" + rec.file.path.replace(/\.[^./]+$/, "") + ".wav").split("/"), name = parts.pop();

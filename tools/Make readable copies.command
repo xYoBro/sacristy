@@ -3,7 +3,8 @@
 # the Mac makes a WAV copy Chrome can read, in that cartridge's "Readable copies" folder. Full quality (24-bit WAV).
 # Your recordings are only read: nothing is changed, moved or deleted. Then press Carry on in Sacristan.
 #
-# Double-click it (it lives in Cartridges › Sacristy (offline copy)). Also: zsh "Make readable copies.command" --to /path/to/Cartridges
+# Double-click it (it lives in tools/ in the Sacristy repo). It finds Cartridges in iCloud Drive, or asks.
+# Also: zsh "Make readable copies.command" --to /path/to/Cartridges
 
 emulate -L zsh
 setopt pipe_fail extended_glob null_glob
@@ -11,8 +12,12 @@ setopt pipe_fail extended_glob null_glob
 HERE=${0:A:h}
 LIB=""
 while (( $# )); do case $1 in --to) LIB=${2:A}; shift ;; esac; shift; done
-[[ -z $LIB ]] && { LIB=$HERE; [[ -d $LIB/Sources ]] || LIB=${HERE:h}; }
-[[ -d "$LIB/Sources" ]] || { print "Can't find the Cartridges folder (the one with Sources in it) next to this script."; exit 1; }
+ICLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+if [[ -z $LIB ]]; then
+  if [[ -d "$ICLOUD/Cartridges/Sources" ]]; then LIB="$ICLOUD/Cartridges"
+  else LIB=$(osascript -e "POSIX path of (choose folder with prompt \"Pick your Cartridges folder\" default location (POSIX file \"$ICLOUD\"))" 2>/dev/null) || exit 1; LIB=${LIB%/}; fi
+fi
+[[ -d "$LIB/Sources" ]] || { print "That isn't the Cartridges folder: pick the one with Sources in it."; exit 1; }
 
 typeset -i MADE=0 BAD=0 HAD=0
 for fj in "$LIB"/Sources/*/Finished/finished.json; do

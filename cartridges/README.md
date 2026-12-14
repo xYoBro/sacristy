@@ -9,7 +9,7 @@ A cartridge is one guided course: its scripts, its recordings, and the one file 
 1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
    `Cartridges/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
    or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
-2. **Open** that folder in Sacristan (its web address, or `Sacristy (offline copy)/Sacristan.html`, in Chrome). It checks the
+2. **Open** that folder in Sacristan (https://xyobro.github.io/sacristy/, or `index.html` in your copy of this repository, in Chrome). It checks the
    cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
    step with nothing to say, two silences in a row) is listed, and it won't record until it's fixed.
    For the full report, with what's worth a look too (timing, a missing aim, a part too long to read in one
@@ -39,10 +39,11 @@ Nothing else changes per cartridge: the code reads everything below.
     │   ├── Older versions/  earlier scripts.txt, kept by the director's view at every change
     │   └── <bible>.tsv   optional: Scripture text, for a reading panel per step
     ├── takes/            Sacristan's raw recordings: the kept take per part, as FLAC, once a step is finished
-    └── Finished/         the MP3s and Quality report.html
+    ├── Finished/         the MP3s and Quality report.html
+    └── <title> - MP3s/   the same MP3s, numbered in folders, for any music player
 
 Sacristan writes the packed cartridge, `<title>.verger.zip`, to the top of the `Cartridges` folder, and the same MP3s
-as numbered folders to `Cartridges/MP3s for any player/<title>/`.
+as numbered folders to `Cartridges/Sources/<cartridge>/<title> - MP3s/`, beside the recordings they came from.
 Each build replaces the file in place, then removes older copies of the same cartridge beside it: the old short name
 (`EX.verger.zip`) and numbered copies iCloud or Finder leave ("BIB.verger 2.zip"). The extension stays `.verger.zip`
 on purpose: every computer opens a zip, and a phone's file picker only offers types it knows. Verger knows a
@@ -175,7 +176,8 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
     │   ├── plan.tsv      one line a day: day, period, readings ("Genesis 1-2; Psalm 19"), a question for afterwards
     │   └── splits.tsv    chapters the plan reads over two days: verse count, and optionally where to cut (m:ss)
     ├── Chapters/         the recordings, one file per chapter, in any folders ("Genesis 1.m4a", "Proverbs 1_1-7.m4a")
-    └── Finished/         finished.json (what's done) and Quality report.html
+    ├── Finished/         finished.json (what's done) and Quality report.html
+    └── <title> - MP3s/   every chapter as a plain MP3, by book, and a playlist a day in The Year/
 
 ```json
 "readings": {
@@ -189,7 +191,7 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
 
 **Finish and pack** finishes every recording once with `Finish.chapter` (the same cleanup as a recorded day, tuned
 for a long reading: taps and handling trimmed, room tone evened, quiet strays in pauses taken out, -18 LUFS, peaks
-under -3 dB), writes each as a plain MP3 in `Cartridges/MP3s for any player/<title>/<NN Book>/`, adds a playlist a
+under -3 dB), writes each as a plain MP3 in `Cartridges/Sources/<cartridge>/<title> - MP3s/<NN Book>/`, adds a playlist a
 day in `The Year/`, then packs `<title>.verger.zip` with two doors: the days, one a day in the plan's order (each
 day plays its readings in a row, then a short guided panel with that day's question; its steps are the cartridge's
 `readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
@@ -202,7 +204,7 @@ the **Books** shelf, where any book plays any time and keeps its own place.
   `splits.tsv`'s last column and press Finish and pack again.
 - A file that won't open is named in the result and the report, with the reason read from its bytes (empty, never
   finished saving, Apple Lossless, another codec); the rest still packs. For a file the Mac can open but Chrome can't,
-  `Sacristy (offline copy)/Make readable copies.command` writes a 24-bit WAV at
+  `tools/Make readable copies.command` (in your copy of this repository) writes a 24-bit WAV at
   `<cartridge>/Readable copies/<same path>.wav`, and Finish uses it. The recording itself is never touched.
 - What the quality report flags (checks version 2): clipping only at 100+ full-scale samples; "may be cut off" only
   when a sustained sound (300 ms+, mostly 12 dB over the room, peaking 25 dB over it) runs into the end, so a phone's

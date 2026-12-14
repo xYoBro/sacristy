@@ -1,0 +1,24 @@
+{
+  "cartridge": 1,
+  "id": "readings",
+  "code": "RD",
+  "title": "The Bible",
+  "narrator": "Narrator",
+  "language": "en",
+  "genre": "Spoken Word",
+  "pace": "daily",
+  "readings": {
+    "recordings": "Chapters",
+    "books": "Source/books.tsv",
+    "plan": "Source/plan.tsv",
+    "splits": "Source/splits.tsv",
+    "shelfWord": "Books",
+    "shelfTitle": "Every book, any time",
+    "moves": [["Recall", "Which word or line stays with you?"], ["Ponder", "Turn the question over."], ["Pray", "Say what you noticed."], ["Rest", "Be quiet for a moment."]]
+  },
+  "words": { "step": "Day", "steps": "Days", "group": "Period", "groups": "Periods" },
+  "afterPanel": "Afterwards",
+  "readingPanel": { "end": "Amen" },
+  "end": { "title": "The whole year is done.", "text": "Every day is still here, and every book is on the shelf." },
+  "kbps": 64
+}

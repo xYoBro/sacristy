@@ -584,7 +584,7 @@ $("newBtn").onclick = async () => {
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
     if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return; }
-    if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+    if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
   state.lib = lib; await kv.set("lib", lib);
   openNewCartridge();

@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path");
 const C = require("../cartridge.js"), D = require("../director.js");
 const REPO = path.join(__dirname, "..", "..", "..");
-const FIX = process.env.SACRISTY_FIXTURES || `${REPO}/cartridges`;   // ndc lives in a private folder of real cartridges
+const FIX = process.env.SACRISTY_FIXTURES || `${__dirname}/fixtures`;   // a long course (course) and a Bible readings cartridge (readings)
 const where = (c) => c === "example" ? `${REPO}/cartridges/example` : `${FIX}/${c}`;
 const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL ") + msg); if (!c) process.exitCode = 1; };
 const cartOf = (c) => C.settings(JSON.parse(fs.readFileSync(`${where(c)}/cartridge.json`, "utf8")));
@@ -16,7 +16,7 @@ const diff = (a, b) => { const x = a.split("\n"), y = b.split("\n"); let n = 0; 
 // Sacristan uses Verger's own page converter, from the verger submodule (git submodule update --init)
 const PAGES = `${REPO}/verger/tools/pages.js`;
 ok(fs.existsSync(PAGES), "Verger's page converter is there (verger submodule)");
-for (const c of ["ndc", "example"]) {
+for (const c of ["course", "example"]) {
   const cart = cartOf(c), t = scriptsOf(c), data = C.build(cart, t), doc = D.scan(t);
   // the scan agrees with the reader, step by step and part by part
   let same = doc.days.length === data.days.length;
@@ -32,7 +32,7 @@ for (const c of ["ndc", "example"]) {
   ok(still, `${c}: saving any piece unchanged leaves scripts.txt byte for byte the same`);
 }
 {
-  const cart = cartOf("ndc"), t = scriptsOf("ndc"), data = C.build(cart, t);
+  const cart = cartOf("course"), t = scriptsOf("course"), data = C.build(cart, t);
   const r = D.setField(t, 5, "aim", "A new aim for this day.");
   const d2 = C.build(cart, r.text);
   ok(diff(t, r.text) === 1, "changing one aim changes one line of the long course");
@@ -246,7 +246,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(doc.querySelector("#dvSheet .piece.editing textarea"), "its first script is open to write");
 
   // the long course itself was never touched by any of this
-  ok(fs.readFileSync(`${FIX}/ndc/Source/scripts.txt`, "utf8") === scriptsOf("ndc"), "the long course's own files are untouched");
+  ok(fs.readFileSync(`${FIX}/course/Source/scripts.txt`, "utf8") === scriptsOf("course"), "the long course's own files are untouched");
   console.log(results.join("\n"));
   console.log(process.exitCode ? "SOME FAILED" : "ALL PASS");
   process.exit();

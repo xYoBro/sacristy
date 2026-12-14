@@ -12,7 +12,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET" || u.origin !== location.origin) return;
   const scope = new URL("./", self.registration.scope).pathname, rel = u.pathname.startsWith(scope) ? u.pathname.slice(scope.length) : null;
   const page = r.mode === "navigate" || rel === "" || rel === "index.html";
-  if (!page && !SHELL.includes(rel)) return;   // everything else (Verger and the guides for the offline copy) always comes fresh
+  if (!page && !SHELL.includes(rel)) return;   // everything else (Verger and the guides) always comes fresh
   const key = page ? "index.html" : rel;
   // Only a good answer replaces the kept one: if the site ever goes away, the installed app keeps the studio it has.
   e.respondWith(fetch(r).then((res) => {

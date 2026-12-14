@@ -1,0 +1,387 @@
+[
+ {
+  "id": "prayers",
+  "title": "Reed dawn clover ladder tide",
+  "short": "Wren drift ladder",
+  "blocks": [
+   {
+    "t": "h",
+    "text": "Moss Sparrow window meadow Timber"
+   },
+   {
+    "t": "prayer",
+    "text": "Stone ribbon pine island nettle Vale, ladder basket ribbon Nettle, cedar hollow pebble Feather Jasper. Basket."
+   },
+   {
+    "t": "h",
+    "text": "Candle Window"
+   },
+   {
+    "t": "prayer",
+    "text": "Lantern Yarrow, ocean pine bramble heron, acorn feather yarrow fern; field window ladder; grove heron kettle marble moss basket yarrow island dawn brook hollow. Cedar timber clover nettle thistle ribbon ribbon; basket velvet kettle kettle ladder orchard amber heron meadow needle sparrow otter ocean; orchard basket ladder willow vale nettle, pillar willow garden sparrow river. Window."
+   },
+   {
+    "t": "h",
+    "text": "Ocean Saddle"
+   },
+   {
+    "t": "prayer",
+    "text": "Wren Dawn, amber zephyr ivy, nettle Lichen wren pine vale. Feather ladder jasper iris marble, heron ocean north drift vale dune hollow otter, Yarrow. Pillar Ocean, Meadow vale Ladder, candle island lichen willow, candle willow amber needle needle thistle ivy thistle. Valley."
+   },
+   {
+    "t": "h",
+    "text": "Garden Saddle"
+   },
+   {
+    "t": "prayer",
+    "text": "Brook jasper orchard tunnel Lantern, ocean ribbon lantern Otter, fern jasper ocean Jasper Nettle. Lichen tide quarry cedar moss vale, acorn ember, fern otter brook field, amber glade glade. River."
+   },
+   {
+    "t": "h",
+    "text": "Pebble river Harbor"
+   },
+   {
+    "t": "prayer",
+    "text": "Jasper thistle Lantern, Willow stone ember kettle kettle quarry marble Vale, kettle Window river velvet clover stone garden bramble Umber island hollow, harbor brook timber zephyr valley candle ivy Meadow, quarry Grove, quarry reed dawn ladder north wren saddle drift lichen brook. Orchard brook basket, juniper cedar dawn wren Kettle field, clover ladder acorn drift needle moss orchard tunnel jasper bramble marble field. Orchard."
+   },
+   {
+    "t": "h",
+    "text": "Marble Velvet Brook"
+   },
+   {
+    "t": "prayer",
+    "text": "Basket acorn pillar Jasper, umber Window tunnel, Drift dune feather timber iris, wren north Pine Dune, timber ember Nettle, ember Timber, sparrow vale timber feather kettle Candle Pillar, quarry iris amber Ocean Pine, nettle cedar Ribbon Lichen, north wren, reed pillar garden kettle; lichen otter otter heron; clover thistle ladder cedar zephyr meadow willow grove north pillar; acorn reed drift ribbon, meadow island grove vale window zephyr stone ladder Island brook Umber thistle; otter basket reed stone brook kettle meadow nettle umber jasper pillar ivy. Iris valley drift north River Acorn, grove moss zephyr Tide, ocean willow sparrow pine, moss acorn needle island, heron needle pebble ember dawn, cedar fern iris. Kettle."
+   },
+   {
+    "t": "h",
+    "text": "Kettle Sparrow"
+   },
+   {
+    "t": "prayer",
+    "text": "Needle North, river glade Valley Saddle ladder Moss, Quarry yarrow valley valley harbor, stone, pebble otter vale saddle heron wren, clover pine island iris ribbon ocean Heron Grove, umber cedar candle ember Zephyr Otter ivy juniper Moss iris valley harbor, thistle ribbon ivy tide zephyr, ember pillar ocean orchard, pillar fern vale river Yarrow, reed stone pillar needle tide harbor garden reed River Grove ivy cedar. Lichen."
+   },
+   {
+    "t": "source",
+    "text": "Stone amber thistle window amber fern candle harbor lichen. Pine Ivy cedar meadow pebble Ivy Ribbon; Candle Kettle harbor field kettle acorn."
+   }
+  ],
+  "cue": true
+ },
+ {
+  "id": "confession",
+  "title": "Pebble, kettle feather nettle",
+  "short": "Grove",
+  "blocks": [
+   {
+    "t": "lead",
+    "text": "Drift sparrow wren zephyr, jasper needle. Sparrow lichen stone, ocean quarry clover hollow umber grove."
+   },
+   {
+    "t": "h",
+    "text": "Before north velvet"
+   },
+   {
+    "t": "facts",
+    "items": [
+     [
+      "Umber cedar brook",
+      "Amber ivy tide stone dawn saddle umber field basket umber basket ember, ember sparrow Umber. Saddle garden harbor quarry north ivy thistle heron reed."
+     ],
+     [
+      "Needle otter bramble",
+      "Hollow window willow quarry lantern needle north timber Meadow pebble yarrow fern lichen river fern glade. Field fern velvet pillar velvet."
+     ],
+     [
+      "Valley vale, orchard zephyr wren timber",
+      "Cedar umber lantern umber ivy nettle ribbon reed sparrow. Timber pebble valley grove needle thistle ribbon jasper."
+     ]
+    ]
+   },
+   {
+    "t": "h",
+    "text": "Saddle fern pebble"
+   },
+   {
+    "t": "ul",
+    "items": [
+     "Orchard Brook jasper pebble basket Ember? River Ocean otter ember, dawn ember Brook tunnel Amber stone glade ivy willow?",
+     "Island Hollow otter Nettle juniper grove?",
+     "Ladder Heron ivy umber ember ladder vale?",
+     "Window Lantern lantern heron juniper juniper, lichen otter umber? Timber Grove clover ladder moss?",
+     "Sparrow Saddle stone iris, reed north juniper needle sparrow, dawn cedar heron umber?",
+     "Lichen Reed thistle jasper acorn sparrow, ocean moss vale?",
+     "Feather Bramble north, lantern, timber drift needle kettle dune?",
+     "Clover Otter window pebble, quarry, heron ember acorn wren Field jasper?"
+    ]
+   },
+   {
+    "t": "h",
+    "text": "Drift ocean quarry"
+   },
+   {
+    "t": "ol",
+    "items": [
+     "Needle field nettle needle garden amber basket moss valley. Kettle quarry island.",
+     "Brook ivy velvet tide candle pillar brook dune: *Bramble willow, Ribbon, iris Ribbon iris iris. Quarry moss river [basket pillar] basket lantern thistle fern.*",
+     "Orchard island amber lantern. Marble umber ladder, reed velvet sparrow field tide acorn tunnel dawn orchard. Pebble umber island acorn hollow wren orchard clover, candle valley ocean thistle sparrow dawn sparrow, velvet river.",
+     "Velvet. Orchard dune sparrow ember glade ladder velvet pine yarrow, kettle ladder heron ivy pine north: timber timber bramble, timber nettle ocean yarrow.",
+     "Kettle bramble Bramble feather Garden saddle fern nettle. Harbor reed saddle wren ladder.",
+     "Pillar zephyr lantern juniper quarry drift north, vale pillar dawn glade. Ivy *Dune.*",
+     "Island acorn basket, *Clover tunnel willow zephyr Ladder, nettle kettle needle dawn.* Cedar marble fern, *Jasper quarry tunnel grove.*"
+    ]
+   },
+   {
+    "t": "h",
+    "text": "River Feather sparrow Fern"
+   },
+   {
+    "t": "prayer",
+    "text": "Wren iris Heron, Thistle moss wren window acorn bramble fern Field, nettle Tide pebble nettle zephyr vale jasper reed Drift basket kettle, sparrow umber field iris thistle sparrow island Wren, north Harbor, drift saddle needle candle sparrow harbor window stone river pebble. Zephyr feather ocean, amber wren meadow marble Field ribbon, brook brook tunnel saddle pebble moss quarry north lantern stone juniper needle. Meadow."
+   },
+   {
+    "t": "h",
+    "text": "River"
+   },
+   {
+    "t": "ul",
+    "items": [
+     "Timber ribbon glade quarry, moss acorn field ivy otter jasper.",
+     "Nettle kettle needle willow island candle Nettle."
+    ]
+   },
+   {
+    "t": "source",
+    "text": "Harbor heron north Pillar Pine 1450 zephyr 1460 north 2181, stone jasper grove; reed Jasper brook Harbor pillar feather amber needle stone."
+   }
+  ]
+ },
+ {
+  "id": "rosary",
+  "title": "Wren acorn",
+  "short": "Glade",
+  "blocks": [
+   {
+    "t": "weekday",
+    "sets": [
+     {
+      "title": "Dawn",
+      "days": [
+       1,
+       6
+      ],
+      "when": "Velvet, Iris",
+      "items": [
+       "Ember Ladder",
+       "Yarrow Pillar",
+       "Jasper Timber",
+       "Drift Ladder acorn willow Glade",
+       "Marble Umber amber harbor Field"
+      ]
+     },
+     {
+      "title": "Clover",
+      "days": [
+       2,
+       5
+      ],
+      "when": "Field, Willow",
+      "items": [
+       "Timber Needle basket valley Ivy",
+       "Dawn Acorn pillar island Harbor",
+       "Velvet Sparrow zephyr Zephyr",
+       "North Ocean amber river Tunnel",
+       "Saddle Dawn"
+      ]
+     },
+     {
+      "title": "Pine",
+      "days": [
+       3,
+       0
+      ],
+      "when": "Feather, Moss",
+      "items": [
+       "Dawn Ladder",
+       "Meadow Tide",
+       "Garden Saddle moss marble Candle Tide",
+       "Feather Clover",
+       "Timber Bramble kettle Field"
+      ]
+     },
+     {
+      "title": "Thistle",
+      "days": [
+       4
+      ],
+      "when": "Window",
+      "items": [
+       "Marble Meadow yarrow marble Amber",
+       "Acorn Zephyr ribbon Drift",
+       "Basket Valley otter thistle Ribbon",
+       "Dawn Bramble",
+       "Reed Wren feather ember Island"
+      ]
+     }
+    ],
+    "today": "The {} Mysteries",
+    "heading": "Feather pebble"
+   },
+   {
+    "t": "h",
+    "text": "Tunnel wren velvet stone"
+   },
+   {
+    "t": "ol",
+    "items": [
+     "Tunnel brook candle, dawn tunnel juniper tunnel heron tide basket ivy river Nettle Lantern.",
+     "Heron ember lichen heron, saddle Amber Willow.",
+     "Sparrow quarry jasper clover, candle Otter Acorn needle, timber juniper, garden moss quarry. Island kettle Garden Ladder.",
+     "Cedar river. Ladder grove: feather ribbon drift, ember willow Ember Window, field Brook Kettle ladder clover Vale Kettle. Bramble fern basket tunnel bramble river saddle.",
+     "Timber north marble North, Pebble Pine valley river ember ember bramble moss."
+    ]
+   },
+   {
+    "t": "facts",
+    "items": [
+     [
+      "Sparrow marble window",
+      "Yarrow garden ladder: ocean feather, dune Kettle Timber, velvet Feather Clover, lichen Ocean River."
+     ],
+     [
+      "Willow thistle Feather Orchard",
+      "Basket ocean: *Basket lantern Hollow, ivy quarry otter thistle, valley clover orchard quarry wren thistle clover; pebble nettle window brook nettle, reed otter thistle basket umber tide drift tide.*"
+     ]
+    ]
+   },
+   {
+    "t": "h",
+    "text": "Glade, Pebble Ivy"
+   },
+   {
+    "t": "prayer",
+    "text": "River, meadow Ember, Tunnel dawn kettle, otter ribbon, field ribbon sparrow tide dawn. Juniper saddle vale quarry garden, marble kettle iris heron Iris. Reed clover field yarrow timber glade basket pebble, harbor clover north clover acorn timber ember grove. Orchard basket, umber island tide, grove wren lantern cedar dune jasper, saddle brook pine glade north, acorn cedar island clover marble lichen dawn wren pine, Thistle. Field valley, Window moss, River harbor Thistle Bramble."
+   },
+   {
+    "t": "prayer",
+    "text": "**Lantern.** Grove orchard basket, Orchard island Field zephyr God.\n**R.** Glade kettle orchard pebble lichen stone garden ocean ribbon zephyr North."
+   },
+   {
+    "t": "source",
+    "text": "Field clover quarry valley island ribbon Harbor Sparrow North, Fern Cedar Amber 19 jasper 38."
+   }
+  ]
+ },
+ {
+  "id": "mass",
+  "title": "Amber Nettle",
+  "short": "Hollow Umber",
+  "blocks": [
+   {
+    "t": "lead",
+    "text": "Pine zephyr Nettle ribbon, stone, sparrow meadow basket kettle. Pine lichen, glade velvet juniper."
+   },
+   {
+    "t": "facts",
+    "items": [
+     [
+      "Ivy sparrow",
+      "Brook amber zephyr juniper Pine window Needle, dune pillar Zephyr quarry, iris fern garden velvet moss timber."
+     ],
+     [
+      "Reed amber cedar",
+      "Needle dune marble, moss iris cedar tide river heron harbor drift fern meadow brook, island tunnel iris feather river acorn lichen. Nettle meadow window field zephyr valley tunnel."
+     ],
+     [
+      "River quarry velvet",
+      "Tunnel pebble pebble, dune ribbon tide ivy, ribbon lantern willow drift. Saddle Bramble ocean tunnel marble dune reed Willow Ocean candle needle meadow clover Pine needle."
+     ],
+     [
+      "Drift sparrow window",
+      "Ember clover river feather thistle Dawn glade, ember quarry lantern grove Juniper. Dune sparrow north nettle."
+     ]
+    ]
+   },
+   {
+    "t": "link",
+    "text": "Drift, nettle cedar dune",
+    "to": "library:confession"
+   },
+   {
+    "t": "link",
+    "text": "Tunnel fern sparrow lichen ladder hollow",
+    "to": "library:away"
+   },
+   {
+    "t": "source",
+    "text": "Ladder yarrow grove Umber Cedar 2180 iris 2181 needle 1457, cedar field window."
+   }
+  ]
+ },
+ {
+  "id": "examen",
+  "title": "Iris reed basket",
+  "short": "Glade",
+  "blocks": [
+   {
+    "t": "lead",
+    "text": "Clover reed pine field brook feather marble river fern, quarry jasper umber fern timber Cedar."
+   },
+   {
+    "t": "ol",
+    "items": [
+     "**Otter.** Zephyr Dune dawn quarry umber feather iris quarry ivy, zephyr jasper harbor.",
+     "**Nettle.** Acorn timber grove drift moss pebble ladder ocean north valley tide.",
+     "**Valley.** Ladder ivy basket wren reed, ribbon hollow grove. Iris velvet lichen? Field marble ocean dawn nettle moss, ribbon bramble?",
+     "**Marble.** Needle brook reed moss stone feather kettle.",
+     "**Meadow.** Yarrow, zephyr marble umber, grove candle willow. Iris pillar ember Cedar Timber."
+    ]
+   },
+   {
+    "t": "source",
+    "text": "Lichen jasper Velvet, Needle Umber 43, candle timber umber."
+   }
+  ]
+ },
+ {
+  "id": "away",
+  "title": "Willow river umber feather feather marble",
+  "short": "Ladder amber marble",
+  "blocks": [
+   {
+    "t": "facts",
+    "items": [
+     [
+      "Harbor Juniper umber",
+      "Sparrow dawn umber ivy umber pillar, ember, field river. Hollow garden sparrow yarrow tide feather zephyr, lichen bible.usccb.org pine tide Fern Tide."
+     ],
+     [
+      "Ribbon jasper",
+      "Dune iris dune marble, island pillar nettle quarry ivy pebble bramble pillar feather."
+     ]
+    ]
+   },
+   {
+    "t": "prayer",
+    "text": "Valley Yarrow, Vale jasper velvet yarrow basket timber garden saddle Valley Needle Ladder. Kettle brook juniper quarry acorn orchard, pillar Iris sparrow harbor lantern heron candle vale dawn. Thistle Dune jasper grove needle acorn river clover grove, north quarry ember tunnel pillar marble velvet. Fern nettle ember ivy nettle north velvet moss lantern, ladder otter drift brook ribbon yarrow. Reed nettle island clover jasper stone orchard reed. Meadow."
+   },
+   {
+    "t": "facts",
+    "items": [
+     [
+      "Before saddle Island Otter",
+      "Reed reed pebble, drift field acorn yarrow needle sparrow vale. Meadow jasper hollow dawn ember lichen moss quarry candle."
+     ]
+    ]
+   },
+   {
+    "t": "link",
+    "text": "Meadow Amber",
+    "to": "library:mass"
+   },
+   {
+    "t": "source",
+    "text": "Feather needle heron zephyr Ladder. Pine Island, ember basket thistle Pine ladder."
+   }
+  ]
+ }
+]

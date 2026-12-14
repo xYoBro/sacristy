@@ -1,5 +1,5 @@
 // Drives Sacristan's workouts screen in jsdom with an in-memory Cartridges folder holding the example workouts cartridge.
-// Usage (needs jsdom): NDC_LAME_STUB=1 python3 ../build.py /tmp/S.html && node workouts-studio.test.js /tmp/S.html
+// Usage (needs jsdom): SACRISTY_LAME_STUB=1 python3 ../build.py /tmp/S.html && node workouts-studio.test.js /tmp/S.html
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const { JSDOM } = require("jsdom");
 const html = fs.readFileSync(process.argv[2], "utf8");

@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 work = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix="parity-"))
 subprocess.run([sys.executable, str(HERE / "make_takes.py"), str(work)], check=True)
-os.environ["NDC_AUDIO"] = str(work)
+os.environ["SACRISTY_AUDIO"] = str(work)
 sys.path.insert(0, str(REPO / "audio" / "pipeline"))
 import process as P  # noqa: E402
 import pyloudnorm as pyln  # noqa: E402

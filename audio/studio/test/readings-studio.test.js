@@ -45,7 +45,7 @@ function reading(L, pauses) {   // L seconds of a voice reading, a long pause at
 /* ---------- the Cartridges folder ---------- */
 const library = new FDir("Cartridges"), sources = mk(library, "Sources");
 const bible = mk(sources, "Bible readings");
-const cj = JSON.parse(fs.readFileSync((process.env.SACRISTY_FIXTURES || __dirname + "/../../../cartridges") + "/bible/cartridge.json", "utf8"));
+const cj = JSON.parse(fs.readFileSync((process.env.SACRISTY_FIXTURES || __dirname + "/fixtures") + "/readings/cartridge.json", "utf8"));
 put(bible, "cartridge.json", JSON.stringify(cj, null, 2));
 put(bible, "Source/books.tsv", "# order\tbook\tfile\tplan\tsection\tchapters\n1\tGenesis\tGenesis\tGenesis\tThe Pentateuch\t2\n23\tPsalms\tPsalm\tPsalm|Psalms\tThe Wisdom Books\t2\n24\tProverbs\tProverbs\tProverbs\tThe Wisdom Books\t31\n");
 put(bible, "Source/plan.tsv", "# day\tpart\treadings\tquestion\n1\tEarly World\tGenesis 1; Psalm 1:1-3\tWhat did God make first?\n2\tEarly World\tGenesis 2; Psalm 1:4-6; Proverbs 1:1-7\tWhere do you rest?\n3\tPatriarchs\tPsalm 2\tWho is your refuge?\n");
@@ -110,7 +110,7 @@ function fakeIDB(store) {
   return { open: () => req(db) };
 }
 (function copyIn(from, to) { for (const n of fs.readdirSync(from)) { const f = from + "/" + n;
-  if (fs.statSync(f).isDirectory()) { const d = new FDir(n); to.e.set(n, d); copyIn(f, d); } else to.e.set(n, new FFile(n, new Uint8Array(fs.readFileSync(f)))); } })((process.env.SACRISTY_FIXTURES || __dirname + "/../../../cartridges") + "/ndc", mk(sources, "Daily course"));
+  if (fs.statSync(f).isDirectory()) { const d = new FDir(n); to.e.set(n, d); copyIn(f, d); } else to.e.set(n, new FFile(n, new Uint8Array(fs.readFileSync(f)))); } })((process.env.SACRISTY_FIXTURES || __dirname + "/fixtures") + "/course", mk(sources, "Daily course"));
 async function rememberedSacristy() {
   let picked = 0;
   const d2 = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://studio.local/", beforeParse(w2) {
@@ -147,7 +147,7 @@ async function rememberedSacristy() {
   ok($("rdRes").classList.contains("hidden"), "no error shown: " + $("rdRes").textContent);
 
   // last night's build under the old short name, and the numbered copy iCloud left beside it; another cartridge stays
-  put(library, "BIB.verger.zip", "old"); put(library, "BIB.verger 2.zip", "older"); put(library, "Daily course.verger.zip", "keep");
+  put(library, `${cj.code}.verger.zip`, "old"); put(library, `${cj.code}.verger 2.zip`, "older"); put(library, "Daily course.verger.zip", "keep");
   const t0 = Date.now();
   $("rdGo").click();
   await until(() => !S("RD.running") && !$("rdRes").classList.contains("hidden"), "finish and pack");
@@ -156,13 +156,13 @@ async function rememberedSacristy() {
   ok(/5 of 5/.test($("rdBig").textContent) && $("rdGo").textContent === "Pack again", "all finished, button says Pack again (" + secs.toFixed(1) + " s)");
 
   const all = walk(library), names = Object.keys(all).sort();
-  const mp3s = names.filter((n) => n.startsWith("MP3s for any player/The Bible/") && n.endsWith(".mp3"));
+  const mp3s = names.filter((n) => n.startsWith("Sources/Bible readings/The Bible - MP3s/") && n.endsWith(".mp3"));
   ok(mp3s.join("|") === [
-    "MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3", "MP3s for any player/The Bible/01 Genesis/002 Genesis 2.mp3",
-    "MP3s for any player/The Bible/23 Psalms/001 Psalm 1.1-3.mp3", "MP3s for any player/The Bible/23 Psalms/002 Psalm 1.4-6.mp3",
-    "MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3", "MP3s for any player/The Bible/24 Proverbs/001 Proverbs 1.1-7.mp3"].join("|"),
+    "Sources/Bible readings/The Bible - MP3s/01 Genesis/001 Genesis 1.mp3", "Sources/Bible readings/The Bible - MP3s/01 Genesis/002 Genesis 2.mp3",
+    "Sources/Bible readings/The Bible - MP3s/23 Psalms/001 Psalm 1.1-3.mp3", "Sources/Bible readings/The Bible - MP3s/23 Psalms/002 Psalm 1.4-6.mp3",
+    "Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3", "Sources/Bible readings/The Bible - MP3s/24 Proverbs/001 Proverbs 1.1-7.mp3"].join("|"),
     "plain MP3s by book, in reading order, Psalm 1 in two: " + mp3s.map((n) => n.split("/").slice(-2).join("/")).join(", "));
-  const pls = names.filter((n) => n.startsWith("MP3s for any player/The Bible/The Year/"));
+  const pls = names.filter((n) => n.startsWith("Sources/Bible readings/The Bible - MP3s/The Year/"));
   ok(pls.length === 3, "a playlist a day for a plain player: " + pls.map((n) => n.split("/").pop()).join(", "));
   const day2 = pls[1] && new TextDecoder().decode(all[pls[1]].data);
   ok(day2 && /\.\.\/01 Genesis\/002 Genesis 2\.mp3/.test(day2) && /\.\.\/23 Psalms\/002 Psalm 1\.4-6\.mp3/.test(day2) && /Proverbs 1\.1-7/.test(day2), "day 2 playlist: Genesis 2, second half of Psalm 1, Proverbs");
@@ -180,15 +180,15 @@ async function rememberedSacristy() {
 
   const zipF = all["The Bible.verger.zip"];
   ok(!!zipF, "cartridge at the top of Cartridges, named for its title");
-  ok(!all["BIB.verger.zip"] && !all["BIB.verger 2.zip"] && !!all["Daily course.verger.zip"], "the old BIB copies are replaced, the other cartridge is left alone");
-  ok(/It replaces BIB\.verger\.zip and BIB\.verger 2\.zip/.test($("rdRes").textContent), "the result says what it replaced: " + $("rdRes").textContent);
+  ok(!all[`${cj.code}.verger.zip`] && !all[`${cj.code}.verger 2.zip`] && !!all["Daily course.verger.zip"], "the old copies under its code are replaced, the other cartridge is left alone");
+  ok(new RegExp(`It replaces ${cj.code}\\.verger\\.zip and ${cj.code}\\.verger 2\\.zip`).test($("rdRes").textContent), "the result says what it replaced: " + $("rdRes").textContent);
   const z = unzip(zipF.data), man = JSON.parse(new TextDecoder().decode(z["verger.json"].data));
   ok(Object.values(z).every((x) => x.ok), "every file in the zip reads back whole (sizes and CRCs)");
   ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 7, `3 days, 6 tracks, ${Object.keys(z).length - 1} audio files`);
   ok(man.steps[1].tracks.length === 3 && man.steps[1].tracks.map((id) => man.tracks.find((t) => t.id === id).title).join(", ") === "Genesis 2, Psalm 1:4-6, Proverbs 1:1-7", "day 2 plays its three readings in order");
   ok(man.tracks.every((t) => z[t.src] && t.seconds > 0), "every track's audio is in the zip, with its length");
   ok(man.collection && man.collection.word === "Books" && man.collection.sections.length === 2 && man.collection.sections.flatMap((s) => s.items).length === 3, "Books shelf: two sections, three books");
-  const mp3Bytes = all["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"].data, inZip = z[man.tracks.find((t) => t.title === "Psalm 2").src].data;
+  const mp3Bytes = all["Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3"].data, inZip = z[man.tracks.find((t) => t.title === "Psalm 2").src].data;
   ok(Buffer.compare(Buffer.from(mp3Bytes), Buffer.from(inZip)) === 0, "the cartridge carries the very same MP3s");
   const rep = all["Sources/Bible readings/Finished/Quality report.html"];
   ok(rep && /divided between two days/.test(new TextDecoder().decode(rep.data)) && /Psalm 1:1-3/.test(new TextDecoder().decode(rep.data)), "quality report says where Psalm 1 is cut");
@@ -204,7 +204,7 @@ async function rememberedSacristy() {
   // a recording the reader re-exports (new date): only that one is made again
   srcFiles["Chapters/01 Genesis/Genesis 2.m4a"].mtime = ++clockMs;
   // and one finished MP3 that went missing is made again too
-  all["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"]; (await library.getDirectoryHandle("MP3s for any player")).e.get("The Bible").e.get("23 Psalms").e.delete("003 Psalm 2.mp3");
+  all["Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3"]; bible.e.get("The Bible - MP3s").e.get("23 Psalms").e.delete("003 Psalm 2.mp3");
   // back to the screen: it should see two to do
   await S("showReadings()");
   ok(/4 of 5/.test($("rdBig").textContent) || /3 of 5/.test($("rdBig").textContent), "screen sees what changed: " + $("rdBig").textContent);
@@ -212,7 +212,7 @@ async function rememberedSacristy() {
   const d0 = decodes; $("rdGo").click(); await sleep(30);
   await until(() => !S("RD.running"), "carry on");
   ok(decodes - d0 === 2, "only Genesis 2 and Psalm 2 made again: " + (decodes - d0) + " decoded");
-  ok(!!walk(library)["MP3s for any player/The Bible/23 Psalms/003 Psalm 2.mp3"], "the missing MP3 is back");
+  ok(!!walk(library)["Sources/Bible readings/The Bible - MP3s/23 Psalms/003 Psalm 2.mp3"], "the missing MP3 is back");
 
   // stop for now: a fresh start with more to do, then Stop, keeps what's done
   const log2 = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/finished.json"].data));
@@ -241,12 +241,12 @@ async function rememberedSacristy() {
     g1.qc.warnings = ["It clipped (3 samples at full scale), so it may sound harsh in places.", "It may be cut off: it is still loud when the recording ends.",
       "The room was noisy (-48 dB before cleaning).", "The MP3 peaks at -2.5 dB, above the -3 dB ceiling."];
     lf.data = new TextEncoder().encode(JSON.stringify(lg));
-    await S("showReadings()"); const dd = decodes, mw = all["MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3"].writes;
+    await S("showReadings()"); const dd = decodes, mw = all["Sources/Bible readings/The Bible - MP3s/01 Genesis/001 Genesis 1.mp3"].writes;
     $("rdGo").click(); await sleep(30); await until(() => !S("RD.running"), "recheck");
     const lg2 = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/finished.json"].data));
     const g2 = Object.values(lg2.recordings).find((e) => /Genesis 1\.m4a$/.test(e.source));
     ok(g2.qc.checks === 2 && g2.qc.warnings.length === 0, "old false flags cleared (3 samples, a tap at the end, a -48 dB room, an MP3 at -2.5 dB): " + g2.qc.warnings.join(" "));
-    ok(decodes - dd === 1 && walk(library)["MP3s for any player/The Bible/01 Genesis/001 Genesis 1.mp3"].writes === mw, "only the end is checked again (one read), nothing is finished again");
+    ok(decodes - dd === 1 && walk(library)["Sources/Bible readings/The Bible - MP3s/01 Genesis/001 Genesis 1.mp3"].writes === mw, "only the end is checked again (one read), nothing is finished again");
     const rep3 = new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data);
     ok(!/Genesis 1 \(/.test(rep3), "Genesis 1 is no longer in Worth a listen");
   }

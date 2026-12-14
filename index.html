@@ -282,6 +282,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
   <p class="small faint" style="margin-top:14px">Open your Cartridges folder, then pick what you are recording. Its takes and MP3s are kept in Cartridges › Sources.</p>
   <p class="small faint" style="margin-top:14px">Everything is saved on your laptop as you go. Nothing is uploaded until you send it.</p>
+  <p class="small faint" style="margin-top:14px"><a href="guide.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your Cartridges folder, and what to back up.</p>
 </div>
 
 <!-- Setup -->
@@ -407,7 +408,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="rdNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="rdNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in Cartridges › MP3s for any player, the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
+  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
@@ -3222,7 +3223,9 @@ function levelLine() {
 // The Cartridges folder: Sacristan opens the whole library once, then the cartridge being recorded, from Sources.
 // Each cartridge's takes, scripts and MP3s live in Sources/<name>; the packed cartridge goes at the top of the folder.
 const hasDir = async (h, name) => { try { return await h.getDirectoryHandle(name); } catch (e) { return null; } };
-const oldLayout = async (h) => !!((await hasDir(h, "Studio")) || (await hasDir(h, "Players")));   // before the one-time move: Studio and Players folders, zips in Cartridges
+// Before Tidy Cartridges: app folders inside it (Studio, Players, an offline copy) or the plain MP3s at the top.
+const OLD_DIRS = ["Studio", "Players", "Sacristy (offline copy)", "MP3s for any player"];
+const oldLayout = async (h) => { for (const n of OLD_DIRS) if (await hasDir(h, n)) return true; return false; };
 const hasFile = async (h, name) => { try { await h.getFileHandle(name); return true; } catch (e) { return false; } };
 async function cartridgesIn(h) {
   const found = [];
@@ -3232,7 +3235,7 @@ async function cartridgesIn(h) {
 async function openCartridge(h) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
-  if (state.lib) refreshOffline(state.lib).catch(() => {});   // the offline copy, in the background (only from the web address)
+  if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false;
   let cj = null;
@@ -3266,7 +3269,7 @@ async function openPicked(picked) {
     if (await hasFile(picked, "cartridge.json")) { state.lib = null; return picked; }
     return say(`“${picked.name}” isn't your Cartridges folder. Open the one with Sources in it.`);
   }
-  if (await oldLayout(picked)) return say(`“${picked.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`);
+  if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
   state.lib = picked; await kv.set("lib", picked);
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
@@ -3301,7 +3304,7 @@ async function boot() {
       if (state.busy) return; state.busy = true;
       try {
         if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
-        if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+        if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
         state.lib = lib;
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await beginSetup(); }
@@ -3961,7 +3964,8 @@ th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
 // The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
-// Cartridges › MP3s for any player › <title> › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+// Cartridges › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+const plainMP3s = (title) => `${plainName(title)} - MP3s`;   // the plain copy's folder, beside the cartridge's takes
 const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 function plainPath(sid) {
   const k = DISC.steps.findIndex((s) => s.id === sid), st = DISC.steps[k], gi = DISC.groups.findIndex((g) => g.id === st.group);
@@ -3970,8 +3974,7 @@ function plainPath(sid) {
   return [group, `${Lib.pad(k + 1, DISC.steps.length > 999 ? 4 : 3)} ${plainName(title)}.mp3`];
 }
 async function plainCopy() {
-  const top = await state.lib.getDirectoryHandle("MP3s for any player", { create: true });
-  const home = await top.getDirectoryHandle(plainName(DATA.title), { create: true }), wrote = new Map();
+  const home = await state.root.getDirectoryHandle(plainMP3s(DATA.title), { create: true }), wrote = new Map();
   return {
     async put(sid, data) {
       const [g, f] = plainPath(sid), gd = await home.getDirectoryHandle(g, { create: true });
@@ -4072,8 +4075,8 @@ $("pp").onclick = playPause;
    No mic, no takes. One button: every recording is finished once (the same cleanup as a recorded day, tuned for a
    reading: Finish.chapter), written as a plain MP3, then the cartridge is packed for Verger. It can stop and carry on:
    Finished/finished.json remembers what is done, and a recording is done again only if its file changed.
-   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › MP3s for any player › <title>,
-   or the cartridge's Finished folder when it was opened on its own), Finished/finished.json, Finished/Quality report.html,
+   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › Sources › <cartridge> › <title> - MP3s,
+   whether the library or the cartridge folder alone was opened), Finished/finished.json, Finished/Quality report.html,
    and the packed cartridge (at the top of Cartridges). */
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };
 const RD_AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
@@ -4121,8 +4124,7 @@ async function rdResolve() {
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
 async function rdOut(create = true) {
-  if (state.lib) { const top = await state.lib.getDirectoryHandle("MP3s for any player", { create }); return top.getDirectoryHandle(plainName(RD.cart.title), { create }); }
-  return dir("Finished/MP3s", create);
+  return dir(plainMP3s(RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
 }
 function rdPlace(t) {   // [book folder, file name] for a track
   const inBook = RD.r.tracks.filter((x) => x.b === t.b), k = inBook.indexOf(t) + 1;
@@ -4193,11 +4195,11 @@ function rdWhy(u8) {
   const tag = String.fromCharCode(...u8.subarray(4, 8));
   if (tag !== "ftyp") return "Chrome can't read it. Check it plays in QuickTime; if it does, tell Claude.";
   if (!has("moov")) return "The recording wasn't finished when it was saved, so no app can play it. An older copy (on the iPhone, or in a backup) may be whole.";
-  if (has("alac")) return "It was saved as Apple Lossless, which Chrome can't open. In Cartridges › Sacristy (offline copy), double-click Make readable copies, then press Carry on.";
+  if (has("alac")) return "It was saved as Apple Lossless, which Chrome can't open. In your copy of the Sacristy repo › tools, double-click Make readable copies, then press Carry on.";
   if (!has("mp4a")) return "It uses a kind of audio Chrome can't open. Check it plays in QuickTime, then tell Claude.";
   return "Chrome couldn't read the audio in it, though it looks like a normal recording. Check it plays in QuickTime, then press Carry on.";
 }
-// A readable copy: Make readable copies (in Cartridges › Sacristy (offline copy)) has the Mac write a full-quality WAV of any
+// A readable copy: Make readable copies (tools/ in the Sacristy repo) has the Mac write a full-quality WAV of any
 // recording Chrome couldn't open, at Readable copies/<same path>.wav in the cartridge folder. His recording is untouched.
 async function rdCopy(rec) {
   const parts = ("Readable copies/" + rec.file.path.replace(/\.[^./]+$/, "") + ".wav").split("/"), name = parts.pop();
@@ -5422,45 +5424,27 @@ $("newBtn").onclick = async () => {
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
     if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return; }
-    if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+    if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
   state.lib = lib; await kv.set("lib", lib);
   openNewCartridge();
 };
 
-/* ---------- the offline copy: Sacristy (offline copy) in the Cartridges folder ----------
-   When Sacristan runs from its web address, it keeps a copy of itself, of Verger and of the guides in the folder
-   it opened, so everything still opens with no internet and no web address. It writes a file only when it has changed,
-   and only ever inside "Sacristy (offline copy)", plus Start Here.html and READ ME FIRST.txt at the top. Recordings,
-   sources and cartridges are never touched. The Mac helpers (.command) are left alone: a browser can't make them runnable. */
-const OFFLINE_DIR = "Sacristy (offline copy)";
-const OFFLINE = {"verger": ["DESIGN.md", "FORMAT.md", "LICENSE", "README.md", "VISION.md", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "samples/a-short-pause.zip", "sw.js"], "files": [["../Start Here.html", "folder/Start Here.html"], ["../READ ME FIRST.txt", "folder/READ ME FIRST.txt"], ["Cartridge format.md", "verger/FORMAT.md"], ["Design an experience.md", "verger/DESIGN.md"], ["Write a cartridge with an LLM.md", "cartridges/WRITE-WITH-AN-LLM.md"], ["Cartridges explained.md", "cartridges/README.md"]]};   // filled in by build.py: { verger: [Verger's files], files: [[to, from]] }
-async function refreshOffline(lib) {
-  if (!OFFLINE || !lib || location.protocol !== "https:" || typeof fetch !== "function") return 0;
-  const base = new URL("./", location.href);
-  const get = async (paths) => {
-    for (const p of paths) { try { const r = await fetch(new URL(p, base), { cache: "no-cache" }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); } catch (e) {} }
-    return null;
-  };
-  const same = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
-  let off = null, n = 0;
-  const put = async (top, path, bytes) => {
-    if (!bytes) return;
-    let d = top ? lib : (off = off || await lib.getDirectoryHandle(OFFLINE_DIR, { create: true }));
-    const bits = path.split("/");
-    for (const b of bits.slice(0, -1)) d = await d.getDirectoryHandle(b, { create: true });
-    const name = bits[bits.length - 1];
-    try { if (same(new Uint8Array(await (await (await d.getFileHandle(name)).getFile()).arrayBuffer()), bytes)) return; } catch (e) {}
-    const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(bytes); await w.close(); n++;
-  };
-  // the player first: from this site's own copy of Verger, or Verger's own address beside it
-  for (const p of OFFLINE.verger) await put(false, "Verger/" + p, await get(["verger/" + p, "../verger/" + p]));
-  for (const [to, from] of OFFLINE.files) await put(to.startsWith("../"), to.replace(/^\.\.\//, ""), await get([from]));
-  const link = (url) => new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>URL</key>\n\t<string>${url}</string>\n</dict>\n</plist>\n`);
-  await put(false, "Open Sacristan.webloc", link(base.href));
-  await put(false, "Open Verger.webloc", link(new URL("../verger/", base).href));
-  await put(false, "Sacristan.html", await get(["index.html"]));   // last: a copy that's whole only once the rest is in
-  return n;
+/* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------
+   When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
+   anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
+   when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.
+   (The apps themselves live on GitHub; a copy for use with no internet is a clone of the Sacristy repo.) */
+const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nTo record: open Sacristan (xyobro.github.io/sacristy) in Google Chrome and pick this folder.\nBoth apps, and how everything works, are kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
+async function refreshReadme(lib) {
+  if (!README || !lib || location.protocol !== "https:") return 0;
+  const bytes = new TextEncoder().encode(README);
+  try {
+    const f = await (await lib.getFileHandle("READ ME FIRST.txt")).getFile(), old = new Uint8Array(await f.arrayBuffer());
+    if (old.length === bytes.length && old.every((b, i) => b === bytes[i])) return 0;
+  } catch (e) {}
+  const w = await (await lib.getFileHandle("READ ME FIRST.txt", { create: true })).createWritable(); await w.write(bytes); await w.close();
+  return 1;
 }
 
 const revScrub = scrubber($("pb"), $("pbt"), "review");

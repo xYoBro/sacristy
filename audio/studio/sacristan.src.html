@@ -282,6 +282,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
   <p class="small faint" style="margin-top:14px">Open your Cartridges folder, then pick what you are recording. Its takes and MP3s are kept in Cartridges › Sources.</p>
   <p class="small faint" style="margin-top:14px">Everything is saved on your laptop as you go. Nothing is uploaded until you send it.</p>
+  <p class="small faint" style="margin-top:14px"><a href="guide.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your Cartridges folder, and what to back up.</p>
 </div>
 
 <!-- Setup -->
@@ -407,7 +408,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="rdNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="rdNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in Cartridges › MP3s for any player, the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
+  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
@@ -805,7 +806,9 @@ function levelLine() {
 // The Cartridges folder: Sacristan opens the whole library once, then the cartridge being recorded, from Sources.
 // Each cartridge's takes, scripts and MP3s live in Sources/<name>; the packed cartridge goes at the top of the folder.
 const hasDir = async (h, name) => { try { return await h.getDirectoryHandle(name); } catch (e) { return null; } };
-const oldLayout = async (h) => !!((await hasDir(h, "Studio")) || (await hasDir(h, "Players")));   // before the one-time move: Studio and Players folders, zips in Cartridges
+// Before Tidy Cartridges: app folders inside it (Studio, Players, an offline copy) or the plain MP3s at the top.
+const OLD_DIRS = ["Studio", "Players", "Sacristy (offline copy)", "MP3s for any player"];
+const oldLayout = async (h) => { for (const n of OLD_DIRS) if (await hasDir(h, n)) return true; return false; };
 const hasFile = async (h, name) => { try { await h.getFileHandle(name); return true; } catch (e) { return false; } };
 async function cartridgesIn(h) {
   const found = [];
@@ -815,7 +818,7 @@ async function cartridgesIn(h) {
 async function openCartridge(h) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
-  if (state.lib) refreshOffline(state.lib).catch(() => {});   // the offline copy, in the background (only from the web address)
+  if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false;
   let cj = null;
@@ -849,7 +852,7 @@ async function openPicked(picked) {
     if (await hasFile(picked, "cartridge.json")) { state.lib = null; return picked; }
     return say(`“${picked.name}” isn't your Cartridges folder. Open the one with Sources in it.`);
   }
-  if (await oldLayout(picked)) return say(`“${picked.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`);
+  if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
   state.lib = picked; await kv.set("lib", picked);
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
@@ -884,7 +887,7 @@ async function boot() {
       if (state.busy) return; state.busy = true;
       try {
         if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
-        if (await oldLayout(lib)) { toast(`“${lib.name}” is still in the old layout (it has Studio and Players folders). Run the one-time move in it first, then open it here.`); return; }
+        if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
         state.lib = lib;
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await beginSetup(); }
@@ -1544,7 +1547,8 @@ th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
 // The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
-// Cartridges › MP3s for any player › <title> › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+// Cartridges › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+const plainMP3s = (title) => `${plainName(title)} - MP3s`;   // the plain copy's folder, beside the cartridge's takes
 const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 function plainPath(sid) {
   const k = DISC.steps.findIndex((s) => s.id === sid), st = DISC.steps[k], gi = DISC.groups.findIndex((g) => g.id === st.group);
@@ -1553,8 +1557,7 @@ function plainPath(sid) {
   return [group, `${Lib.pad(k + 1, DISC.steps.length > 999 ? 4 : 3)} ${plainName(title)}.mp3`];
 }
 async function plainCopy() {
-  const top = await state.lib.getDirectoryHandle("MP3s for any player", { create: true });
-  const home = await top.getDirectoryHandle(plainName(DATA.title), { create: true }), wrote = new Map();
+  const home = await state.root.getDirectoryHandle(plainMP3s(DATA.title), { create: true }), wrote = new Map();
   return {
     async put(sid, data) {
       const [g, f] = plainPath(sid), gd = await home.getDirectoryHandle(g, { create: true });
@@ -1654,7 +1657,7 @@ $("pp").onclick = playPause;
 /*READINGS_STUDIO*/
 /*WORKOUTS_STUDIO*/
 /*DIRECTOR*/
-/*OFFLINE*/
+/*README*/
 const revScrub = scrubber($("pb"), $("pbt"), "review");
 const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScrub").querySelector(".pbt"), "levelPlay");
 const roomScrub = scrubber($("roomScrub").querySelector(".scrub"), $("roomScrub").querySelector(".pbt"), "roomPlay");

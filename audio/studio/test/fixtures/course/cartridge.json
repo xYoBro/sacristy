@@ -1,0 +1,59 @@
+{
+  "cartridge": 1,
+  "id": "course",
+  "code": "TC",
+  "title": "A Test Course",
+  "narrator": "Narrator",
+  "language": "en",
+  "genre": "Spoken Word",
+  "pace": "daily",
+  "scripts": "Source/scripts.txt",
+  "library": "Source/library.json",
+  "bible": "Source/drb.tsv",
+  "words": {
+    "step": "Day",
+    "steps": "Days",
+    "group": "Stage",
+    "groups": "Stages",
+    "library": "Pages",
+    "libraryTitle": "Harbor Feather"
+  },
+  "intro": "Before Day 1",
+  "readingPanel": {
+    "title": "Brook",
+    "moves": [
+      [
+        "Reed",
+        "Moss, zephyr drift saddle."
+      ],
+      [
+        "Glade",
+        "Heron amber bramble field river dawn jasper orchard ribbon."
+      ],
+      [
+        "Vale",
+        "Grove Reed umber brook, brook brook velvet needle."
+      ],
+      [
+        "Amber",
+        "Vale pine zephyr acorn."
+      ]
+    ],
+    "end": "North"
+  },
+  "afterPanel": "Valley",
+  "end": {
+    "title": "Drift dawn brook marble.",
+    "text": "Orchard glade field vale island. Ocean orchard willow orchard Acorn."
+  },
+  "prayers": [
+    "Iris pillar nettle jasper glade Ember",
+    "Quarry harbor island glade Field",
+    "Hollow Velvet",
+    "Zephyr Ivy",
+    "North grove Island"
+  ],
+  "levelCheck": "Orchard glade garden vale. Stone tide brook candle moss sparrow ocean tide velvet. \"Grove, Lantern, tunnel dawn otter stone.\"",
+  "bellSeconds": 6,
+  "kbps": 64
+}

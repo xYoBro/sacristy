@@ -26,9 +26,9 @@ from course_data import build  # noqa: E402
 from bell import bell as make_bell  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
-AUDIO = os.environ.get("NDC_AUDIO", os.path.join(os.getcwd(), "audio"))
+AUDIO = os.environ.get("SACRISTY_AUDIO", os.path.join(os.getcwd(), "audio"))
 CARTRIDGE = os.environ.get("CARTRIDGE", os.path.join(REPO, "cartridges", "example", "cartridge.json"))
-FFMPEG = os.environ.get("NDC_FFMPEG", "ffmpeg")
+FFMPEG = os.environ.get("SACRISTY_FFMPEG", "ffmpeg")
 SR = 48000
 TARGET_LUFS = -18.0
 TP_LIMIT = -3.0
@@ -39,7 +39,7 @@ XF = 0.04                            # crossfade at every join
 
 def status(msg):
     """Progress for whoever runs this (the Sacristan app shows it under its progress bar)."""
-    path = os.environ.get("NDC_STATUS")
+    path = os.environ.get("SACRISTY_STATUS")
     if path:
         with open(path, "a") as f:
             f.write(msg + "\n")

@@ -4,7 +4,7 @@ so editing a script never needs a new build.
 Usage: python3 build.py [out.html]   (default: index.html at the top of the repo, the page GitHub Pages serves)
 To check a cartridge before recording: python3 ../pipeline/course_data.py <cartridge folder> --check
 (Sacristan runs the same check when it opens a folder.)"""
-import json, os, subprocess, sys
+import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PAGES = os.path.join(REPO, 'verger', 'tools', 'pages.js')   # Verger's own page converter, from the verger submodule
@@ -23,15 +23,9 @@ out_path = args[0] if args else os.path.join(REPO, 'index.html')   # the page Gi
 if not os.path.exists(PAGES):
     sys.exit('verger/ is empty: run  git submodule update --init  first')
 src = read('sacristan.src.html')
-# What the offline copy keeps (offline.js): Verger's files, as the verger submodule has them (not its tests or tools),
-# and the guides, from where GitHub Pages serves them. "../" puts a file at the top of the Cartridges folder.
-VERGER_FILES = [f for f in subprocess.run(['git', '-C', os.path.join(REPO, 'verger'), 'ls-files'], capture_output=True, text=True).stdout.split('\n')
-                if f and not f.startswith(('test/', 'tools/', '.'))]
-OFFLINE = {'verger': VERGER_FILES, 'files': [
-    ['../Start Here.html', 'folder/Start Here.html'], ['../READ ME FIRST.txt', 'folder/READ ME FIRST.txt'],
-    ['Cartridge format.md', 'verger/FORMAT.md'], ['Design an experience.md', 'verger/DESIGN.md'],
-    ['Write a cartridge with an LLM.md', 'cartridges/WRITE-WITH-AN-LLM.md'], ['Cartridges explained.md', 'cartridges/README.md']]}
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'OFFLINE', 'WORKOUTS', 'WORKOUTS_STUDIO'):
+# The one plain file Sacristan keeps at the top of the Cartridges folder (readme.js).
+README_TEXT = open(os.path.join(REPO, 'folder', 'READ ME FIRST.txt'), encoding='utf-8').read()
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
@@ -43,6 +37,6 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js'))
-          .replace('/*OFFLINE*/', read('offline.js').replace('/*OFFLINE_FILES*/null', json.dumps(OFFLINE))))
+          .replace('/*README*/', read('readme.js').replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)
 print('wrote', out_path, len(out))

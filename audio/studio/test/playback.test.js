@@ -1,10 +1,10 @@
 // Drives Sacristan.html in jsdom with a fake mic, fake Web Audio and an in-memory folder.
 // Usage (needs jsdom): cp ../lib.js . && SACRISTY_LAME_STUB=1 python3 ../build.py /tmp/S.html && node playback.test.js /tmp/S.html new out.json [cartridge folder]
-// The cartridge folder (default: ndc in $SACRISTY_FIXTURES, a private folder of real cartridges) is copied into the in-memory folder, as he keeps it in iCloud.
+// The cartridge folder (default: course in test/fixtures, or $SACRISTY_FIXTURES) is copied into the in-memory folder, as he keeps it in iCloud.
 // (built with the stand-in encoder: the finishing runs for real, only the MP3 bytes are a stand-in)
 const fs = require("fs");
 const { JSDOM } = require("jsdom");
-const [, , file, mode, outPath, cartDir = (process.env.SACRISTY_FIXTURES || __dirname + "/../../../cartridges") + "/ndc"] = process.argv;
+const [, , file, mode, outPath, cartDir = (process.env.SACRISTY_FIXTURES || __dirname + "/fixtures") + "/course"] = process.argv;
 const html = fs.readFileSync(file, "utf8");
 const FIXC = JSON.parse(fs.readFileSync(cartDir + "/cartridge.json", "utf8")), TITLE = FIXC.title, CODE = FIXC.code, rxT = TITLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const Lib = (() => { const src = fs.readFileSync(__dirname + "/lib.js", "utf8"); const m = { exports: {} }; new Function("module", src)(m); return m.exports; })();
@@ -95,8 +95,12 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     pickFolder = bad; $("startBtn").click(); await until(() => /needs a fix/.test($("cartErr").textContent), "must-fix shown");
     ok(/two silences in a row/.test($("cartErr").textContent) && S("state.screen") === "home", "a cartridge with a mistake says what to fix: " + $("cartErr").textContent.replace(/\n/g, " "));
     const old = new FDir("Sacristy"); old.e.set("Sources", sources); old.e.set("Studio", new FDir("Studio")); old.e.set("Players", new FDir("Players"));
-    pickFolder = old; $("startBtn").click(); await until(() => /old layout/.test($("cartErr").textContent), "old layout refused");
-    ok(/one-time move/.test($("cartErr").textContent) && S("state.screen") === "home" && S("state.lib") === null, "a folder still in the old layout is sent to the one-time move: " + $("cartErr").textContent);
+    pickFolder = old; $("startBtn").click(); await until(() => /old app folders/.test($("cartErr").textContent), "old layout refused");
+    ok(/Tidy Cartridges/.test($("cartErr").textContent) && S("state.screen") === "home" && S("state.lib") === null, "a folder still in the old layout is sent to Tidy Cartridges: " + $("cartErr").textContent);
+    $("cartErr").textContent = "";
+    const moved = new FDir("Cartridges"); moved.e.set("Sources", sources); moved.e.set("Sacristy (offline copy)", new FDir("Sacristy (offline copy)")); moved.e.set("MP3s for any player", new FDir("MP3s for any player"));
+    pickFolder = moved; $("startBtn").click(); await until(() => /old app folders/.test($("cartErr").textContent), "untidied folder refused");
+    ok(S("state.lib") === null, "a folder with the offline copy and the plain MP3s still at the top is sent to Tidy Cartridges too");
     pickFolder = library;   // the Cartridges folder: its one cartridge in Sources opens
   }
   if (mode === "new") gumFail = { name: "NotAllowedError", msg: "Permission denied" };
@@ -157,7 +161,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   if (mode === "new") ok(!$("roomPlay").classList.contains("hidden"), "room tone has Play it back");
   ok(/dB/.test($("roomRes").textContent) && !/I heard/.test($("roomRes").textContent), "a still room tone, no sounds heard in it: " + $("roomRes").textContent);
   $("roomNext").click(); await until(() => S("state.screen") === "library", "library");
-  if (mode === "new") ok($("cNext").textContent === "Record next: Before Day 1 · Before you begin", "library offers the next day: " + $("cNext").textContent);
+  if (mode === "new") ok($("cNext").textContent === "Record next: Before Day 1 · " + S("DAYS[0].theme"), "library offers the next day: " + $("cNext").textContent);
   const day = S("DAYS[1]"); // Day 1
   doc.querySelectorAll(".day")[1].click(); await until(() => S("state.screen") === "record", "record");
   const parts = S("partsOf(state.day)").map((p) => p.id);
@@ -239,9 +243,10 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     ok(mm.parts[lastP].keep.endsWith(".flac") && back.length === oldSamples.length && back.every((x, i) => x === oldSamples[i]), "an old WAV take became FLAC with every sample the same");
     ok(!all["Finished/" + TITLE + ".verger.zip"], "no second copy of the cartridge in Finished");
     // the plain copy for any player, and the one-page report
-    const plainKeys = Object.keys(allLib).filter((k) => k.startsWith("MP3s for any player/"));
-    ok(plainKeys.length === 1 && new RegExp(`^MP3s for any player/${rxT}/01 [^/]+/002 Day 1 - [^/]+\\.mp3$`).test(plainKeys[0]), "plain numbered copy for any player: " + plainKeys[0]);
-    ok(allLib[plainKeys[0]] && allLib[plainKeys[0]].data.length === all[`Finished/${day.folder.split("/")[0]}/${day.name}.mp3`].data.length, "the plain copy is the same MP3");
+    const plainKeys = Object.keys(all).filter((k) => k.startsWith(TITLE + " - MP3s/"));
+    ok(plainKeys.length === 1 && new RegExp(`^${rxT} - MP3s/01 [^/]+/002 Day 1 - [^/]+\\.mp3$`).test(plainKeys[0]), "plain numbered copy for any player, in the cartridge's own folder: " + plainKeys[0]);
+    ok(Object.keys(allLib).every((k) => k.startsWith("Sources/") || k.endsWith(".verger.zip") || k === "READ ME FIRST.txt"), "nothing but the cartridge and READ ME FIRST at the top of Cartridges: " + Object.keys(allLib).filter((k) => !k.startsWith("Sources/")).join(", "));
+    ok(all[plainKeys[0]] && all[plainKeys[0]].data.length === all[`Finished/${day.folder.split("/")[0]}/${day.name}.mp3`].data.length, "the plain copy is the same MP3");
     const rep = all["Finished/Quality report.html"] && new TextDecoder().decode(all["Finished/Quality report.html"].data);
     ok(rep && rep.includes("Day 1") && /LUFS/.test(rep) && /(All 1 finished recordings are good|Redo something in|Worth a listen)/.test(rep), "quality report written: " + (rep || "").match(/<p class="top">([^<]*)/)?.[1]);
   }
