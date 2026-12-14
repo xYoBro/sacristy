@@ -129,7 +129,7 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
-  if (state.readings) return;
+  if (state.readings || state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;

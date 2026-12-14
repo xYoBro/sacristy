@@ -410,6 +410,32 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in Cartridges › MP3s for any player, the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
+<!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
+<div id="workouts" class="wrap hidden">
+  <h1 id="wkTitle"></h1>
+  <p class="sub" id="wkSub"></p>
+  <div id="wkMain">
+    <div class="card"><div id="wkDays" class="small"></div></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
+      <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+    </div>
+  </div>
+  <div id="wkEdit" class="hidden">
+    <div class="card">
+      <div class="label" id="wkEditName"></div>
+      <textarea id="wkArea" spellcheck="false" style="width:100%;min-height:55vh;font:15px/1.5 ui-monospace,Menlo,monospace;border:0;outline:0;resize:vertical;background:transparent;color:var(--ink)"></textarea>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="wkSave">Save</button>
+      <button class="btn" id="wkCancel">Cancel</button>
+    </div>
+  </div>
+  <div class="result hidden" id="wkRes" style="white-space:pre-wrap"></div>
+  <div class="card hidden" id="wkNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="wkNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
+  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p>
+</div>
+
 <!-- Day done -->
 <div id="done" class="wrap hidden">
   <h1 id="doneTitle"></h1>
@@ -481,6 +507,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 /*PAGES*/
 </script>
 <script>
+/*WORKOUTS*/
+</script>
+<script>
 // The open cartridge, read from its folder when the reader opens it (cartridge.js): DATA for recording, DISC for Verger.
 // W is what this cartridge calls things (defaults filled in); T is the same, lower case, for mid-sentence.
 let DATA = null, DISC = null, CART = null, W = null, T = null;
@@ -494,7 +523,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "director", "newcart"];
+const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart"];
 function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
@@ -788,9 +817,11 @@ async function openCartridge(h) {
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.lib) refreshOffline(state.lib).catch(() => {});   // the offline copy, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
-  state.readings = false;
+  state.readings = false; state.workouts = false;
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
+  // training days made from a lifting program: no recordings, see workouts-studio.js
+  if (cj && cj.workouts) { try { return await openWorkouts(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
   try { r = await Cartridge.fromFolder(h); }
@@ -893,6 +924,7 @@ function setStep(i) {
 }
 async function beginSetup() {
   if (state.readings) return showReadings();
+  if (state.workouts) return showWorkouts();
   await dir("takes/_sessions");
   show("setup"); setStep(0);
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
@@ -1620,6 +1652,7 @@ $("overBtn").onclick = askOver;
 $("useBtn").onclick = useTake;
 $("pp").onclick = playPause;
 /*READINGS_STUDIO*/
+/*WORKOUTS_STUDIO*/
 /*DIRECTOR*/
 /*OFFLINE*/
 const revScrub = scrubber($("pb"), $("pbt"), "review");

@@ -1,0 +1,113 @@
+/* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
+   cartridge.json "workouts" names the source: a Liftosaur program (Source/<name>.liftoscript) or the plain
+   Source/workouts.txt. Sacristan shows the days, lets the source be edited here, and packs the cartridge for Verger.
+   While the program is the source, Source/workouts.txt is written again from it each time, so a plain copy is always
+   there to edit by hand if the program ever goes away. The logic is in workouts.js (tested in Node). */
+const WK = { cart: null, r: null };
+const wkText = async (path) => { try { return new TextDecoder().decode(await readFile(path)); } catch (e) { return null; } };
+const wkSay = (text, cls) => { const b = $("wkRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.toggle("hidden", !text); };
+
+// Called by openCartridge when cartridge.json has a "workouts" line.
+async function openWorkouts(h, cj) {
+  if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "LIFT".`), { cartridge: true });
+  WK.cart = Workouts.settings(cj);
+  state.root = h; state.workouts = true;
+  DATA = { title: cj.title }; CART = WK.cart; W = WK.cart.words; T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
+  DISC_NAME = cartFile(cj);
+  document.title = `Sacristan · ${cj.title}`; $("cartTitle").textContent = cj.title;
+  if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
+  return true;
+}
+
+// Read the source, work out the days, and keep the plain copy current.
+async function wkBuild() {
+  WK.r = await Workouts.build(WK.cart, wkText);
+  if (WK.r.plain != null && (await wkText(Workouts.PLAIN)) !== WK.r.plain) await writeFile(Workouts.PLAIN, WK.r.plain);
+  return WK.r;
+}
+
+async function showWorkouts() {
+  show("workouts");
+  $("wkTitle").textContent = WK.cart.title;
+  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay("");
+  $("wkPack").disabled = true;
+  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit;
+  $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
+  const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
+  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
+  const box = $("wkDays"); box.innerHTML = "";
+  let week = null;
+  for (const d of Workouts.outline(r.program)) {
+    if (d.week !== week && weeks > 1) { week = d.week; const h = document.createElement("div"); h.className = "label"; h.style.marginTop = box.children.length ? "14px" : "0"; h.textContent = week; box.append(h); }
+    const p = document.createElement("p"); p.style.margin = "4px 0";
+    const b = document.createElement("b"); b.textContent = d.day; p.append(b, document.createTextNode(d.exercises.length ? ": " + d.exercises.join(", ") : ": rest"));
+    box.append(p);
+  }
+  const notes = r.warnings.slice();
+  if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
+  wkNotes(notes);
+  $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+}
+function wkNotes(list) {
+  $("wkNoteList").innerHTML = "";
+  for (const n of list) { const li = document.createElement("li"); li.textContent = n; $("wkNoteList").append(li); }
+  $("wkNotes").classList.toggle("hidden", !list.length);
+}
+
+// Edit the source by hand: the program while there is one, otherwise the plain file.
+async function wkOpenEdit() {
+  const path = WK.r ? WK.r.from : WK.cart.workouts;
+  const text = (await wkText(path)) ?? (await wkText(Workouts.PLAIN)) ?? "# Week 1\n## Day 1\n";
+  $("wkEditName").textContent = path.split("/").pop();
+  $("wkArea").value = text; $("wkArea").dataset.path = path;
+  $("wkMain").classList.add("hidden"); $("wkEdit").classList.remove("hidden"); wkSay("");
+  $("wkArea").focus();
+}
+async function wkSave() {
+  const path = $("wkArea").dataset.path;
+  let text = $("wkArea").value.replace(/\r\n?/g, "\n");
+  if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
+  const before = await wkText(path);
+  await writeFile(path, text);
+  try { await Workouts.build(Object.assign({}, WK.cart, { workouts: path }), wkText); }
+  catch (e) { wkSay(`Saved, but it needs a fix before it can be packed: ${e.message}`, "bad"); return; }
+  if (path === Workouts.PLAIN && WK.cart.workouts !== path) {   // the program went away: the plain file is the source from now on
+    const cj = await readJSON("cartridge.json", null);
+    if (cj) { cj.workouts = path; await writeJSON("cartridge.json", cj); WK.cart.workouts = path; }
+  }
+  await showWorkouts();
+  toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
+}
+
+// One zip: verger.json and the pictures its pages show.
+async function wkPack() {
+  $("wkPack").disabled = true; wkSay("Packing…");
+  try {
+    const r = await wkBuild(), man = r.manifest;
+    const fin = state.lib || await dir("Finished");
+    const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
+    let off = 0;
+    const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+    const missing = [];
+    try {
+      const json = new TextEncoder().encode(JSON.stringify(man));
+      let body = json, method = 0;
+      if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
+      await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
+      for (const src of r.images) {
+        let data; try { data = await readFile("Source/" + src); } catch (e) { missing.push(src); continue; }
+        await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      }
+      for (const part of Finish.zipCentral(entries, off)) await w.write(part);
+      await w.close();
+    } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+    try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
+    const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
+    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}.` +
+      (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
+      "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
+  } catch (e) { wkSay(e.message || String(e), "bad"); }
+  $("wkPack").disabled = false;
+}

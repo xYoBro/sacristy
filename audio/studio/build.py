@@ -8,6 +8,7 @@ import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PAGES = os.path.join(REPO, 'verger', 'tools', 'pages.js')   # Verger's own page converter, from the verger submodule
+LIFTO = os.path.join(REPO, 'verger', 'tools', 'liftoscript.js')   # and its lifting-program converter
 
 
 def read(*p):
@@ -30,7 +31,7 @@ OFFLINE = {'verger': VERGER_FILES, 'files': [
     ['../Start Here.html', 'folder/Start Here.html'], ['../READ ME FIRST.txt', 'folder/READ ME FIRST.txt'],
     ['Cartridge format.md', 'verger/FORMAT.md'], ['Design an experience.md', 'verger/DESIGN.md'],
     ['Write a cartridge with an LLM.md', 'cartridges/WRITE-WITH-AN-LLM.md'], ['Cartridges explained.md', 'cartridges/README.md']]}
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'OFFLINE'):
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'OFFLINE', 'WORKOUTS', 'WORKOUTS_STUDIO'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
@@ -39,6 +40,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*READINGS*/', read('readings.js').replace('</script', '<\\/script'))
           .replace('/*READINGS_STUDIO*/', read('readings-studio.js'))
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)
+          .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
+          .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js'))
           .replace('/*OFFLINE*/', read('offline.js').replace('/*OFFLINE_FILES*/null', json.dumps(OFFLINE))))
 open(out_path, 'w', encoding='utf-8').write(out)

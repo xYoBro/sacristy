@@ -410,6 +410,32 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in Cartridges › MP3s for any player, the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
 </div>
 
+<!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
+<div id="workouts" class="wrap hidden">
+  <h1 id="wkTitle"></h1>
+  <p class="sub" id="wkSub"></p>
+  <div id="wkMain">
+    <div class="card"><div id="wkDays" class="small"></div></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
+      <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+    </div>
+  </div>
+  <div id="wkEdit" class="hidden">
+    <div class="card">
+      <div class="label" id="wkEditName"></div>
+      <textarea id="wkArea" spellcheck="false" style="width:100%;min-height:55vh;font:15px/1.5 ui-monospace,Menlo,monospace;border:0;outline:0;resize:vertical;background:transparent;color:var(--ink)"></textarea>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn primary" id="wkSave">Save</button>
+      <button class="btn" id="wkCancel">Cancel</button>
+    </div>
+  </div>
+  <div class="result hidden" id="wkRes" style="white-space:pre-wrap"></div>
+  <div class="card hidden" id="wkNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="wkNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
+  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p>
+</div>
+
 <!-- Day done -->
 <div id="done" class="wrap hidden">
   <h1 id="doneTitle"></h1>
@@ -2534,6 +2560,373 @@ if (typeof require !== "undefined" && typeof module !== "undefined" && require.m
 
 </script>
 <script>
+// Liftoscript to Verger workout steps: a converter at the door, like pages.js.
+// Liftoscript is the plain-text program format of Liftosaur (liftosaur.com/doc/liftoscript). Verger never reads it:
+// this turns a program into ordinary Verger steps (FORMAT.md, "Workouts") before a cartridge is packed.
+// Only what to do and how long to rest is taken. Progression, logging and scripts stay with Liftosaur.
+//
+//   const L = require("./tools/liftoscript.js");     // or <script src="liftoscript.js"> → window.VergerLiftoscript
+//   const prog = L.parse(text)                       // → { weeks: [{ title, notes, days: [{ title, notes, exercises }] }], warnings }
+//   L.toText(prog, "program.liftoscript")            // → the plain workouts file (a Liftoscript subset) to read and edit by hand
+//   L.toSteps(prog, { rest: 120, advance: "tap", pages }) // → { groups, steps, warnings } ready for verger.json
+//   node tools/liftoscript.js program.liftoscript    // prints the plain workouts file
+//
+// Read: # Week and ## Day headers; Name, Equipment / sets / weight / rest; 3x8, 3x8-12, 1x5+ (as many as you can),
+// 1x5 135lb, 80%, @8, 90s rest, 60s|30s timed sets (and auto), 30s+|60s count-up holds, (Label) on sets,
+// warmup:, superset:, ...Name[week:day] reuse, Name[1-5] repeats, label: Name, A | ! B variations, used: none
+// templates, // notes (shown), /// comments (hidden), and \ line continuation. progress:, update: and {~ ~} scripts
+// are skipped. One addition of our own, hidden from Liftosaur: "/// page: Squat cues.md" above an exercise shows
+// that page during the rests after it.
+(function (root, make) {
+  if (typeof module === "object" && module.exports) module.exports = make();
+  else root.VergerLiftoscript = make();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const keyOf = (ex) => (ex.label ? ex.label + ":" : "") + ex.name.toLowerCase();
+
+  // One set group ("3x8-12 135lb @8 90s (Main)") → that many sets.
+  function setGroup(src, warn, where) {
+    const m = src.match(/^(\d+)\s*x\s*(\d+)(?:\s*-\s*(\d+))?(\+)?/i);
+    if (!m) { warn(`${where}: "${src}" isn't a set (like 3x8), so it was skipped.`); return []; }
+    const set = { reps: Number(m[2]) };
+    if (m[3]) set.to = Number(m[3]);
+    if (m[4]) set.plus = true;
+    Object.assign(set, values(src.slice(m[0].length), warn, where));
+    return Array.from({ length: Number(m[1]) }, () => clone(set));
+  }
+  // The values that can follow a set or stand in a shared section: weight, percent, RPE, timers, a label, auto.
+  function values(src, warn, where) {
+    const v = {};
+    let rest = src.replace(/\(([^)]{1,8})\)/, (_, l) => { v.label = l.trim(); return " "; });
+    for (const tok of rest.trim().split(/\s+/).filter(Boolean)) {
+      let m;
+      if ((m = tok.match(/^(\d+(?:\.\d+)?)(lb|kg)\+?$/i))) v.weight = { n: Number(m[1]), unit: m[2].toLowerCase() };
+      else if ((m = tok.match(/^(\d+(?:\.\d+)?)%\+?$/))) v.weight = { n: Number(m[1]), unit: "%" };
+      else if ((m = tok.match(/^@(\d+(?:\.\d+)?)\+?$/))) v.rpe = Number(m[1]);
+      else if ((m = tok.match(/^(\d+)s(\+)?\|(?:(\d+)s|\?)$/))) { v.seconds = Number(m[1]); if (m[2]) v.up = true; if (m[3] != null) v.rest = Number(m[3]); }
+      else if ((m = tok.match(/^(\d+)s$/))) v.rest = Number(m[1]);
+      else if (/^auto$/i.test(tok)) v.auto = true;
+      else if (tok === "?+") {} // Liftosaur asks for the weight; nothing to show
+      else warn(`${where}: "${tok}" wasn't understood, so it was left out.`);
+    }
+    return v;
+  }
+  function fill(sets, v, override) {
+    for (const s of sets) for (const [k, x] of Object.entries(v)) if (override || s[k] === undefined) s[k] = clone(x);
+  }
+
+  function parse(text) {
+    const warnings = [], warn = (w) => { if (!warnings.includes(w)) warnings.push(w); };
+    const src = String(text).replace(/\r\n?/g, "\n").replace(/\{~[\s\S]*?~\}/g, "{}").replace(/\\\n\s*/g, " ");
+    const weeks = [];
+    let week = null, day = null, notes = [], page = null, skipped = 0;
+    const newWeek = (title) => { week = { title, notes, days: [] }; weeks.push(week); day = null; };
+    const newDay = (title) => { if (!week) newWeek(`Week ${weeks.length + 1}`); day = { title, notes, exercises: [] }; week.days.push(day); };
+    src.split("\n").forEach((raw, n) => {
+      const line = raw.trim(), where = `Line ${n + 1}`;
+      if (!line) { notes = []; page = null; return; }
+      if (line.startsWith("///")) { const m = line.match(/^\/\/\/\s*page:\s*(.+)$/i); if (m) page = m[1].trim(); return; }
+      if (line.startsWith("//")) { const t = line.slice(2).trim(); if (!t) notes = []; else if (!t.startsWith("...")) notes.push(t); return; }
+      if (/^#\s/.test(line)) { newWeek(line.slice(1).trim()); notes = []; page = null; return; }
+      if (/^##\s/.test(line)) { newDay(line.slice(2).trim()); notes = []; page = null; return; }
+      if (line.startsWith("#")) { warn(`${where}: a heading needs # for a week or ## for a day.`); return; }
+      if (!day) newDay(`Day ${((week && week.days.length) || 0) + 1}`);
+      const ex = exercise(line, warn, where);
+      if (ex) { ex.notes = notes; if (page) ex.page = page; if (ex.skip) skipped += ex.skip; delete ex.skip; day.exercises.push(ex); }
+      notes = []; page = null;
+    });
+    if (skipped) warn("Progression (progress: and update:) stays in Liftosaur; it was left out here.");
+    resolve(weeks, warn);
+    return { weeks, warnings };
+  }
+
+  function exercise(line, warn, where) {
+    const parts = line.split("/").map((x) => x.trim());
+    let head = parts.shift(), m;
+    const ex = { name: "", sets: [] };
+    if ((m = head.match(/^([a-z][\w-]*):\s+(.+)$/i))) { ex.label = m[1]; head = m[2]; }
+    // variations: "Split Squat | ! Bulgarian Split Squat" → the one marked !, else the first
+    const opts = head.split("|").map((x) => x.trim()), pick = opts.find((x) => x.startsWith("!")) || opts[0];
+    head = pick.replace(/^!\s*/, "");
+    if ((m = head.match(/\[([^\]]*)\]\s*$/))) {
+      head = head.slice(0, m.index).trim();
+      const r = m[1].split(",").pop().trim(), w = r.match(/^(\d+)(?:-(\d+))?$/);
+      if (w && m[1].includes(",") || (w && w[2])) ex.weeks = [Number(w[1]), Number(w[2] || w[1])];
+    }
+    const [name, equip] = head.split(",").map((x) => x.trim());
+    ex.name = name; if (equip) ex.equipment = equip;
+    if (!ex.name) { warn(`${where}: a line with no exercise name was skipped.`); return null; }
+    const schemes = [];
+    let shared = {}, skip = 0;
+    for (const p of parts) {
+      if (!p) continue;
+      if ((m = p.match(/^warmup:\s*(.*)$/i))) { ex.warmup = /^none$/i.test(m[1].trim()) ? [] : m[1].split(",").flatMap((g) => setGroup(g.trim(), warn, where)); }
+      else if ((m = p.match(/^superset:\s*(\S+)/i))) ex.superset = m[1];
+      else if (/^(progress|update):/i.test(p)) skip++;
+      else if (/^used:\s*none$/i.test(p)) ex.template = true;
+      else if (/^id:/i.test(p)) {}
+      else if ((m = p.match(/^\.\.\.\s*(.+?)(?:\[(\d+)(?::(\d+))?\])?$/))) ex.reuse = m[3] ? { name: m[1].trim(), week: Number(m[2]), day: Number(m[3]) } : m[2] ? { name: m[1].trim(), day: Number(m[2]) } : { name: m[1].trim() };
+      else if (/^!?\s*\d+\s*x\s*\d/i.test(p)) schemes.push(p);
+      else if (/^[a-z]+:/i.test(p)) warn(`${where}: "${p}" wasn't understood, so it was left out.`);
+      else Object.assign(shared, values(p, warn, where));
+    }
+    const scheme = schemes.find((x) => x.startsWith("!")) || schemes[0];
+    if (scheme) ex.sets = scheme.replace(/^!\s*/, "").split(",").flatMap((g) => setGroup(g.trim(), warn, where));
+    ex.shared = shared;
+    if (!ex.reuse) { fill(ex.sets, shared); delete ex.shared; }
+    if (!ex.sets.length && !ex.reuse && !ex.template) warn(`${where}: ${ex.name} has no sets.`);
+    ex.skip = skip;
+    return ex;
+  }
+
+  // Repeats (Name[1-5]) and reuse (...Name[week:day]); templates (used: none) are only sources.
+  function resolve(weeks, warn) {
+    const find = (name, w, d) => {
+      const key = name.toLowerCase(), wk = weeks[w];
+      const days = !wk ? [] : d != null ? [wk.days[d]].filter(Boolean) : wk.days;
+      for (const day of days) for (const ex of day.exercises) if (keyOf(ex) === key || ex.name.toLowerCase() === key) return ex;
+      return null;
+    };
+    weeks.forEach((wk, w) => wk.days.forEach((day, d) => day.exercises.forEach((ex) => {
+      if (!ex.weeks) return;
+      for (let x = ex.weeks[0]; x <= ex.weeks[1]; x++) {
+        if (x - 1 === w) continue;
+        const to = weeks[x - 1];
+        if (!to) { warn(`${ex.name} repeats into week ${x}, which isn't in the program.`); continue; }
+        while (to.days.length <= d) to.days.push({ title: `Day ${to.days.length + 1}`, notes: [], exercises: [] });
+        const there = to.days[d].exercises.find((e) => keyOf(e) === keyOf(ex));
+        if (!there) { const c = clone(ex); delete c.weeks; to.days[d].exercises.push(c); }
+        else if (!there.sets.length && !there.reuse) { there.sets = clone(ex.sets); if (there.shared) fill(there.sets, there.shared, true); if (!there.warmup && ex.warmup) there.warmup = clone(ex.warmup); }
+      }
+      delete ex.weeks;
+    })));
+    weeks.forEach((wk, w) => wk.days.forEach((day, d) => {
+      for (const ex of day.exercises) {
+        if (!ex.reuse) continue;
+        const r = ex.reuse;
+        let from = find(r.name, r.week != null ? r.week - 1 : w, r.day != null ? r.day - 1 : null);
+        for (let b = w - 1; !from && r.week == null && b >= 0; b--) from = find(r.name, b, r.day != null ? r.day - 1 : null); // e.g. a template set out in week 1
+        if (!from) { warn(`${ex.name} reuses ${r.name}, which wasn't found.`); }
+        else {
+          if (!ex.sets.length) ex.sets = clone(from.sets);
+          if (ex.warmup === undefined && from.warmup) ex.warmup = clone(from.warmup);
+        }
+        fill(ex.sets, ex.shared || {}, true);
+        delete ex.reuse; delete ex.shared;
+      }
+    }));
+    for (const wk of weeks) for (const day of wk.days) {
+      day.exercises = day.exercises.filter((ex) => !ex.template);
+      for (const ex of day.exercises) delete ex.shared;
+    }
+  }
+
+  // ---------- the plain workouts file ----------
+  const num = (n) => String(Math.round(n * 100) / 100);
+  function setText(s) {
+    let t = `${s.reps}${s.to ? "-" + s.to : ""}${s.plus ? "+" : ""}`;
+    if (s.weight) t += " " + num(s.weight.n) + s.weight.unit;
+    if (s.rpe != null) t += " @" + num(s.rpe);
+    if (s.seconds) t += ` ${s.seconds}s${s.up ? "+" : ""}|${s.rest != null ? s.rest + "s" : "?"}`;
+    else if (s.rest != null) t += ` ${s.rest}s`;
+    if (s.auto) t += " auto";
+    if (s.label) t += ` (${s.label})`;
+    return t;
+  }
+  function groups(sets) {
+    const out = [];
+    for (const s of sets) { const t = setText(s), last = out[out.length - 1]; if (last && last.t === t) last.n++; else out.push({ t, n: 1 }); }
+    return out.map((g) => g.t.replace(/^/, g.n + "x")).join(", ");
+  }
+  function toText(prog, madeFrom) {
+    const L = [];
+    if (madeFrom) L.push(`/// Made from ${madeFrom}. Edit that file to change the workouts: this one is written again from it.`, "");
+    else L.push("/// The workouts. Edit by hand: # Week, ## Day, then one exercise a line, as Name / sets / rest (see DESIGN.md).", "");
+    for (const wk of prog.weeks) {
+      for (const n of wk.notes || []) L.push("// " + n);
+      L.push("# " + wk.title, "");
+      for (const day of wk.days) {
+        for (const n of day.notes || []) L.push("// " + n);
+        L.push("## " + day.title);
+        for (const ex of day.exercises) {
+          for (const n of ex.notes || []) L.push("// " + n);
+          if (ex.page) L.push("/// page: " + ex.page);
+          const parts = [(ex.label ? ex.label + ": " : "") + ex.name + (ex.equipment ? ", " + ex.equipment : "")];
+          if (ex.sets.length) parts.push(groups(ex.sets));
+          if (ex.warmup) parts.push("warmup: " + (ex.warmup.length ? groups(ex.warmup) : "none"));
+          if (ex.superset) parts.push("superset: " + ex.superset);
+          L.push(parts.join(" / "));
+        }
+        L.push("");
+      }
+    }
+    return L.join("\n").replace(/\n+$/, "\n");
+  }
+
+  // ---------- Verger steps ----------
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  function weightText(w, warm) {
+    if (!w) return "";
+    if (w.unit === "%") return warm ? `${num(w.n)}% of your working weight` : `${num(w.n)}% of your max`;
+    return `${num(w.n)} ${w.unit}`;
+  }
+  function setLine(s, k, n, warm) {
+    const bits = [`${warm ? "Warm-up" : "Set"} ${k} of ${n}`];
+    if (s.seconds && !s.up) bits.push(`hold ${mmss(s.seconds)}`);
+    else if (s.seconds) bits.push(`hold as long as you can, at least ${mmss(s.seconds)}`);
+    else bits.push(`${s.reps}${s.to ? "–" + s.to : ""}${s.plus ? "+" : ""} rep${s.reps === 1 && !s.to && !s.plus ? "" : "s"}${s.plus ? " (as many as you can)" : ""}`);
+    if (s.weight) bits.push(weightText(s.weight, warm));
+    if (s.rpe != null) bits.push(`RPE ${num(s.rpe)}`);
+    if (s.label) bits.push(s.label);
+    return bits.join(" · ");
+  }
+  const title = (ex) => ex.name + (ex.equipment ? ` (${ex.equipment.toLowerCase()})` : "");
+
+  // A day's exercises → guided moves. Supersets take one set of each in turn before resting.
+  function dayMoves(day, o, pageId, warn) {
+    const moves = [], rounds = [];
+    for (let j = 0; j < day.exercises.length; j++) {
+      const ex = day.exercises[j], group = [ex];
+      while (ex.superset && day.exercises[j + 1] && day.exercises[j + 1].superset === ex.superset) group.push(day.exercises[++j]);
+      rounds.push(group);
+    }
+    rounds.forEach((group) => {
+      const page = (ex) => (ex.page ? pageId(ex.page) : null);
+      const note = (ex) => (ex.notes || []).join(" ") || undefined;
+      for (const ex of group) (ex.warmup || []).forEach((s, k) => {
+        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.warmup.length, true), note: k === 0 ? note(ex) : undefined }));
+        moves.push({ name: "Rest", seconds: s.rest != null ? s.rest : 60, page: page(ex), advance: o.advance });
+      });
+      const most = Math.max(...group.map((ex) => ex.sets.length));
+      for (let k = 0; k < most; k++) group.forEach((ex, g) => {
+        const s = ex.sets[k]; if (!s) return;
+        const auto = s.auto || o.advance === "auto";
+        moves.push(clean({ name: title(ex), line: setLine(s, k + 1, ex.sets.length), note: k === 0 && !(ex.warmup || []).length ? note(ex) : undefined, seconds: s.seconds && !s.up ? s.seconds : undefined, advance: s.seconds && !s.up && auto ? "auto" : undefined }));
+        const lastInRound = g === group.length - 1 || !group.slice(g + 1).some((x) => x.sets[k]);
+        const rest = s.rest != null ? s.rest : lastInRound ? o.rest : 0;
+        if (rest > 0) moves.push(clean({ name: "Rest", seconds: rest, page: page(ex), advance: auto ? "auto" : undefined }));
+      });
+    });
+    while (moves.length && moves[moves.length - 1].name === "Rest") moves.pop();   // nothing to rest for after the last set
+    return moves;
+  }
+  function clean(m) { for (const k of Object.keys(m)) if (m[k] === undefined) delete m[k]; return m; }
+
+  // opts: prefix for step ids ("lift"), rest when none is given (120 s), advance ("tap" or "auto"),
+  // pages(name) → { title, blocks } for a "/// page:" file, or null if it isn't there.
+  function toSteps(prog, opts = {}) {
+    const o = Object.assign({ prefix: "lift", rest: 120, advance: "tap", pages: () => null }, opts);
+    const warnings = [], warn = (w) => { if (!warnings.includes(w)) warnings.push(w); };
+    const groupsOut = [], steps = [], many = prog.weeks.length > 1;
+    prog.weeks.forEach((wk, w) => {
+      const gid = `${o.prefix}-w${String(w + 1).padStart(2, "0")}`;
+      if (many) groupsOut.push({ id: gid, title: wk.title.replace(/^week\s*\d+\s*[-–:·]?\s*/i, "") || (wk.notes || [])[0] || "Training" });
+      wk.days.forEach((day, d) => {
+        const id = `${gid}-d${d + 1}`, panels = [], pageIds = new Map();
+        const pageId = (name) => {
+          if (pageIds.has(name)) return pageIds.get(name);
+          const pg = o.pages(name); if (!pg) { warn(`The page "${name}" wasn't found, so it was left out.`); pageIds.set(name, undefined); return undefined; }
+          const pid = "page-" + (pageIds.size + 1); pageIds.set(name, pid);
+          panels.push({ id: pid, title: pg.title || name, blocks: pg.blocks || [] });
+          return pid;
+        };
+        const step = { id, label: `Day ${d + 1}`, title: day.title.match(/^day\s*\d+$/i) ? day.exercises.map((e) => e.name).slice(0, 3).join(", ") || "Rest day" : day.title };
+        if (many) step.group = gid;
+        if (day.notes && day.notes.length) step.aim = day.notes.join(" ");
+        if (day.exercises.length) {
+          const moves = dayMoves(day, o, pageId, warn);
+          const list = day.exercises.map((ex) => `${title(ex)}: ${ex.sets.length} set${ex.sets.length === 1 ? "" : "s"}`);
+          panels.unshift({ id: "workout", title: "Workout", hint: `${day.exercises.length} exercise${day.exercises.length === 1 ? "" : "s"}`, start: true,
+            guided: { advance: o.advance === "auto" ? "auto" : "tap", end: "Finish", moves }, blocks: [{ t: "ul", items: list }] });
+          step.panels = panels;
+        }
+        steps.push(step);
+      });
+    });
+    return { groups: groupsOut, steps, warnings };
+  }
+
+  return { parse, toText, toSteps };
+});
+
+if (typeof require !== "undefined" && typeof module !== "undefined" && require.main === module) {
+  const fs = require("fs"), L = module.exports, f = process.argv[2];
+  if (!f) { console.error("node tools/liftoscript.js program.liftoscript"); process.exit(2); }
+  const p = L.parse(fs.readFileSync(f, "utf8"));
+  process.stdout.write(L.toText(p, f.split(/[\\/]/).pop()));
+  for (const w of p.warnings) console.error(w);
+}
+// Workouts: a cartridge of training days made from a lifting program, with no recordings.
+// cartridge.json names the one file that is the source:
+//   "workouts": "Source/program.liftoscript"   a Liftosaur program (Source/workouts.txt is written again from it)
+//   "workouts": "Source/workouts.txt"          the plain workouts file, edited by hand
+// If the program file is gone, the plain file stands in for it, and Sacristan says so.
+// The program becomes Verger steps through Verger's own converter (verger/tools/liftoscript.js, from the verger
+// submodule), and "/// page: name.md" lines bring in pages from Source/pages through verger/tools/pages.js.
+// No browser APIs here: read(path) is given in, so it runs in Node too (test/workouts.test.js).
+const Workouts = (() => {
+  const L = typeof VergerLiftoscript !== "undefined" ? VergerLiftoscript : require("../../verger/tools/liftoscript.js");
+  const P = typeof VergerPages !== "undefined" ? VergerPages : require("../../verger/tools/pages.js");
+  const PLAIN = "Source/workouts.txt";
+  const fail = (msg) => { const e = new Error(msg); e.cartridge = true; throw e; };
+
+  // cartridge.json with what a workout cartridge assumes when it doesn't say.
+  function settings(c) {
+    for (const k of ["code", "title", "workouts"]) if (!c[k]) fail(`cartridge.json: needs a "${k}".`);
+    if (!/\.(liftoscript|txt)$/i.test(c.workouts)) fail(`cartridge.json: "workouts" names a .liftoscript program or ${PLAIN}.`);
+    if (c.advance && !["tap", "auto"].includes(c.advance)) fail(`cartridge.json: "advance" is "tap" (wait for a tap after each rest) or "auto" (go on by itself).`);
+    return Object.assign({ pace: "free", advance: "tap", rest: 120 }, c, {
+      id: c.id || c.code.toLowerCase(),
+      words: Object.assign({ step: "Day", steps: "Days", group: "Week", groups: "Weeks" }, c.words || {}),
+    });
+  }
+
+  // Everything Sacristan shows and packs. read(path) → the file's text, or null if it isn't there.
+  async function build(cj, read) {
+    const cart = settings(cj), warnings = [];
+    let from = cart.workouts, text = await read(from), fellBack = false;
+    if (text == null && from !== PLAIN) {
+      text = await read(PLAIN);
+      if (text == null) fail(`There's no ${from}, and no ${PLAIN} to stand in for it.`);
+      fellBack = true; from = PLAIN;
+    }
+    if (text == null) fail(`There's no ${from}. Put the workouts there.`);
+    const program = L.parse(text);
+    warnings.push(...program.warnings);
+    if (!program.weeks.some((w) => w.days.some((d) => d.exercises.length))) fail(`${from} has no exercises yet.`);
+    const pageText = {};
+    for (const wk of program.weeks) for (const d of wk.days) for (const ex of d.exercises) if (ex.page && !(ex.page in pageText)) pageText[ex.page] = await read("Source/pages/" + ex.page);
+    const images = new Set();
+    const pages = (name) => {
+      if (pageText[name] == null) return null;
+      const pg = P.fromFile("pages/" + name, pageText[name]);
+      for (const w of pg.warnings || []) warnings.push(`${name}: ${w}`);
+      for (const b of pg.blocks) if (b.t === "image" || b.t === "file") images.add(b.src);
+      return pg;
+    };
+    const made = L.toSteps(program, { prefix: cart.code.toLowerCase(), rest: cart.rest, advance: cart.advance, pages });
+    warnings.push(...made.warnings);
+    const manifest = { verger: 1, id: cart.id, title: cart.title, version: new Date().toISOString().slice(0, 10), pace: cart.pace, words: cart.words, groups: made.groups, steps: made.steps };
+    for (const k of ["subtitle", "author", "end"]) if (cart[k]) manifest[k] = cart[k];
+    // the plain file: written again from the program, so it is always there to edit if the program goes away
+    const plain = from === PLAIN ? null : L.toText(program, from.split("/").pop());
+    return { cart, manifest, program, from, fellBack, plain, images: [...images], warnings };
+  }
+
+  // A line per day, for the screen: "Week 1 · Push: Bench Press, Plank".
+  function outline(program) {
+    const out = [];
+    program.weeks.forEach((wk) => wk.days.forEach((d) => out.push({ week: wk.title, day: d.title, exercises: d.exercises.map((e) => `${e.name} ${e.sets.length}×`) })));
+    return out;
+  }
+
+  return { build, outline, settings, PLAIN };
+})();
+if (typeof module !== "undefined") module.exports = Workouts;
+
+</script>
+<script>
 // The open cartridge, read from its folder when the reader opens it (cartridge.js): DATA for recording, DISC for Verger.
 // W is what this cartridge calls things (defaults filled in); T is the same, lower case, for mid-sentence.
 let DATA = null, DISC = null, CART = null, W = null, T = null;
@@ -2547,7 +2940,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "director", "newcart"];
+const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart"];
 function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
@@ -2841,9 +3234,11 @@ async function openCartridge(h) {
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.lib) refreshOffline(state.lib).catch(() => {});   // the offline copy, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
-  state.readings = false;
+  state.readings = false; state.workouts = false;
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
+  // training days made from a lifting program: no recordings, see workouts-studio.js
+  if (cj && cj.workouts) { try { return await openWorkouts(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
   try { r = await Cartridge.fromFolder(h); }
@@ -2946,6 +3341,7 @@ function setStep(i) {
 }
 async function beginSetup() {
   if (state.readings) return showReadings();
+  if (state.workouts) return showWorkouts();
   await dir("takes/_sessions");
   show("setup"); setStep(0);
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
@@ -4048,6 +4444,120 @@ async function rdStart() {
   }
 }
 
+/* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
+   cartridge.json "workouts" names the source: a Liftosaur program (Source/<name>.liftoscript) or the plain
+   Source/workouts.txt. Sacristan shows the days, lets the source be edited here, and packs the cartridge for Verger.
+   While the program is the source, Source/workouts.txt is written again from it each time, so a plain copy is always
+   there to edit by hand if the program ever goes away. The logic is in workouts.js (tested in Node). */
+const WK = { cart: null, r: null };
+const wkText = async (path) => { try { return new TextDecoder().decode(await readFile(path)); } catch (e) { return null; } };
+const wkSay = (text, cls) => { const b = $("wkRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.toggle("hidden", !text); };
+
+// Called by openCartridge when cartridge.json has a "workouts" line.
+async function openWorkouts(h, cj) {
+  if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "LIFT".`), { cartridge: true });
+  WK.cart = Workouts.settings(cj);
+  state.root = h; state.workouts = true;
+  DATA = { title: cj.title }; CART = WK.cart; W = WK.cart.words; T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
+  DISC_NAME = cartFile(cj);
+  document.title = `Sacristan · ${cj.title}`; $("cartTitle").textContent = cj.title;
+  if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
+  return true;
+}
+
+// Read the source, work out the days, and keep the plain copy current.
+async function wkBuild() {
+  WK.r = await Workouts.build(WK.cart, wkText);
+  if (WK.r.plain != null && (await wkText(Workouts.PLAIN)) !== WK.r.plain) await writeFile(Workouts.PLAIN, WK.r.plain);
+  return WK.r;
+}
+
+async function showWorkouts() {
+  show("workouts");
+  $("wkTitle").textContent = WK.cart.title;
+  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay("");
+  $("wkPack").disabled = true;
+  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit;
+  $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
+  const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
+  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
+  const box = $("wkDays"); box.innerHTML = "";
+  let week = null;
+  for (const d of Workouts.outline(r.program)) {
+    if (d.week !== week && weeks > 1) { week = d.week; const h = document.createElement("div"); h.className = "label"; h.style.marginTop = box.children.length ? "14px" : "0"; h.textContent = week; box.append(h); }
+    const p = document.createElement("p"); p.style.margin = "4px 0";
+    const b = document.createElement("b"); b.textContent = d.day; p.append(b, document.createTextNode(d.exercises.length ? ": " + d.exercises.join(", ") : ": rest"));
+    box.append(p);
+  }
+  const notes = r.warnings.slice();
+  if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
+  wkNotes(notes);
+  $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+}
+function wkNotes(list) {
+  $("wkNoteList").innerHTML = "";
+  for (const n of list) { const li = document.createElement("li"); li.textContent = n; $("wkNoteList").append(li); }
+  $("wkNotes").classList.toggle("hidden", !list.length);
+}
+
+// Edit the source by hand: the program while there is one, otherwise the plain file.
+async function wkOpenEdit() {
+  const path = WK.r ? WK.r.from : WK.cart.workouts;
+  const text = (await wkText(path)) ?? (await wkText(Workouts.PLAIN)) ?? "# Week 1\n## Day 1\n";
+  $("wkEditName").textContent = path.split("/").pop();
+  $("wkArea").value = text; $("wkArea").dataset.path = path;
+  $("wkMain").classList.add("hidden"); $("wkEdit").classList.remove("hidden"); wkSay("");
+  $("wkArea").focus();
+}
+async function wkSave() {
+  const path = $("wkArea").dataset.path;
+  let text = $("wkArea").value.replace(/\r\n?/g, "\n");
+  if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
+  const before = await wkText(path);
+  await writeFile(path, text);
+  try { await Workouts.build(Object.assign({}, WK.cart, { workouts: path }), wkText); }
+  catch (e) { wkSay(`Saved, but it needs a fix before it can be packed: ${e.message}`, "bad"); return; }
+  if (path === Workouts.PLAIN && WK.cart.workouts !== path) {   // the program went away: the plain file is the source from now on
+    const cj = await readJSON("cartridge.json", null);
+    if (cj) { cj.workouts = path; await writeJSON("cartridge.json", cj); WK.cart.workouts = path; }
+  }
+  await showWorkouts();
+  toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
+}
+
+// One zip: verger.json and the pictures its pages show.
+async function wkPack() {
+  $("wkPack").disabled = true; wkSay("Packing…");
+  try {
+    const r = await wkBuild(), man = r.manifest;
+    const fin = state.lib || await dir("Finished");
+    const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
+    let off = 0;
+    const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+    const missing = [];
+    try {
+      const json = new TextEncoder().encode(JSON.stringify(man));
+      let body = json, method = 0;
+      if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
+      await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
+      for (const src of r.images) {
+        let data; try { data = await readFile("Source/" + src); } catch (e) { missing.push(src); continue; }
+        await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      }
+      for (const part of Finish.zipCentral(entries, off)) await w.write(part);
+      await w.close();
+    } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
+    try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
+    const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
+    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}.` +
+      (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
+      "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
+  } catch (e) { wkSay(e.message || String(e), "bad"); }
+  $("wkPack").disabled = false;
+}
+
 // The director's view: changes to a cartridge's scripts.txt, made one line at a time.
 // Every change edits only the lines it is about, so the rest of the file stays byte for byte as it was,
 // and a recorded part is only marked to record again when its own words change.
@@ -4457,7 +4967,7 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
-  if (state.readings) return;
+  if (state.readings || state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;

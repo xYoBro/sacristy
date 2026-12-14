@@ -211,3 +211,26 @@ the **Books** shelf, where any book plays any time and keeps its own place.
   files). Older entries are re-judged on the next run without finishing them again.
 - Tests: `node audio/studio/test/readings.test.js` (the plan and the files) and, with jsdom,
   `node audio/studio/test/readings-studio.test.js /tmp/S.html` (the screen, end to end, with stand-in audio).
+
+## Workouts: training days made from a lifting program
+
+A workouts cartridge has no recordings. Its days are made from a program, and Verger walks through each one:
+Start, each set, a timed rest with a bell, the next set. Only what to do and how long to rest is taken; progression
+and logging stay with Liftosaur. `example-workouts/` is a worked example.
+
+    Example Workouts/
+      cartridge.json                 "workouts": "Source/program.liftoscript"
+      Source/program.liftoscript     the program, pasted from Liftosaur (or written by hand)
+      Source/workouts.txt            the plain copy: Sacristan writes it again from the program each time
+      Source/pages/Breathing.md      a page shown during rests ("/// page: Breathing.md" above an exercise)
+
+cartridge.json takes `"advance": "tap"` (wait for a tap after each rest, the default) or `"auto"` (go on by itself),
+and `"rest"` in seconds for sets that don't say (120). One exercise can differ: `60s|30s auto` on a timed set.
+
+In Sacristan the cartridge opens on its own screen: the days, **Edit the workouts** (the program, or the plain file
+when the program is gone) and **Pack for Verger**. If the program is ever lost, the plain file stands in; once it is
+edited by hand it becomes the source and cartridge.json is changed to say so. The format is in Verger:
+`verger/FORMAT.md` ("Workouts") and `verger/tools/liftoscript.js`, which Sacristan uses straight from the submodule.
+
+Tests: `node audio/studio/test/workouts.test.js` (the program, the plain file, Verger's check) and
+`node audio/studio/test/workouts-studio.test.js /tmp/S.html` (the screen, in jsdom).

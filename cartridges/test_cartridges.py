@@ -22,6 +22,11 @@ for cj in sorted(ROOT.glob("cartridges/*/cartridge.json")):
         good = r.returncode == 0 and "FAIL" not in r.stdout and "PASS" in r.stdout
         print("PASS" if good else "FAIL", cart["code"], "plan, books and files resolve (readings.test.js)", (r.stdout + r.stderr)[-300:] if not good else ""); ok &= good
         continue
+    if "workouts" in cart:   # training days made from a lifting program: no recordings; built and checked in node
+        r = subprocess.run(["node", ROOT / "audio/studio/test/workouts.test.js"], capture_output=True, text=True)
+        good = r.returncode == 0 and "FAIL" not in r.stdout and "PASS" in r.stdout
+        print("PASS" if good else "FAIL", cart["code"], "program builds into days and passes the checks (workouts.test.js)", (r.stdout + r.stderr)[-300:] if not good else ""); ok &= good
+        continue
     tmp = Path(tempfile.mkdtemp())
     r = run(ROOT / "audio/pipeline/course_data.py", cj, "--check")
     good = r.returncode == 0
