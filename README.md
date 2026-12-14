@@ -1,6 +1,6 @@
 # Sacristy
 
-Sacristy is a small suite for making guided audio "cartridges" and playing them. Its front page,
+Sacristy is a small suite for making "cartridges" and playing them: material meant to be gone through a step at a time, mostly recordings with their text, sometimes pages or workouts. Its front page,
 **https://xyobro.github.io/sacristy/**, opens both apps and is the plain-language tour of the whole system, for
 picking it back up after a break (`index.html` here).
 What the suite is for, and the rules that keep it that way: [verger/VISION.md](verger/VISION.md).
@@ -90,6 +90,8 @@ liturgical books teach a system without a teacher in the room:
   Cartridges folder at the middle; a session in Sacristan shows its redo going back.
 - **One idea to a section, with room around it.** Large serif heads, short lines with a bold lead-in, wide margins.
   Nothing on a screen that isn't needed there.
+- **Words.** "Material" is whatever a cartridge holds; "recording" means audio and nothing else; "step" is one
+  unit of it. Never "content".
 
 Verger keeps its own look, which its screenshot tests hold in place.
 
