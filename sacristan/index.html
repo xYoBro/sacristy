@@ -274,6 +274,10 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .dv-pic input{display:none}
 #director .piece .dv-input{margin:0 0 12px}
 #director .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}
+#director .rdv-says{font-size:13px;margin:4px 0 0;color:var(--soft)}
+#director .rdv-says.rdv-ok{color:var(--good)}#director .rdv-says.rdv-warn{color:var(--warn)}#director .rdv-says.rdv-bad{color:var(--bad)}
+#director .rbox>.k{font-size:13px;color:var(--soft);margin:0 0 4px}
+#director .r .none{color:var(--faint);font-size:15px}
 #director .muted{color:var(--soft)}
 .chip.read{border-color:var(--line);color:var(--faint)}
 </style>
@@ -455,6 +459,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn primary" id="rdGo" disabled>Finish and pack</button>
       <button class="btn hidden" id="rdStop">Stop for now</button>
       <button class="btn hidden" id="rdReport">Open the quality report</button>
+      <button class="btn" id="rdDirector">Director's view</button>
     </div>
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
@@ -2290,11 +2295,26 @@ const Readings = (() => {
     return m;
   }
 
-  // Source/stories.tsv (optional): section, story, readings (as in the plan, ";" between them). A story plays its
-  // chapters from the same recordings as the books and the year, so what's heard is ticked everywhere.
-  function parseStories(text) {
-    return lines(text || "").map((l) => { const [section, title, readings] = cols(l); return { section: section || "Stories", title: title || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean) }; })
+  // Source/lists.tsv (optional): the lists that open the shelf, one entry a line: list, title, readings (as in the
+  // plan, ";" between them). An entry plays its chapters from the same recordings as the books and the year, so
+  // what's heard is ticked everywhere. Sacristan's director's view writes this file; it can be written by hand too.
+  const LISTS_HEAD = "# The lists that open the shelf, in this order: list, title, readings (as in the plan, \";\" between them).\n" +
+    "# One entry a line, a tab between the columns. Sacristan's director's view keeps this file; lines starting with # are notes.\n";
+  function parseLists(text) {
+    return lines(text || "").map((l) => { const [section, title, readings] = cols(l); return { section: section || "List", title: title || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean) }; })
       .filter((x) => x.title && x.readings.length);
+  }
+  // [{ title, items: [{ title, readings: [..] }] }] as lists.tsv: the notes at its top kept, a list's entries together.
+  function listsText(sections, head = LISTS_HEAD) {
+    const clean = (x) => String(x).replace(/[\t\r\n]+/g, " ").trim();
+    return head + sections.flatMap((s) => s.items.map((it) => [clean(s.title), clean(it.title), it.readings.map(clean).join("; ")].join("\t"))).join("\n") + "\n";
+  }
+  // lists.tsv as lists in order, each with its entries: what the director's view shows and changes.
+  function groupLists(text) {
+    const head = (text || "").split(/\r?\n/).filter((l) => l.startsWith("#")).join("\n");
+    const sections = [];
+    for (const e of parseLists(text)) { let s = sections.find((x) => x.title === e.section); if (!s) sections.push((s = { title: e.section, items: [] })); s.items.push({ title: e.title, readings: e.readings }); }
+    return { head: head ? head + "\n" : LISTS_HEAD, sections };
   }
 
   // Book names, longest first, so "1 John" is never read as "John".
@@ -2435,14 +2455,13 @@ const Readings = (() => {
     // checks: every day once and in order, every recording heard somewhere
     plan.forEach((d, k) => { if (d.day !== k + 1) errors.push(`Source/plan.tsv: line ${k + 1} is day ${d.day}; the days must run 1, 2, 3 in order.`); });
     const heard = new Set(days.flatMap((d) => d.tracks)), tracks = recs.flatMap((r) => r.pieces.map((p) => ({ ...p, b: r.b, rec: r })));
-    // the stories, each as the tracks that hold its chapters (and, for verses, the pieces those verses are in)
+    // the lists, each entry as the tracks that hold its chapters (and, for verses, the pieces those verses are in)
     const span = (t) => { const ps = t.rec.pieces, k = ps.findIndex((p) => p.id === t.id);
       if (ps.length > 1) return [t.from, k + 1 < ps.length ? ps[k + 1].from - 1 : Infinity];
       if (t.rec.part) { const [a, z] = t.rec.part.split("-").map(Number); return [a, z]; } return [1, Infinity]; };
-    const stories = [], slugs = new Set();
-    for (const st of parseStories(text.stories)) {
+    const place = (refs) => {   // { ids, bad, miss }: the tracks, the readings it can't read, the chapters not recorded
       const ids = [], bad = [], miss = [];
-      for (const ref of st.readings) {
+      for (const ref of refs) {
         const rp = readingPartsFixed(ref, nm);
         if (rp.error) { bad.push(rp.error); continue; }
         for (const it of rp.items) {
@@ -2452,11 +2471,16 @@ const Readings = (() => {
           for (const t of got) if (!ids.includes(t.id)) ids.push(t.id);
         }
       }
-      if (bad.length) { notes.push(`Source/stories.tsv, “${st.title}”: ${bad.join(" ")} Left out.`); continue; }
-      let slug = st.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "story", n = 2;
+      return { ids, bad, miss };
+    };
+    const lists = [], slugs = new Set();
+    for (const st of parseLists(text.lists)) {
+      const { ids, bad, miss } = place(st.readings);
+      if (bad.length) { notes.push(`Source/lists.tsv, “${st.title}”: ${bad.join(" ")} Left out.`); continue; }
+      let slug = st.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "entry", n = 2;
       while (slugs.has(slug)) slug = slug.replace(/-\d+$/, "") + "-" + n++;
       slugs.add(slug);
-      stories.push({ id: `${code}-S-${slug}`, section: st.section, title: st.title, readings: st.readings, tracks: ids, missing: miss });
+      lists.push({ id: `${code}-S-${slug}`, section: st.section, title: st.title, readings: st.readings, tracks: ids, missing: miss });
     }
     const notInPlan = tracks.filter((t) => !heard.has(t.id));
     if (notInPlan.length) notes.push(`Not in the plan, so only on the Books shelf: ${notInPlan.map((t) => t.title).join(", ")}.`);
@@ -2474,7 +2498,7 @@ const Readings = (() => {
       }
     }
     if (unused.length) notes.push(`Not a chapter I can place, so left out: ${unused.join(", ")}.`);
-    return { books, plan, days, recordings: recs, tracks, stories, errors, notes };
+    return { books, plan, days, recordings: recs, tracks, lists, errors, notes, place };
   }
 
   /* The cartridge Verger plays. done: {trackId: {seconds}} for every finished track (others are left out).
@@ -2497,7 +2521,7 @@ const Readings = (() => {
       };
     });
     const sections = [];
-    for (const st of r.stories || []) {   // the stories first, then every book
+    for (const st of r.lists || []) {   // the lists first, then every book
       const ids = st.tracks.filter((t) => have.has(t));
       if (!ids.length) continue;
       let s = sections.find((x) => x.title === st.section); if (!s) sections.push((s = { title: st.section, items: [] }));
@@ -2525,7 +2549,7 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseStories, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;
 
@@ -4256,6 +4280,9 @@ const RD_AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
 const fmtN = (n) => n.toLocaleString("en-US");
 const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s / 60), m = s % 60; return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
 
+const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
+// What the cartridge is made from besides the recordings: a change here means it should be packed again.
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || ""]));
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
@@ -4287,7 +4314,7 @@ async function openReadings(h, cj) {
 async function rdResolve() {
   const R = RD.cart.readings;
   RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
-    stories: await rdText(R.stories || "Source/stories.tsv").catch(() => "") };   // optional: a Stories shelf beside the books
+    lists: await rdText(rdListsPath()).catch(() => "") };   // optional: lists that open the shelf (the director's view keeps them)
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
@@ -4490,6 +4517,7 @@ async function rdPack(say) {
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, RD.cart, DISC_NAME); } catch (e) {}
+  RD.packed = rdMadeOf(); try { await kv.set(`rdpacked:${state.root.name}`, RD.packed); } catch (e) {}
   return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off };
 }
 
@@ -4619,6 +4647,245 @@ async function rdStart() {
     const c = rdCounts(); $("rdGo").textContent = c.left.length ? "Carry on" : "Pack again";
   }
 }
+/* ---------- the director's view of a reading cartridge: the lists that open its shelf ----------
+   Same screen and look as a recorded cartridge's director's view (director-view.js), its own sheet. It changes one
+   file, Source/lists.tsv (Readings.listsText), keeps the earlier one in Source › Older versions, and never touches a
+   recording. Each entry is checked against the recordings as it's typed: what it plays, or why it can't. */
+const rdv = { list: 0, edit: null, ask: null, busy: false, back: "", L: null };
+
+async function openReadingsDirector() {
+  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return; } }
+  rdv.L = Readings.groupLists(RD.text.lists);
+  rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
+  if (!rdv.back) rdv.back = $("dvBack").textContent;
+  $("dvBack").textContent = "← " + RD.cart.title;
+  $("dvTitle").textContent = RD.cart.title;
+  show("director");
+  rdvRender(false);
+}
+async function rdvLeave() {
+  if (rdv.busy) return;
+  $("dvBack").textContent = rdv.back;
+  await showReadings();
+}
+const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Books";
+function rdvRender(keepScroll = true) {
+  const y = window.scrollY;
+  rdvState(); rdvRail(); rdvSheet();
+  if (keepScroll) window.scrollTo(0, y);
+}
+
+/* ---------- what an entry plays ---------- */
+const rdvRefs = (s) => String(s).split(";").map((x) => x.trim()).filter(Boolean);
+function rdvPlace(refs) {   // { ids, bad, miss, secs }
+  const p = RD.r.place(refs), done = rdDone();
+  return Object.assign(p, { secs: p.ids.reduce((a, id) => a + ((done[id] && done[id].seconds) || 0), 0) });
+}
+function rdvSays(refs) {   // one line: what it plays, or what's wrong
+  if (!refs.length) return { cls: "bad", text: "Write the readings, like Luke 15 or Psalm 23; Psalm 103." };
+  const p = rdvPlace(refs);
+  if (p.bad.length) return { cls: "bad", text: p.bad.join(" ") };
+  const titles = p.ids.map((id) => RD.r.tracks.find((t) => t.id === id).title);
+  const plays = titles.length > 4 ? `${titles.slice(0, 3).join(", ")} and ${titles.length - 3} more` : titles.join(", ");
+  if (p.miss.length && !p.ids.length) return { cls: "warn", text: `Not recorded yet: ${p.miss.join(", ")}. It shows once it is.` };
+  return { cls: p.miss.length ? "warn" : "ok", text: `Plays ${plays}${p.secs ? `, ${hm(p.secs)}` : ""}.${p.miss.length ? ` Not recorded yet: ${p.miss.join(", ")}.` : ""}` };
+}
+function rdvDot(s) {
+  if (!s.items.length) return "";
+  const says = s.items.map((it) => rdvSays(it.readings).cls);
+  return says.includes("bad") ? "redo" : says.includes("warn") ? "half" : "fin";
+}
+
+/* ---------- writing ---------- */
+// The lists as they'd be after a change, written: the old file kept first, then everything read again.
+async function rdvWrite(sections) {
+  if (rdv.busy) return "Still saving the last change.";
+  rdv.busy = true;
+  try {
+    const path = rdListsPath(), text = Readings.listsText(sections.filter((s) => s.items.length), rdv.L.head);
+    let before = null; try { before = await rdText(path); } catch (e) { /* the first list */ }
+    if (before === text) return "";
+    if (before != null) await writeFile(`Source/Older versions/lists ${dvStamp()}.tsv`, before);
+    await writeFile(path, text);
+    RD.text.lists = text;
+    RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
+    const fresh = rdv.L.sections.filter((s) => !s.items.length);   // a new list keeps its name until its first entry
+    rdv.L = Readings.groupLists(text);
+    for (const s of fresh) if (!rdv.L.sections.some((x) => x.title === s.title)) rdv.L.sections.push(s);
+    toast("Saved. The earlier list is kept in Source › Older versions.");
+    return "";
+  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  finally { rdv.busy = false; }
+}
+const rdvCopy = () => rdv.L.sections.map((s) => ({ title: s.title, items: s.items.map((it) => ({ title: it.title, readings: it.readings.slice() })) }));
+
+/* ---------- the top bar: is the cartridge up to date ---------- */
+async function rdvState() {
+  const st = $("dvState"); st.innerHTML = "";
+  const packed = RD.packed || await kv.get(`rdpacked:${state.root.name}`).catch(() => null);
+  if (packed === rdMadeOf()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
+  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
+  const b = dvEl("button", "btn primary", "Update the cartridge");
+  b.onclick = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
+  st.append(b);
+}
+
+/* ---------- the rail: every list ---------- */
+function rdvRail() {
+  const rail = $("dvRail"); rail.innerHTML = "";
+  const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `Lists on the ${rdvShelf()} tab`));
+  rdv.L.sections.forEach((s, k) => {
+    const r = dvEl("div", "srow" + (k === rdv.list ? " on" : ""));
+    r.append(dvEl("i", "dot" + (rdvDot(s) ? " d-" + rdvDot(s) : "")), dvEl("span", "lab", String(s.items.length)), dvEl("span", "th", s.title || "New list"));
+    r.onclick = () => { rdv.list = k; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
+    box.append(r);
+  });
+  const add = dvEl("a", "add", "+ New list");
+  add.onclick = () => { rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
+  box.append(add); rail.append(box);
+  const bk = dvEl("div", "grp"); bk.style.marginTop = "26px"; bk.append(dvEl("h4", "", `After them, every book`));
+  const books = new Set(RD.r.recordings.map((x) => x.b)).size;
+  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `${books} books, from your recordings`)); bk.append(r);
+  rail.append(bk);
+  const lg = dvEl("div", "legend");
+  for (const [c, t] of [["fin", "Every entry plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
+  rail.append(lg);
+}
+
+/* ---------- the sheet: one list ---------- */
+function rdvSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  const S = rdv.L.sections;
+  if (!S.length) {
+    sh.append(dvEl("div", "eyebrow", `Lists on the ${rdvShelf()} tab`));
+    sh.append(dvEl("h1", "", "No lists yet"));
+    const p = dvEl("p", "meta", `A list opens the ${rdvShelf()} tab, before the books: favourite passages, stories, anything worth going straight to. Each entry plays the same recordings as the books and the ${T.steps}, so what's heard is ticked everywhere.`);
+    sh.append(p);
+    const b = dvEl("button", "btn primary", "Start a list"); b.style.marginTop = "18px";
+    b.onclick = () => { S.push({ title: "", items: [] }); rdv.list = 0; rdv.edit = "name"; rdvRender(false); };
+    sh.append(b);
+    return;
+  }
+  const k = Math.min(rdv.list, S.length - 1), s = S[k];
+  sh.append(dvEl("div", "eyebrow", `List ${k + 1} of ${S.length} · on the ${rdvShelf()} tab, before the books`));
+  // the name
+  const hr = dvEl("div", "headrow");
+  if (rdv.edit === "name") {
+    const b = dvEl("div", "piece"); hr.append(b);
+    rdvLine(b, s.title, "Its heading on the shelf, like Wisdom or Parables of Jesus." + (s.items.length ? "" : " A list is saved with its first entry."), async (v) => {
+      v = v.trim().replace(/\s+/g, " ");
+      if (!v) return "Give it a name.";
+      if (S.some((x, j) => j !== k && x.title === v)) return `There's already a list called ${v}.`;
+      if (!s.items.length) { s.title = v; rdv.edit = "new"; return ""; }
+      const next = rdvCopy(); next[k].title = v; const why = await rdvWrite(next); if (!why) rdv.edit = null; return why;
+    }, () => { if (!s.title && !s.items.length) { S.splice(k, 1); rdv.list = Math.max(0, k - 1); } rdv.edit = null; });
+  } else { const h = dvEl("h1", "", s.title || "New list"); const e = dvEl("a", "rn", "Rename"); e.onclick = () => { rdv.edit = "name"; rdv.ask = null; rdvRender(); }; h.append(e); hr.append(h); }
+  sh.append(hr);
+  // what it adds up to, and moving or removing the whole list
+  const meta = dvEl("p", "meta"), secs = s.items.reduce((a, it) => a + rdvPlace(it.readings).secs, 0);
+  const needs = s.items.filter((it) => rdvSays(it.readings).cls !== "ok").length;
+  meta.append(`${s.items.length} ${s.items.length === 1 ? "entry" : "entries"}${secs ? ` · about ${hm(secs)} in all` : ""}${s.items.length ? ` · ${needs ? `${needs} to look at` : "every entry plays"}` : ""}`);
+  const act = (text, fn) => { const a = dvEl("a", "mlink", text); a.onclick = fn; meta.append(" · ", a); };
+  const moveList = (to) => { const next = rdvCopy(); next.splice(to, 0, next.splice(k, 1)[0]); rdvWrite(next).then((why) => { if (why) toast(why); else rdv.list = to; rdvRender(false); }); };
+  if (s.items.length && k > 0) act("Move up", () => moveList(k - 1));
+  if (s.items.length && k < S.length - 1 && S[k + 1].items.length) act("Move down", () => moveList(k + 1));
+  act("Remove list", () => { rdv.ask = "remove"; rdv.edit = null; rdvRender(); });
+  sh.append(meta);
+  if (rdv.ask === "remove") sh.append(rdvAskRemove(s, k));
+  // the entries
+  const sec = dvSection(sh, "Entries", true, `In this order on the shelf. Each plays its chapters from your recordings`);
+  const rows = dvRows(sec);
+  s.items.forEach((it, j) => {
+    const r = dvEl("div", "r");
+    if (rdv.edit === j) { r.classList.add("open"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); rdvEntryEditor(b, s, k, j); rows.append(r); return; }
+    const says = rdvSays(it.readings);
+    r.append(dvEl("div", "k", it.title));
+    const v = dvEl("div", "v"); v.append(document.createTextNode(it.readings.join("; ")));
+    const line = dvEl("div", "rdv-says rdv-" + says.cls, says.text); v.append(line); r.append(v);
+    const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = j; rdv.ask = null; rdvRender(); }; r.append(e);
+    rows.append(r);
+  });
+  if (rdv.edit === "new") { const r = dvEl("div", "r open"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); rdvEntryEditor(b, s, k, -1); rows.append(r); }
+  else if (s.title) { const a = dvEl("a", "add", "+ Add an entry"); a.onclick = () => { rdv.edit = "new"; rdv.ask = null; rdvRender(); }; sec.append(a); }
+  if (!s.items.length && rdv.edit !== "new") { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No entries yet.")); rows.append(r); }
+}
+// A one-line editor in place (dvEditor belongs to the recorded cartridge's view): save(value) returns a reason it can't, or "".
+function rdvLine(box, value, tip, save, cancel) {
+  const inp = dvEl("input", "dv-input"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+  inp.value = value;
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await save(inp.value);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    rdvRender();
+  };
+  no.onclick = () => { cancel(); rdvRender(); };
+  inp.oninput = () => err.classList.add("hidden");
+  inp.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); no.onclick(); } if (e.key === "Enter") { e.preventDefault(); ok.onclick(); } };
+  row.append(ok, no, Object.assign(dvEl("span", "tip"), { textContent: tip }));
+  box.classList.add("editing"); box.append(inp, err, row);
+  setTimeout(() => inp.focus(), 0);
+}
+function rdvAskRemove(s, k) {
+  const box = dvEl("div", "askbox"), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
+  box.append(dvEl("p", "", s.items.length ? `Remove ${s.title} and its ${s.items.length} ${s.items.length === 1 ? "entry" : "entries"} from the shelf? The recordings stay, and the earlier list is kept in Source › Older versions.` : `Remove this new list?`));
+  const y = dvEl("button", "btn dv-redb", "Remove it"), no = dvEl("button", "btn", "Cancel");
+  y.onclick = async () => {
+    if (!s.items.length) { rdv.L.sections.splice(k, 1); rdv.ask = null; rdv.list = Math.max(0, k - 1); rdvRender(false); return; }
+    const next = rdvCopy(); next.splice(k, 1);
+    const why = await rdvWrite(next);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); return; }
+    rdv.ask = null; rdv.list = Math.max(0, k - 1); rdvRender(false);
+  };
+  no.onclick = () => { rdv.ask = null; rdvRender(); };
+  row.append(y, no); box.append(row, err);
+  return box;
+}
+// One entry: its title and its readings, checked against the recordings as they're typed.
+function rdvEntryEditor(box, s, k, j) {
+  const it = j >= 0 ? s.items[j] : { title: "", readings: [] };
+  const t = dvEl("input", "dv-input"), rd = dvEl("input", "dv-input");
+  t.value = it.title; t.placeholder = "Title, like The Prodigal Son";
+  rd.value = it.readings.join("; "); rd.placeholder = "Readings, like Luke 15 or Psalm 23; Psalm 103";
+  const lt = dvEl("div", "k", "Title"), lr = dvEl("div", "k", "Readings");
+  const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+  const paint = () => { const says = rdvSays(rdvRefs(rd.value)); chk.textContent = rd.value.trim() ? says.text : ""; chk.className = "rdv-says rdv-" + says.cls; err.classList.add("hidden"); };
+  rd.oninput = paint; t.oninput = () => err.classList.add("hidden");
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const fail = (why) => { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; };
+  ok.onclick = async () => {
+    const title = t.value.trim().replace(/\s+/g, " "), refs = rdvRefs(rd.value);
+    if (!title) return fail("Give it a title.");
+    if (s.items.some((x, i) => i !== j && x.title === title)) return fail(`${s.title} already has ${title}.`);
+    const says = rdvSays(refs);
+    if (says.cls === "bad") return fail(says.text);
+    ok.disabled = true; ok.textContent = "Saving…";
+    const next = rdvCopy(), e = { title, readings: refs };
+    if (!next[k]) next[k] = { title: s.title, items: [] };
+    if (j >= 0) next[k].items[j] = e; else next[k].items.push(e);
+    const why = await rdvWrite(next);
+    if (why) return fail(why);
+    rdv.edit = j >= 0 ? null : "new"; rdvRender();   // after adding one, the next is ready to write
+  };
+  no.onclick = () => { rdv.edit = null; rdvRender(); };
+  for (const el of [t, rd]) el.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); no.onclick(); } if (e.key === "Enter") { e.preventDefault(); ok.onclick(); } };
+  row.append(ok, no);
+  if (j >= 0) {
+    const move = (to) => { const next = rdvCopy(); next[k].items.splice(to, 0, next[k].items.splice(j, 1)[0]); rdvWrite(next).then((why) => { if (why) return fail(why); rdv.edit = to; rdvRender(); }); };
+    if (j > 0) { const a = dvEl("a", "mlink", "Move up"); a.onclick = () => move(j - 1); row.append(a); }
+    if (j < s.items.length - 1) { const a = dvEl("a", "mlink", "Move down"); a.onclick = () => move(j + 1); row.append(a); }
+    const rm = dvEl("a", "rm", "Remove");
+    rm.onclick = async () => { const next = rdvCopy(); next[k].items.splice(j, 1); const why = await rdvWrite(next); if (why) return fail(why); rdv.edit = null; rdvRender(); };
+    row.append(rm);
+  }
+  row.append(Object.assign(dvEl("span", "tip"), { innerHTML: "<kbd>Enter</kbd> saves · <kbd>Esc</kbd> cancels" }));
+  box.classList.add("editing");
+  box.append(lt, t, lr, rd, chk, err, row); paint();
+  setTimeout(() => (j >= 0 ? rd : t).focus(), 0);
+}
+
+$("rdDirector").onclick = () => { if (!RD.running) openReadingsDirector(); };
 
 /* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
    cartridge.json "workouts" names the source: a Liftosaur program (Source/<name>.liftoscript) or the plain
@@ -5143,7 +5410,8 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
-  if (state.readings || state.workouts) return;
+  if (state.readings) return openReadingsDirector();   // a reading cartridge has its own sheet (readings-director.js)
+  if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;
@@ -5630,7 +5898,7 @@ async function makeNewWorkouts(say) {
   await showWorkouts();
   toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
 }
-$("dvBack").onclick = () => { if (!dv.busy) { closeFinished(); openLibrary(); } };
+$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
 $("ncBack").onclick = () => show("home");

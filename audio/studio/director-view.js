@@ -129,7 +129,8 @@ const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
-  if (state.readings || state.workouts) return;
+  if (state.readings) return openReadingsDirector();   // a reading cartridge has its own sheet (readings-director.js)
+  if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;
@@ -616,7 +617,7 @@ async function makeNewWorkouts(say) {
   await showWorkouts();
   toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
 }
-$("dvBack").onclick = () => { if (!dv.busy) { closeFinished(); openLibrary(); } };
+$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
 $("ncBack").onclick = () => show("home");

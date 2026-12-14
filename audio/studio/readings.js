@@ -26,11 +26,26 @@ const Readings = (() => {
     return m;
   }
 
-  // Source/stories.tsv (optional): section, story, readings (as in the plan, ";" between them). A story plays its
-  // chapters from the same recordings as the books and the year, so what's heard is ticked everywhere.
-  function parseStories(text) {
-    return lines(text || "").map((l) => { const [section, title, readings] = cols(l); return { section: section || "Stories", title: title || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean) }; })
+  // Source/lists.tsv (optional): the lists that open the shelf, one entry a line: list, title, readings (as in the
+  // plan, ";" between them). An entry plays its chapters from the same recordings as the books and the year, so
+  // what's heard is ticked everywhere. Sacristan's director's view writes this file; it can be written by hand too.
+  const LISTS_HEAD = "# The lists that open the shelf, in this order: list, title, readings (as in the plan, \";\" between them).\n" +
+    "# One entry a line, a tab between the columns. Sacristan's director's view keeps this file; lines starting with # are notes.\n";
+  function parseLists(text) {
+    return lines(text || "").map((l) => { const [section, title, readings] = cols(l); return { section: section || "List", title: title || "", readings: (readings || "").split(";").map((x) => x.trim()).filter(Boolean) }; })
       .filter((x) => x.title && x.readings.length);
+  }
+  // [{ title, items: [{ title, readings: [..] }] }] as lists.tsv: the notes at its top kept, a list's entries together.
+  function listsText(sections, head = LISTS_HEAD) {
+    const clean = (x) => String(x).replace(/[\t\r\n]+/g, " ").trim();
+    return head + sections.flatMap((s) => s.items.map((it) => [clean(s.title), clean(it.title), it.readings.map(clean).join("; ")].join("\t"))).join("\n") + "\n";
+  }
+  // lists.tsv as lists in order, each with its entries: what the director's view shows and changes.
+  function groupLists(text) {
+    const head = (text || "").split(/\r?\n/).filter((l) => l.startsWith("#")).join("\n");
+    const sections = [];
+    for (const e of parseLists(text)) { let s = sections.find((x) => x.title === e.section); if (!s) sections.push((s = { title: e.section, items: [] })); s.items.push({ title: e.title, readings: e.readings }); }
+    return { head: head ? head + "\n" : LISTS_HEAD, sections };
   }
 
   // Book names, longest first, so "1 John" is never read as "John".
@@ -171,14 +186,13 @@ const Readings = (() => {
     // checks: every day once and in order, every recording heard somewhere
     plan.forEach((d, k) => { if (d.day !== k + 1) errors.push(`Source/plan.tsv: line ${k + 1} is day ${d.day}; the days must run 1, 2, 3 in order.`); });
     const heard = new Set(days.flatMap((d) => d.tracks)), tracks = recs.flatMap((r) => r.pieces.map((p) => ({ ...p, b: r.b, rec: r })));
-    // the stories, each as the tracks that hold its chapters (and, for verses, the pieces those verses are in)
+    // the lists, each entry as the tracks that hold its chapters (and, for verses, the pieces those verses are in)
     const span = (t) => { const ps = t.rec.pieces, k = ps.findIndex((p) => p.id === t.id);
       if (ps.length > 1) return [t.from, k + 1 < ps.length ? ps[k + 1].from - 1 : Infinity];
       if (t.rec.part) { const [a, z] = t.rec.part.split("-").map(Number); return [a, z]; } return [1, Infinity]; };
-    const stories = [], slugs = new Set();
-    for (const st of parseStories(text.stories)) {
+    const place = (refs) => {   // { ids, bad, miss }: the tracks, the readings it can't read, the chapters not recorded
       const ids = [], bad = [], miss = [];
-      for (const ref of st.readings) {
+      for (const ref of refs) {
         const rp = readingPartsFixed(ref, nm);
         if (rp.error) { bad.push(rp.error); continue; }
         for (const it of rp.items) {
@@ -188,11 +202,16 @@ const Readings = (() => {
           for (const t of got) if (!ids.includes(t.id)) ids.push(t.id);
         }
       }
-      if (bad.length) { notes.push(`Source/stories.tsv, “${st.title}”: ${bad.join(" ")} Left out.`); continue; }
-      let slug = st.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "story", n = 2;
+      return { ids, bad, miss };
+    };
+    const lists = [], slugs = new Set();
+    for (const st of parseLists(text.lists)) {
+      const { ids, bad, miss } = place(st.readings);
+      if (bad.length) { notes.push(`Source/lists.tsv, “${st.title}”: ${bad.join(" ")} Left out.`); continue; }
+      let slug = st.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "entry", n = 2;
       while (slugs.has(slug)) slug = slug.replace(/-\d+$/, "") + "-" + n++;
       slugs.add(slug);
-      stories.push({ id: `${code}-S-${slug}`, section: st.section, title: st.title, readings: st.readings, tracks: ids, missing: miss });
+      lists.push({ id: `${code}-S-${slug}`, section: st.section, title: st.title, readings: st.readings, tracks: ids, missing: miss });
     }
     const notInPlan = tracks.filter((t) => !heard.has(t.id));
     if (notInPlan.length) notes.push(`Not in the plan, so only on the Books shelf: ${notInPlan.map((t) => t.title).join(", ")}.`);
@@ -210,7 +229,7 @@ const Readings = (() => {
       }
     }
     if (unused.length) notes.push(`Not a chapter I can place, so left out: ${unused.join(", ")}.`);
-    return { books, plan, days, recordings: recs, tracks, stories, errors, notes };
+    return { books, plan, days, recordings: recs, tracks, lists, errors, notes, place };
   }
 
   /* The cartridge Verger plays. done: {trackId: {seconds}} for every finished track (others are left out).
@@ -233,7 +252,7 @@ const Readings = (() => {
       };
     });
     const sections = [];
-    for (const st of r.stories || []) {   // the stories first, then every book
+    for (const st of r.lists || []) {   // the lists first, then every book
       const ids = st.tracks.filter((t) => have.has(t));
       if (!ids.length) continue;
       let s = sections.find((x) => x.title === st.section); if (!s) sections.push((s = { title: st.section, items: [] }));
@@ -261,6 +280,6 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseStories, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, fileKey, readingParts: readingPartsFixed, resolve, manifest, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;

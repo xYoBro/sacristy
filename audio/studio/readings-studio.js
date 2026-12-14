@@ -10,6 +10,9 @@ const RD_AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
 const fmtN = (n) => n.toLocaleString("en-US");
 const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s / 60), m = s % 60; return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
 
+const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
+// What the cartridge is made from besides the recordings: a change here means it should be packed again.
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || ""]));
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
@@ -41,7 +44,7 @@ async function openReadings(h, cj) {
 async function rdResolve() {
   const R = RD.cart.readings;
   RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
-    stories: await rdText(R.stories || "Source/stories.tsv").catch(() => "") };   // optional: a Stories shelf beside the books
+    lists: await rdText(rdListsPath()).catch(() => "") };   // optional: lists that open the shelf (the director's view keeps them)
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
@@ -244,6 +247,7 @@ async function rdPack(say) {
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, RD.cart, DISC_NAME); } catch (e) {}
+  RD.packed = rdMadeOf(); try { await kv.set(`rdpacked:${state.root.name}`, RD.packed); } catch (e) {}
   return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off };
 }
 

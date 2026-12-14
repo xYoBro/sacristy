@@ -274,6 +274,10 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .dv-pic input{display:none}
 #director .piece .dv-input{margin:0 0 12px}
 #director .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}
+#director .rdv-says{font-size:13px;margin:4px 0 0;color:var(--soft)}
+#director .rdv-says.rdv-ok{color:var(--good)}#director .rdv-says.rdv-warn{color:var(--warn)}#director .rdv-says.rdv-bad{color:var(--bad)}
+#director .rbox>.k{font-size:13px;color:var(--soft);margin:0 0 4px}
+#director .r .none{color:var(--faint);font-size:15px}
 #director .muted{color:var(--soft)}
 .chip.read{border-color:var(--line);color:var(--faint)}
 </style>
@@ -455,6 +459,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn primary" id="rdGo" disabled>Finish and pack</button>
       <button class="btn hidden" id="rdStop">Stop for now</button>
       <button class="btn hidden" id="rdReport">Open the quality report</button>
+      <button class="btn" id="rdDirector">Director's view</button>
     </div>
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>

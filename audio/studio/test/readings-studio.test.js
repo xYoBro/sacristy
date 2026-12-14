@@ -50,7 +50,7 @@ put(bible, "cartridge.json", JSON.stringify(cj, null, 2));
 put(bible, "Source/books.tsv", "# order\tbook\tfile\tplan\tsection\tchapters\n1\tGenesis\tGenesis\tGenesis\tThe Pentateuch\t2\n23\tPsalms\tPsalm\tPsalm|Psalms\tThe Wisdom Books\t2\n24\tProverbs\tProverbs\tProverbs\tThe Wisdom Books\t31\n");
 put(bible, "Source/plan.tsv", "# day\tpart\treadings\tquestion\n1\tEarly World\tGenesis 1; Psalm 1:1-3\tWhat did God make first?\n2\tEarly World\tGenesis 2; Psalm 1:4-6; Proverbs 1:1-7\tWhere do you rest?\n3\tPatriarchs\tPsalm 2\tWho is your refuge?\n");
 put(bible, "Source/splits.tsv", "# recording\tverses\tcut at\nPsalm 1\t6\t\n");
-put(bible, "Source/stories.tsv", "# section\tstory\treadings\nStories\tThe first days\tGenesis 1-2\nStories\tThe second psalm\tPsalm 2\n");
+put(bible, "Source/lists.tsv", "# section\tstory\treadings\nStories\tThe first days\tGenesis 1-2\nStories\tThe second psalm\tPsalm 2\n");
 const recs = {
   "Chapters/01 Genesis/Genesis 1.m4a": reading(14, []),
   "Chapters/01 Genesis/Genesis 2.m4a": reading(12, []),
@@ -204,6 +204,49 @@ async function rememberedSacristy() {
   await until(() => !S("RD.running"), "pack again");
   ok(decodes === before && mp3s.every((n) => all[n].writes === writesBefore[n]), "Pack again decodes nothing and rewrites no MP3");
   ok(/is ready/.test($("rdRes").textContent), "packed again");
+
+  // the director's view: the lists that open the shelf, made and changed in Sacristan, checked as they're typed
+  {
+    const sheet = () => $("dvSheet"), rail = () => $("dvRail"), lists = () => new TextDecoder().decode(walk(library)["Sources/Bible readings/Source/lists.tsv"].data);
+    const link = (root, text) => [...root.querySelectorAll("a")].find((a) => a.textContent === text);
+    const btn = (root, text) => [...root.querySelectorAll("button")].find((b) => b.textContent === text);
+    const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input")); };
+    const save = async () => { btn(sheet(), "Save").click(); await sleep(40); };
+    $("rdDirector").click(); await sleep(40);
+    ok(S("state.screen") === "director" && /Stories/.test(rail().textContent) && /Lists on the Books tab/.test(rail().textContent), "Director's view opens on the lists: " + rail().textContent.slice(0, 80));
+    ok(/In the cartridge/.test($("dvState").textContent), "it knows the cartridge is up to date: " + $("dvState").textContent);
+    ok(/Plays Genesis 1, Genesis 2/.test(sheet().textContent) && /Plays Psalm 2/.test(sheet().textContent), "each entry says what it plays");
+    link(sheet(), "+ Add an entry").click(); await sleep(20);
+    let ins = sheet().querySelectorAll("input.dv-input");
+    type(ins[0], "Nowhere"); type(ins[1], "Hezekiah 3");
+    ok(/rdv-bad/.test(sheet().querySelector(".rbox .rdv-says").className), "a reading it can't place is red as it's typed: " + sheet().querySelector(".rbox .rdv-says").textContent);
+    await save();
+    ok(!sheet().querySelector(".ederr").classList.contains("hidden") && !/Nowhere/.test(lists()), "and isn't saved: " + sheet().querySelector(".ederr").textContent);
+    ins = sheet().querySelectorAll("input.dv-input"); type(ins[0], "Light"); type(ins[1], "Genesis 1");
+    await save();
+    ok(/\nStories\tLight\tGenesis 1\n/.test(lists()), "a new entry is written to Source/lists.tsv");
+    ok(Object.keys(walk(library)).some((k) => /Source\/Older versions\/lists .*\.tsv$/.test(k)), "the earlier list is kept in Source › Older versions");
+    ok(sheet().querySelectorAll("input.dv-input").length === 2, "after adding one, the next is ready to write");
+    btn(sheet(), "Cancel").click(); await sleep(20);
+    ok(/Changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating");
+    link(rail(), "+ New list").click(); await sleep(20);
+    type(sheet().querySelector("input.dv-input"), "Wisdom"); await save();
+    ins = sheet().querySelectorAll("input.dv-input"); type(ins[0], "Rest"); type(ins[1], "Psalm 2"); await save();
+    btn(sheet(), "Cancel").click(); await sleep(20);
+    ok(/\nWisdom\tRest\tPsalm 2\n/.test(lists()) && /Wisdom/.test(rail().textContent), "a new list, saved with its first entry");
+    link(sheet(), "Move up").click(); const first = () => lists().split("\n").find((l) => l && !l.startsWith("#")) || ""; await until(() => first().startsWith("Wisdom"), "move up", 3000).catch(() => {});
+    ok(first() === "Wisdom\tRest\tPsalm 2" && lists().startsWith("# section"), "Move up puts the list first, the notes at the top kept: " + first());
+    btn($("dvState"), "Update the cartridge").click(); await sleep(40);
+    await until(() => !S("RD.running"), "update from the director's view");
+    const man3 = JSON.parse(new TextDecoder().decode(unzip(walk(library)["The Bible.verger.zip"].data)["verger.json"].data));
+    ok(man3.collection.sections[0].title === "Wisdom" && man3.collection.sections[1].items.map((i) => i.title).join(", ") === "The first days, The second psalm, Light", "Update the cartridge packs the lists as they are now: " + man3.collection.sections.map((x) => x.title).join(", "));
+    $("rdDirector").click(); await sleep(40);
+    ok(/In the cartridge/.test($("dvState").textContent), "and the top bar agrees");
+    link(sheet(), "Remove list").click(); await sleep(20); btn(sheet(), "Remove it").click(); await sleep(40);
+    ok(!/Wisdom/.test(lists()) && /Light/.test(lists()), "Remove list takes only that list out");
+    $("dvBack").click(); await sleep(40);
+    ok(S("state.screen") === "readings", "← goes back to the readings screen");
+  }
 
   // a recording the reader re-exports (new date): only that one is made again
   srcFiles["Chapters/01 Genesis/Genesis 2.m4a"].mtime = ++clockMs;
