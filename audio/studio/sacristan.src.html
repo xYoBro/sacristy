@@ -310,6 +310,14 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-words{margin:0 0 6px}
 #inbox .ib-words summary{cursor:pointer;color:var(--soft)} #inbox .ib-words details p{margin:8px 0 0}
 #inbox .ib-text{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:320px;overflow:auto;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg,transparent);border:1px solid var(--line)}
+#inbox .ib-mix{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:13px/1.45 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg,transparent);color:var(--ink)}
+#inbox #ibsCheck.ok{color:var(--ink)} #inbox #ibsCheck.bad{color:var(--warn)}
+#inbox .ib-prop{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line);font-size:14px}
+#inbox .ib-prop.bad{border-color:var(--warn)} #inbox .ib-prop.kept{opacity:.65}
+#inbox .ib-prop .ib-to{font-weight:600} #inbox .ib-prop .ib-as{margin-top:2px}
+#inbox .ib-prop .ib-why{font-size:13px;color:var(--soft);margin-top:4px} #inbox .ib-prop .ib-why.warn{color:var(--warn)}
+#inbox .ib-prop .ib-part{margin-top:4px} #inbox .ib-prop .ib-cut{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 4px 14px;font-size:13px;color:var(--soft)}
+#inbox .ib-prop .ib-move{width:8em} #inbox .ib-prop .row{margin-top:10px}
 #inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
@@ -544,6 +552,21 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <p>Each recording's words go in a plain text file beside it, with the same name: <i>2026-12-10 First snow.txt</i> beside <i>2026-12-10 First snow.m4a</i>. Filing takes them along, into the cartridge and into Inbox › Filed.</p>
       <p>That text file is all that's needed later. Words from anywhere count the same: another app, a copy out of Voice Memos, or a few lines typed by hand, saved as a .txt with the recording's name. So nothing here depends on the listener: if it ever stops working, file by hand, or bring words in another way.</p>
       <p>The listener is the speech model Whisper, running inside this page. Nothing is uploaded. Names often come out wrong; correct a words file in any text editor.</p>
+    </details>
+  </div>
+  <div class="card ib-sort hidden" id="ibSort">
+    <div class="label">Sort with an LLM</div>
+    <div class="small muted" id="ibsLine"></div>
+    <div class="row" style="margin-top:12px"><button class="btn small primary" id="ibsCopy">Copy the prompt</button></div>
+    <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" class="ib-mix" rows="8" readonly></textarea></details>
+    <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
+      <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
+    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
+    <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
+      <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
+      <p>A recording that holds several things can be split. Each cut moves to the longest pause near it; you hear it before anything is cut. The pieces are lossless and are checked to make the original, sample for sample. What's left out goes to Inbox › Left out, and the original to Inbox › Filed.</p>
+      <p>Nothing here needs an LLM: File it… on each recording does the same by hand.</p>
     </details>
   </div>
   <div id="ibList"></div>

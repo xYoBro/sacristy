@@ -75,26 +75,31 @@ const Lib = (() => {
   }
   const zig = (x) => (x >= 0 ? 2 * x : -2 * x - 1);
   function riceCost(res, a, b) { let s = 0; for (let i = a; i < b; i++) s += zig(res[i]); const n = b - a; let k = 0; while (k < 30 && (n << (k + 1)) < s) k++; return k; }
+  // encodeFlac(samples, sr) for one channel; encodeFlac([left, right, …], sr) for several, each kept as it is
+  // (independent channels), so every channel reads back exactly.
   function encodeFlac(samples, sr) {
-    const q = samples instanceof Int32Array ? samples : toInt24(samples), N = q.length, BS = 4096;
-    const out = Bits(Math.max(1024, Math.ceil(N * 2.2)));
+    const chs = (Array.isArray(samples) ? samples : [samples]).map((x) => (x instanceof Int32Array ? x : toInt24(x))), NC = chs.length, N = chs[0].length, BS = 4096;
+    if (NC < 1 || NC > 8 || chs.some((x) => x.length !== N)) throw new Error("FLAC: 1 to 8 channels of the same length");
+    const out = Bits(Math.max(1024, Math.ceil(N * NC * 2.2)));
     out.put(0x664c6143, 32);                                  // fLaC
     out.put(0x80, 8); out.put(34, 24);                        // STREAMINFO, the last header block
     out.put(BS, 16); out.put(BS, 16); out.put(0, 24); out.put(0, 24);
-    out.put(sr, 20); out.put(0, 3); out.put(23, 5); out.put(Math.floor(N / 2 ** 32), 4); out.put(N >>> 0, 32);
+    out.put(sr, 20); out.put(NC - 1, 3); out.put(23, 5); out.put(Math.floor(N / 2 ** 32), 4); out.put(N >>> 0, 32);
     for (let i = 0; i < 4; i++) out.put(0, 32);               // MD5 unknown
     const res = new Int32Array(BS);
     for (let f = 0, start = 0; start < N; f++, start += BS) {
-      const n = Math.min(BS, N - start), x = q.subarray(start, start + n);
+      const n = Math.min(BS, N - start);
       const h0 = out.pos;
       out.put(0xfff8, 16);
       out.put(n === BS ? 12 : 7, 4); out.put(0, 4);           // block size: 4096, or 16-bit (n-1) at the end
-      out.put(0, 4); out.put(6, 3); out.put(0, 1);            // mono, 24-bit
+      out.put(NC - 1, 4); out.put(6, 3); out.put(0, 1);       // independent channels (mono: one), 24-bit
       if (f < 0x80) out.put(f, 8); else if (f < 0x800) { out.put(0xc0 | (f >> 6), 8); out.put(0x80 | (f & 63), 8); }
       else if (f < 0x10000) { out.put(0xe0 | (f >> 12), 8); out.put(0x80 | ((f >> 6) & 63), 8); out.put(0x80 | (f & 63), 8); }
       else { out.put(0xf0 | (f >> 18), 8); out.put(0x80 | ((f >> 12) & 63), 8); out.put(0x80 | ((f >> 6) & 63), 8); out.put(0x80 | (f & 63), 8); }
       if (n !== BS) out.put(n - 1, 16);
       { const b = out.bytes(); out.put(crc8(b, h0, out.pos), 8); }
+      for (const q of chs) {
+      const x = q.subarray(start, start + n);
       // the best fixed predictor (order 0 to 4)
       let order = 0, best = Infinity;
       for (let o = 0; o <= Math.min(4, n - 1); o++) {
@@ -117,6 +122,7 @@ const Lib = (() => {
           for (let i = a; i < b; i++) { const u = zig(res[i]); out.unary(Math.floor(u / 2 ** k)); if (k) out.put(u % 2 ** k, k); }
         }
       }
+      }
       out.align();
       { const b = out.bytes(); out.put(crc16(b, h0, out.pos), 16); }
     }
@@ -137,7 +143,7 @@ const Lib = (() => {
       p += len;
     }
     const outs = []; let got = 0; const scale = 2 ** (bps - 1);
-    const all = new Float32Array(total || 0);
+    const all = new Float32Array(total || 0), more = [];
     while (p + 2 < u8.length) {
       if (u8[p] !== 0xff || (u8[p + 1] & 0xfe) !== 0xf8) { p++; continue; }
       n = 0; get(16); const bsc = get(4), src = get(4), cha = get(4), ssc = get(3); get(1);
@@ -178,10 +184,12 @@ const Lib = (() => {
       if (cha === 8) { a = chans[0]; } else if (cha === 9) { a = chans[0].map((s, i) => s + chans[1][i]); }
       else if (cha === 10) { a = chans[0].map((m, i) => { const s = chans[1][i], mm = m * 2 + (s & 1); return (mm + s) >> 1; }); }
       align(); p += 2;   // footer CRC
+      if (cha > 0 && cha < 8 && total) for (let c = 1; c < nch; c++) { const o = more[c - 1] || (more[c - 1] = new Float32Array(total)); for (let i = 0; i < bs && got + i < total; i++) o[got + i] = chans[c][i] / scale; }
       for (let i = 0; i < bs && got < all.length; i++) all[got++] = a[i] / scale;
       if (!total) outs.push(Float32Array.from(a, (v) => v / scale));
     }
-    return { sr, samples: total ? all.subarray(0, got) : Float32Array.from(outs.flatMap((o) => [...o])) };
+    const samples = total ? all.subarray(0, got) : Float32Array.from(outs.flatMap((o) => [...o]));
+    return { sr, samples, channels: [samples, ...more.map((o) => o.subarray(0, got))] };   // channels: every one, the first is samples
   }
   // Any take on disk, WAV or FLAC.
   const decodeAudio = (u8) => (u8[0] === 0x66 && u8[1] === 0x4c && u8[2] === 0x61 && u8[3] === 0x43 ? decodeFlac(u8) : decodeWav(u8));

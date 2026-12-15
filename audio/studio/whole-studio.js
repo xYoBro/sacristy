@@ -331,7 +331,7 @@ function whProbe(x, el, hint) {
   const a = document.createElement("audio"), url = URL.createObjectURL(x.blob);
   let done = false;
   const end = (ok) => { if (done) return; done = true; a.removeAttribute("src"); try { a.load(); } catch (e) {} URL.revokeObjectURL(url);
-    if (ok && isFinite(a.duration) && a.duration > 0) { const len = el.querySelector(".ib-len"); if (len) len.textContent = ` · ${Lib.clock(Math.round(a.duration))}`; else el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`; }
+    if (ok && isFinite(a.duration) && a.duration > 0) { x.seconds = a.duration; const len = el.querySelector(".ib-len"); if (len) len.textContent = ` · ${Lib.clock(Math.round(a.duration))}`; else el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`; }
     else if (!ok) hint.classList.remove("hidden"); };
   a.preload = "metadata"; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); setTimeout(() => end(null), 8000);
   a.src = url;
@@ -363,7 +363,7 @@ async function whInboxPaint(msg) {
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
-  if (!n) { whInboxButtons(); return; }
+  if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
   const batches = [...new Set(L.recs.map((x) => x.batch))];
   for (const b of batches) {
@@ -380,6 +380,7 @@ async function whInboxPaint(msg) {
     for (const x of these) box.append(whRow(x, carts));
     list.append(box);
   }
+  soPaint(L, carts);   // what an LLM proposed for each (sort-studio.js)
   whInboxButtons();
 }
 function whCard(title, text, cls) { const d = document.createElement("div"); d.className = "ib-note " + (cls || ""); d.textContent = text; return d; }
@@ -393,7 +394,7 @@ function whCartSelect(carts) {
   return s;
 }
 function whRow(x, carts) {
-  const row = document.createElement("div"); row.className = "ib-row";
+  const row = document.createElement("div"); row.className = "ib-row"; x.row = row;
   const d = whDefaults(x);
   const top = document.createElement("div"); top.className = "ib-top";
   const name = Object.assign(document.createElement("div"), { className: "ib-name", textContent: x.path.slice(x.batch ? x.batch.length + 1 : 0) });
@@ -448,9 +449,10 @@ function whFields(carts, d, batch) {
   f.append(row, err);
   return { f, cart, title, date, sec, go, no, err };
 }
-function whFileForm(row, x, carts) {
+function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ title, date, section, cart }), to start from
   if (row.querySelector(".ib-form")) return;
-  const F = whFields(carts, whDefaults(x), x.batch);
+  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch);
+  if (pre && carts.some((k) => k.c.title === pre.cart)) { F.cart.value = carts.find((k) => k.c.title === pre.cart).h.name; F.cart.onchange(); }
   row.append(F.f);
   if (F.cart.value === "__new") return whNewFromInbox();
   setTimeout(() => F.title.focus(), 0);
@@ -523,7 +525,12 @@ async function whFile(x, cc, { title, date, section }) {
   if (why) throw new Error(why);
   cc.c = cart;
   if (state.whole && state.root && state.root.name === root.name) whUse(cart);
-  // the original, out of the way: Inbox › Filed › (its batch folder) › its own name, its words beside it
+  note += await whToFiled(x, src, wordsIn);
+  return { rec, section: rec.file.split("/")[1], note, words: wordsIn };
+}
+// The original, out of the way once it's in a cartridge: Inbox › Filed › (its batch folder) › its own name, its words
+// beside it (if they went with it), each read back before it leaves the Inbox. Returns a note if it couldn't.
+async function whToFiled(x, src, wordsIn) {
   try {
     let fd = await WH.inbox.ib.getDirectoryHandle("Filed", { create: true });
     const sub = x.path.split("/").slice(0, -1); for (const p of sub) fd = await fd.getDirectoryHandle(p, { create: true });
@@ -536,8 +543,8 @@ async function whFile(x, cc, { title, date, section }) {
     // a batch folder left empty goes too, so the Inbox shows only what's waiting
     if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
       for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
-  } catch (e) { note += ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
-  return { rec, section: rec.file.split("/")[1], note, words: wordsIn };
+  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
 function whNewFromInbox() {
@@ -553,13 +560,13 @@ $("inboxBtn").onclick = () => { if (!state.busy) { WH.back = null; openInbox(); 
 setTimeout(whInboxButtons, 0);
 
 /* ---------- Start a new cartridge › Recordings ---------- */
-async function makeNewRecordings(say) {
-  let cart;
-  try { cart = Whole.blank({ title: $("ncName").value, shelf: $("ncRShelf").value, narrator: "" }); }
-  catch (e) { return say(e.message); }
+// Makes Sources › <name> with its cartridge.json (a unique id and short code). Returns { h, c }, or throws why not.
+async function whMakeRecordings(lib, { title, shelf, brief }) {
+  const cart = Whole.blank({ title, shelf, narrator: "" });
+  if (brief) cart.brief = { for: Whole.clean(brief.for), why: Whole.clean(brief.why), way: Whole.clean(brief.way) };
   const name = plainName(cart.title);
-  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const sources = await lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) throw new Error(`Cartridges › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(), ids = new Set();
   for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); codes.add(j.code); ids.add(j.id); } catch (e) {} }
   let code = cart.code, k = 2; while (codes.has(code)) code = (cart.code + k++).slice(-6);
@@ -569,7 +576,14 @@ async function makeNewRecordings(say) {
   const h = await sources.getDirectoryHandle(name, { create: true });
   await h.getDirectoryHandle("Recordings", { create: true });
   const why = await whWrite(cart, h);
-  if (why) return say(why);
+  if (why) throw new Error(why);
+  return { h, c: cart };
+}
+async function makeNewRecordings(say) {
+  let made;
+  try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncRShelf").value }); }
+  catch (e) { return say(e.message || String(e)); }
+  const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
     WH.afterNew = null; WH.pick = name;

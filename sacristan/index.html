@@ -310,6 +310,14 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-words{margin:0 0 6px}
 #inbox .ib-words summary{cursor:pointer;color:var(--soft)} #inbox .ib-words details p{margin:8px 0 0}
 #inbox .ib-text{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:320px;overflow:auto;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg,transparent);border:1px solid var(--line)}
+#inbox .ib-mix{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:13px/1.45 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg,transparent);color:var(--ink)}
+#inbox #ibsCheck.ok{color:var(--ink)} #inbox #ibsCheck.bad{color:var(--warn)}
+#inbox .ib-prop{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line);font-size:14px}
+#inbox .ib-prop.bad{border-color:var(--warn)} #inbox .ib-prop.kept{opacity:.65}
+#inbox .ib-prop .ib-to{font-weight:600} #inbox .ib-prop .ib-as{margin-top:2px}
+#inbox .ib-prop .ib-why{font-size:13px;color:var(--soft);margin-top:4px} #inbox .ib-prop .ib-why.warn{color:var(--warn)}
+#inbox .ib-prop .ib-part{margin-top:4px} #inbox .ib-prop .ib-cut{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 4px 14px;font-size:13px;color:var(--soft)}
+#inbox .ib-prop .ib-move{width:8em} #inbox .ib-prop .row{margin-top:10px}
 #inbox .ib-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
 #inbox .ib-form label{display:block;margin:0 0 10px;font-size:13px;color:var(--soft)}
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
@@ -546,6 +554,21 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <p>The listener is the speech model Whisper, running inside this page. Nothing is uploaded. Names often come out wrong; correct a words file in any text editor.</p>
     </details>
   </div>
+  <div class="card ib-sort hidden" id="ibSort">
+    <div class="label">Sort with an LLM</div>
+    <div class="small muted" id="ibsLine"></div>
+    <div class="row" style="margin-top:12px"><button class="btn small primary" id="ibsCopy">Copy the prompt</button></div>
+    <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" class="ib-mix" rows="8" readonly></textarea></details>
+    <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
+      <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
+    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
+    <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
+      <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
+      <p>A recording that holds several things can be split. Each cut moves to the longest pause near it; you hear it before anything is cut. The pieces are lossless and are checked to make the original, sample for sample. What's left out goes to Inbox › Left out, and the original to Inbox › Filed.</p>
+      <p>Nothing here needs an LLM: File it… on each recording does the same by hand.</p>
+    </details>
+  </div>
   <div id="ibList"></div>
   <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
@@ -743,26 +766,31 @@ const Lib = (() => {
   }
   const zig = (x) => (x >= 0 ? 2 * x : -2 * x - 1);
   function riceCost(res, a, b) { let s = 0; for (let i = a; i < b; i++) s += zig(res[i]); const n = b - a; let k = 0; while (k < 30 && (n << (k + 1)) < s) k++; return k; }
+  // encodeFlac(samples, sr) for one channel; encodeFlac([left, right, …], sr) for several, each kept as it is
+  // (independent channels), so every channel reads back exactly.
   function encodeFlac(samples, sr) {
-    const q = samples instanceof Int32Array ? samples : toInt24(samples), N = q.length, BS = 4096;
-    const out = Bits(Math.max(1024, Math.ceil(N * 2.2)));
+    const chs = (Array.isArray(samples) ? samples : [samples]).map((x) => (x instanceof Int32Array ? x : toInt24(x))), NC = chs.length, N = chs[0].length, BS = 4096;
+    if (NC < 1 || NC > 8 || chs.some((x) => x.length !== N)) throw new Error("FLAC: 1 to 8 channels of the same length");
+    const out = Bits(Math.max(1024, Math.ceil(N * NC * 2.2)));
     out.put(0x664c6143, 32);                                  // fLaC
     out.put(0x80, 8); out.put(34, 24);                        // STREAMINFO, the last header block
     out.put(BS, 16); out.put(BS, 16); out.put(0, 24); out.put(0, 24);
-    out.put(sr, 20); out.put(0, 3); out.put(23, 5); out.put(Math.floor(N / 2 ** 32), 4); out.put(N >>> 0, 32);
+    out.put(sr, 20); out.put(NC - 1, 3); out.put(23, 5); out.put(Math.floor(N / 2 ** 32), 4); out.put(N >>> 0, 32);
     for (let i = 0; i < 4; i++) out.put(0, 32);               // MD5 unknown
     const res = new Int32Array(BS);
     for (let f = 0, start = 0; start < N; f++, start += BS) {
-      const n = Math.min(BS, N - start), x = q.subarray(start, start + n);
+      const n = Math.min(BS, N - start);
       const h0 = out.pos;
       out.put(0xfff8, 16);
       out.put(n === BS ? 12 : 7, 4); out.put(0, 4);           // block size: 4096, or 16-bit (n-1) at the end
-      out.put(0, 4); out.put(6, 3); out.put(0, 1);            // mono, 24-bit
+      out.put(NC - 1, 4); out.put(6, 3); out.put(0, 1);       // independent channels (mono: one), 24-bit
       if (f < 0x80) out.put(f, 8); else if (f < 0x800) { out.put(0xc0 | (f >> 6), 8); out.put(0x80 | (f & 63), 8); }
       else if (f < 0x10000) { out.put(0xe0 | (f >> 12), 8); out.put(0x80 | ((f >> 6) & 63), 8); out.put(0x80 | (f & 63), 8); }
       else { out.put(0xf0 | (f >> 18), 8); out.put(0x80 | ((f >> 12) & 63), 8); out.put(0x80 | ((f >> 6) & 63), 8); out.put(0x80 | (f & 63), 8); }
       if (n !== BS) out.put(n - 1, 16);
       { const b = out.bytes(); out.put(crc8(b, h0, out.pos), 8); }
+      for (const q of chs) {
+      const x = q.subarray(start, start + n);
       // the best fixed predictor (order 0 to 4)
       let order = 0, best = Infinity;
       for (let o = 0; o <= Math.min(4, n - 1); o++) {
@@ -785,6 +813,7 @@ const Lib = (() => {
           for (let i = a; i < b; i++) { const u = zig(res[i]); out.unary(Math.floor(u / 2 ** k)); if (k) out.put(u % 2 ** k, k); }
         }
       }
+      }
       out.align();
       { const b = out.bytes(); out.put(crc16(b, h0, out.pos), 16); }
     }
@@ -805,7 +834,7 @@ const Lib = (() => {
       p += len;
     }
     const outs = []; let got = 0; const scale = 2 ** (bps - 1);
-    const all = new Float32Array(total || 0);
+    const all = new Float32Array(total || 0), more = [];
     while (p + 2 < u8.length) {
       if (u8[p] !== 0xff || (u8[p + 1] & 0xfe) !== 0xf8) { p++; continue; }
       n = 0; get(16); const bsc = get(4), src = get(4), cha = get(4), ssc = get(3); get(1);
@@ -846,10 +875,12 @@ const Lib = (() => {
       if (cha === 8) { a = chans[0]; } else if (cha === 9) { a = chans[0].map((s, i) => s + chans[1][i]); }
       else if (cha === 10) { a = chans[0].map((m, i) => { const s = chans[1][i], mm = m * 2 + (s & 1); return (mm + s) >> 1; }); }
       align(); p += 2;   // footer CRC
+      if (cha > 0 && cha < 8 && total) for (let c = 1; c < nch; c++) { const o = more[c - 1] || (more[c - 1] = new Float32Array(total)); for (let i = 0; i < bs && got + i < total; i++) o[got + i] = chans[c][i] / scale; }
       for (let i = 0; i < bs && got < all.length; i++) all[got++] = a[i] / scale;
       if (!total) outs.push(Float32Array.from(a, (v) => v / scale));
     }
-    return { sr, samples: total ? all.subarray(0, got) : Float32Array.from(outs.flatMap((o) => [...o])) };
+    const samples = total ? all.subarray(0, got) : Float32Array.from(outs.flatMap((o) => [...o]));
+    return { sr, samples, channels: [samples, ...more.map((o) => o.subarray(0, got))] };   // channels: every one, the first is samples
   }
   // Any take on disk, WAV or FLAC.
   const decodeAudio = (u8) => (u8[0] === 0x66 && u8[1] === 0x4c && u8[2] === 0x61 && u8[3] === 0x43 ? decodeFlac(u8) : decodeWav(u8));
@@ -3177,6 +3208,315 @@ const Listen = (() => {
   return { SR, PIECE, clock, wordsName, isWords, cuts, quiet, lines, text, read };
 })();
 if (typeof module !== "undefined") module.exports = Listen;
+
+/* ---------- Sort: where each recording in the Inbox goes, asked of an LLM and checked here ----------
+   Sacristan writes a prompt (the join rule, every cartridge's brief, and each recording's words), the maker pastes it
+   into any LLM and pastes the whole answer back. The answer comes in one fixed shape:
+
+     CARTRIDGE Game nights                     a new cartridge, or one of yours that has no brief yet
+     SHELF Stories                             (new ones only)
+     BRIEF The kids and friends | To hear their games again | An open shelf, by campaign
+
+     FILE 2026-12-10 Game night.m4a            one block per recording, its file name as given
+     TO Game nights › Bug Hunt                 cartridge › section
+     TITLE Session 4: The derelict
+     DATE 2026-12-10                           (optional)
+     WHY Same players and campaign.
+
+   A recording that holds several things gets PART lines in place of TO and TITLE, from 0:00:00 to the end, no gaps:
+     PART 0:00:00 1:18:40 | Game nights › Bug Hunt | Session 4: The derelict
+     PART 1:31:05 end | leave out
+   MIXED <what's in it> asks for its whole words (a second prompt, for that one recording); KEEP <why> leaves it.
+   Every line is checked against the Inbox and the cartridges before anything moves, and each recording's card says
+   what's wrong in plain words. Nothing here touches a file: the page does that (sort-studio.js).
+   Also here: where to cut (the longest pause near a time) and the words of each piece. Runs in Node too. */
+const Sort = (() => {
+  const clean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  const key = (v) => clean(v).normalize("NFC").replace(/[“”"'‘’`*_]/g, "").toLowerCase();
+  const pad = (n) => String(n).padStart(2, "0");
+  function clock(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; }
+  function length(s) { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`; }
+  // "1:18:40", "18:40", "0:05", "75s"; "end" is Infinity. null if it isn't a time.
+  function time(v) {
+    const t = clean(v).toLowerCase();
+    if (/^(end|the end)$/.test(t)) return Infinity;
+    let m = /^(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(t); if (m) return +m[1] * 3600 + +m[2] * 60 + +m[3];
+    m = /^(\d+):(\d{1,2}(?:\.\d+)?)$/.exec(t); if (m) return +m[1] * 60 + +m[2];
+    m = /^(\d+(?:\.\d+)?)\s*s?$/.exec(t); if (m) return +m[1];
+    return null;
+  }
+  const SHELVES = ["Faith", "Training", "Family", "Stories"];
+  const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+
+  /* ---------- the words an LLM gets ---------- */
+  // A long recording's words would fill the prompt: all of them up to `budget` words, or else its opening and then a
+  // few lines every ten minutes, so the LLM still sees it change subject. Split gets every word (wordsAll).
+  function wordsFor(lines, budget = 1500) {
+    const ls = (lines || []).filter((l) => clean(l.text));
+    const count = (a) => a.reduce((n, l) => n + l.text.split(/\s+/).length, 0);
+    const line = (l) => (l.t == null ? l.text : `[${clock(l.t)}] ${l.text}`);
+    if (count(ls) <= budget || ls.every((l) => l.t == null)) return { text: ls.map(line).join("\n"), all: true };
+    const out = []; let n = 0, k = 0;
+    for (; k < ls.length && n < budget * 0.4; k++) { out.push(ls[k]); n += ls[k].text.split(/\s+/).length; }
+    const opened = out.length ? out[out.length - 1].t || 0 : 0;
+    for (let mark = Math.ceil((opened + 1) / 600) * 600; ; mark += 600) {
+      const at = ls.findIndex((l) => l.t != null && l.t >= mark);
+      if (at < 0) break;
+      out.push(null, ...ls.slice(at, at + 3));
+    }
+    return { text: out.map((l) => (l ? line(l) : "  …")).join("\n"), all: false };
+  }
+
+  /* ---------- the prompt ---------- */
+  // recs: [{ name (as listed), date, seconds, lines }]; carts: [{ title, made: "recordings" | "other", shelf, brief,
+  // way, sections: [{ title, latest: [titles] }] }]
+  function rule() {
+    return "The rule for joining a cartridge\n" +
+      "A recording joins one of my cartridges only if all three are true:\n" +
+      "1. Same listeners, same reason: who it's for, and why they'd open it, match the cartridge's brief.\n" +
+      "2. Same way through: it fits how the cartridge is gone through (one a day in order, at their own pace in order, or an open shelf in any order).\n" +
+      "3. Same name: the cartridge's title would still say what it holds.\n" +
+      "If any is no, it goes in a new cartridge. When unsure, a new one: two cartridges side by side are easy, and splitting one later costs the listeners their place.\n";
+  }
+  function cartLines(carts) {
+    const mine = carts.filter((c) => c.made === "recordings"), other = carts.filter((c) => c.made !== "recordings");
+    let s = "The cartridges I have\n";
+    if (!mine.length) s += "None that take recordings yet, so each recording starts a new one (or joins one you start for another recording here).\n";
+    for (const c of mine) {
+      const b = c.brief || {}, has = clean(b.for) || clean(b.why) || clean(b.way);
+      s += `CARTRIDGE ${c.title}\n  Shelf: ${c.shelf || "none"}. Way through: ${c.way || "an open shelf, any order"}.\n`;
+      s += has ? `  Brief: ${clean(b.for) || "?"} | ${clean(b.why) || "?"} | ${clean(b.way) || "?"}\n` : "  Brief: none yet. Write one for it (see How to answer) from what it holds.\n";
+      const secs = (c.sections || []).slice(0, 12);
+      if (secs.length) s += `  Sections: ${secs.map((x) => `${x.title}${(x.latest || []).length ? ` (latest: ${x.latest.slice(0, 3).join("; ")})` : ""}`).join(", ")}\n`;
+    }
+    if (other.length) s += `Made another way, and not open to new recordings: ${other.map((c) => c.title).join(", ")}.\n`;
+    return s;
+  }
+  const HOW_CART = "For each cartridge you file into that is new, or one of mine above with no brief yet, one block:\n" +
+    "CARTRIDGE <its title>\nSHELF <Faith, Training, Family or Stories> (new ones only)\nBRIEF <who it's for> | <why they'd open it> | <the way through>\n";
+  const HOW_NAMES = "Sections: on a shelf by year, the year it was recorded; otherwise a short heading, like a campaign or an occasion. " +
+    "Titles: plain and short, the way you'd say it, with no date in them (the date is kept apart). " +
+    "Name new cartridges for what they hold, like Home life or Game nights.\n";
+  function prompt({ recs, carts }) {
+    let s = "I'm filing new recordings into cartridges for a phone player called Verger. A cartridge is one thing a listener opens: " +
+      "a course, a book, the Bible, or a shelf of family recordings. Please say where each recording below goes, and give each a title.\n\n";
+    s += rule() + "A recording that holds several different things (a game, then a story at dinner, then a talk) is split by time, each part placed on its own; " +
+      "a stretch that's worth nobody's time can be left out.\n\n";
+    s += cartLines(carts) + "\nThe recordings\n";
+    for (const r of recs) {
+      s += `\nRECORDING ${r.name}\n  Recorded ${r.date || "on an unknown day"}${r.seconds ? `, ${length(r.seconds)} long` : ""}.\n`;
+      const w = wordsFor(r.lines);
+      if (!w.text) s += "  No words written down: place it by its name alone, or say KEEP.\n";
+      else s += `  Its words${w.all ? "" : ", in part: the opening, then a few lines every ten minutes"} (times from its start; names may be spelled wrong):\n` + w.text.split("\n").map((l) => "  " + l).join("\n") + "\n";
+    }
+    s += "\nHow to answer\nAnswer with only these blocks, in plain text, nothing else. Keep each file name exactly as given.\n\n" + HOW_CART +
+      "\nFor each recording, one block:\nFILE <its file name>\nTO <cartridge title> › <section>\nTITLE <what it is>\n" +
+      "DATE <yyyy-mm-dd> (only if its words show a better date than the one above)\nWHY <one short line: how it meets the rule, or which part fails>\n\n" +
+      "A recording that holds several things gets PART lines in place of TO and TITLE, covering it from 0:00:00 to the end with no gaps or overlaps:\n" +
+      "PART 0:00:00 1:18:40 | Game nights › Bug Hunt | Session 4: The derelict\nPART 1:18:40 1:31:05 | Home life › 2026 | Stories at dinner\nPART 1:31:05 end | leave out\n" +
+      "Cut only where the words show the subject changes. If it holds several things but the words here are too few to place the cuts, write MIXED <what's in it> in place of TO and TITLE, and I'll send all its words.\n" +
+      "If you can't tell where one goes, write KEEP <why> in place of TO and TITLE, and it stays where it is.\n\n" + HOW_NAMES;
+    return s;
+  }
+  // The second prompt, for one mixed recording: all its words, answered with PART lines.
+  function splitPrompt({ rec, carts, what }) {
+    let s = `I'm filing a long recording into cartridges for a phone player called Verger. It holds several things${what ? ` (${clean(what)})` : ""}, ` +
+      "so it's to be split by time, each part placed on its own; a stretch worth nobody's time can be left out.\n\n";
+    s += rule() + "\n" + cartLines(carts) + `\nThe recording\nRECORDING ${rec.name}\n  Recorded ${rec.date || "on an unknown day"}${rec.seconds ? `, ${length(rec.seconds)} long` : ""}.\n`;
+    const ls = (rec.lines || []).filter((l) => clean(l.text));
+    s += "  All its words (times from its start; names may be spelled wrong):\n" + ls.map((l) => "  " + (l.t == null ? l.text : `[${clock(l.t)}] ${l.text}`)).join("\n") + "\n";
+    s += "\nHow to answer\nAnswer with only these blocks, in plain text, nothing else.\n\n" + HOW_CART +
+      `\nThen one block for the recording:\nFILE ${rec.name}\nPART <from> <to> | <cartridge title> › <section> | <title>\n(one PART line for each part, or PART <from> <to> | leave out)\n` +
+      "DATE <yyyy-mm-dd> (only if its words show a better date)\nWHY <one short line>\n\n" +
+      "The parts run from 0:00:00 to end with no gaps or overlaps. Cut only where the subject changes; each cut is moved to the nearest pause.\n\n" + HOW_NAMES;
+    return s;
+  }
+
+  /* ---------- reading an answer back ---------- */
+  const STRIP = (l) => l.replace(/^\s*(?:[-*•]\s+|\d+[.)]\s+)?/, "").replace(/^\*\*(.+?)\*\*/, "$1").replace(/^`+|`+$/g, "").trim();
+  function blocks(text) {
+    const out = []; let cur = null;
+    for (const raw of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
+      const l = STRIP(raw); if (!l || /^```/.test(l)) continue;
+      const m = /^([A-Z]+)\b[:\s]*(.*)$/.exec(l);
+      if (!m) { if (cur) cur.extra.push(l); continue; }
+      const [, word, rest] = m;
+      if (word === "CARTRIDGE" || word === "FILE") { cur = { kind: word, name: clean(rest).replace(/^["“'`]+|["”'`]+$/g, ""), lines: [], extra: [] }; out.push(cur); }
+      else if (cur) cur.lines.push([word, clean(rest)]);
+    }
+    return out;
+  }
+  const place = (s) => { const m = /^(.+?)\s*(?:›|>|»|\/)\s*(.+)$/.exec(clean(s)); return m ? { cart: clean(m[1]), section: clean(m[2]) } : { cart: clean(s), section: "" }; };
+  const yearOf = (d) => (DATE.test(d || "") ? d.slice(0, 4) : "");
+
+  // recs: [{ id, name, path, date, seconds }]; carts as for prompt. Returns { cards, carts: { new: [], briefs: [] }, notes }.
+  // Each card: { rec, kind: "whole" | "split" | "mixed" | "keep" | "bad" | "none", to, title, date, why, what, parts, problems }.
+  function check(text, { recs, carts }) {
+    const B = blocks(text), notes = [];
+    const mine = new Map(carts.filter((c) => c.made === "recordings").map((c) => [key(c.title), c]));
+    const other = new Map(carts.filter((c) => c.made !== "recordings").map((c) => [key(c.title), c]));
+    const made = new Map(), briefs = [];
+    for (const b of B.filter((x) => x.kind === "CARTRIDGE")) {
+      const get = (w) => (b.lines.find(([x]) => x === w) || [])[1];
+      const br = get("BRIEF"), parts = br ? br.split("|").map(clean) : [], brief = { for: parts[0] || "", why: parts[1] || "", way: parts.slice(2).join(" | ") || "" };
+      const k = key(b.name);
+      if (!k) continue;
+      if (other.has(k)) { notes.push(`${other.get(k).title} is made another way, so it takes no new recordings.`); continue; }
+      if (mine.has(k)) {
+        const c = mine.get(k), had = c.brief && (clean(c.brief.for) || clean(c.brief.why) || clean(c.brief.way));
+        if (!had && br) briefs.push({ title: c.title, brief });
+        continue;
+      }
+      let shelf = clean(get("SHELF")); const sh = SHELVES.find((x) => x.toLowerCase() === shelf.toLowerCase());
+      made.set(k, { title: clean(b.name), shelf: sh || "Family", brief, guessedShelf: !sh });
+    }
+    // where a place points: one of mine, a new one in this answer, or nowhere it can go
+    const where = (p, date) => {
+      const k = key(p.cart);
+      if (!k) return { problem: "It doesn't say which cartridge." };
+      if (other.has(k)) return { problem: `${other.get(k).title} is made another way and doesn't take new recordings.` };
+      const sec = p.section || yearOf(date) || "Undated";
+      if (mine.has(k)) return { cart: mine.get(k).title, section: sec, isNew: false };
+      if (made.has(k)) return { cart: made.get(k).title, section: sec, isNew: true };
+      return { problem: `“${p.cart}” isn't one of your cartridges, and the answer doesn't describe it as a new one (a CARTRIDGE block with its brief).` };
+    };
+    const byName = new Map(); for (const r of recs) { byName.set(key(r.path), r); if (!byName.has(key(r.name))) byName.set(key(r.name), r); }
+    const cards = new Map(), stray = [];
+    for (const b of B.filter((x) => x.kind === "FILE")) {
+      const r = byName.get(key(b.name)) || byName.get(key(b.name.split("/").pop()));
+      if (!r) { stray.push(b.name); continue; }
+      if (cards.has(r.id)) { cards.get(r.id).problems.push("The answer names it twice; the first is used."); continue; }
+      const get = (w) => (b.lines.find(([x]) => x === w) || [])[1];
+      const card = { rec: r, kind: "bad", why: get("WHY") || "", problems: [], date: r.date || "" };
+      cards.set(r.id, card);
+      const d = clean(get("DATE"));
+      if (d) { if (DATE.test(d)) card.date = d; else card.problems.push(`Its date “${d}” isn't written like 2026-12-10, so the date from its file is kept.`); }
+      const P = b.lines.filter(([x]) => x === "PART");
+      if (get("KEEP") != null) { card.kind = "keep"; card.why = get("KEEP") || card.why; continue; }
+      if (get("MIXED") != null && !P.length) { card.kind = "mixed"; card.what = get("MIXED"); continue; }
+      if (P.length) {
+        const parts = [], bad = [];
+        for (const [, v] of P) {
+          const [span, pl, ...rest] = v.split("|").map(clean), m = /^(\S+)\s*(?:to|–|—|-)?\s*(\S+)$/.exec(span || "");
+          const from = m ? time(m[1]) : null, to = m ? time(m[2]) : null;
+          if (from == null || to == null) { bad.push(`“PART ${v}”: its times can't be read. Write them like 0:00:00 1:18:40, or end.`); continue; }
+          const leave = /^leave(\s+it)?\s+out$/i.test(pl || "");
+          const part = { from, to, leave, title: clean(rest.join(" | ")) };
+          if (!leave) { const w = where(place(pl || ""), card.date); if (w.problem) bad.push(`${clock(from)}: ${w.problem}`); else Object.assign(part, w); if (!part.title) bad.push(`${clock(from)}: the part needs a title.`); }
+          parts.push(part);
+        }
+        parts.sort((a, b) => a.from - b.from);
+        const end = r.seconds || Infinity;
+        if (parts.length && parts[0].from > 1) bad.push(`Nothing covers the start, 0:00:00 to ${clock(parts[0].from)}. Leave it out if it isn't wanted.`);
+        if (parts.length) parts[0].from = 0;
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i], next = parts[i + 1];
+          if (p.to !== Infinity && p.to <= p.from) bad.push(`${clock(p.from)}: a part has to end after it starts.`);
+          if (isFinite(end) && p.from >= end - 1) bad.push(`${clock(p.from)} is past the end of the recording (${clock(end)}).`);
+          if (next) {
+            if (Math.abs(next.from - p.to) <= 1) next.from = p.to;
+            else if (next.from > p.to) bad.push(`Nothing covers ${clock(p.to)} to ${clock(next.from)}. Leave it out if it isn't wanted.`);
+            else bad.push(`Two parts overlap at ${clock(next.from)}.`);
+          } else if (p.to !== Infinity) {
+            if (isFinite(end) && Math.abs(end - p.to) <= 2) p.to = Infinity;
+            else if (isFinite(end) && p.to > end) p.to = Infinity;
+            else bad.push(`Nothing covers ${clock(p.to)} to the end. Leave it out if it isn't wanted.`);
+          }
+        }
+        card.parts = parts;
+        if (!bad.length && parts.every((p) => p.leave)) bad.push("Every part is left out. Say KEEP instead, or delete it yourself.");
+        if (bad.length) { card.problems.push(...bad); continue; }
+        if (parts.length === 1) { const p = parts[0]; Object.assign(card, { kind: "whole", to: { cart: p.cart, section: p.section, isNew: p.isNew }, title: p.title }); delete card.parts; continue; }
+        card.kind = "split"; continue;
+      }
+      const to = get("TO"), title = clean(get("TITLE"));
+      if (!to) { card.problems.push("It doesn't say where it goes (a TO line)."); continue; }
+      const w = where(place(to), card.date);
+      if (w.problem) { card.problems.push(w.problem); continue; }
+      if (!title) { card.problems.push("It needs a title (a TITLE line)."); continue; }
+      Object.assign(card, { kind: "whole", to: w, title });
+    }
+    const out = recs.map((r) => cards.get(r.id) || { rec: r, kind: "none", problems: [], why: "" });
+    if (stray.length) notes.push(`${stray.length === 1 ? `“${stray[0]}” isn't` : `${stray.length} recordings named in the answer aren't`} in the Inbox now${stray.length === 1 ? "" : ` (${stray.slice(0, 3).map((n) => `“${n}”`).join(", ")}${stray.length > 3 ? ", …" : ""})`}, so ${stray.length === 1 ? "it's" : "they're"} skipped.`);
+    // a new cartridge nothing goes into isn't made
+    const used = new Set(out.flatMap((c) => (c.kind === "whole" && c.to.isNew ? [key(c.to.cart)] : c.kind === "split" ? c.parts.filter((p) => !p.leave && p.isNew).map((p) => key(p.cart)) : [])));
+    const fresh = [...made.entries()].filter(([k]) => used.has(k)).map(([, v]) => v);
+    for (const c of fresh) if (!clean(c.brief.for) && !clean(c.brief.why)) notes.push(`The new cartridge ${c.title} has no brief, so later sorting has less to go on. Add one in its director's view.`);
+    return { cards: out, carts: { new: fresh, briefs }, notes };
+  }
+
+  /* ---------- where to cut: the longest pause near a time ---------- */
+  // mono: Float32Array at sr. Looks `near` seconds either side of t for the longest stretch well below the voice, and
+  // returns its middle: { at (seconds), pause (seconds of quiet), found }. Voice and room are judged on the whole recording.
+  function levels(mono, sr) {
+    const f = Math.max(1, Math.round(sr * 0.01)), n = Math.floor(mono.length / f), d = new Float32Array(n);
+    for (let k = 0; k < n; k++) { let s = 0; for (let i = k * f, e = i + f; i < e; i++) s += mono[i] * mono[i]; d[k] = s > 0 ? 10 * Math.log10(s / f) : -120; }
+    const step = Math.max(1, Math.floor(n / 20000)), smp = []; for (let k = 0; k < n; k += step) smp.push(d[k]); smp.sort((a, b) => a - b);
+    const at = (q) => smp[Math.min(smp.length - 1, Math.floor(q * (smp.length - 1)))] ?? -120;
+    return { d, f, gate: Math.max(at(0.1) + 10, at(0.95) - 35) };
+  }
+  function snap(L, sr, t, near = 4) {
+    const { d, f, gate } = L, c = Math.round((t * sr) / f), lo = Math.max(0, c - Math.round((near * sr) / f)), hi = Math.min(d.length - 1, c + Math.round((near * sr) / f));
+    let best = null, run = 0;
+    for (let k = lo; k <= hi; k++) {
+      run = d[k] <= gate ? run + 1 : 0;
+      if (run && (!best || run > best.len || (run === best.len && Math.abs(k - run / 2 - c) < Math.abs(best.end - best.len / 2 - c)))) best = { end: k, len: run };
+    }
+    if (!best || best.len < 15) return { at: t, pause: best ? (best.len * f) / sr : 0, found: false };
+    return { at: ((best.end - Math.floor(best.len / 2)) * f) / sr, pause: (best.len * f) / sr, found: true };
+  }
+
+  /* ---------- the pieces: each stretch exact, and laid end to end, the original ---------- */
+  const toInt = (x) => { const q = new Int32Array(x.length); for (let i = 0; i < q.length; i++) q[i] = Math.round(Math.max(-1, Math.min(1, x[i])) * 8388607); return q; };
+  // chans: one Float32Array per channel; cuts: sample offsets, inside (0, length). bounds: [0, ...cuts, length].
+  const bounds = (chans, cuts) => { const len = chans[0].length; return [0, ...cuts.filter((x) => x > 0 && x < len).sort((a, b) => a - b), len]; };
+  // One piece, samples a to b of every channel, as Int32Arrays (24-bit). One at a time keeps a long recording in memory once.
+  const piece = (chans, a, b) => chans.map((c) => toInt(c.subarray(a, b)));
+  function pieces(chans, cuts) { const at = bounds(chans, cuts), out = []; for (let k = 0; k + 1 < at.length; k++) out.push(piece(chans, at[k], at[k + 1])); return out; }
+  // Does one piece, as read back, match samples a to b of the original? back: [Float32Array per channel], values as a
+  // decoder gives them (the 24-bit integer over 2^23). k: its number, for the message. Returns "" or what's wrong.
+  function sameAt(chans, a, b, back, k) {
+    const n = b - a;
+    if (back.length !== chans.length) return `Piece ${k} read back with ${back.length} channels, not ${chans.length}.`;
+    for (let c = 0; c < chans.length; c++) {
+      const x = back[c], o = chans[c];
+      if (x.length !== n) return `Piece ${k} read back ${x.length} samples long, not ${n}.`;
+      for (let i = 0; i < n; i++) { const want = Math.round(Math.max(-1, Math.min(1, o[a + i])) * 8388607); if (Math.abs(Math.round(x[i] * 8388608) - want) > 1) return `Piece ${k} differs from the original, ${a + i} samples in.`; }
+    }
+    return "";
+  }
+  // All the pieces, read back, laid end to end: the original sample for sample? Returns "" or what's wrong.
+  function same(chans, cuts, back) {
+    const at = bounds(chans, cuts);
+    if (back.length !== at.length - 1) return `There should be ${at.length - 1} pieces, but ${back.length} read back.`;
+    for (let k = 0; k < back.length; k++) { const w = sameAt(chans, at[k], at[k + 1], back[k], k + 1); if (w) return w; }
+    return "";
+  }
+  // The words of each piece: the lines inside it, timed from its own start. Lines with no time go with the first.
+  function wordsOf(lines, from, to, first) {
+    return (lines || []).filter((l) => (l.t == null ? first : l.t >= from - 0.05 && l.t < to - 0.05)).map((l) => (l.t == null ? l : { t: Math.max(0, l.t - from), text: l.text }));
+  }
+  // The sample rate a file was made at, read from its header (WAV, FLAC, MP4/M4A, MP3), or null.
+  function rateOf(u8) {
+    const s4 = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+    const u32 = (o) => ((u8[o] << 24) >>> 0) + (u8[o + 1] << 16) + (u8[o + 2] << 8) + u8[o + 3];
+    if (u8.length < 42) return null;
+    if (s4(0) === "RIFF" && s4(8) === "WAVE") { for (let o = 12; o + 16 < u8.length; ) { const sz = u8[o + 4] | (u8[o + 5] << 8) | (u8[o + 6] << 16) | (u8[o + 7] << 24); if (s4(o) === "fmt ") return u8[o + 12] | (u8[o + 13] << 8) | (u8[o + 14] << 16) | (u8[o + 15] << 24); o += 8 + sz + (sz & 1); } return null; }
+    if (s4(0) === "fLaC") return (u8[18] << 12) | (u8[19] << 4) | (u8[20] >> 4);
+    if (s4(4) === "ftyp" || s4(4) === "moov" || s4(4) === "wide" || s4(4) === "mdat") {
+      for (let o = 0; o + 36 < u8.length; o++) if (u8[o] === 0x6d && s4(o) === "mp4a" || u8[o] === 0x61 && s4(o) === "alac") { const r = u32(o + 28) >>> 16; if (r >= 8000 && r <= 192000) return r; }
+      return null;
+    }
+    let o = 0; if (s4(0).slice(0, 3) === "ID3") o = 10 + (((u8[6] & 127) << 21) | ((u8[7] & 127) << 14) | ((u8[8] & 127) << 7) | (u8[9] & 127));
+    for (let k = o; k + 4 < Math.min(u8.length, o + 65536); k++) if (u8[k] === 0xff && (u8[k + 1] & 0xe0) === 0xe0) {
+      const ver = (u8[k + 1] >> 3) & 3, ri = (u8[k + 2] >> 2) & 3; if (ver === 1 || ri === 3) continue;
+      return [[11025, 12000, 8000], null, [22050, 24000, 16000], [44100, 48000, 32000]][ver][ri];
+    }
+    return null;
+  }
+  return { clock, length, time, wordsFor, prompt, splitPrompt, blocks, check, levels, snap, bounds, piece, pieces, sameAt, same, wordsOf, rateOf, key, SHELVES };
+})();
+if (typeof module !== "undefined") module.exports = Sort;
 
 </script>
 <script>
@@ -7457,7 +7797,7 @@ function whProbe(x, el, hint) {
   const a = document.createElement("audio"), url = URL.createObjectURL(x.blob);
   let done = false;
   const end = (ok) => { if (done) return; done = true; a.removeAttribute("src"); try { a.load(); } catch (e) {} URL.revokeObjectURL(url);
-    if (ok && isFinite(a.duration) && a.duration > 0) { const len = el.querySelector(".ib-len"); if (len) len.textContent = ` · ${Lib.clock(Math.round(a.duration))}`; else el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`; }
+    if (ok && isFinite(a.duration) && a.duration > 0) { x.seconds = a.duration; const len = el.querySelector(".ib-len"); if (len) len.textContent = ` · ${Lib.clock(Math.round(a.duration))}`; else el.textContent += ` · ${Lib.clock(Math.round(a.duration))}`; }
     else if (!ok) hint.classList.remove("hidden"); };
   a.preload = "metadata"; a.onloadedmetadata = () => end(true); a.onerror = () => end(false); setTimeout(() => end(null), 8000);
   a.src = url;
@@ -7489,7 +7829,7 @@ async function whInboxPaint(msg) {
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
-  if (!n) { whInboxButtons(); return; }
+  if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
   const batches = [...new Set(L.recs.map((x) => x.batch))];
   for (const b of batches) {
@@ -7506,6 +7846,7 @@ async function whInboxPaint(msg) {
     for (const x of these) box.append(whRow(x, carts));
     list.append(box);
   }
+  soPaint(L, carts);   // what an LLM proposed for each (sort-studio.js)
   whInboxButtons();
 }
 function whCard(title, text, cls) { const d = document.createElement("div"); d.className = "ib-note " + (cls || ""); d.textContent = text; return d; }
@@ -7519,7 +7860,7 @@ function whCartSelect(carts) {
   return s;
 }
 function whRow(x, carts) {
-  const row = document.createElement("div"); row.className = "ib-row";
+  const row = document.createElement("div"); row.className = "ib-row"; x.row = row;
   const d = whDefaults(x);
   const top = document.createElement("div"); top.className = "ib-top";
   const name = Object.assign(document.createElement("div"), { className: "ib-name", textContent: x.path.slice(x.batch ? x.batch.length + 1 : 0) });
@@ -7574,9 +7915,10 @@ function whFields(carts, d, batch) {
   f.append(row, err);
   return { f, cart, title, date, sec, go, no, err };
 }
-function whFileForm(row, x, carts) {
+function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ title, date, section, cart }), to start from
   if (row.querySelector(".ib-form")) return;
-  const F = whFields(carts, whDefaults(x), x.batch);
+  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch);
+  if (pre && carts.some((k) => k.c.title === pre.cart)) { F.cart.value = carts.find((k) => k.c.title === pre.cart).h.name; F.cart.onchange(); }
   row.append(F.f);
   if (F.cart.value === "__new") return whNewFromInbox();
   setTimeout(() => F.title.focus(), 0);
@@ -7649,7 +7991,12 @@ async function whFile(x, cc, { title, date, section }) {
   if (why) throw new Error(why);
   cc.c = cart;
   if (state.whole && state.root && state.root.name === root.name) whUse(cart);
-  // the original, out of the way: Inbox › Filed › (its batch folder) › its own name, its words beside it
+  note += await whToFiled(x, src, wordsIn);
+  return { rec, section: rec.file.split("/")[1], note, words: wordsIn };
+}
+// The original, out of the way once it's in a cartridge: Inbox › Filed › (its batch folder) › its own name, its words
+// beside it (if they went with it), each read back before it leaves the Inbox. Returns a note if it couldn't.
+async function whToFiled(x, src, wordsIn) {
   try {
     let fd = await WH.inbox.ib.getDirectoryHandle("Filed", { create: true });
     const sub = x.path.split("/").slice(0, -1); for (const p of sub) fd = await fd.getDirectoryHandle(p, { create: true });
@@ -7662,8 +8009,8 @@ async function whFile(x, cc, { title, date, section }) {
     // a batch folder left empty goes too, so the Inbox shows only what's waiting
     if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
       for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
-  } catch (e) { note += ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
-  return { rec, section: rec.file.split("/")[1], note, words: wordsIn };
+  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
 function whNewFromInbox() {
@@ -7679,13 +8026,13 @@ $("inboxBtn").onclick = () => { if (!state.busy) { WH.back = null; openInbox(); 
 setTimeout(whInboxButtons, 0);
 
 /* ---------- Start a new cartridge › Recordings ---------- */
-async function makeNewRecordings(say) {
-  let cart;
-  try { cart = Whole.blank({ title: $("ncName").value, shelf: $("ncRShelf").value, narrator: "" }); }
-  catch (e) { return say(e.message); }
+// Makes Sources › <name> with its cartridge.json (a unique id and short code). Returns { h, c }, or throws why not.
+async function whMakeRecordings(lib, { title, shelf, brief }) {
+  const cart = Whole.blank({ title, shelf, narrator: "" });
+  if (brief) cart.brief = { for: Whole.clean(brief.for), why: Whole.clean(brief.why), way: Whole.clean(brief.way) };
   const name = plainName(cart.title);
-  const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  const sources = await lib.getDirectoryHandle("Sources", { create: true });
+  if (await hasDir(sources, name)) throw new Error(`Cartridges › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(), ids = new Set();
   for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); codes.add(j.code); ids.add(j.id); } catch (e) {} }
   let code = cart.code, k = 2; while (codes.has(code)) code = (cart.code + k++).slice(-6);
@@ -7695,7 +8042,14 @@ async function makeNewRecordings(say) {
   const h = await sources.getDirectoryHandle(name, { create: true });
   await h.getDirectoryHandle("Recordings", { create: true });
   const why = await whWrite(cart, h);
-  if (why) return say(why);
+  if (why) throw new Error(why);
+  return { h, c: cart };
+}
+async function makeNewRecordings(say) {
+  let made;
+  try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncRShelf").value }); }
+  catch (e) { return say(e.message || String(e)); }
+  const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
     WH.afterNew = null; WH.pick = name;
@@ -8275,6 +8629,312 @@ if ($("ibwGo")) {
   $("ibwGo").onclick = lsRun;
   $("ibwStop").onclick = () => { LS.stop = true; $("ibwStop").disabled = true; $("ibwLine").textContent = "Stopping after the ten minutes in hand…"; };
   window.addEventListener("beforeunload", (e) => { if (LS.running) { e.preventDefault(); e.returnValue = ""; } });
+}
+
+/* ---------- Sort, in the Inbox: an LLM proposes where each recording goes, and nothing moves until you say ----------
+   The card at the top of the Inbox copies a prompt (sort.js), takes the LLM's whole answer back, and checks it. Each
+   recording's row then shows what was proposed for it: a cartridge and section, or new cartridge, a title; or parts by
+   time for one that holds several things. File them files the whole ones, making any new cartridge first and writing
+   any brief a cartridge lacked. A split one has its own steps on its row: Find the pauses (each cut moves to the
+   longest pause near it, and can be heard either side), then Split it: every stretch becomes a lossless FLAC piece,
+   read back and checked to make the original sample for sample, before any piece is filed. Left-out stretches go to
+   Inbox › Left out, the original to Inbox › Filed. Without an LLM, File it… on each row is all of sorting. */
+const SO = { answer: "", mixed: {}, keep: new Set(), cuts: {}, dec: null, res: null, carts: null, loaded: false };
+const soKey = "sort:answer";
+
+// Every cartridge in Sources, for the prompt: the one-file ones take recordings; the others are named so an LLM
+// doesn't start a second one by the same name.
+async function soCarts(lib) {
+  const out = [];
+  for (const h of await cartridgesIn(await lib.getDirectoryHandle("Sources"))) {
+    let c = null; try { c = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); } catch (e) { continue; }
+    if (!Whole.is(c)) { out.push({ title: c.title || h.name, made: "other" }); continue; }
+    const steps = (c.steps || []).length, w = c.words || {}, secs = (c.collection && c.collection.sections) || [];
+    const way = steps ? `${c.pace === "daily" ? "one a day" : "at their own pace"}, in order (${steps} ${steps === 1 ? w.step || "step" : w.steps || "steps"})${secs.length ? ", with a shelf beside it" : ""}` : "an open shelf, any order";
+    out.push({ title: c.title, made: "recordings", shelf: c.shelf, brief: c.brief, way, h, c, sections: secs.map((s) => ({ title: s.title, latest: (s.items || []).slice(0, 3).map((i) => i.title) })) });
+  }
+  return out;
+}
+async function soLines(x) {   // its words, read from the text file beside it
+  if (!x.words) return [];
+  try { return Listen.read(new TextDecoder().decode(new Uint8Array(await (await x.words.getFile()).arrayBuffer()))); } catch (e) { return []; }
+}
+const soRec = (x) => ({ id: x.path, name: x.path, path: x.path, date: whDefaults(x).date, seconds: x.seconds || null });
+
+/* ---------- the card ---------- */
+async function soPaint(L, carts) {
+  const box = $("ibSort"); if (!box) return;
+  SO.wcarts = carts;
+  if (!SO.loaded) { SO.loaded = true; SO.answer = (await kv.get(soKey).catch(() => "")) || ""; $("ibsAnswer").value = SO.answer; }
+  box.classList.toggle("hidden", !L.recs.length);
+  if (!L.recs.length) return;
+  try { SO.carts = await soCarts(state.lib); } catch (e) { SO.carts = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
+  const none = L.recs.filter((x) => !x.words).length;
+  $("ibsLine").textContent = `An LLM can say where each recording goes and give each a title. Copy the prompt into Claude or any LLM, then paste its whole answer below. ` +
+    `Each recording then shows what it proposes, and nothing moves until you press File them.` + (none ? ` ${none === 1 ? "One recording has" : `${fmtN(none)} recordings have`} no words yet, so the LLM sees only ${none === 1 ? "its name" : "their names"}: write the words down first for a better answer.` : "");
+  soCheck();
+}
+// Reads the answer against what's in the Inbox now, and paints each row's proposal.
+function soCheck() {
+  const L = WH.inbox; if (!L || !SO.carts) return;
+  const recs = L.recs.map(soRec), ctx = { recs, carts: SO.carts };
+  const text = $("ibsAnswer").value;
+  const say = $("ibsCheck"), file = $("ibsFile"), clear = $("ibsClear");
+  clear.classList.toggle("hidden", !text.trim());
+  for (const x of L.recs) { const p = x.row && x.row.querySelector(".ib-prop"); if (p) p.remove(); }
+  if (!text.trim()) { SO.res = null; say.textContent = ""; say.className = "small"; file.classList.add("hidden"); return; }
+  const res = Sort.check(text, ctx);
+  // a mixed one with its own answer pasted back: that answer stands for it
+  for (const c of res.cards) {
+    const m = SO.mixed[c.rec.path];
+    if (c.kind !== "mixed" || !m || !m.trim()) continue;
+    const r2 = Sort.check(m, { recs: [c.rec], carts: SO.carts }), c2 = r2.cards[0];
+    if (c2.kind !== "none") { c2.fromMixed = c.what; Object.assign(c, c2); for (const n of r2.carts.new) if (!res.carts.new.some((k) => Sort.key(k.title) === Sort.key(n.title))) res.carts.new.push(n); res.carts.briefs.push(...r2.carts.briefs.filter((b) => !res.carts.briefs.some((k) => k.title === b.title))); }
+  }
+  SO.res = res;
+  const n = (k) => res.cards.filter((c) => c.kind === k && !SO.keep.has(c.rec.path)).length;
+  const whole = n("whole"), split = n("split"), mixed = n("mixed"), bad = n("bad") + n("none"), kept = res.cards.filter((c) => c.kind === "keep" || SO.keep.has(c.rec.path)).length;
+  const parts = [];
+  if (whole) parts.push(`${fmtN(whole)} to file`);
+  if (split) parts.push(`${split} to split (on ${split === 1 ? "its" : "their"} own card${split === 1 ? "" : "s"})`);
+  if (mixed) parts.push(`${mixed} that ${mixed === 1 ? "holds" : "hold"} several things and ${mixed === 1 ? "needs its" : "need their"} whole words asked about`);
+  if (kept) parts.push(`${kept} kept in the Inbox`);
+  if (bad) parts.push(`${bad} the answer couldn't place`);
+  let line = parts.length ? parts.join(", ") + "." : "Nothing in the answer matches what's in the Inbox now.";
+  const fresh = res.carts.new.filter((k) => res.cards.some((c) => !SO.keep.has(c.rec.path) && (c.kind === "whole" ? c.to.isNew && Sort.key(c.to.cart) === Sort.key(k.title) : c.kind === "split" && c.parts.some((p) => p.isNew && Sort.key(p.cart) === Sort.key(k.title)))));
+  for (const k of fresh) line += `\nNew cartridge: ${k.title}, on the ${k.shelf} shelf${k.guessedShelf ? " (the answer named no shelf)" : ""}. For ${k.brief.for || "?"}; ${k.brief.why || "?"}; ${k.brief.way || "?"}.`;
+  for (const b of res.carts.briefs) line += `\n${b.title} gets the brief it didn't have: for ${b.brief.for || "?"}; ${b.brief.why || "?"}; ${b.brief.way || "?"}.`;
+  for (const t of res.notes) line += "\n" + t;
+  say.textContent = line; say.className = "small " + (whole || split ? "ok" : bad ? "bad" : "");
+  file.classList.toggle("hidden", !whole);
+  file.textContent = whole === 1 ? "File it" : `File all ${fmtN(whole)}`;
+  for (const c of res.cards) { const x = L.recs.find((r) => r.path === c.rec.path); if (x && x.row) x.row.querySelector(".ib-top").after(soProp(x, c)); }
+}
+const soEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const soTo = (cart, section, isNew) => `➜ ${cart} › ${section}${isNew ? "  (new cartridge)" : ""}`;
+function soProp(x, c) {
+  const d = soEl("div", "ib-prop"), keep = SO.keep.has(x.path), btns = soEl("div", "row");
+  const keepBtn = soEl("button", "btn small", keep ? "Sort this one too" : "Keep for later");
+  keepBtn.onclick = () => { if (keep) SO.keep.delete(x.path); else SO.keep.add(x.path); soCheck(); };
+  const change = soEl("button", "btn small", "Change");
+  if (c.kind === "whole") {
+    d.append(soEl("div", "ib-to", soTo(c.to.cart, c.to.section, c.to.isNew)), soEl("div", "ib-as", `as “${c.title}”, ${whWhen(c.date) || "no date"}`));
+    if (c.why) d.append(soEl("div", "ib-why", c.why));
+    change.onclick = () => { SO.keep.add(x.path); soCheck(); whFileForm(x.row, x, SO.wcarts || [], { title: c.title, date: c.date, section: c.to.section, cart: c.to.cart }); };
+    btns.append(change, keepBtn);
+  } else if (c.kind === "split") {
+    d.append(soEl("div", "ib-to", c.fromMixed ? `Holds several things (${c.fromMixed}), so it's split:` : "Holds several things, so it's split:"));
+    const cuts = SO.cuts[x.path];
+    c.parts.forEach((p, k) => {
+      const line = soEl("div", "ib-part");
+      const span = `${Sort.clock(k && cuts ? cuts[k - 1].at : p.from)} to ${p.to === Infinity ? "the end" : Sort.clock(cuts && cuts[k] ? cuts[k].at : p.to)}`;
+      line.textContent = p.leave ? `${span}: left out, to Inbox › Left out` : `${span}: ${soTo(p.cart, p.section, p.isNew)}, as “${p.title}”`;
+      d.append(line);
+      if (k + 1 < c.parts.length && cuts) d.append(soCutRow(x, c, k));
+    });
+    if (c.why) d.append(soEl("div", "ib-why", c.why));
+    const go = soEl("button", "btn primary small", cuts ? "Split it and file the parts" : "Find the pauses");
+    go.onclick = () => (cuts ? soSplit(x, c, go) : soFind(x, c, go));
+    btns.append(go, keepBtn);
+    d.append(soEl("div", "ib-why", cuts ? "Each cut is in the longest pause near where the LLM put it. Hear five seconds either side, and move one if it's wrong. Every piece is lossless, and they're checked to make the original, sample for sample, before anything moves." : "First Sacristan finds the pause nearest each cut, so no cut falls in a word."));
+  } else if (c.kind === "mixed") {
+    d.append(soEl("div", "ib-to", `Holds several things${c.what ? `: ${c.what}` : ""}.`), soEl("div", "ib-why", "To split it, the LLM needs all its words. Copy this prompt into the same chat, then paste its answer here."));
+    const cp = soEl("button", "btn small primary", "Copy its whole words");
+    const ta = soEl("textarea", "ib-mix"); ta.rows = 4; ta.placeholder = "Paste the answer about this one recording here."; ta.value = SO.mixed[x.path] || "";
+    ta.oninput = () => { SO.mixed[x.path] = ta.value; clearTimeout(ta._t); ta._t = setTimeout(soCheck, 250); };
+    cp.onclick = async () => soCopy(Sort.splitPrompt({ rec: Object.assign(soRec(x), { lines: await soLines(x) }), carts: SO.carts, what: c.what }));
+    d.append(ta); btns.append(cp, keepBtn);
+  } else if (c.kind === "keep") {
+    d.append(soEl("div", "ib-to", "Stays in the Inbox."), soEl("div", "ib-why", c.why || "The LLM couldn't tell where it goes."));
+  } else {
+    d.classList.add("bad");
+    d.append(soEl("div", "ib-to", c.kind === "none" ? "The answer doesn't mention this one." : "The answer can't be used for this one:"));
+    for (const p of c.problems) d.append(soEl("div", "ib-why", p));
+    d.append(soEl("div", "ib-why", "File it by hand with File it…, or ask the LLM again."));
+  }
+  if (keep && c.kind !== "keep") { d.classList.add("kept"); d.prepend(soEl("div", "ib-why", "Kept in the Inbox for now: File them leaves it.")); }
+  if (c.kind !== "bad" && c.kind !== "none" && c.problems && c.problems.length) for (const p of c.problems) d.append(soEl("div", "ib-why warn", p));
+  if (btns.children.length) d.append(btns);
+  return d;
+}
+async function soCopy(text) {
+  $("ibsPrompt").value = text;
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into Claude or any LLM, then paste its whole answer back here."); }
+  catch (e) { const det = $("ibsSee"); det.open = true; $("ibsPrompt").focus(); $("ibsPrompt").select(); toast("Press ⌘C to copy the prompt, then paste it into an LLM."); }
+}
+$("ibsCopy").onclick = async () => {
+  const L = WH.inbox; if (!L || !SO.carts) return;
+  $("ibsCopy").disabled = true;
+  try {
+    const recs = []; for (const x of L.recs) recs.push(Object.assign(soRec(x), { lines: await soLines(x) }));
+    await soCopy(Sort.prompt({ recs, carts: SO.carts }));
+  } finally { $("ibsCopy").disabled = false; }
+};
+$("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; kv.set(soKey, SO.answer).catch(() => {}); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
+$("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); kv.set(soKey, "").catch(() => {}); soCheck(); };
+
+/* ---------- making what an answer needs: a new cartridge, a brief ---------- */
+async function soCartFor(title) {   // { h, c } for a cartridge in this answer: one you have, or made now
+  const k = Sort.key(title), have = (SO.carts || []).find((c) => c.made === "recordings" && Sort.key(c.title) === k);
+  if (have) { const fresh = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await have.h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); return { h: have.h, c: fresh }; }
+  const n = SO.res.carts.new.find((c) => Sort.key(c.title) === k);
+  if (!n) throw new Error(`${title} isn't a cartridge you have.`);
+  const made = await whMakeRecordings(state.lib, n);
+  SO.carts.push({ title: made.c.title, made: "recordings", shelf: made.c.shelf, brief: made.c.brief, h: made.h, c: made.c, sections: [] });
+  return made;
+}
+async function soBriefs() {   // the briefs a cartridge didn't have: written once, never over one you wrote
+  let n = 0;
+  for (const b of SO.res.carts.briefs) {
+    const cc = await soCartFor(b.title), old = cc.c.brief || {};
+    if (Whole.clean(old.for) || Whole.clean(old.why) || Whole.clean(old.way)) continue;
+    const next = JSON.parse(JSON.stringify(cc.c)); next.brief = { for: Whole.clean(b.brief.for), why: Whole.clean(b.brief.why), way: Whole.clean(b.brief.way) };
+    const why = await whWrite(next, cc.h); if (why) throw new Error(why);
+    const s = SO.carts.find((c) => c.h === cc.h); if (s) s.brief = next.brief;
+    n++;
+  }
+  return n;
+}
+
+/* ---------- File them: every whole one, in order ---------- */
+$("ibsFile").onclick = async () => {
+  if (state.busy || !SO.res) return;
+  const todo = SO.res.cards.filter((c) => c.kind === "whole" && !SO.keep.has(c.rec.path));
+  if (!todo.length) return;
+  state.busy = true; const b = $("ibsFile"); b.disabled = true;
+  const done = [], into = new Map(), notes = []; let k = 0, briefs = 0;
+  try {
+    briefs = await soBriefs();
+    for (const c of todo) {
+      b.textContent = `Filing ${++k} of ${todo.length}…`;
+      const x = WH.inbox.recs.find((r) => r.path === c.rec.path); if (!x) continue;
+      const cc = await soCartFor(c.to.cart);
+      const out = await whFile(x, cc, { title: c.title, date: c.date, section: c.to.section });
+      done.push(out.rec.title); into.set(cc.h.name, cc); if (out.note) notes.push(out.note.trim());
+    }
+    const first = [...into.values()][0];
+    await whInboxPaint({ text: `Filed ${done.length === 1 ? `“${done[0]}”` : `all ${done.length}`} in ${[...into.values()].map((q) => q.c.title).join(", ")}. ` +
+      `${done.length === 1 ? "The original is" : "The originals are"} in Inbox › Filed.${briefs ? ` ${briefs === 1 ? "A cartridge got its brief" : `${briefs} cartridges got their briefs`}.` : ""}${notes.length ? " " + notes.join(" ") : ""}`, cls: "good", open: into.size === 1 ? first : null });
+  } catch (e) {
+    await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${e.message || e} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
+  } finally { state.busy = false; b.disabled = false; }
+};
+
+/* ---------- a split: the pauses, then lossless pieces ---------- */
+async function soDecode(x) {   // every channel, at the rate it was made at; one recording kept at a time
+  if (SO.dec && SO.dec.path === x.path) return SO.dec;
+  SO.dec = null;
+  const u8 = new Uint8Array(await (await x.handle.getFile()).arrayBuffer()), sr = Sort.rateOf(u8) || 48000;
+  let buf;
+  try { buf = await new OfflineAudioContext(1, 1, sr).decodeAudioData(u8.slice().buffer); }
+  catch (e) { throw new Error("Chrome can't open this one whole. If it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again; if it's very long, it may be too big to split here."); }
+  const chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  let mono = chans[0];
+  if (chans.length > 1) { mono = new Float32Array(chans[0].length); for (const ch of chans) for (let i = 0; i < mono.length; i++) mono[i] += ch[i] / chans.length; }
+  SO.dec = { path: x.path, chans, sr, L: Sort.levels(mono, sr), seconds: chans[0].length / sr };
+  return SO.dec;
+}
+const SO_LONGEST = 3 * 3600;   // seconds of sound a split holds in memory at once; past it, the tab could run out
+async function soFind(x, c, btn) {
+  if (state.busy) return;
+  if (x.seconds > SO_LONGEST) { whIbResult(`“${x.name}” is over three hours long, too long to split here. File it whole with File it… for now.`, "bad"); return; } state.busy = true; btn.disabled = true; btn.textContent = "Listening for the pauses…";
+  try {
+    const D = await soDecode(x);
+    SO.cuts[x.path] = c.parts.slice(1).map((p) => Object.assign({ want: p.from }, Sort.snap(D.L, D.sr, p.from)));
+    soCheck();
+  } catch (e) { whIbResult(e.message || String(e), "bad"); btn.disabled = false; btn.textContent = "Find the pauses"; }
+  finally { state.busy = false; }
+}
+function soCutRow(x, c, k) {
+  const cut = SO.cuts[x.path][k], row = soEl("div", "ib-cut");
+  row.append(soEl("span", "", cut.found ? `Cut at ${Sort.clock(cut.at)}, in a pause of ${cut.pause.toFixed(1)} s` : `Cut at ${Sort.clock(cut.at)}: no clear pause near it, so listen closely`));
+  const hear = soEl("button", "btn small", "▶ Hear it");
+  hear.onclick = () => soHear(x, cut.at, hear);
+  const move = soEl("input", "nc-in ib-move"); move.value = Sort.clock(cut.at); move.title = "Move the cut: a time like 1:18:40";
+  move.onchange = () => {
+    const t = Sort.time(move.value), D = SO.dec, prev = k ? SO.cuts[x.path][k - 1].at : 0, next = SO.cuts[x.path][k + 1] ? SO.cuts[x.path][k + 1].at : D ? D.seconds : Infinity;
+    if (t == null || !isFinite(t) || t <= prev + 1 || t >= next - 1) { toast(`Write a time between ${Sort.clock(prev)} and ${Sort.clock(next)}, like 1:18:40.`); move.value = Sort.clock(cut.at); return; }
+    Object.assign(cut, D ? Sort.snap(D.L, D.sr, t, 1.5) : { at: t, pause: 0, found: false }); soCheck();
+  };
+  row.append(hear, move);
+  return row;
+}
+let soAu = null;
+async function soHear(x, at, btn) {   // five seconds either side of a cut
+  if (soAu) { soAu.pause(); const b = soAu._btn; soAu = null; if (b) b.textContent = "▶ Hear it"; if (b === btn) return; }
+  const a = new Audio(URL.createObjectURL(await x.handle.getFile())); soAu = a; a._btn = btn; btn.textContent = "■ Stop";
+  const end = at + 5, stop = () => { if (soAu === a) { a.pause(); soAu = null; btn.textContent = "▶ Hear it"; } };
+  a.ontimeupdate = () => { if (a.currentTime >= end) stop(); };
+  a.onended = stop;
+  a.onloadedmetadata = () => { a.currentTime = Math.max(0, at - 5); };
+  a.play().catch(stop);
+}
+const soStamp = (s) => (s === Infinity ? "end" : Sort.clock(s).replace(/:/g, "."));
+async function soSplit(x, c, btn) {
+  if (state.busy) return; state.busy = true; btn.disabled = true;
+  const say = (t) => { btn.textContent = t; };
+  const filed = [];
+  try {
+    const D = await soDecode(x), cuts = SO.cuts[x.path], cutAt = cuts.map((q) => Math.round(q.at * D.sr));
+    const bounds = [0, ...cuts.map((q) => q.at), Infinity];
+    // one piece at a time: made, read back as Chrome reads it, and checked against its stretch of the original, sample
+    // for sample; laid end to end they're the whole of it. If any differs, nothing moves.
+    const at = Sort.bounds(D.chans, cutAt), bytes = [];
+    if (at.length - 1 !== c.parts.length) throw new Error("A cut is at the very start or end of the recording. Move it, then split again.");
+    for (let k = 0; k + 1 < at.length; k++) {
+      say(`Making piece ${k + 1} of ${at.length - 1}…`); await new Promise((r) => setTimeout(r, 0));
+      const u = Lib.encodeFlac(Sort.piece(D.chans, at[k], at[k + 1]), D.sr);
+      const b = await new OfflineAudioContext(1, 1, D.sr).decodeAudioData(u.slice().buffer), back = [];
+      for (let i = 0; i < b.numberOfChannels; i++) back.push(b.getChannelData(i));
+      const wrong = Sort.sameAt(D.chans, at[k], at[k + 1], back, k + 1);
+      if (wrong) throw new Error(`The pieces didn't check out (${wrong}), so nothing was moved.`);
+      bytes.push(u);
+    }
+    const lines = await soLines(x), day = Whole.isoDay(Date.now()), base = x.name.replace(/\.[^.]+$/, "");
+    const wordsOf = (k, name) => {
+      if (!x.words) return null;
+      const ls = Sort.wordsOf(lines, bounds[k], bounds[k + 1], k === 0);
+      return new Blob([`Words of "${name}", written down by Sacristan on ${day}, cut from "${x.name}" at ${Sort.clock(bounds[k])}.\nNames may be spelled wrong. Correct anything here by hand; Sacristan never writes over this file.\n\n` +
+        (ls.length ? ls.map((l) => (l.t == null ? l.text : `[${Listen.clock(l.t)}] ${l.text}`)).join("\n") : "(No words were heard in it.)") + "\n"], { type: "text/plain" });
+    };
+    // left out first (they stay in the Inbox), then each part into its cartridge, then the original to Filed
+    const lo = await WH.inbox.ib.getDirectoryHandle("Left out", { create: true });
+    for (let k = 0; k < c.parts.length; k++) if (c.parts[k].leave) {
+      const name = await whFreeName(lo, `${base} (left out, ${soStamp(bounds[k])} to ${soStamp(bounds[k + 1])}).flac`);
+      say(`Putting aside what's left out…`);
+      await whCopy(new Blob([bytes[k]], { type: "audio/flac" }), lo, name);
+      const w = wordsOf(k, name); if (w) await whCopy(w, lo, Listen.wordsName(name));
+    }
+    for (let k = 0; k < c.parts.length; k++) {
+      const p = c.parts[k]; if (p.leave) continue;
+      say(`Filing part ${filed.length + 1}…`);
+      const cc = await soCartFor(p.cart);
+      filed.push(await soFilePiece(cc, { blob: new Blob([bytes[k]], { type: "audio/flac" }), title: p.title, date: c.date, section: p.section,
+        from: `Inbox/${x.path}`, cut: { from: Math.round(bounds[k] * 1000) / 1000, to: bounds[k + 1] === Infinity ? null : Math.round(bounds[k + 1] * 1000) / 1000 }, words: (n) => wordsOf(k, n) }));
+    }
+    await soBriefs();
+    const note = await whToFiled(x, await x.handle.getFile(), !!x.words);
+    SO.dec = null; delete SO.cuts[x.path];
+    const left = c.parts.filter((p) => p.leave).length;
+    await whInboxPaint({ text: `Split “${x.name}” into ${c.parts.length} lossless pieces, checked against the original sample for sample. Filed ${filed.map((f) => `“${f.title}” in ${f.cart}`).join(", ")}.` +
+      `${left ? ` ${left === 1 ? "The part left out is" : `The ${left} parts left out are`} in Inbox › Left out, yours to keep or delete.` : ""} The original is in Inbox › Filed.${note}`, cls: "good" });
+  } catch (e) {
+    await whInboxPaint({ text: `${filed.length ? `${filed.length} ${filed.length === 1 ? "part was" : "parts were"} filed (${filed.map((f) => `“${f.title}”`).join(", ")}), then this stopped it: ` : ""}${e.message || e}${filed.length ? " The original is still in the Inbox: don't split it again, file what's missing by hand from Inbox › Left out or ask me." : ""}`, cls: "bad" });
+  } finally { state.busy = false; }
+}
+// One piece into its cartridge, as filing a recording does: copied in and read back, its words beside it, then the
+// cartridge file saved. The piece remembers where it was cut from, so it can be cut again later.
+async function soFilePiece(cc, { blob, title, date, section, from, cut, words }) {
+  const root = cc.h, fresh = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await root.getFileHandle("cartridge.json")).getFile()).arrayBuffer())));
+  const { cart, rec } = Whole.file(fresh, { title, date, section, ext: "flac", from });
+  rec.cut = cut; cart.recordings[cart.recordings.length - 1].cut = cut;
+  const parts = rec.file.split("/"), name = parts.pop();
+  let d = root; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+  await whCopy(blob, d, name);
+  const w = words(name); if (w) await whCopy(w, d, Listen.wordsName(name));
+  const why = await whWrite(cart, root); if (why) throw new Error(why);
+  cc.c = cart; if (state.whole && state.root && state.root.name === root.name) whUse(cart);
+  return { title: rec.title, cart: cart.title };
 }
 
 /* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------
