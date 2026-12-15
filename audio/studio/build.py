@@ -36,8 +36,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)
           .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
-          .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
-          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js'))   # its screen, the Inbox, its outline
+          .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
+          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js'))   # its screen, the Inbox, its outline
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js'))
           .replace('/*README*/', read('readme.js').replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)

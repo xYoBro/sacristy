@@ -258,6 +258,7 @@ $("whReport").onclick = async () => {
   catch (e) { toast("The report is in the Finished folder."); }
 };
 $("whDirector").onclick = () => { if (!WH.running) openWholeDirector(); };
+$("whShape").onclick = () => { if (!WH.running) { whv.place = "shape"; openWholeDirector(); } };
 $("whInbox").onclick = () => { if (!WH.running) { WH.back = "whole"; openInbox(); } };
 
 /* ---------- the Inbox: Cartridges › Inbox, at the top, beside READ ME FIRST ---------- */

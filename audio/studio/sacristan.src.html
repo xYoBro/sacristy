@@ -295,6 +295,22 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .whv-recs{margin-top:4px}#director .whv-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
 #director .whv-rec{display:block;font-size:14px;padding:3px 0;color:var(--ink)}#director .whv-recs .dv-input{margin-bottom:6px}
 #director .r .v b{font-weight:600}
+/* the maker's checklist and Shape (shape-studio.js) */
+#director .sh-list{margin:0 0 26px}
+#director .sh-steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+#director .sh-step{color:var(--faint);cursor:pointer;text-decoration:none}
+#director .sh-step.done{color:var(--soft)}
+#director .sh-step.lit{color:var(--ink);font-weight:600;border-bottom:2px solid var(--accent)}
+#director .sh-sep{color:var(--faint)}
+#director .sh-says{font-size:15px;margin:12px 0 0;line-height:1.5}
+#director .sh-ex{font-size:13px;color:var(--soft);margin:4px 0 0;font-style:italic}
+#director .sh-list .edrow{margin-top:12px}
+#director .sh-ul{margin:4px 0 12px;padding-left:20px;font-size:14px;line-height:1.55}
+#director .sh-ul.bad{color:var(--bad)}#director .sh-ul.warn{color:var(--warn)}
+#director .sh-answer{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+#director .sh-out{margin-top:12px}
+#director .sh-how{margin-top:32px}
+#director details textarea{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -528,6 +544,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn hidden" id="whReport">Open the quality report</button>
       <button class="btn" id="whInbox">Inbox</button>
       <button class="btn" id="whDirector">Director's view</button>
+      <button class="btn" id="whShape">Shape it with an LLM</button>
     </div>
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>

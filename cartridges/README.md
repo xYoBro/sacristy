@@ -380,6 +380,24 @@ original sample for sample, checked by reading each back before it's filed. Its 
 `"from"` (the original, now in `Inbox/Filed/`) and `"cut": { "from": 0, "to": 612.48 }` in seconds (`"to": null`
 is the end). Code: `audio/studio/sort.js` (pure) and `sort-studio.js`; tests `sort.test.js`, `sort-studio.test.js`.
 
+**Shaping.** **Shape it with an LLM** writes one prompt (the patterns: archive, series, book, daily course, path
+and shelf; the cartridge now; each recording by id with its date, length and opening words) and reads an answer in
+this shape, the same lines it uses to show the cartridge now:
+
+    CARTRIDGE Game nights        SHELF Stories        PACE free        MOVING anywhere
+    BRIEF Who it's for | Why | The way through         WORDS Session | Sessions | Campaign | Recordings | Rules
+    PART Bug Hunt                                      a group on the path
+    STEP Arrival | r-0001                              its recordings by id, or Done for none
+    AIM / READ / ASK / CARRY / LINK <library page>     around the step
+    PAGE Before you listen | 2 moves  TEXT ...  MOVE Read | Once, slowly.
+    SECTION Bug Hunt                  ITEM Arrival | r-0001 | 2026-11-02 | a note        START HERE Arrival
+    LIBRARY How to play  TEXT ...     NAME r-0004 | Christmas Eve stories              END Title | Words
+
+Steps and items keep their ids when their recordings (or else their titles) match; a path or shelf the answer
+leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Shelf, Check, Finish
+and pack) sits at the top of the director's view. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
+tests `shape.test.js` and `whole-studio.test.js`.
+
 The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
 Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
 The library, Recordings, each with + Add. Every change is checked before it's saved.

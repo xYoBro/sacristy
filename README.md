@@ -65,6 +65,18 @@ checks it against the original sample for sample, and only then files it, with i
 to `Inbox/Left out/`, the original to `Inbox/Filed/`. When the first answer only says a recording holds several
 things, its row has **Copy its whole words**, a second prompt with all of them. The answer's shape is in
 `audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
+
+**Shaping with an LLM.** A cartridge made from recordings opens its director's view on the **maker's checklist**:
+Brief › Path › Around each step › Shelf › Check › Finish and pack, with one line lit, the next thing to do and an
+example. **Shape it with an LLM** (on the cartridge's screen, or in the director's view) copies one prompt: how a
+cartridge works and its usual patterns, the cartridge as it stands, and each recording by id with its date, length
+and opening words. Paste the whole answer back and Sacristan checks every line and lists what changes before
+anything is saved; **Use it** saves it, with the earlier file kept. The answer can set the name, shelf and brief, the
+path (parts, steps, aims, readings, pages with guided moves, questions, links) and the shelf (sections, items, doors,
+Start here), library pages and recording titles. Ids are kept, so places on phones hold; a brief you wrote is never
+replaced, and what's written around a step stays unless the answer names it. Everything it makes can be changed by
+hand afterwards: a step's pages with their moves, and which library pages a step points to, are edited on The path.
+The answer's shape is in `audio/studio/shape.js`.
 Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
 `tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
 and after.

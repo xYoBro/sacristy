@@ -63,17 +63,22 @@ function whvRail() {
     r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
     box.append(r);
   }
+  const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
+  sr.onclick = () => shOpen(); box.append(sr);
   rail.append(box);
   const tip = dvEl("p", "legend"); tip.textContent = "Every cartridge has the same five places. Fill in the ones it needs; an empty one stays off the phone.";
   rail.append(tip);
 }
 function whvSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  const [, name, what] = Whole.PLACES.find((p) => p[0] === whv.place);
+  if (whv.place === "shape") { sh.append(dvEl("div", "eyebrow", WH.cart.title), dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
+  const [, name, what, ex] = Whole.PLACES.find((p) => p[0] === whv.place);
   sh.append(dvEl("div", "eyebrow", WH.cart.title));
   sh.append(dvEl("h1", "", name));
   sh.append(dvEl("p", "meta", what));
+  if (ex) sh.append(dvEl("p", "sh-ex", `Like: ${ex}`));
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+  shChecklist(sh);
 }
 
 /* ---------- small editors ---------- */
@@ -88,6 +93,9 @@ function whvForm(box, fields, save, extra) {
     else if (f.kind === "check") { el = dvEl("input"); el.type = "checkbox"; el.checked = !!f.value; l.className = "dv-check"; l.textContent = ""; l.append(el, document.createTextNode(" " + f.label)); }
     else if (f.kind === "text") { el = dvEl("textarea", "dv-input"); el.rows = Math.max(f.rows || 3, String(f.value || "").split("\n").length); el.value = f.value || ""; el.oninput = () => { el.rows = Math.max(f.rows || 3, el.value.split("\n").length); }; }
     else if (f.kind === "recs") { el = whvRecPicker(f.value || []); }
+    else if (f.kind === "picks") { el = dvEl("div", "whv-list"); const got = new Set(f.value || []);
+      for (const [v, t] of f.options) { const l = dvEl("label", "whv-rec"), cb = dvEl("input"); cb.type = "checkbox"; cb.checked = got.has(v); cb.dataset.v = v; l.append(cb, document.createTextNode(" " + t)); el.append(l); }
+      el.value = () => [...el.querySelectorAll("input")].filter((x) => x.checked).map((x) => x.dataset.v); }
     else { el = dvEl("input", "dv-input"); el.value = f.value || ""; }
     if (f.placeholder && "placeholder" in el) el.placeholder = f.placeholder;
     if (f.kind !== "check") l.append(el);
@@ -97,7 +105,7 @@ function whvForm(box, fields, save, extra) {
   const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
   ok.onclick = async () => {
     const v = {};
-    for (const f of fields) { const el = els[f.key]; v[f.key] = f.kind === "check" ? el.checked : f.kind === "recs" ? el.value() : el.value; }
+    for (const f of fields) { const el = els[f.key]; v[f.key] = f.kind === "check" ? el.checked : f.kind === "recs" || f.kind === "picks" ? el.value() : el.value; }
     ok.disabled = true; ok.textContent = "Saving…";
     const why = await save(v);
     if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
@@ -214,9 +222,16 @@ function whvPath(sh) {
     r.append(dvEl("div", "k", `${k + 1}${s.group ? " · " + (gname(s.group) || "") : ""}`));
     const v = dvEl("div", "v"); r.append(v);
     if (whv.edit === s.id) { const b = dvEl("div", "rbox"); v.append(b); whvStepForm(b, s, k); rows.append(r); return; }
+    const pk = String(whv.edit || "").startsWith(`pg:${s.id}:`) ? whv.edit.split(":")[2] : null;
+    if (pk != null) { const b = dvEl("div", "rbox"); v.append(b); whvStepPageForm(b, k, pk === "new" ? -1 : +pk); rows.append(r); return; }
     v.append(dvEl("b", "", s.title));
-    const plays = whvPlays(s.tracks), q = Whole.questionsOf(s);
-    v.append(dvEl("div", "rdv-says", [plays ? `Plays ${plays}.` : "No recording: a Done button.", s.aim ? `Aim: ${s.aim}` : "", q.length ? `${q.length} ${q.length === 1 ? "question" : "questions"} afterwards.` : ""].filter(Boolean).join(" ")));
+    const plays = whvPlays(s.tracks), q = Whole.questionsOf(s), libs = (s.links || []).filter((l) => /^library:/.test(l.to));
+    v.append(dvEl("div", "rdv-says", [plays ? `Plays ${plays}.` : "No recording: a Done button.", s.aim ? `Aim: ${s.aim}` : "", q.length ? `${q.length} ${q.length === 1 ? "question" : "questions"} afterwards.` : "", libs.length ? `Points to ${libs.map((l) => l.text).join(", ")}.` : ""].filter(Boolean).join(" ")));
+    const pages = (s.panels || []).filter((p) => !p.after), pl = dvEl("div", "rdv-says");
+    pl.append(document.createTextNode(pages.length ? "Pages: " : ""));
+    pages.forEach((p, i) => { if (i) pl.append(", "); pl.append(whvLink(p.title + (p.guided ? " (guided)" : ""), () => { whv.edit = `pg:${s.id}:${i}`; whv.ask = null; whvRender(); })); });
+    pl.append(pages.length ? " · " : "", whvLink("+ Add a page", () => { whv.edit = `pg:${s.id}:new`; whv.ask = null; whvRender(); }));
+    v.append(pl);
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = s.id; whv.ask = null; whvRender(); }; r.append(e);
     rows.append(r);
   });
@@ -246,6 +261,7 @@ function whvStepForm(box, s, k) {
   if (b !== null) fields.push({ key: "read", label: "Words to read on it (optional)", kind: "text", rows: 3, value: b || "", tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" });
   fields.push({ key: "qs", label: "Questions afterwards, one a line (optional)", kind: "text", rows: 2, value: s ? Whole.questionsOf(s).join("\n") : "" });
   if (c.pace === "daily") fields.push({ key: "carry", label: "The line to sit with until tomorrow (optional)", value: (s && s.carry) || "" });
+  if ((c.library || []).length) fields.push({ key: "links", label: "Library pages it points to (optional)", kind: "picks", value: ((s && s.links) || []).filter((l) => /^library:/.test(l.to)).map((l) => l.to.slice(8)), options: c.library.map((p) => [p.id, p.title]) });
   const extra = [];
   if (s) {
     whvMoves(extra, c.steps, k, (to) => { const n = whvCopy(); whvMove(n.steps, k, to); whvDo(n); });
@@ -261,7 +277,44 @@ function whvStepForm(box, s, k) {
     if ("read" in v) { const bl = Whole.textBlocks(v.read); if (bl.length) st.blocks = bl; else delete st.blocks; }
     Whole.setQuestions(st, String(v.qs || "").split("\n"));
     if ("carry" in v) { if (Whole.clean(v.carry)) st.carry = Whole.clean(v.carry); else delete st.carry; }
+    if ("links" in v) { const rest = (st.links || []).filter((l) => !/^library:/.test(l.to)), lib = new Map((n.library || []).map((p) => [p.id, p.title]));
+      st.links = rest.concat(v.links.filter((id) => lib.has(id)).map((id) => ({ text: lib.get(id), to: "library:" + id }))); if (!st.links.length) delete st.links; }
     if (!s) n.steps = (n.steps || []).concat(st);
+    return whvSave(n);
+  }, extra);
+}
+
+// A page of a step (a panel): words to read, and if it helps, a walk-through in moves (Read, Stay, Rest).
+function whvStepPageForm(box, k, i) {
+  const c = WH.cart, st = c.steps[k], pages = (st.panels || []).filter((p) => !p.after), p = i >= 0 ? pages[i] : null;
+  const text = p ? Whole.blocksText(p.blocks) : "", moves = (p && p.guided && p.guided.moves) || [];
+  box.append(dvEl("div", "k", `A page of ${st.title}`));
+  if (text === null || moves.some((m) => !Array.isArray(m))) { box.append(dvEl("p", "muted", "This page holds something the editor can't show (a workout, or made by hand in cartridge.json). Change it there.")); const b = dvEl("button", "btn", "Back"); b.onclick = () => { whv.edit = null; whvRender(); }; box.append(b); return; }
+  const extra = [];
+  const save = (fn, after) => { const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after); fn(pg); s2.panels = pg.concat(af); if (!s2.panels.length) delete s2.panels; whvDo(n, after); };
+  if (p) {
+    whvMoves(extra, pages, i, (to) => save((pg) => whvMove(pg, i, to), () => (whv.edit = `pg:${st.id}:${to}`)));
+    extra.push(whvLink("Remove", () => save((pg) => pg.splice(i, 1), () => (whv.edit = null)), "rm"));
+  }
+  whvForm(box, [
+    { key: "title", label: "Its title, as a row under the step's main action", value: p ? p.title : "", placeholder: "Reading" },
+    { key: "hint", label: "A few words at the right of its row (optional)", value: (p && p.hint) || "", placeholder: "3 lines" },
+    { key: "text", label: "What it says", kind: "text", rows: 5, value: text || "", tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" },
+    { key: "moves", label: "Walk through it in moves (optional): one a line, as Name | one line", kind: "text", rows: 3, value: moves.map((m) => `${m[0]} | ${m[1] || ""}`).join("\n"), placeholder: "Read | Once, slowly.\nNotice | Which word stays with you?\nRest | Let it sit." },
+    { key: "dim", label: "Fade the words on the last move (for a rest or a quiet move)", kind: "check", value: !!(p && p.guided && p.guided.dimLast) },
+    { key: "end", label: "With moves: what the last button says (optional)", value: (p && p.guided && p.guided.end) || "", placeholder: "Done" },
+  ], (v) => {
+    const t = Whole.clean(v.title); if (!t) return "Give the page a title.";
+    const bl = Whole.textBlocks(v.text), mv = String(v.moves || "").split("\n").map((l) => l.split("|").map(Whole.clean)).filter((x) => x[0]).map((x) => [x[0], x.slice(1).join(" | ")]);
+    if (!bl.length && !mv.length) return "Write what the page says, or its moves.";
+    const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after);
+    const x = p ? pg[i] : { id: "" };
+    if (!p) { const ids = new Set((s2.panels || []).map((q) => q.id)); let m = pg.length + 1; while (ids.has(`page-${m}`)) m++; x.id = `page-${m}`; pg.push(x); }
+    x.title = t; if (Whole.clean(v.hint)) x.hint = Whole.clean(v.hint); else delete x.hint;
+    x.blocks = bl;
+    if (mv.length) { x.guided = Object.assign({}, x.guided, { moves: mv }); if (v.dim) x.guided.dimLast = true; else delete x.guided.dimLast; if (Whole.clean(v.end)) x.guided.end = Whole.clean(v.end); else delete x.guided.end; }
+    else delete x.guided;
+    s2.panels = pg.concat(af);
     return whvSave(n);
   }, extra);
 }

@@ -198,8 +198,8 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
 
   // the director's view: the five places, an edit saved with the earlier file kept
   $("whDirector").click();
-  await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow").length === 5, "director");
-  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "What it is|The path|The shelf|The library|Recordings", "the five places, in order");
+  await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 5, "director");
+  ok([...doc.querySelectorAll("#dvRail .srow:not(.plain) .th")].map((x) => x.textContent).join("|") === "What it is|The path|The shelf|The library|Recordings", "the five places, in order");
   await until(() => /In the cartridge/.test($("dvState").textContent), "state");
   ok(/✓ In the cartridge/.test($("dvState").textContent), "it says the phone's copy is up to date");
   const olderBefore = Object.keys(walk(home)).filter((p) => p.startsWith("Source/Older versions/")).length;
@@ -221,6 +221,47 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(/shelf alone/.test($("dvSheet").textContent), "an empty path says the cartridge is a shelf alone");
   const tc = JSON.parse(txt(home, "cartridge.json")); tc.title = "";
   ok(S(`Whole.check(${JSON.stringify(tc)}).errors.length`) > 0, "a change that would break it is refused by the check");
+  // the maker's checklist and Shape it with an LLM
+  ok(doc.querySelectorAll(".sh-list .sh-step").length === 6, "the maker's checklist shows its six lines");
+  ok(doc.querySelectorAll(".sh-list .sh-step.lit").length === 1, "one line lit at a time: " + (doc.querySelector(".sh-step.lit") || {}).textContent);
+  doc.querySelector("#dvRail .srow.plain").click();
+  await until(() => doc.querySelector(".sh-answer"), "shape panel");
+  btn($("dvSheet"), "Copy the prompt").click();
+  await until(() => S("SH.prompt"), "prompt");
+  ok(/Shape it with an LLM/.test($("dvSheet").textContent) && /r-0001/.test(S("SH.prompt")) && /SECTION/.test(S("SH.prompt")), "the prompt names the recordings by id and says how to answer");
+  const ans = S("Shape.asLines(WH.cart).join('\\n')").replace(/^SECTION Christmas 2025/m, "SECTION Christmas at home");
+  const ta = doc.querySelector(".sh-answer"); ta.value = ans; ta.dispatchEvent(new w.Event("input"));
+  await until(() => /What changes/.test($("dvSheet").textContent), "checked");
+  ok(/Christmas at home/.test($("dvSheet").textContent), "it shows what changes before anything is saved");
+  ok(JSON.parse(txt(home, "cartridge.json")).collection.sections.every((s) => s.title !== "Christmas at home"), "nothing changes until Use it");
+  const idsBefore = JSON.parse(txt(home, "cartridge.json")).collection.sections.flatMap((s) => s.items.map((i) => i.id)).sort().join("|");
+  btn($("dvSheet"), "Use it").click();
+  await until(() => JSON.parse(txt(home, "cartridge.json")).collection.sections.some((s) => s.title === "Christmas at home"), "shape used");
+  const shaped = JSON.parse(txt(home, "cartridge.json"));
+  ok(shaped.collection.sections.flatMap((s) => s.items.map((i) => i.id)).sort().join("|") === idsBefore, "every item keeps its id, so places on phones hold");
+  ok(shaped.title === "Our Home" && !S(`Whole.check(${JSON.stringify(shaped)}).errors.length`), "the shaped cartridge passes the check");
+  // by hand: a page with moves on a step, and a step pointing to a library page
+  const plus = S(`Shape.check(Shape.asLines(WH.cart).join("\\n") + "\\nSTEP First listen | r-0001\\nLIBRARY How we keep these\\nTEXT Each recording has its date.", WH.cart)`);
+  ok(!plus.problems.length, "an answer can add a path and a library page: " + plus.problems.join("; "));
+  w.__next = plus.next; await S("whvSave(window.__next)"); S(`whv.place = "path"; whv.edit = null; whvRender()`);
+  btn($("dvSheet"), "+ Add a page").click();
+  const field = (t) => [...doc.querySelectorAll("#dvSheet label")].find((l) => l.textContent.trim().startsWith(t)).querySelector("input, textarea");
+  field("Its title").value = "Before you listen";
+  field("What it says").value = "Sit somewhere quiet.";
+  field("Walk through it in moves").value = "Listen | Once through.\nRest | Let it sit.";
+  field("Fade the words").checked = true;
+  btn($("dvSheet"), "Save").click();
+  await until(() => (JSON.parse(txt(home, "cartridge.json")).steps[0].panels || []).length, "page saved");
+  const pg = JSON.parse(txt(home, "cartridge.json")).steps[0].panels[0];
+  ok(pg.title === "Before you listen" && pg.guided.moves.length === 2 && pg.guided.moves[1][0] === "Rest" && pg.guided.dimLast === true && pg.blocks.length === 1, "a page with guided moves is written by hand");
+  await sleep(50);
+  ok(/Pages: Before you listen \(guided\)/.test($("dvSheet").textContent), "the path lists the step's pages");
+  [...doc.querySelectorAll("#dvSheet a.e")][0].click();
+  [...doc.querySelectorAll("#dvSheet .whv-list input")].find((x) => x.parentNode.textContent.includes("How we keep these")).checked = true;
+  btn($("dvSheet"), "Save").click();
+  await until(() => (JSON.parse(txt(home, "cartridge.json")).steps[0].links || []).length, "link saved");
+  const sl = JSON.parse(txt(home, "cartridge.json"));
+  ok(sl.steps[0].links[0].to.startsWith("library:") && sl.steps[0].panels.length === 1 && !S(`Whole.check(${JSON.stringify(sl)}).errors.length`), "a step points to a library page, its page kept, and the check takes it");
   $("dvBack").click();
   await until(() => S("state.screen") === "whole", "back");
   ok($("whTitle").textContent === "Our Home" && $("whGo").textContent === "Pack again", "back on its screen with the new name");

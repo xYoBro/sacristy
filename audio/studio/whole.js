@@ -237,12 +237,13 @@ const Whole = (() => {
   }
 
   /* ---------- for the outline: which places hold what, and the words the cartridge uses ---------- */
+  // [key, name, what it's for, one example]
   const PLACES = [
-    ["what", "What it is", "Its name, who it's for, the shelf it sits on, its pace and the words it uses."],
-    ["path", "The path", "Steps in order, one at a time, in parts if you like. Leave it empty for a shelf alone."],
-    ["shelf", "The shelf", "Sections and items that play any time, never locked."],
-    ["library", "The library", "Pages to come back to, like a prayer or a how-to."],
-    ["recordings", "Recordings", "Every recording in the cartridge, and where each is heard."],
+    ["what", "What it is", "Its name, who it's for, the shelf it sits on, its pace and the words it uses.", "Game nights, on the Stories shelf, for the kids and friends, any pace."],
+    ["path", "The path", "Steps in order, one at a time, in parts if you like. Leave it empty for a shelf alone.", "Bug Hunt › Session 1: Arrival, with an aim and a question afterwards."],
+    ["shelf", "The shelf", "Sections and items that play any time, never locked.", "2026 › First snow, Carols at Grandma's."],
+    ["library", "The library", "Pages to come back to, like a prayer or a how-to.", "Grace before meals, with First letters to learn it by heart."],
+    ["recordings", "Recordings", "Every recording in the cartridge, and where each is heard.", ""],
   ];
   return { VERSION, SHELVES, DATE, is, blank, newId, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
 })();
