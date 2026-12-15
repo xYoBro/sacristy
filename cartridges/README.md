@@ -24,7 +24,12 @@ added, moved or removed. Every change is checked before it's saved; the earlier 
 `Source/Older versions`. When a recorded part's words change, that part alone is marked to record again, and
 its old take stays beside it. Moving a step takes its takes and MP3 with it; removing one sets its takes aside
 in `takes/Set aside`, never deleted. Editing the text files by hand still works: Sacristan reads the folder
-fresh each time it opens, and a step whose script changed after it was recorded says so.
+fresh each time it opens, and a step whose script changed after it was recorded says so. But a hand edit that adds
+or removes a part in a recorded step leaves its takes under the old part numbers, so for that use **The cartridge
+itself › Bring in a script**: choose the edited `scripts.txt` (and `library.json` with it, to replace the library
+too). Sacristan checks it, lists step by step what it changes and how many parts each recorded step will need,
+and saves nothing until **Bring it in**. Then each step follows the one with the same number, and each recorded
+part follows its words (`Director.bringIn`), like any change made in the view.
 
 Nothing else changes per cartridge: the code reads everything below.
 

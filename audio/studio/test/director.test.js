@@ -77,6 +77,25 @@ for (const c of ["course", "example"]) {
   ok(c4 && c4.to.endsWith("/D01") && c4.manifest.id.endsWith("-D01") && Object.keys(c4.manifest.parts).every((k) => k.includes("-D01-")) && c4.mp3, "moving Day 2 earlier: its takes, ids and MP3 go with it as Day 1");
   ok(D.moveOrder([{ from: "a", to: "b" }, { from: "b", to: "a" }], []).length === 3, "two days trading places go through a spare folder");
 }
+{ // a whole scripts.txt brought in from elsewhere: steps follow by id, recordings follow their words
+  const cart = cartOf("example"), t = scriptsOf("example"), data = C.build(cart, t), d = data.days[2];
+  const parts = d.items.filter((x) => x.t === "part");
+  const m = { id: d.id, folder: d.folder, scriptVersion: d.version, finishedAt: "2026-12-01", finished: 1, parts: {} };
+  for (const p of parts) m.parts[p.id] = { takes: [{ n: 1, file: `${p.id}-T01.flac` }], keep: `${p.id}-T01.flac` };
+  const edited = t.replace("Two minutes. Begin.\n~ 2:00", "Two minutes. Begin.\n~ 1:00\nIf you've wandered, come back.\n~ 0:57")
+    .replace("@aim Know what the next three days ask of you.", "@aim Know what the next three days ask of you, and why.")
+    .replace("Carry this into your day: the next breath", "Carry this with you: the next breath");
+  const b = D.bringIn(data.days, C.build(cart, edited).days, { [d.id]: m });
+  const r2 = b.rows.find((r) => r.step.id === d.id), r0 = b.rows.find((r) => r.step.n === 0);
+  ok(b.rows.length === 2 && r0 && r0.kind === "changed" && !r0.recorded && !r0.sound, "bringing in a file: an aim changed on an unrecorded step is listed as words only");
+  ok(r2 && r2.recorded && r2.sound && r2.toRecord === 2 && r2.again === 1 && r2.aside === 0, "the recorded day lists its new part and the part with new words: 2 to record, 1 of them new words");
+  const c = b.plan.changes[0], np = C.build(cart, edited).days[2].items.filter((x) => x.t === "part");
+  ok(np.length === 5 && c.manifest.parts[np[1].id].keep && !(c.manifest.parts[np[2].id] || {}).keep && c.manifest.parts[np[3].id].keep === `${np[3].id}-T01.flac` && c.manifest.parts[np[4].id].keep === null && c.files.some(([a, x]) => a === `${parts[2].id}-T01.flac` && x === `${np[3].id}-T01.flac`), "parts after the new one keep their takes under their new numbers");
+  ok(D.bringIn(data.days, data.days, { [d.id]: m }).rows.length === 0, "the same file again changes nothing");
+  const fewer = C.build(cart, t.split("\n=== DAY 2")[0].trimEnd() + "\n");
+  const gone = D.bringIn(data.days, fewer.days, { [d.id]: m }).rows;
+  ok(gone.length === 1 && gone[0].kind === "gone" && gone[0].recorded, "a recorded day missing from the file is listed as gone, with its recordings");
+}
 { // a new cartridge, days to read, and pages
   const made0 = D.newCartridge({ title: "Morning Walks", step: "Session", group: "Week", pace: "daily" }), made = { ...made0, cart: C.settings(made0.cart) };
   const data = C.build(made.cart, made.scripts);
@@ -248,6 +267,27 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   S(`dv.di = 2; dvAsk({ kind: "remove", di: 2 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
   const aside = Object.keys(walk(root)).filter((k) => k.startsWith("takes/Set aside/"));
   ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");
+
+  // bring in a scripts.txt edited elsewhere: a look first, then saved, recordings following their words
+  S(`dv.cartSheet = true; dv.edit = null; dvRender()`); await sleep(20);
+  ok(byText("#dvSheet .sec .name", /Bring in a script/) && byText("#dvSheet button", /Choose the file/), "The cartridge itself offers Bring in a script");
+  const nowB = text(get("Source/scripts.txt")), dB = S("DAYS[1]"), mB0 = JSON.parse(text(get(`takes/${dB.folder}/manifest.json`)));
+  const brought = nowB.replace(/(=== DAY 1[^]*?)~ 2:00/, "$1~ 1:00\nIf you've wandered, come back.\n~ 0:57");
+  ok(brought !== nowB, "a copy of scripts.txt with one new line in a long silence");
+  await S(`dvBringFiles([{ name: "scripts.txt", text: ${JSON.stringify("")} }])`);
+  ok(byText("#dvSheet .bringbox p", /can't come in/), "an empty file is turned away, and says why: " + doc.querySelector("#dvSheet .bringbox p").textContent);
+  click(byText("#dvSheet .bringbox button", /Close/)); await sleep(20);
+  await S(`dvBringFiles([{ name: "scripts.txt", text: ${JSON.stringify(brought)} }])`);
+  const items = [...doc.querySelectorAll("#dvSheet .bringbox li")].map((x) => x.textContent);
+  ok(items.length === 1 && /^Day 1: 2 parts to record/.test(items[0]), "the look first says what changes, step by step (the new part, and the one already waiting): " + items.join(" | "));
+  ok(text(get("Source/scripts.txt")) === nowB, "nothing is written until Bring it in");
+  click(byText("#dvSheet .bringbox button", /Bring it in/)); await settle();
+  const mB1 = JSON.parse(text(get(`takes/${dB.folder}/manifest.json`)));
+  ok(text(get("Source/scripts.txt")) === brought && Object.keys(walk(root)).some((k) => k.startsWith("Source/Older versions/scripts ") && text(walk(root)[k]) === nowB), "Bring it in saves the new file, and keeps the one before in Older versions");
+  const keptB = Object.values(mB1.parts).filter((p) => p.keep).length, keptA = Object.values(mB0.parts).filter((p) => p.keep).length;
+  ok(keptB === keptA && Object.keys(mB1.parts).length === Object.keys(mB0.parts).length && S("DAYS[1].parts") === Object.keys(mB0.parts).length + 1, "every take kept before is still kept, and the new part waits to be recorded");
+  ok(!doc.querySelector("#dvSheet .bringbox"), "the look first closes once it's in");
+  S(`dv.cartSheet = false; dv.edit = null; dvRender()`); await sleep(20);
 
   // a new cartridge from Home
   S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");

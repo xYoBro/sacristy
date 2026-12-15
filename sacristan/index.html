@@ -223,6 +223,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .menu small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
 #director .askbox{margin:18px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;font-size:15px;line-height:1.5}
 #director .askbox p{margin:0}
+#director .askbox ul{margin:10px 0 12px;padding-left:20px}
+#director .askbox p.muted{margin-top:10px}
 #director .sec{margin-top:42px}
 #director .sl{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 #director .sl .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
@@ -6217,6 +6219,16 @@ const Director = (() => {
         const j = oldParts.findIndex((op, x) => !taken.has(x) && partText(op) === partText(np) && m.parts[op.id]);
         if (j >= 0) { match[k] = j; taken.add(j); }
       });
+      // between two parts that kept their takes, as many changed parts as recorded parts left there: paired in order,
+      // each kept beside its old take and marked to record again (parts added or taken out nearby don't shift them)
+      for (let k = 0; k < newParts.length;) {
+        if (match[k] >= 0) { k++; continue; }
+        let e = k; while (e < newParts.length && match[e] < 0) e++;
+        const lo = k > 0 ? match[k - 1] : -1, hi = e < newParts.length ? match[e] : oldParts.length, olds = [];
+        for (let x = lo + 1; x < hi; x++) if (!taken.has(x) && m.parts[oldParts[x].id]) olds.push(x);
+        if (lo < hi && olds.length === e - k) olds.forEach((x, i) => { match[k + i] = x; taken.add(x); again.push(k + i); });
+        k = e;
+      }
       // a part whose words changed, where a recorded part was before: its takes stay with it, marked to record again
       newParts.forEach((np, k) => {
         if (match[k] >= 0 || !oldParts[k] || taken.has(k) || !m.parts[oldParts[k].id]) return;
@@ -6246,6 +6258,32 @@ const Director = (() => {
     const removed = oldDays.filter((_, i) => !used.has(i));
     return { changes: out, removed };
   }
+  // A whole scripts.txt brought in from elsewhere (an edited copy): each step follows the old step with the same id,
+  // and recordings carry over as plan() says. rows says, step by step, what the new file changes, for a look first.
+  // row.kind: "new" | "changed" | "gone"; for a recorded step, toRecord counts its parts with no kept take afterwards,
+  // again those whose words changed, aside the recorded parts with no place now. sound false: only the words around it.
+  function bringIn(oldDays, newDays, manifests, now = new Date().toISOString()) {
+    const byId = new Map(oldDays.map((d, i) => [d.id, i]));
+    const follow = newDays.map((d) => (byId.has(d.id) ? byId.get(d.id) : null));
+    const pl = plan(oldDays, newDays, follow, manifests, now), rows = [];
+    newDays.forEach((nd, ni) => {
+      const oi = follow[ni];
+      if (oi == null) { rows.push({ step: nd, kind: "new", recorded: false }); return; }
+      const od = oldDays[oi];
+      if (od.version === nd.version && od.theme === nd.theme && od.title === nd.title) return;
+      const m = manifests[od.id], c = pl.changes.find((x) => x.now === nd);
+      const row = { step: nd, kind: "changed", recorded: !!m, sound: audioShape(od) !== audioShape(nd) };
+      if (m) {
+        const m2 = (c && c.manifest) || m;
+        row.toRecord = nd.items.filter((i) => i.t === "part" && !(m2.parts[i.id] && m2.parts[i.id].keep)).length;
+        row.again = c ? (c.again || []).length : 0;
+        row.aside = (m2.setAside || []).length - (m.setAside || []).length;
+      }
+      rows.push(row);
+    });
+    for (const d of pl.removed) rows.push({ step: d, kind: "gone", recorded: !!manifests[d.id] });
+    return { follow, plan: pl, rows };
+  }
   // Order the folder moves so none lands on a folder still in use; a ring of moves goes through a spare name.
   function moveOrder(moves, exists) {
     const todo = moves.filter((m) => m.from !== m.to).map((m) => Object.assign({}, m)), done = [], busy = new Set(exists);
@@ -6261,14 +6299,14 @@ const Director = (() => {
   }
 
   return { scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
-    newDayLines, newCartridge, plan, moveOrder, partText, audioShape, scriptLines, FIELDS };
+    newDayLines, newCartridge, plan, bringIn, moveOrder, partText, audioShape, scriptLines, FIELDS };
 })();
 if (typeof module !== "undefined") module.exports = Director;
 /* ---------- the director's view: see a cartridge and change it ---------- */
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, busy: false, warn: [] };
+const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, busy: false, warn: [], bring: null };
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -6451,7 +6489,7 @@ function dvRail() {
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
       const r = dvEl("div", "srow" + (!dv.cartSheet && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
       box.append(r);
     }
     const add = dvEl("a", "add", `+ Add a ${T.step}`);
@@ -6816,8 +6854,103 @@ function dvCartSheet() {
       note: DAYS.some((d) => d.stage === g.n && state.manifests[d.id] && state.manifests[d.id].finished) ? `Its finished ${T.steps} need Finish again, for the new name in their MP3s. Nothing to record again.` : "",
       save: (v) => (v.trim() ? dvSave((t) => { let r = { text: t, follow: DAYS.map((_, i) => i) }; DAYS.forEach((d, i) => { if (d.stage === g.n && d.n !== 0) r = { text: Director.setHeading(r.text, i, { group: `${W.group} ${g.n}: ${v.trim()}` }).text, follow: r.follow }; }); return r; }) : "Give it a name.") }));
   }
+  dvBringSection(sh);
   const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
   s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
+}
+
+/* ---------- bringing in a script edited elsewhere ---------- */
+// A scripts.txt edited outside Sacristan (and the library file, if chosen with it), brought in whole: read and checked
+// like a fresh open, shown step by step before anything is saved, then saved like any other change, so recorded takes
+// stay with their words (Director.bringIn). files: [{ name, text }].
+async function dvBringFiles(files) {
+  dv.bring = await dvBringRead(files);
+  await dvRender();
+}
+async function dvBringRead(files) {
+  const cart = Cartridge.settings(JSON.parse(await dvText("cartridge.json"))), over = {};
+  for (const f of files) {
+    if (/\.json$/i.test(f.name)) {
+      if (!cart.library) return { err: "This cartridge has no library file to replace." };
+      let pages; try { pages = JSON.parse(f.text); } catch (e) { pages = null; }
+      if (!Array.isArray(pages)) return { err: `${f.name} isn't a library file.` };
+      over[cart.library] = f.text;
+    } else if (/\.txt$/i.test(f.name)) over[cart.scripts] = f.text;
+    else return { err: `${f.name} isn't a scripts.txt or a library file.` };
+  }
+  if (!Object.keys(over).length) return { err: "Choose a scripts.txt." };
+  let res; try { res = await dvLoad(over); } catch (e) { return { err: e.message }; }
+  if (res.check.err.length) return { err: res.check.err.join(" ") };
+  const b = Director.bringIn(DAYS, res.data.days, await dvManifests());
+  let lib = null;
+  if (cart.library in over) {
+    let was = []; try { was = JSON.parse(await dvText(cart.library)); } catch (e) {}
+    const now = JSON.parse(over[cart.library]), byId = new Map(was.map((p) => [p.id, p]));
+    lib = { added: now.filter((p) => !byId.has(p.id)).map((p) => p.title),
+      changed: now.filter((p) => byId.has(p.id) && JSON.stringify(byId.get(p.id)) !== JSON.stringify(p)).map((p) => p.title),
+      gone: was.filter((p) => !now.some((q) => q.id === p.id)).map((p) => p.title) };
+  }
+  return { over, sp: cart.scripts, rows: b.rows, follow: b.follow, lib };
+}
+// "Days 11 to 30, 61": step numbers as runs.
+function dvRuns(steps) {
+  const named = steps.filter((d) => d.n === 0).map((d) => d.title), ns = steps.filter((d) => d.n > 0).map((d) => d.n).sort((a, b) => a - b), runs = [];
+  for (const n of ns) { const r = runs[runs.length - 1]; if (r && n === r[1] + 1) r[1] = n; else runs.push([n, n]); }
+  const nums = runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(", ");
+  return [...named, nums && `${ns.length === 1 ? W.step : W.steps} ${nums}`].filter(Boolean).join(", ");
+}
+// What bringing the file in would do, in plain lines.
+function dvBringLines(b) {
+  const out = [], rows = b.rows, part = (n) => `${n} ${n === 1 ? "part" : "parts"}`;
+  for (const r of rows.filter((x) => x.kind === "changed" && x.recorded)) {
+    const d = r.step;
+    if (!r.sound) { out.push(`${d.title}: only the words around the recording. Nothing to record.`); continue; }
+    let t = r.toRecord ? `${d.title}: ${part(r.toRecord)} to record` : `${d.title}: nothing to record, then Finish again`;
+    if (r.again) t += ` (${r.again} of them ${r.again === 1 ? "has" : "have"} new words)`;
+    if (r.aside) t += `. ${part(r.aside)} you recorded ${r.aside === 1 ? "is" : "are"} no longer in it and ${r.aside === 1 ? "goes" : "go"} to Set aside`;
+    out.push(t + ".");
+  }
+  const fresh = rows.filter((x) => x.kind === "changed" && !x.recorded).map((x) => x.step);
+  if (fresh.length) out.push(`New words, not recorded yet: ${dvRuns(fresh)}.`);
+  const added = rows.filter((x) => x.kind === "new").map((x) => x.step);
+  if (added.length) out.push(`New: ${dvRuns(added)}.`);
+  for (const r of rows.filter((x) => x.kind === "gone")) out.push(`${r.step.title}, ${r.step.theme}, isn't in the new file.` + (r.recorded ? " Its recordings go to takes › Set aside, nothing is deleted." : ""));
+  if (b.lib) {
+    const L = W.library || "Library";
+    if (b.lib.added.length) out.push(`${L}, new: ${b.lib.added.join(", ")}.`);
+    if (b.lib.changed.length) out.push(`${L}, changed: ${b.lib.changed.join(", ")}.`);
+    if (b.lib.gone.length) out.push(`${L}, no longer in it: ${b.lib.gone.join(", ")}.`);
+  }
+  return out;
+}
+function dvBringSection(sh) {
+  const s = dvSection(sh, "Bring in a script", false, "A scripts.txt edited outside Sacristan");
+  const b = dv.bring;
+  if (!b) {
+    s.append(dvEl("p", "muted", `Replace scripts.txt with a copy edited somewhere else. Choose the library file with it to replace ${W.library ? `the ${W.library.toLowerCase()}` : "the library"} too. You see what changes before anything is saved, and recordings stay with their words.`));
+    const pick = dvEl("input"); pick.type = "file"; pick.multiple = true; pick.accept = ".txt,.json"; pick.className = "hidden";
+    pick.onchange = async () => { const fs = [...pick.files]; if (fs.length) await dvBringFiles(await Promise.all(fs.map(async (f) => ({ name: f.name, text: await f.text() })))); };
+    const go = dvEl("button", "btn", "Choose the file…"); go.onclick = () => pick.click();
+    const row = dvEl("div", "edrow"); row.append(go); s.append(pick, row);
+    return;
+  }
+  const box = dvEl("div", "askbox bringbox"), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
+  const no = dvEl("button", "btn", b.err ? "Close" : "Cancel"); no.onclick = () => { dv.bring = null; dvRender(); };
+  if (b.err) { box.append(dvEl("p", "", `That file can't come in: ${b.err}`)); row.append(no); box.append(row); s.append(box); return; }
+  const lines = dvBringLines(b);
+  if (!lines.length) { box.append(dvEl("p", "", "That file is the same as the one already in this cartridge. Nothing to bring in.")); row.append(no); box.append(row); s.append(box); return; }
+  box.append(dvEl("p", "", "Bringing this in would change:"));
+  const ul = dvEl("ul"); for (const t of lines) ul.append(dvEl("li", "", t)); box.append(ul);
+  box.append(dvEl("p", "muted", `If a ${T.step} you didn't change shows here, cancel: the file may be older than the one in this cartridge. The one in it now is kept in Source › Older versions either way.`));
+  const y = dvEl("button", "btn primary", "Bring it in");
+  y.onclick = async () => {
+    y.disabled = true; y.textContent = "Bringing it in…";
+    const extra = {}; for (const [p, t] of Object.entries(b.over)) if (p !== b.sp) extra[p] = t;
+    const why = await dvApply((t) => ({ text: b.sp in b.over ? b.over[b.sp] : t, follow: b.follow }), extra);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); y.disabled = false; y.textContent = "Bring it in"; return; }
+    dv.bring = null; toast("Brought in. The earlier version is kept in Source › Older versions."); dvRender();
+  };
+  row.append(y, no); box.append(row, err); s.append(box);
 }
 
 /* ---------- hearing a take ---------- */

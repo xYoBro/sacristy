@@ -229,6 +229,16 @@ const Director = (() => {
         const j = oldParts.findIndex((op, x) => !taken.has(x) && partText(op) === partText(np) && m.parts[op.id]);
         if (j >= 0) { match[k] = j; taken.add(j); }
       });
+      // between two parts that kept their takes, as many changed parts as recorded parts left there: paired in order,
+      // each kept beside its old take and marked to record again (parts added or taken out nearby don't shift them)
+      for (let k = 0; k < newParts.length;) {
+        if (match[k] >= 0) { k++; continue; }
+        let e = k; while (e < newParts.length && match[e] < 0) e++;
+        const lo = k > 0 ? match[k - 1] : -1, hi = e < newParts.length ? match[e] : oldParts.length, olds = [];
+        for (let x = lo + 1; x < hi; x++) if (!taken.has(x) && m.parts[oldParts[x].id]) olds.push(x);
+        if (lo < hi && olds.length === e - k) olds.forEach((x, i) => { match[k + i] = x; taken.add(x); again.push(k + i); });
+        k = e;
+      }
       // a part whose words changed, where a recorded part was before: its takes stay with it, marked to record again
       newParts.forEach((np, k) => {
         if (match[k] >= 0 || !oldParts[k] || taken.has(k) || !m.parts[oldParts[k].id]) return;
@@ -258,6 +268,32 @@ const Director = (() => {
     const removed = oldDays.filter((_, i) => !used.has(i));
     return { changes: out, removed };
   }
+  // A whole scripts.txt brought in from elsewhere (an edited copy): each step follows the old step with the same id,
+  // and recordings carry over as plan() says. rows says, step by step, what the new file changes, for a look first.
+  // row.kind: "new" | "changed" | "gone"; for a recorded step, toRecord counts its parts with no kept take afterwards,
+  // again those whose words changed, aside the recorded parts with no place now. sound false: only the words around it.
+  function bringIn(oldDays, newDays, manifests, now = new Date().toISOString()) {
+    const byId = new Map(oldDays.map((d, i) => [d.id, i]));
+    const follow = newDays.map((d) => (byId.has(d.id) ? byId.get(d.id) : null));
+    const pl = plan(oldDays, newDays, follow, manifests, now), rows = [];
+    newDays.forEach((nd, ni) => {
+      const oi = follow[ni];
+      if (oi == null) { rows.push({ step: nd, kind: "new", recorded: false }); return; }
+      const od = oldDays[oi];
+      if (od.version === nd.version && od.theme === nd.theme && od.title === nd.title) return;
+      const m = manifests[od.id], c = pl.changes.find((x) => x.now === nd);
+      const row = { step: nd, kind: "changed", recorded: !!m, sound: audioShape(od) !== audioShape(nd) };
+      if (m) {
+        const m2 = (c && c.manifest) || m;
+        row.toRecord = nd.items.filter((i) => i.t === "part" && !(m2.parts[i.id] && m2.parts[i.id].keep)).length;
+        row.again = c ? (c.again || []).length : 0;
+        row.aside = (m2.setAside || []).length - (m.setAside || []).length;
+      }
+      rows.push(row);
+    });
+    for (const d of pl.removed) rows.push({ step: d, kind: "gone", recorded: !!manifests[d.id] });
+    return { follow, plan: pl, rows };
+  }
   // Order the folder moves so none lands on a folder still in use; a ring of moves goes through a spare name.
   function moveOrder(moves, exists) {
     const todo = moves.filter((m) => m.from !== m.to).map((m) => Object.assign({}, m)), done = [], busy = new Set(exists);
@@ -273,6 +309,6 @@ const Director = (() => {
   }
 
   return { scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
-    newDayLines, newCartridge, plan, moveOrder, partText, audioShape, scriptLines, FIELDS };
+    newDayLines, newCartridge, plan, bringIn, moveOrder, partText, audioShape, scriptLines, FIELDS };
 })();
 if (typeof module !== "undefined") module.exports = Director;
