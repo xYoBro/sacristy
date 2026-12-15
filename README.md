@@ -26,7 +26,7 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
     ├── <title>.verger.zip                each cartridge, ready for a phone
     ├── Inbox/                            new recordings, waiting to be filed
     │   ├── Filed/                        each original, moved here once its copy is in a cartridge and checked
-    │   └── Left out/                     pieces of a recording left out of a cartridge (later stages)
+    │   └── Left out/                     stretches of a split recording that went in no cartridge
     └── Sources/<cartridge>/              one folder per cartridge
         ├── cartridge.json, Source/       what it is, its scripts or plan (earlier versions in Source/Older versions)
         ├── takes/, Chapters/, Recordings/  the recordings themselves
@@ -51,6 +51,20 @@ works with no internet, and the recordings never leave the computer. Each record
 words typed by hand, or made by any other program, count the same, and nothing needs the listener. A long recording
 is heard in pieces of about ten minutes, so it can be stopped and picks up where it left off. Sacristan never
 writes over a words file, so corrections made by hand stay. The engine is kept unchanged in `sacristan/listen/`.
+
+**Sorting with an LLM.** The Inbox's **Sort with an LLM** card copies one prompt: the rule for joining a cartridge
+(same listeners and reason, same way through, same title; when unsure, a new one), every cartridge with its brief,
+and each recording's words. Paste it into any LLM and paste its whole answer back. Sacristan checks every line, and
+each recording then shows what was proposed: its cartridge and section and a title, a new cartridge (with its shelf
+and brief), or Keep for later. **File them** files the whole ones. Nothing moves before that, and **Change** on any
+one opens File it… with the proposal filled in. A cartridge that had no brief gets the one the LLM wrote; a brief you
+wrote is never replaced. A recording that holds several things is split: **Find the pauses** moves each cut to the
+longest pause near where the LLM put it (▶ Hear it plays five seconds either side, and a cut can be moved by
+typing a time), then **Split it and file the parts** makes each stretch a lossless FLAC piece, reads it back and
+checks it against the original sample for sample, and only then files it, with its own words. What's left out goes
+to `Inbox/Left out/`, the original to `Inbox/Filed/`. When the first answer only says a recording holds several
+things, its row has **Copy its whole words**, a second prompt with all of them. The answer's shape is in
+`audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
 Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
 `tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
 and after.

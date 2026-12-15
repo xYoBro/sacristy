@@ -9,7 +9,8 @@ What is here:
   - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,
     and "<title> - MP3s": the same recordings as plain numbered MP3 files.
   - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,
-    checked, and only then moved to Inbox > Filed. Nothing is ever deleted.
+    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is split,
+    a stretch that went in no cartridge is kept in Inbox > Left out.
   - A .txt file with the same name as a recording holds its words, written down by Sacristan or by hand.
     It goes wherever the recording goes.
 

@@ -358,6 +358,28 @@ closed window picks up at the next piece; the file is written only when the whol
 one that is there. Code: `audio/studio/listen.js` (pure) and `listen-studio.js`; tests `listen-studio.test.js`
 (jsdom) and `listen-chrome.test.js` (Chrome).
 
+**Sorting.** The Inbox's **Sort with an LLM** card writes one prompt (the join rule, each cartridge's `brief` and
+way through, each recording's words) and reads the LLM's answer, in this shape:
+
+    CARTRIDGE Game nights                       a new cartridge, or one with an empty brief
+    SHELF Stories                               (new ones)
+    BRIEF The kids and friends | To hear their games again | An open shelf, by campaign
+
+    FILE 2026-12-10 Game night.m4a              one block per recording, its name as listed
+    TO Game nights › Bug Hunt                   cartridge › section (no section: its year)
+    TITLE Session 4: The derelict
+    DATE 2026-12-10                             (optional)
+    WHY Same players and campaign.
+
+A recording that holds several things gets `PART <from> <to> | <cartridge › section> | <title>` lines instead of TO
+and TITLE (or `PART <from> <to> | leave out`), covering it from 0:00:00 to `end` with no gaps or overlaps; `MIXED
+<what>` asks for all its words; `KEEP <why>` leaves it. Only one-file cartridges take recordings; the others are
+named in the prompt as closed. A brief is written only where it was empty. A split piece is a 24-bit FLAC at the
+recording's own rate and channels, cut at the longest pause near each time; laid end to end the pieces are the
+original sample for sample, checked by reading each back before it's filed. Its entry in `recordings` keeps
+`"from"` (the original, now in `Inbox/Filed/`) and `"cut": { "from": 0, "to": 612.48 }` in seconds (`"to": null`
+is the end). Code: `audio/studio/sort.js` (pure) and `sort-studio.js`; tests `sort.test.js`, `sort-studio.test.js`.
+
 The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
 Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
 The library, Recordings, each with + Add. Every change is checked before it's saved.
