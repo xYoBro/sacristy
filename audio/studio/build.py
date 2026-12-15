@@ -25,12 +25,13 @@ if not os.path.exists(PAGES):
 src = read('sacristan.src.html')
 # The one plain file Sacristan keeps at the top of the Cartridges folder (readme.js).
 README_TEXT = open(os.path.join(REPO, 'folder', 'READ ME FIRST.txt'), encoding='utf-8').read()
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO'):
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'MEDIA', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
           .replace('/*LAME*/', LAME)
           .replace('/*FINISH*/', read('finish.js'))
+          .replace('/*MEDIA*/', read('media.js').replace('</script', '<\\/script'))   # reads recordings a piece at a time; Apple Lossless
           .replace('/*READINGS*/', read('readings.js').replace('</script', '<\\/script'))
           .replace('/*READINGS_STUDIO*/', read('readings-studio.js') + read('readings-director.js'))
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)

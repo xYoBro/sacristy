@@ -92,15 +92,32 @@ async function chapterJob(d) {
   }
   return { pieces, qc: r.qc };
 }
+/* A long recording, read from its file a piece at a time (Media) and finished in pieces (Finish.long): one MP3. */
+async function longJob(d, say) {
+  const src = await Media.open(d.file);
+  if (!src) throw new Error("Sacristan can't read this kind of file in pieces.");
+  const r = await Finish.long(src, { kbps: d.kbps, say });
+  const t = Object.assign({}, d.tags[0]), user = Object.assign({}, t.user);
+  t.lengthMs = String(Math.round(r.seconds * 1000)); t.user = user;
+  user.LOUDNESS_LUFS = String(r.loudnessLUFS);
+  user.REPLAYGAIN_TRACK_GAIN = `${(-18 - r.loudnessLUFS).toFixed(2)} dB`;
+  user.REPLAYGAIN_TRACK_PEAK = Math.pow(10, r.truePeakDb / 20).toFixed(6);
+  const head = Finish.id3(t), n = head.length + r.mp3.reduce((s, b) => s + b.length, 0), bytes = new Uint8Array(n);
+  let at = head.length; bytes.set(head, 0); for (const b of r.mp3) { bytes.set(b, at); at += b.length; }
+  return { pieces: [{ bytes, seconds: r.seconds, loudnessLUFS: r.loudnessLUFS, truePeakDb: r.truePeakDb }], qc: r.qc };
+}
 const RD_WORKER = `self.onmessage = async (e) => {
   if (e.data === "ping") { self.postMessage("pong"); return; }
-  try { const out = await chapterJob(e.data); self.postMessage({ ok: true, out }, out.pieces.map((p) => p.bytes.buffer)); }
+  try {
+    const out = e.data.long ? await longJob(e.data, (text, at) => self.postMessage({ say: text, at })) : await chapterJob(e.data);
+    self.postMessage({ ok: true, out }, out.pieces.map((p) => p.bytes.buffer));
+  }
   catch (err) { self.postMessage({ ok: false, error: String((err && err.message) || err) }); }
 };`;
 async function rdWorkers() {
   const want = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
   try {
-    const src = [$("src-lame").textContent, $("src-finish").textContent, chapterJob.toString(), RD_WORKER].join("\n;\n");
+    const src = [$("src-lame").textContent, $("src-finish").textContent, $("src-media").textContent, chapterJob.toString(), longJob.toString(), RD_WORKER].join("\n;\n");
     const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" })), ws = [];
     for (let i = 0; i < want; i++) {
       const w = new Worker(url);
@@ -111,12 +128,15 @@ async function rdWorkers() {
     return ws;
   } catch (e) { return []; }
 }
-function rdRun(w, job) {
-  if (!w) return chapterJob(job);   // no workers: the same work here, slower
+function rdRun(w, job, say) {
+  if (!w) return job.long ? longJob(job, say || (() => {})) : chapterJob(job);   // no workers: the same work here, slower
   return new Promise((res, rej) => {
-    w.onmessage = (e) => (e.data && e.data.ok ? res(e.data.out) : rej(new Error((e.data && e.data.error) || "The finishing stopped.")));
+    w.onmessage = (e) => {
+      if (e.data && e.data.say != null) { if (say) say(e.data.say, e.data.at); return; }
+      e.data && e.data.ok ? res(e.data.out) : rej(new Error((e.data && e.data.error) || "The finishing stopped."));
+    };
     w.onerror = (e) => rej(new Error(e.message || "The finishing stopped."));
-    w.postMessage(job, [job.samples.buffer]);
+    w.postMessage(job, job.samples ? [job.samples.buffer] : []);
   });
 }
 // Why a recording won't open, from its own bytes, in words the reader can act on.
@@ -126,7 +146,7 @@ function rdWhy(u8) {
   const tag = String.fromCharCode(...u8.subarray(4, 8));
   if (tag !== "ftyp") return "Chrome can't read it. Check it plays in QuickTime; if it does, tell Claude.";
   if (!has("moov")) return "The recording wasn't finished when it was saved, so no app can play it. An older copy (on the iPhone, or in a backup) may be whole.";
-  if (has("alac")) return "It was saved as Apple Lossless, which Chrome can't open. In your copy of the Sacristy repo › tools, double-click Make readable copies, then press Carry on.";
+  if (has("alac")) return "It's Apple Lossless, and Sacristan couldn't read this one. In your copy of the Sacristy repo › tools, double-click Make readable copies, then press Carry on.";
   if (!has("mp4a")) return "It uses a kind of audio Chrome can't open. Check it plays in QuickTime, then tell Claude.";
   return "Chrome couldn't read the audio in it, though it looks like a normal recording. Check it plays in QuickTime, then press Carry on.";
 }
@@ -137,12 +157,20 @@ async function rdCopy(rec) {
   try { let d = state.root; for (const p of parts) d = await d.getDirectoryHandle(p); return await (await d.getFileHandle(name)).getFile(); }
   catch (e) { return null; }
 }
+// Read here when Chrome can't: Apple Lossless (Voice Memos), decoded by Media, at 48 kHz, one channel.
+async function rdMedia(f) {
+  const r = await Media.open(f).catch(() => null);
+  if (!r || r.kind !== "m4a-alac") return null;
+  try { return Finish.resample(await Media.whole(r), r.sampleRate, Finish.SR); } catch (e) { return null; }
+}
 async function rdDecode(rec) {
-  const ab = await (await rec.file.handle.getFile()).arrayBuffer();
+  const f = await rec.file.handle.getFile(), ab = await f.arrayBuffer();
   const dec = (x) => new OfflineAudioContext(1, 1, Finish.SR).decodeAudioData(x);   // decoded at 48 kHz
   let buf;
   try { buf = await dec(ab.slice(0)); }
   catch (e) {
+    const m = await rdMedia(f);
+    if (m) return m;
     const c = await rdCopy(rec);
     try { if (!c || !c.size) throw e; buf = await dec(await c.arrayBuffer()); }
     catch (e2) { throw new Error(rdWhy(new Uint8Array(ab))); }

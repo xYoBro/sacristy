@@ -795,6 +795,189 @@ const Finish = (() => {
   }
   const clockOf = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
 
-  return { VERSION, SR, master, chapter, endCheck, endsLoud, CLIP_MIN, NOISY_DB, deEss, roomRuns, strays, trimSpan, edgeTaps, framesDb, patch, mp3, id3, tagsFor, timelineOf, crc32, crcEnd, zipLocal, zipCentral, lufs, truePeakDb, compress, limit, highpass, denoise, trim, speakingS, paceWarnings, makeBed, mulberry32, bell, resample };
+  /* ---------- a long recording (a game night, a talk of hours): the chapter recipe, a piece at a time ----------
+     chapter() holds the whole recording in memory several times over, which hours of audio don't fit. long() reads
+     two minutes at a time from src (a Media reader: {sampleRate, frames, read(start, n)}) and never holds more.
+     The same steps in the same order: room tone from its own pauses, high-pass, noise reduction as strong as that room
+     needs, de-esser, sounds in the pauses taken out, taps at the ends cut, leveled to -18 LUFS with peaks under the
+     limit, half a second of its own room tone before the voice and a second after. Each piece is cleaned with three
+     seconds of the recording on either side, and the leveling runs on as one stream, so the joins can't be heard;
+     the MP3 is made as one stream too. What it can't know in advance (how much the cleaning and the leveling take
+     off) it measures first, in two quick passes over the recording, so it lands within a few tenths of a dB of
+     -18 LUFS; the loudness it reports is measured on the finished sound. */
+  const LONG_PIECE = 120, LONG_CTX = 3, BLK = 9600;   // seconds; seconds; a block of 0.2 s, whole at every common sample rate
+  function kMeter() {   // BS.1770 loudness of a stream, 100 ms at a time (the same filter and gating as lufs)
+    const z = [[0, 0], [0, 0]], sub = []; let acc = 0, inSub = 0, n = 0;
+    return {
+      push(x) {
+        for (let i = 0; i < x.length; i++) {
+          let v = x[i];
+          for (let s = 0; s < 2; s++) { const [b, a] = KW[s], zz = z[s], o = b[0] * v + zz[0]; zz[0] = b[1] * v - a[1] * o + zz[1]; zz[1] = b[2] * v - a[2] * o; v = o; }
+          acc += v * v; if (++inSub === 4800) { sub.push(acc); acc = 0; inSub = 0; }
+        }
+        n += x.length;
+      },
+      lufs() {
+        const s = sub.concat(inSub ? [acc] : []), nb = Math.max(0, roundEven((n / SR - 0.4) / 0.1) + 1), zb = [];
+        for (let j = 0; j < nb; j++) { let e = 0; for (let k = j; k < j + 4 && k < s.length; k++) e += s[k]; zb.push(e / (0.4 * SR)); }
+        const L = zb.map((v) => -0.691 + 10 * Math.log10(v)), mean = (ix) => ix.reduce((t, j) => t + zb[j], 0) / ix.length;
+        const ja = zb.map((_, j) => j).filter((j) => L[j] >= -70);
+        if (!ja.length) return -Infinity;
+        const gr = -0.691 + 10 * Math.log10(mean(ja)) - 10, jr = ja.filter((j) => L[j] > gr);
+        return jr.length ? -0.691 + 10 * Math.log10(mean(jr)) : -Infinity;
+      },
+    };
+  }
+  function longReader(src) {   // [a, b) of the recording at 48 kHz, a a whole number of blocks; silence past either end
+    const sr = src.sampleRate, per = (BLK * sr) / SR;
+    return {
+      frames: Math.floor((src.frames * SR) / sr),
+      async read(a, b) {
+        if (sr === SR) return src.read(a, b - a);
+        const x = await src.read((a / BLK) * per - per, Math.ceil(((b - a) * sr) / SR) + 2 * per);
+        return resample(x, sr, SR).slice(BLK, BLK + (b - a));
+      },
+    };
+  }
+  // Runs a stream through f a stretch at a time, as if all at once: each stretch is worked out with `back` samples
+  // before it and `ahead` after it. f(all, h, keep) gives the result for all[h, h + keep); emit gets the results in order.
+  function streamer(f, back, ahead, emit) {
+    let hist = new Float32Array(0), pend = new Float32Array(0);
+    const cat = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+    return {
+      async push(x, last) {
+        pend = cat(pend, x);
+        const keep = last ? pend.length : pend.length - ahead;
+        if (keep <= 0) return;
+        const all = cat(hist, pend);
+        await emit(await f(all, hist.length, keep));
+        const done = all.subarray(0, hist.length + keep);
+        hist = done.slice(Math.max(0, done.length - back)); pend = pend.slice(keep);
+      },
+    };
+  }
+  async function long(src, o = {}) {
+    const say = o.say || (() => {}), warn = [], fixed = [], kbps = o.kbps || 64;
+    const R = longReader(src), n = R.frames, P = Math.max(1, Math.round(((o.pieceS || LONG_PIECE) * SR) / BLK)) * BLK, C = LONG_CTX * SR;
+    if (n < 2 * P) throw new Error("The recording is too short to finish in pieces.");
+    const pieces = []; for (let a = 0; a < n; a += P) pieces.push([a, Math.min(n, a + P)]);
+    if (pieces.length > 2 && pieces[pieces.length - 1][1] - pieces[pieces.length - 1][0] < P / 4) pieces[pieces.length - 2][1] = pieces.pop()[1];   // no sliver of a last piece
+    const piece = async (k, ctx) => {   // the recording around piece k, with ctx samples of it on either side where there are
+      const [a, b] = pieces[k], a0 = Math.max(0, a - ctx), b0 = Math.min(n, b + ctx);
+      return { x: await R.read(a0, b0), at: a - a0, len: b - a, a, b };
+    };
+    // 1. Listen: clipping, the room's level, its quiet stretches, how loud the voice is, whether it ends mid-word
+    let clipped = 0, qE = 0, qN = 0; const quiet = [], qRuns = [], m1 = kMeter(), mid = Math.floor(pieces.length / 2);
+    let qLen = 0, hpMid = null, hpLast = null;
+    for (let k = 0; k < pieces.length; k++) {
+      say(`Listening for the room: ${Math.round((100 * k) / pieces.length)}%`, 0.1 * (k / pieces.length));
+      const p = await piece(k, SR), raw = p.x.subarray(p.at, p.at + p.len), hp = highpass(p.x).subarray(p.at, p.at + p.len);
+      clipped += clipCount(raw);
+      m1.push(hp);
+      const { runs } = roomRuns(raw, { minFrames: 8, edgeFrames: 2, guardFrames: 2, basePct: 0.03, enoughS: 1 });
+      for (const [a, b] of runs) {
+        for (let i = a; i < b; i++) qE += hp[i] * hp[i];
+        qN += b - a;
+        if (qLen < 30 * SR) { qRuns.push([qLen, qLen + b - a]); quiet.push(raw.slice(a, b)); qLen += b - a; }
+      }
+      if (k === mid) hpMid = Float32Array.from(hp);
+      if (k === pieces.length - 1) hpLast = Float32Array.from(hp);
+      await pause();
+    }
+    if (clipped >= CLIP_MIN) warn.push(`It clipped (${clipped} samples at full scale), so it may sound harsh in places.`);
+    const room = new Float32Array(qLen); { let at = 0; for (const q of quiet) { room.set(q, at); at += q.length; } }
+    const floor = dbOf(Math.sqrt(qE / Math.max(1, qN))), Lhp = m1.lufs();
+    if (!isFinite(Lhp)) throw new Error("There's no voice in it to finish.");
+    if (endsLoud(hpLast, floor)) warn.push("It may be cut off: it is still loud when the recording ends.");
+    let est = TARGET - Lhp;
+    est += TARGET - lufs(compress(gainTo(hpMid, TARGET, TARGET - est)));
+    const need = floor + est - -64, strength = need <= 1 ? 0 : Math.round(Math.min(0.9, 1 - Math.pow(10, -need / 20)) * 100) / 100;
+    const cq = await clean(room, room, strength), cfloor = dbOf(rmsOf(cq));
+    // what the cleaning takes off, measured on the middle piece
+    const pm = await piece(mid, C), cm = (await clean(pm.x, room, strength)).subarray(pm.at, pm.at + pm.len);
+    const g1db = TARGET - Lhp + (lufs(hpMid) - lufs(cm)), g1 = Math.pow(10, g1db / 20);
+    // 2. What the compressor takes off, over the whole recording at that level
+    const m2 = kMeter(), cmp = streamer((x, h, k) => compress(x).subarray(h, h + k), C, 0, (y) => m2.push(y));
+    for (let k = 0; k < pieces.length; k++) {
+      say(`Measuring: ${Math.round((100 * k) / pieces.length)}%`, 0.1 + 0.1 * (k / pieces.length));
+      const p = await piece(k, SR), hp = highpass(p.x).subarray(p.at, p.at + p.len), y = new Float32Array(hp.length);
+      const g = Math.pow(10, (TARGET - Lhp) / 20); for (let i = 0; i < y.length; i++) y[i] = hp[i] * g;
+      await cmp.push(y, k === pieces.length - 1);
+      await pause();
+    }
+    let g2db = TARGET - m2.lufs();
+    { // and what the limiter takes off, on the middle piece
+      const y = Float32Array.from(cm, (v) => v * g1), c = compress(y), g = Math.pow(10, g2db / 20); for (let i = 0; i < c.length; i++) c[i] *= g;
+      g2db += lufs(c) - lufs(limit(c));
+    }
+    const g2 = Math.pow(10, g2db / 20);
+    // 3. Finish: clean each piece, take out sounds in the pauses, cut the ends, level as one stream, make the MP3
+    const out = kMeter(), enc = new lamejs.Mp3Encoder(1, 44100, kbps), mp3 = [], pcm = new Int16Array(1152 * 20);
+    let tp = -Infinity, made = 0, tpTail = new Float32Array(0);
+    const encode = (x) => {
+      for (let i = 0; i < x.length; i += pcm.length) {
+        const m = Math.min(pcm.length, x.length - i);
+        for (let k = 0; k < m; k++) { const v = Math.max(-1, Math.min(1, x[i + k])); pcm[k] = Math.round(v < 0 ? v * 32768 : v * 32767); }
+        const b = enc.encodeBuffer(m === pcm.length ? pcm : pcm.subarray(0, m)); if (b.length) mp3.push(new Uint8Array(b));
+      }
+    };
+    const r44 = (i) => Math.floor((i * 44100) / SR);
+    const to44 = streamer((x, h, k) => resample(x, SR, 44100).subarray(r44(h), r44(h + k)), BLK, BLK, (y) => encode(y));
+    let carry = new Float32Array(0);   // the resampler takes whole blocks until the end
+    const level = streamer((x, h, k) => { const y = compress(x); for (let i = 0; i < y.length; i++) y[i] *= g2; return limit(y).subarray(h, h + k); }, C, Math.trunc(0.5 * SR), async (y) => {
+      out.push(y); made += y.length; if (o.onSound) o.onSound(y);
+      const w = new Float32Array(tpTail.length + y.length); w.set(tpTail); w.set(y, tpTail.length);
+      tp = Math.max(tp, truePeakDb(w)); tpTail = y.slice(Math.max(0, y.length - 12));
+      const z = new Float32Array(carry.length + y.length); z.set(carry); z.set(y, carry.length);
+      const whole = Math.floor(z.length / BLK) * BLK;
+      if (whole) await to44.push(z.subarray(0, whole), false);
+      carry = z.slice(whole);
+    });
+    const H = Math.trunc(CH_HEAD * SR), T = Math.trunc(CH_TAIL * SR), X = Math.trunc(XF * SR), rnd = mulberry32(7);
+    const bedRoom = Float32Array.from(cq, (v) => v * g1);
+    const head = makeBed(bedRoom, H + X, rnd, qRuns), end = makeBed(bedRoom, X + T, rnd, qRuns), [fin, fout] = equalPower(X);
+    let a0 = 0, z0 = n;
+    const feed = (y, last) => level.push(y, last);
+    const gone = (x, w) => x >= a0 && w <= z0;
+    for (let k = 0; k < pieces.length; k++) {
+      say(`Finishing: ${Math.round((100 * k) / pieces.length)}%`, 0.2 + 0.8 * (k / pieces.length));
+      const p = await piece(k, C), c = await clean(p.x, room, strength);
+      for (const [x, w] of strays(c, cfloor)) {
+        if (x < p.at || x >= p.at + p.len) continue;   // a sound at the edge belongs to the piece it starts in
+        patch(c, x, Math.min(c.length, w), cq, [0, cq.length]);
+        const gx = p.a + x - p.at, gw = p.a + Math.min(c.length, w) - p.at;
+        if (gone(gx, gw)) fixed.push(gx);
+      }
+      let r = Float32Array.from(c.subarray(p.at, p.at + p.len));
+      let from = 0, to = r.length;
+      if (k === 0) { from = trimSpan(r, cfloor)[0]; a0 = from; }
+      if (k === pieces.length - 1) { to = Math.max(from + 1, trimSpan(r, cfloor)[1]); z0 = p.a + to; }
+      r = r.subarray(from, to);
+      for (let i = 0; i < r.length; i++) r[i] *= g1;
+      if (k === 0) {   // the room tone before the voice, faded in, the voice eased in over it
+        for (let i = 0; i < X && i < r.length; i++) r[i] = r[i] * fin[i] + head[H + i] * fout[i];
+        const h = head.slice(0, H), fi = Math.trunc(0.15 * SR); for (let i = 0; i < fi; i++) h[i] *= i / (fi - 1);
+        await feed(h, false);
+      }
+      if (k === pieces.length - 1) {   // the voice eased out into a second of room tone, faded out
+        for (let i = 0; i < X && i < r.length; i++) { const j = r.length - X + i; r[j] = r[j] * fout[i] + end[i] * fin[i]; }
+        await feed(r, false);
+        const t = end.slice(X), fo = Math.trunc(0.6 * SR); for (let i = 0; i < fo; i++) { const v = 1 - i / (fo - 1); t[t.length - fo + i] *= v * v; }
+        await feed(t, true);
+      } else await feed(r, false);
+      await pause();
+    }
+    await to44.push(carry, true);
+    const e = enc.flush(); if (e.length) mp3.push(new Uint8Array(e));
+    const L = out.lufs();
+    if (Math.abs(L - TARGET) > 1) warn.push(`It came out at ${L.toFixed(1)} LUFS, not ${TARGET}. Listen that it isn't too quiet or too loud.`);
+    if (tp > TP_LIMIT) warn.push(`It peaks at ${tp.toFixed(1)} dB, above the ${TP_LIMIT} dB ceiling.`);
+    if (fixed.length) fixed.splice(0, fixed.length, `${fixed.length === 1 ? "A sound" : `${fixed.length} sounds`} in a pause, taken out (at ${fixed.slice(0, 40).map((x) => clockOf((x - a0) / SR + CH_HEAD)).join(", ")}${fixed.length > 40 ? ", and more" : ""}).`);
+    if (floor > NOISY_DB) warn.push(`The room was noisy (${floor.toFixed(0)} dB before cleaning). Listen for hiss or a watery sound.`);
+    const qc = { checks: 2, roomFloorDb: Math.round(floor * 10) / 10, noiseReduction: strength, warnings: warn, fixed, finishVersion: VERSION, inPieces: true, finishedAt: new Date().toISOString() };
+    return { mp3, seconds: Math.round((made / SR) * 10) / 10, loudnessLUFS: Math.round(L * 10) / 10, truePeakDb: Math.round(tp * 10) / 10, qc };
+  }
+
+  return { VERSION, SR, master, chapter, long, LONG_PIECE, kMeter, endCheck, endsLoud, CLIP_MIN, NOISY_DB, deEss, roomRuns, strays, trimSpan, edgeTaps, framesDb, patch, mp3, id3, tagsFor, timelineOf, crc32, crcEnd, zipLocal, zipCentral, lufs, truePeakDb, compress, limit, highpass, denoise, trim, speakingS, paceWarnings, makeBed, mulberry32, bell, resample };
 })();
 if (typeof module !== "undefined") module.exports = Finish;

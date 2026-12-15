@@ -78,24 +78,39 @@ function whPlace(r) {   // [section folder, file name] of its MP3: the same plac
   const parts = r.file.split("/"), name = parts.pop().replace(/\.[^.]+$/, "") + ".mp3";
   return [parts.slice(1).join(" ") || "Recordings", name];
 }
-async function whOne(w, r) {
+// Over this long, a recording is read from its file and finished a piece at a time, so a session of hours fits in memory.
+const WH_LONG_S = 20 * 60;
+// Does the MP3 play back, and how high does it peak? A long one is checked in a few slices, not decoded whole.
+async function whMp3Peak(bytes) {
+  const dec = async (b) => (await new OfflineAudioContext(1, 1, 44100).decodeAudioData(b.slice().buffer)).getChannelData(0);
+  if (bytes.length < 24e6) return Finish.truePeakDb(await dec(bytes));
+  const S = 1.5e6, at = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.min(bytes.length - S, Math.floor(f * (bytes.length - S))));
+  let tp = -Infinity;
+  for (const a of at) tp = Math.max(tp, Finish.truePeakDb(await dec(bytes.subarray(a, a + S))));
+  return tp;
+}
+async function whOne(w, r, say) {
   const x = WH.files[r.id];
   if (!x.f) throw new Error(x.why);
-  const samples = await rdDecode({ file: { handle: x.h, path: r.file } });
+  let src = null;
+  try { src = await Media.open(x.f); } catch (e) { src = null; }
+  const long = !!(src && src.seconds > WH_LONG_S);
+  const samples = long ? null : await rdDecode({ file: { handle: x.h, path: r.file } });
   const tag = { title: r.title, album: WH.cart.title, artist: WH.cart.narrator, albumArtist: WH.cart.title, grouping: whPlace(r)[0],
     genre: WH.cart.genre || "Spoken Word", year: (r.date || "").slice(0, 4) || CFG.year, language: WH.cart.language === "en" ? "eng" : WH.cart.language || null,
     encoder: `Sacristan (LAME, ${CFG.kbps} kbps mono)`, comment: null, user: { CARTRIDGE: WH.cart.id, TRACK_ID: r.id, SOURCE_FILE: r.file, ...(r.date ? { RECORDED: r.date } : {}) } };
-  const out = await rdRun(w, { samples, sr: Finish.SR, splits: null, kbps: CFG.kbps, tags: [tag] });
+  const job = long ? { long: true, file: x.f, kbps: CFG.kbps, tags: [tag] } : { samples, sr: Finish.SR, splits: null, kbps: CFG.kbps, tags: [tag] };
+  const out = await rdRun(w, job, long && say ? (text) => say(`${r.title} (${hm(src.seconds)} long): ${text}`) : null);
   const p = out.pieces[0], warn = (out.qc.warnings || []).slice(), place = whPlace(r);
   let tpMp3 = null;
-  try { const ab = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(p.bytes.slice().buffer); tpMp3 = Math.round(Finish.truePeakDb(ab.getChannelData(0)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
+  try { tpMp3 = Math.round((await whMp3Peak(p.bytes)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
   if (tpMp3 != null && tpMp3 > RD_MP3_CEIL) warn.push(`The MP3 peaks at ${tpMp3} dB, above the ${RD_MP3_CEIL} dB ceiling for MP3s.`);
   const home = await dir(plainMP3s(WH.cart.title));
   const fh = await (await home.getDirectoryHandle(place[0], { create: true })).getFileHandle(place[1], { create: true }), wr = await fh.createWritable();
   await wr.write(p.bytes); await wr.close();
   WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
     pieces: [{ id: r.id, title: r.title, place, bytes: p.bytes.length, crc: Finish.crcEnd(Finish.crc32(p.bytes)), seconds: Math.round(p.seconds * 100) / 100, loudnessLUFS: p.loudnessLUFS, truePeakDb: p.truePeakDb, truePeakMp3Db: tpMp3 }],
-    qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion } };
+    qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
 }
 const whSave = () => writeJSON("Finished/finished.json", WH.log);
 const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })));
@@ -225,7 +240,7 @@ async function whStart() {
     const lane = async (w) => {
       while (!WH.stop && next < todo.length) {
         const r = todo[next++], x = WH.files[r.id];
-        try { await whOne(w, r); }
+        try { await whOne(w, r, (text) => { if (!WH.stop) $("whLine").textContent = `${text}. Keep this window open; the screen can dim.`; }); }
         catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: (e && e.message) || String(e) }; }
         finished++; await whSave(); tick();
       }
@@ -400,7 +415,7 @@ function whRow(x, carts) {
   const top = document.createElement("div"); top.className = "ib-top";
   const name = Object.assign(document.createElement("div"), { className: "ib-name", textContent: x.path.slice(x.batch ? x.batch.length + 1 : 0) });
   const facts = Object.assign(document.createElement("div"), { className: "ib-facts", textContent: `${whWhen(d.date)} · ${whMB(x.size)}` });
-  const hint = Object.assign(document.createElement("div"), { className: "ib-hint hidden", textContent: "Chrome can't play this one here; it's probably Apple Lossless, as Voice Memos saves. File it anyway: it's kept exactly as it is. If Finish and pack can't read it, double-click Make readable copies (in your copy of the Sacristy repo › tools), then press Carry on." });
+  const hint = Object.assign(document.createElement("div"), { className: "ib-hint hidden", textContent: "Chrome can't play this one here; it's probably Apple Lossless, as Voice Memos saves. File it anyway: it's kept exactly as it is, and Finish and pack reads it." });
   const hear = Object.assign(document.createElement("button"), { className: "btn small", textContent: "▶ Hear it" });
   let au = null;
   hear.onclick = async () => {

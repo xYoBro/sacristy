@@ -15,3 +15,7 @@ audio/studio/test/lib.js
 node_modules/
 __pycache__/
 .DS_Store
+
+# Made-up tones and noise (no one's voice) for test/media.test.js: the only sound files in the repo
+!audio/studio/test/fixtures/media/*.wav
+!audio/studio/test/fixtures/media/*.m4a

@@ -192,10 +192,17 @@ async function soDecode(x) {   // every channel, at the rate it was made at; one
   if (SO.dec && SO.dec.path === x.path) return SO.dec;
   SO.dec = null;
   const u8 = new Uint8Array(await (await x.handle.getFile()).arrayBuffer()), sr = Sort.rateOf(u8) || 48000;
-  let buf;
-  try { buf = await new OfflineAudioContext(1, 1, sr).decodeAudioData(u8.slice().buffer); }
-  catch (e) { throw new Error("Chrome can't open this one whole. If it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again; if it's very long, it may be too big to split here."); }
-  const chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  let chans = null;
+  try { const buf = await new OfflineAudioContext(1, 1, sr).decodeAudioData(u8.slice().buffer); chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c)); }
+  catch (e) {
+    // Apple Lossless (Voice Memos): Sacristan reads it itself, every channel
+    const r = await Media.open(await x.handle.getFile()).catch(() => null);
+    if (r && r.everyChannel && r.seconds <= SO_LONGEST) { chans = await r.everyChannel().catch(() => null); if (chans) return soKeep(x, chans, r.sampleRate); }
+    throw new Error(r && r.seconds > SO_LONGEST ? "It's too long to split here." : "Sacristan can't open this one whole. If it's very long, it may be too big to split here; if it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again.");
+  }
+  return soKeep(x, chans, sr);
+}
+function soKeep(x, chans, sr) {
   let mono = chans[0];
   if (chans.length > 1) { mono = new Float32Array(chans[0].length); for (const ch of chans) for (let i = 0; i < mono.length; i++) mono[i] += ch[i] / chans.length; }
   SO.dec = { path: x.path, chans, sr, L: Sort.levels(mono, sr), seconds: chans[0].length / sr };

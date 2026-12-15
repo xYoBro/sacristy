@@ -258,9 +258,14 @@ When the top says **Update the cartridge**, press it: nothing is finished twice,
   proportion). The quality report lists each cut with the verse to listen for. To move one, write the moment in
   `splits.tsv`'s last column and press Finish and pack again.
 - A file that won't open is named in the result and the report, with the reason read from its bytes (empty, never
-  finished saving, Apple Lossless, another codec); the rest still packs. For a file the Mac can open but Chrome can't,
-  `tools/Make readable copies.command` (in your copy of this repository) writes a 24-bit WAV at
-  `<cartridge>/Readable copies/<same path>.wav`, and Finish uses it. The recording itself is never touched.
+  finished saving, another codec); the rest still packs. Apple Lossless (as Voice Memos saves) Sacristan reads
+  itself (`audio/studio/media.js`, a port of Apple's own decoder, checked sample for sample). For a file the Mac can
+  open but Sacristan can't, `tools/Make readable copies.command` (in your copy of this repository) writes a 24-bit WAV
+  at `<cartridge>/Readable copies/<same path>.wav`, and Finish uses it. The recording itself is never touched.
+- A recording over 20 minutes (a game session of hours, say) is read from its file and finished two minutes at a
+  time, never held whole, so it fits in the computer's memory: the same recipe and loudness, joined into one MP3 with
+  no seam (`Finish.long`; `test/long.test.js` holds it to the whole-recording recipe). It takes a while, about a tenth
+  of the recording's length; the line under the bar says how far it has got.
 - What the quality report flags (checks version 2): clipping only at 100+ full-scale samples; "may be cut off" only
   when a sustained sound (300 ms+, mostly 12 dB over the room, peaking 25 dB over it) runs into the end, so a phone's
   stop tap doesn't count; a noisy room only above -40 dB before cleaning; MP3 peaks only above -1 dBTP (the master is
@@ -345,8 +350,9 @@ file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the secti
 dropped in is a batch: **File all together** files every one in a section named for the folder. Filing copies the
 recording in, reads it back, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, reads that back too,
 and only then takes it out of the Inbox. Nothing is deleted. A recording still only in iCloud is listed with Finder's
-Download Now; one Chrome can't play (Apple Lossless, as Voice Memos saves) is filed as it is, and **Make readable
-copies** (in `tools/`) makes a copy Finish can read.
+Download Now; one Chrome can't play (Apple Lossless, as Voice Memos saves) is filed as it is, and Finish and pack,
+**Write down the words** and **Split** read it themselves. A long recording is listened to ten minutes at a time,
+read from its file a piece at a time.
 
 **A recording's words.** A plain `.txt` with the recording's name, beside it (`2026-12-10 First snow.txt`), holds
 what it says. It is never listed in `cartridge.json` and nothing requires it: it is a help for sorting and naming, and

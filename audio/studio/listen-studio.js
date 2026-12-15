@@ -4,7 +4,7 @@
    computer, the speech model's address gone), the Inbox and filing work exactly as they do without it, and words
    from anywhere else, in a .txt of the same name, count the same.
    Nothing is uploaded: the recording is read here, and the model runs in a worker inside this page. The model itself
-   is downloaded once from Hugging Face and kept by Chrome. A long recording is listened to ten minutes at a time, and
+   is downloaded once from Hugging Face and kept by Chrome. A long recording is read from its file and listened to ten minutes at a time, and
    what's done is kept, so Stop (or closing the window) loses at most the ten minutes in hand. */
 const LS = { w: null, hello: null, ready: false, why: "", running: false, stop: false, seq: 0, wait: new Map(), speed: 0 };
 const LS_LANG = "en";   // the language recordings are in; the model is told, so it never translates
@@ -56,18 +56,78 @@ async function lsDecode(x) {
   const ab = await (await x.handle.getFile()).arrayBuffer();
   let buf;
   try { buf = await new OfflineAudioContext(1, 1, Listen.SR).decodeAudioData(ab); }
-  catch (e) { throw new Error("Chrome can't open this one. If it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again."); }
+  catch (e) { throw new Error("Sacristan can't open this one. If it's from Voice Memos, double-click Make readable copies (Sacristy repo › tools) and try again."); }
   const n = buf.numberOfChannels, out = new Float32Array(buf.length);
   if (n === 1) out.set(buf.getChannelData(0));
   else for (let c = 0; c < n; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < out.length; i++) out[i] += ch[i] / n; }
   return out;
 }
 const lsKey = (x) => `listen:${x.path}|${x.size}|${x.mtime}`;
+
+/* A long recording, or one Chrome can't open (Apple Lossless), is read from its file a piece at a time (media.js),
+   never whole, so a session of hours fits in memory. The pieces are cut as Listen.cuts cuts: near every ten minutes,
+   in the quietest half second within 15 seconds either side. */
+const LS_LONG_S = 30 * 60;
+async function lsReader(x) {
+  let r = null;
+  try { r = await Media.open(await x.handle.getFile()); } catch (e) { r = null; }   // not one it reads: Chrome tries it whole
+  return r && (r.kind === "m4a-alac" || r.seconds > LS_LONG_S) ? r : null;
+}
+// seconds from..to of the recording, at the model's rate (a little either side is read, then cut off, so the edges are clean)
+async function lsSpan(r, from, to) {
+  const P = 0.05, a = Math.max(0, Math.floor((from - P) * r.sampleRate)), b = Math.min(r.frames, Math.ceil((to + P) * r.sampleRate));
+  const y = Finish.resample(await r.read(a, b - a), r.sampleRate, Listen.SR), off = Math.round((from - a / r.sampleRate) * Listen.SR);
+  return y.slice(off, off + Math.round((to - from) * Listen.SR));
+}
+async function lsCutsOf(r) {
+  const SR = Listen.SR, len = Math.floor(r.seconds * SR), piece = Listen.PIECE * SR, out = [0], win = SR / 2, hop = SR / 10, reach = 15 * SR;
+  for (let at = piece; at < len - 60 * SR; at += piece) {
+    const i0 = Math.max(out[out.length - 1] + 60 * SR, at - reach), i1 = Math.min(len - win, at + reach);
+    const w = await lsSpan(r, i0 / SR, (i1 + win) / SR), seen = [];
+    for (let i = i0; i <= i1; i += hop) { let e = 0; for (let j = i - i0; j < i - i0 + win && j < w.length; j += 4) e += w[j] * w[j]; seen.push([i + (win >> 1), e]); }
+    const low = seen.reduce((m, q) => Math.min(m, q[1]), Infinity), near = low * 1.5 + (win / 4) * 1e-8;
+    let best = at, gap = Infinity;
+    for (const [mid, e] of seen) if (e <= near && Math.abs(mid - at) < gap) { best = mid; gap = Math.abs(mid - at); }
+    out.push(best);
+  }
+  return { at: out, len };
+}
+async function lsOneInPieces(x, r, say) {
+  const key = `${lsKey(x)}|pieces`, secs = r.seconds;
+  const kept = await kv.get(key).catch(() => null);
+  const sofar = kept && kept.lines && kept.at ? kept : Object.assign({ done: 0, lines: [] }, await lsCutsOf(r));
+  const { at, len } = sofar;
+  for (let i = sofar.done; i < at.length; i++) {
+    if (LS.stop) return false;
+    const from = at[i], to = i + 1 < at.length ? at[i + 1] : len;
+    say(from / Listen.SR, secs);
+    const piece = await lsSpan(r, from / Listen.SR, to / Listen.SR), t0 = Date.now();
+    if (!Listen.quiet(piece)) {
+      const chunks = await lsWords(piece);
+      sofar.lines = sofar.lines.concat(Listen.lines(chunks, from / Listen.SR));
+      const took = (Date.now() - t0) / 1000; if (took > 0.5) LS.speed = ((to - from) / Listen.SR) / took;
+    }
+    sofar.done = i + 1;
+    await kv.set(key, sofar);
+  }
+  await lsWrite(x, sofar.lines);
+  await kv.set(key, null);
+  return true;
+}
+// the text file beside the recording (never over one already there)
+async function lsWrite(x, lines) {
+  const name = Listen.wordsName(x.name);
+  if (await hasFile(x.parent, name)) throw new Error(`${name} is already there, so it was left as it is.`);
+  const wr = await (await x.parent.getFileHandle(name, { create: true })).createWritable();
+  await wr.write(Listen.text(x.name, lines, { day: lsDay(), model: LS.hello.name })); await wr.close();
+}
 const lsDay = () => Whole.isoDay(Date.now());
 const lsMin = (s) => `${fmtN(Math.max(1, Math.round(s / 60)))} min`;
 
 // One recording: its words, ten minutes at a time, then the text file beside it (never over one already there).
 async function lsOne(x, say) {
+  const r = await lsReader(x);
+  if (r) return lsOneInPieces(x, r, say);
   const samples = await lsDecode(x), secs = samples.length / Listen.SR, at = Listen.cuts(samples, Listen.SR, Listen.PIECE);
   const kept = await kv.get(lsKey(x)).catch(() => null), sofar = kept && kept.lines ? kept : { done: 0, lines: [] };
   for (let i = sofar.done; i < at.length; i++) {
@@ -83,10 +143,7 @@ async function lsOne(x, say) {
     sofar.done = i + 1;
     await kv.set(lsKey(x), sofar);
   }
-  const name = Listen.wordsName(x.name);
-  if (await hasFile(x.parent, name)) throw new Error(`${name} is already there, so it was left as it is.`);
-  const wr = await (await x.parent.getFileHandle(name, { create: true })).createWritable();
-  await wr.write(Listen.text(x.name, sofar.lines, { day: lsDay(), model: LS.hello.name })); await wr.close();
+  await lsWrite(x, sofar.lines);
   await kv.set(lsKey(x), null);
   return true;
 }

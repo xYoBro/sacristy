@@ -105,7 +105,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | `cartridges/` | What a cartridge is and its formats, a prompt for drafting one with an LLM, and two small examples |
 | `pack/` | Packs a cartridge from the command line, the backup for Sacristan's Finish |
 | `folder/` | `READ ME FIRST.txt`, the one file Sacristan keeps in the Cartridges folder |
-| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time move to this layout), `Make readable copies.command` (Mac helper for recordings Chrome can't open) |
+| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time move to this layout), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
 | `sacristan/listen/` | The listener that writes down a recording's words, kept unchanged (see its `README.md`) |
 | `verger/` | The player, as a submodule |
 
