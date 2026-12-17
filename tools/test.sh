@@ -48,10 +48,10 @@ run sort-studio node sort-studio.test.js "$O/S.html"
 run folders node folders.test.js "$O/S.html"
 run check node check.test.js "$O/check.html"
 run readings node readings.test.js
-for t in stray trim chapter workouts whole sort shape media long pictures madebyhand; do run "$t" node "$t.test.js"; done
+for t in stray trim chapter workouts whole sort shape media long pictures madebyhand verger-record; do run "$t" node "$t.test.js"; done
 cd "$R/verger"
 for t in check liftoscript pages; do run "verger-$t" node "test/$t.test.js"; done
-for t in shelf tracks keepup doors replay shelfalone; do run "verger-$t" node "test/$t.test.js" index.html; done
+for t in shelf tracks keepup doors replay shelfalone made; do run "verger-$t" node "test/$t.test.js" index.html; done
 cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
 

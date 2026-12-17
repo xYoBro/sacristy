@@ -116,6 +116,10 @@ A few kilobytes. Verger stores them with the rest and plays the cartridge exactl
 **Checking it.** [How this was made](https://xyobro.github.io/sacristy/check/) (`check/index.html`, built from
 `audio/studio/check.src.html` by `audio/studio/build_check.py`) reads a cartridge in the browser, checks every
 line, hashes every recording and says which ones the record covers. Nothing leaves the computer.
+On a phone, Verger's **Cartridges › How this was made** (shown only when the cartridge carries a record) checks
+every line and signature and says what the record shows; it doesn't hash the recordings, which is too heavy for a
+phone, so matching each one stays on the check page. Verger keeps its own copy of the check, and
+`audio/studio/test/verger-record.test.js` makes sure the two always agree.
 
 **What it shows, and what it doesn't.** A record that checks out shows each recording came in live through the
 named input, at the times written, with nothing changed afterwards but Finish's cleaning. It can't prove whose
