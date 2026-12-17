@@ -514,6 +514,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
 #inbox .ib-note.warn{color:var(--warn)} #inbox .ib-note.muted{color:var(--soft)}
 #inbox .ib-words{margin:0 0 6px}
+#inbox .ib-help{margin-top:34px} #inbox .ib-help:not(:has(.card:not(.hidden))){display:none} #inbox .ib-hh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 10px} #inbox .ib-hh span{color:var(--faint);letter-spacing:.04em;text-transform:none;font-weight:400}
+#inbox .ib-hl{margin:0 0 12px} #inbox .ib-tag{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:none;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px}
 #inbox .ib-words summary{cursor:pointer;color:var(--soft)} #inbox .ib-words details p{margin:8px 0 0}
 #inbox .ib-text{white-space:pre-wrap;font-size:14px;line-height:1.5;max-height:320px;overflow:auto;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg,transparent);border:1px solid var(--line)}
 #inbox .ib-mix{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:13px/1.45 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg,transparent);color:var(--ink)}
@@ -529,6 +531,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
 #inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
 #inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
+#newcart select{max-width:100%}
 #inbox .btn.small{padding:5px 12px;font-size:13px}
 #whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
@@ -757,8 +760,12 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="ibSub"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
+  <div id="ibList"></div>
+  <div id="ibHelp" class="ib-help">
+  <p class="ib-hh">Helpers <span>Optional</span></p>
+  <p class="small muted ib-hl">Filing by hand, above, is all a recording needs. These can save time with many recordings.</p>
   <div class="card ib-words hidden" id="ibWords">
-    <div class="label">Words</div>
+    <div class="label ib-h">Write down the words <span class="ib-tag">Optional</span></div>
     <div class="small muted" id="ibwLine"></div>
     <div class="cbar hidden"><i id="ibwBar"></i></div>
     <div class="small faint hidden" id="ibwFirst" style="margin-top:6px">The first time only, Sacristan gets its listener: a download of up to 560 MB, kept by Chrome. After that it works with no internet.</div>
@@ -770,9 +777,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </details>
   </div>
   <div class="card ib-sort hidden" id="ibSort">
-    <div class="label">Sort with an LLM</div>
+    <div class="label ib-h">Sort with an LLM <span class="ib-tag">Optional</span></div>
     <div class="small muted" id="ibsLine"></div>
-    <div class="row" style="margin-top:12px"><button class="btn small primary" id="ibsCopy">Copy the prompt</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="ibsCopy">Copy the prompt</button></div>
     <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" class="ib-mix" rows="8" readonly></textarea></details>
     <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
       <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
@@ -784,7 +791,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <p>Nothing here needs an LLM: File it… on each recording does the same by hand.</p>
     </details>
   </div>
-  <div id="ibList"></div>
+  </div>
   <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Sacristy Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Sacristy Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
 
@@ -1396,6 +1403,7 @@ async function boot() {
 
 /* ---------- setup: mic, level, room tone ---------- */
 function setStep(i) {
+  if (i === 1 && CART && DAYS.length) levelLine();   // the words may have changed in the director's view since the cartridge opened
   ["s-mic", "s-level", "s-room"].forEach((id, k) => $(id).classList.toggle("hidden", k !== i));
   document.querySelectorAll("#setup .steps span").forEach((s, k) => s.classList.toggle("on", k <= i));
 }
@@ -1865,7 +1873,7 @@ async function dayDone() {
   const p = progress(), sp = p.stages[d.stage], st = DATA.stages.find((x) => x.n === d.stage);
   $("doneTitle").textContent = missing.length ? `${d.title} is almost done` : p.full ? `${DATA.title} is all recorded` : sp.full ? `${W.group} ${st.n} is recorded` : `${d.title} is recorded`;
   $("doneSub").textContent = missing.length ? `Part ${missing.join(", ")} still needs a take.`
-    : `${p.full ? `All ${p.total} ${W.steps.toLowerCase()}, all ${wordFor(DATA.stages.length)} ${W.groups.toLowerCase()}.` : sp.full ? `${st.name}: all ${sp.total} ${W.steps.toLowerCase()}. ${p.done} of ${p.total} recorded in all.` : `${p.done} of ${p.total} recorded · ${W.group} ${st.n}: ${sp.done} of ${sp.total}.`} Press Finish to make its MP3.`;
+    : `${p.full ? `${p.total === 1 ? `Its one ${W.step.toLowerCase()}` : `All ${p.total} ${W.steps.toLowerCase()}`}${DATA.stages.length === 1 ? "" : `, all ${wordFor(DATA.stages.length)} ${W.groups.toLowerCase()}`}.` : sp.full ? `${st.name}: all ${sp.total} ${W.steps.toLowerCase()}. ${p.done} of ${p.total} recorded in all.` : `${p.done} of ${p.total} recorded · ${W.group} ${st.n}: ${sp.done} of ${sp.total}.`} Press Finish to make its MP3.`;
   $("hearOne").classList.toggle("hidden", !m.finished); $("hearOne").onclick = () => hearFinished(d);
   $("packOne").disabled = !!missing.length; $("packRes").textContent = ""; $("redoList").innerHTML = ""; $("packProg").classList.add("hidden");
   $("packOne").onclick = () => finishOne(d);
