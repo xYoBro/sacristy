@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="docs/pictures/sacristy.png" width="100%"
-       alt="Sacristan, the studio: a laptop showing one day laid out in parts, ready to record. Verger, the player: a phone showing that day ready to play.">
+       alt="Sacristan, the studio: a laptop showing every cartridge by shelf, with the one picked and its next step. Verger, the player: a phone showing a day ready to play.">
 </p>
 
 <p align="center">
