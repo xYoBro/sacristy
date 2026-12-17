@@ -174,6 +174,12 @@ const B = "Sources/Bible readings/";
   ok(/Changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating");
   ok(/Not fetched yet/.test(card("Genesis").textContent) && /let there be light/.test(card("Genesis").textContent) && card("Genesis").querySelector("img").src.startsWith("https://commons.wikimedia.org/wiki/Special:FilePath/001.The_Creation_of_Light.jpg"), "each card shows its picture straight from Commons, with why, before anything is fetched");
   ok(!$("picGet").disabled, "Get the pictures is ready");
+  {
+    const sh = $("dvSheet"), next = sh.querySelector(".pic-next"), grid = $("picGrid"), fold = sh.querySelector(".pic-fold");
+    ok(next && next.contains($("picGet")) && /Next: get the 4 pictures/.test(next.textContent), "once the picks are in, the next step and Get the pictures sit at the top: " + (next && next.textContent));
+    ok(!!(next.compareDocumentPosition(grid) & 4) && !!(grid.compareDocumentPosition(fold) & 4), "then the cards, then asking an LLM again");
+    ok(fold && !fold.open && fold.contains($("picAnswer")), "the LLM box is folded away, to ask again");
+  }
   $("picGet").click(); await until(() => !S("PIC.busy") && /fetched/.test($("picLine").textContent), "fetching");
   const all = walk(library), files = Object.keys(all).filter((k) => k.startsWith(B + "Source/Pictures/")).map((k) => k.slice((B + "Source/Pictures/").length)).sort();
   ok(files.join() === "cartridge-square.jpg,cartridge.jpg,genesis-square.jpg,genesis.jpg", "the two free pictures are kept, each with its square: " + files.join(", "));

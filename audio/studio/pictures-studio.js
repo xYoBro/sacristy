@@ -149,8 +149,25 @@ function picSheet(ctx) {
     ? `${books.length} of ${names.length} ${ctx.units} have a picture${cover ? ", and the cartridge has its own" : ""}. ${have === rows.length ? "All are fetched." : `${have} fetched, ${rows.length - have} still to fetch.`}`
     : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays${ctx.page === false ? "" : ", and at the top of its page"}.${ctx.cover ? " " + ctx.cover : ""} Without pictures the cartridge looks just as it does now.`));
 
-  // 1. Ask an LLM
-  const s1 = dvSection(sh, "Ask an LLM", true, "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask"); s1.append(b1);
+  // What to do next, at the top once there are pictures: fetch them, then pack
+  const go = dvEl("div", "row pic-go"), get = dvEl("button", "btn" + (have && have === rows.length ? "" : " primary"), have && have === rows.length ? "Fetch them all again" : "Get the pictures"); get.id = "picGet";
+  const stop = dvEl("button", "btn hidden", "Stop"); stop.id = "picStop";
+  const line = dvEl("div", "rdv-says" + (PIC.lineCls ? " rdv-" + PIC.lineCls : ""), PIC.line); line.id = "picLine";
+  get.disabled = !rows.some((r) => Pictures.commonsName(r.file)) || PIC.busy;
+  get.onclick = () => picRun(ctx, get, stop, line, have && have === rows.length);
+  stop.onclick = () => { PIC.stop = true; stop.disabled = true; };
+  go.append(get, stop);
+  if (rows.length) {
+    const nx = dvEl("div", "piece pic-next"), left = rows.length - have;
+    nx.append(dvEl("div", "pic-next-h", left ? `Next: get the ${left === 1 ? "picture" : `${left} pictures`}` : "Next: put them in the cartridge"),
+      dvEl("p", "small", left ? "Sacristan fetches each one from Wikimedia Commons and keeps it in Source › Pictures. Keep this tab open while it works; it takes a few minutes." : "All are fetched. Pack the cartridge again with the button at the top to put them in it, then send the new cartridge to the phones."),
+      go, line);
+    sh.append(nx);
+  }
+
+  // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
+  const s1 = dvSection(sh, "Ask an LLM", !rows.length, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
+  if (rows.length) { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", "Ask an LLM again"), b1); s1.append(fold); } else s1.append(b1);
   const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like Gustave Doré's Bible engravings (1866)";
   const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
@@ -182,6 +199,8 @@ function picSheet(ctx) {
     catch (e) { toast(`Couldn't save: ${e.message || e}`); }
     finally { PIC.busy = false; }
     ctx.render();
+    // The next step is now at the top: show it, not the bottom of the page.
+    const top = $("dvSheet"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" });
   };
   b1.append(dvEl("div", "k", "Its answer"), ans, chk, urow);
   paintPrompt(); paintCheck();
@@ -191,13 +210,8 @@ function picSheet(ctx) {
   const list = [...(cover ? [cover] : [{ for: "Cartridge", picture: "", file: "", why: "" }]), ...names.map((n) => books.find((r) => Pictures.slug(r.for) === Pictures.slug(n)) || { for: n, picture: "", file: "", why: "" }),
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
-  const go = dvEl("div", "row pic-go"), get = dvEl("button", "btn primary", have && have === rows.length ? "Fetch them all again" : "Get the pictures"); get.id = "picGet";
-  const stop = dvEl("button", "btn hidden", "Stop"); stop.id = "picStop";
-  const line = dvEl("div", "rdv-says" + (PIC.lineCls ? " rdv-" + PIC.lineCls : ""), PIC.line); line.id = "picLine";
-  get.disabled = !rows.some((r) => Pictures.commonsName(r.file)) || PIC.busy;
-  get.onclick = () => picRun(ctx, get, stop, line, have && have === rows.length);
-  stop.onclick = () => { PIC.stop = true; stop.disabled = true; };
-  go.append(get, stop); s2.append(go, line);
+  if (!rows.length) s2.append(go, line);
+  else sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
