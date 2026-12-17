@@ -88,7 +88,7 @@ const Shape = (() => {
     s += "How a cartridge works\n" +
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
-      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can stand behind two or more doors (say, chosen ones and everything).\n" +
+      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can stand behind two or more doors (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
       "- The library: pages to come back to, like a prayer, the rules of a game or a how-to.\n" +
       "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +

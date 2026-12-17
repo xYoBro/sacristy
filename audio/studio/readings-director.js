@@ -446,12 +446,12 @@ function rdvCartSheet() {
 function rdvDoorsRow() {
   const ds = Readings.doorsOf(RD.cart), door = (id) => ds.find((d) => d.id === id) || Readings.DOOR[id];
   const now = !ds.length ? "one" : ds[0].id === "books" ? "books" : "lists";
-  const WAYS = [["lists", "Two doors: the lists first, then every book"], ["books", "Two doors: every book first, then the lists"], ["one", "One list: the lists, then every book, all open"]];
+  const WAYS = [["lists", "Two doors: the lists first, then every book"], ["books", "Two doors: every book first, then the lists"], ["one", "One list, no switch: the lists, then every book"]];
   const r = dvEl("div", "r" + (rdv.edit === "doors" ? " open" : "")); r.append(dvEl("div", "k", `The ${rdvShelf()} tab`));
   const v = dvEl("div", "v"); r.append(v);
   if (rdv.edit !== "doors") {
     v.append(document.createTextNode(now === "one" ? WAYS[2][1] : `Two doors: ${ds.map((d) => `${d.title} (counted in ${d.items})`).join(", then ")}`));
-    v.append(dvEl("div", "rdv-q", "With doors, a switch picks which, and each list or group of books folds to one row that says how many it holds; the phone remembers the door last used. Only shows once the shelf has lists."));
+    v.append(dvEl("div", "rdv-q", "With doors, a switch picks which, and the phone remembers the door last used. Either way a long shelf folds: each list or group of books is one row that says how many it holds, opened with a tap. Only shows once the shelf has lists."));
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = "doors"; rdvRender(); }; r.append(e);
   } else {
     const b = dvEl("div", "rbox editing"), sel = dvEl("select"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
