@@ -116,10 +116,13 @@ const Media = (() => {
     const end = Math.min(tab.start[tab.n], skip + keep);
     if (entry.type === "alac") {
       const c = findIn(u, kidsAt, entry.b, "alac");
-      if (!c) throw new Unreadable("alac");
+      if (!c) throw new Unreadable("alac", "ALAC: the file has no Apple Lossless settings in it");
       const at = c.b - c.a >= 28 ? c.a + 4 : c.a, cfg = alacConfig(u, at);
       const dec = alacDecoder(cfg);
+      tab.ts = ts;
       const r = mp4Reader(file, tab, ts, cfg.sampleRate, cfg.numChannels, skip, end, "m4a-alac", (pk) => dec(file, tab, pk.i0, pk.i1));
+      // the moments it couldn't read (each about a tenth of a second, silent in what it gave), in seconds from the start
+      r.unread = () => [...dec.bad.values()].map((t) => Math.max(0, t - skip / ts)).sort((a, b) => a - b);
       // the whole recording, every channel kept apart (for splitting into lossless pieces)
       r.everyChannel = async () => {
         const off = Math.round((skip * cfg.sampleRate) / ts);
@@ -293,7 +296,7 @@ const Media = (() => {
     }
   }
   function alacDecoder(cfg) {
-    if (![16, 20, 24, 32].includes(cfg.bitDepth) || !cfg.frameLength || cfg.frameLength > 65536 || !cfg.numChannels) throw new Unreadable("alac");
+    if (![16, 20, 24, 32].includes(cfg.bitDepth) || !cfg.frameLength || cfg.frameLength > 65536 || !cfg.numChannels) throw new Unreadable("alac", `ALAC: settings this decoder doesn't know (${cfg.bitDepth}-bit, ${cfg.numChannels} channels, frames of ${cfg.frameLength})`);
     const FL = cfg.frameLength, pred = new Int32Array(FL), mixU = new Int32Array(FL), mixV = new Int32Array(FL), shift = new Uint16Array(2 * FL);
     const cU = new Int16Array(32), cV = new Int16Array(32), scale = 1 / Math.pow(2, cfg.bitDepth - 1);
     function params(b) {   // mode, denominator shift, pb factor and coefficients of one channel
@@ -308,20 +311,22 @@ const Media = (() => {
     }
     function frame(data) {   // one packet -> {n, chans: [Int32Array]} at full bit depth
       const u = new Uint8Array(data.length + 8); u.set(data);
-      const b = { u, pos: 0, end: data.length * 8 }, chans = [];
+      const b = { u, pos: 0, end: data.length * 8 }, chans = [], NC = cfg.numChannels;
       let num = FL;
-      for (let guard = 0; guard < 64; guard++) {
+      // As Apple's decoder does: stop once every channel is decoded, so bits after the sound (an encoder's padding, or
+      // anything else) are never read as more sound.
+      for (let guard = 0; guard < 64 && chans.length < NC; guard++) {
         if (b.pos + 3 > b.end) break;
         const tag = rd(b, 3);
         if (tag === 7) break;   // END
         if (tag === 0 || tag === 3 || tag === 1) {   // SCE, LFE (one channel) or CPE (a pair)
           const pair = tag === 1;
+          if (pair && chans.length + 2 > NC) break;   // a pair with no room for it: the rest are silent, as Apple's decoder leaves them
           rd(b, 4);
           if (rd(b, 12) !== 0) throw new Unreadable("decode", "ALAC: bad element header");
           const hb = rd(b, 4), partial = hb >> 3, bs = (hb >> 1) & 3, esc = hb & 1;
           if (bs === 3) throw new Unreadable("decode", "ALAC: bad shift");
           let chanBits = cfg.bitDepth - bs * 8 + (pair ? 1 : 0), sh = bs;
-          num = FL;
           if (partial) { num = ((rd(b, 16) << 16) | rd(b, 16)) >>> 0; if (num > FL || num < 1) throw new Unreadable("decode", "ALAC: bad frame length"); }
           let mixBits = 0, mixRes = 0, shiftAt = 0;
           if (!esc) {
@@ -366,12 +371,31 @@ const Media = (() => {
           b.pos += n * 8;
         } else throw new Unreadable("decode", `ALAC: element ${tag} isn't supported`);
       }
-      return { n: chans.length ? chans[0].length : 0, chans };
+      if (!chans.length) throw new Unreadable("decode", "ALAC: a frame with no sound in it");
+      while (chans.length < NC) chans.push(new Int32Array(chans[0].length));   // channels a frame leaves out are silent
+      return { n: chans[0].length, chans };
+    }
+    /* A frame that can't be read is not the end of the recording: like a player, it's silent for as long as the file's
+       table says that frame lasts, and it's counted (decode.bad: packet number -> seconds), so the quality report can
+       say where. If most of what's asked for can't be read, it's no ALAC this decoder understands: that's an error. */
+    const bad = new Map();
+    function frames(data, tab, i0) {
+      const parts = []; let total = 0, failed = 0, why = "";
+      for (let k = 0; k < data.length; k++) {
+        let f;
+        try { f = frame(data[k]); }
+        catch (e) {
+          const i = i0 + k, len = Math.max(0, Math.round(((tab.start[i + 1] - tab.start[i]) * cfg.sampleRate) / (tab.ts || cfg.sampleRate)));
+          f = { n: len, chans: Array.from({ length: cfg.numChannels }, () => new Int32Array(len)) };
+          bad.set(i, tab.start[i] / (tab.ts || cfg.sampleRate)); failed++; why = why || e.message;
+        }
+        parts.push(f); total += f.n;
+      }
+      if (failed && failed > data.length / 2 && failed >= 3) throw new Unreadable("decode", why);
+      return { parts, total };
     }
     async function decode(file, tab, i0, i1) {   // samples i0 .. i1-1, one channel, as floats
-      const data = await packets(file, tab, i0, i1), parts = [];
-      let total = 0;
-      for (const d of data) { const f = frame(d); parts.push(f); total += f.n; }
+      const data = await packets(file, tab, i0, i1), { parts, total } = frames(data, tab, i0);
       const mono = new Float32Array(total);
       let p = 0;
       for (const f of parts) {
@@ -382,16 +406,14 @@ const Media = (() => {
       return mono;
     }
     async function chans(file, tab, i0, i1) {   // samples i0 .. i1-1, every channel, as floats
-      const data = await packets(file, tab, i0, i1), parts = [];
-      let total = 0;
-      for (const d of data) { const f = frame(d); parts.push(f); total += f.n; }
+      const data = await packets(file, tab, i0, i1), { parts, total } = frames(data, tab, i0);
       const nc = parts.reduce((m, f) => Math.max(m, f.chans.length), 0), out = [];
       for (let c = 0; c < nc; c++) out.push(new Float32Array(total));
       let p = 0;
       for (const f of parts) { for (let c = 0; c < f.chans.length; c++) { const ch = f.chans[c], o = out[c]; for (let i = 0; i < f.n; i++) o[p + i] = ch[i] * scale; } p += f.n; }
       return out;
     }
-    decode.frame = frame; decode.chans = chans;
+    decode.frame = frame; decode.chans = chans; decode.bad = bad;
     return decode;
   }
 
@@ -443,7 +465,14 @@ const Media = (() => {
   }
   // The whole recording at one channel, at its own rate (for short ones, and for Apple Lossless Chrome can't open).
   async function whole(r) { return r.read(0, r.frames); }
+  // The quality report's line for moments a recording's file couldn't give (each silent where it was), or "".
+  function unreadNote(times) {
+    if (!times || !times.length) return "";
+    const clock = (t) => { t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(s).padStart(2, "0")}`; };
+    const at = times.slice(0, 8).map(clock).join(", ") + (times.length > 8 ? `, and ${times.length - 8} more` : "");
+    return `${times.length === 1 ? "A moment" : `${times.length} moments`} of the file couldn't be read, so ${times.length === 1 ? "it is" : "they are"} silent (each about a tenth of a second): at ${at}. Worth a listen there.`;
+  }
 
-  return { open, whole, Unreadable, alacConfig, alacDecoder, boxes };
+  return { open, whole, unreadNote, Unreadable, alacConfig, alacDecoder, boxes, inside: { sampleTable, packets, kid, down, findIn } };
 })();
 if (typeof module !== "undefined") module.exports = Media;

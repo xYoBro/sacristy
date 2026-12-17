@@ -97,6 +97,8 @@ async function longJob(d, say) {
   const src = await Media.open(d.file);
   if (!src) throw new Error("Sacristan can't read this kind of file in pieces.");
   const r = await Finish.long(src, { kbps: d.kbps, say });
+  const note = src.unread ? Media.unreadNote(src.unread()) : "";
+  if (note) r.qc.warnings.push(note);
   const t = Object.assign({}, d.tags[0]), user = Object.assign({}, t.user);
   t.lengthMs = String(Math.round(r.seconds * 1000)); t.user = user;
   user.LOUDNESS_LUFS = String(r.loudnessLUFS);
@@ -158,10 +160,13 @@ async function rdCopy(rec) {
   catch (e) { return null; }
 }
 // Read here when Chrome can't: Apple Lossless (Voice Memos), decoded by Media, at 48 kHz, one channel.
+// Returns the samples (with .unread, the moments it couldn't read, in seconds), or { why } when it's ALAC and failed.
 async function rdMedia(f) {
-  const r = await Media.open(f).catch(() => null);
+  let r = null;
+  try { r = await Media.open(f); } catch (e) { return e instanceof Media.Unreadable && e.why === "alac" ? { why: e.message } : null; }
   if (!r || r.kind !== "m4a-alac") return null;
-  try { return Finish.resample(await Media.whole(r), r.sampleRate, Finish.SR); } catch (e) { return null; }
+  try { const x = Finish.resample(await Media.whole(r), r.sampleRate, Finish.SR); x.unread = r.unread(); return x; }
+  catch (e) { return { why: (e && e.message) || String(e) }; }
 }
 async function rdDecode(rec) {
   const f = await rec.file.handle.getFile(), ab = await f.arrayBuffer();
@@ -170,10 +175,10 @@ async function rdDecode(rec) {
   try { buf = await dec(ab.slice(0)); }
   catch (e) {
     const m = await rdMedia(f);
-    if (m) return m;
+    if (m && !m.why) return m;
     const c = await rdCopy(rec);
     try { if (!c || !c.size) throw e; buf = await dec(await c.arrayBuffer()); }
-    catch (e2) { throw new Error(rdWhy(new Uint8Array(ab))); }
+    catch (e2) { throw new Error(m ? `It's Apple Lossless, and Sacristan couldn't read it (${m.why.replace(/^ALAC: /, "")}). Tell Claude, with this report. Make readable copies (Sacristy repo › tools) can make a copy Finish reads in the meantime.` : rdWhy(new Uint8Array(ab))); }
   }
   const n = buf.numberOfChannels, x = new Float32Array(buf.length);
   for (let c = 0; c < n; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += ch[i] / n; }

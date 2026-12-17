@@ -95,13 +95,14 @@ async function whOne(w, r, say) {
   let src = null;
   try { src = await Media.open(x.f); } catch (e) { src = null; }
   const long = !!(src && src.seconds > WH_LONG_S);
-  const samples = long ? null : await rdDecode({ file: { handle: x.h, path: r.file } });
+  const samples = long ? null : await rdDecode({ file: { handle: x.h, path: r.file } }), unread = samples && samples.unread;
   const tag = { title: r.title, album: WH.cart.title, artist: WH.cart.narrator, albumArtist: WH.cart.title, grouping: whPlace(r)[0],
     genre: WH.cart.genre || "Spoken Word", year: (r.date || "").slice(0, 4) || CFG.year, language: WH.cart.language === "en" ? "eng" : WH.cart.language || null,
     encoder: `Sacristan (LAME, ${CFG.kbps} kbps mono)`, comment: null, user: { CARTRIDGE: WH.cart.id, TRACK_ID: r.id, SOURCE_FILE: r.file, ...(r.date ? { RECORDED: r.date } : {}) } };
   const job = long ? { long: true, file: x.f, kbps: CFG.kbps, tags: [tag] } : { samples, sr: Finish.SR, splits: null, kbps: CFG.kbps, tags: [tag] };
   const out = await rdRun(w, job, long && say ? (text) => say(`${r.title} (${hm(src.seconds)} long): ${text}`) : null);
   const p = out.pieces[0], warn = (out.qc.warnings || []).slice(), place = whPlace(r);
+  if (unread && unread.length) warn.push(Media.unreadNote(unread));
   let tpMp3 = null;
   try { tpMp3 = Math.round((await whMp3Peak(p.bytes)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
   if (tpMp3 != null && tpMp3 > RD_MP3_CEIL) warn.push(`The MP3 peaks at ${tpMp3} dB, above the ${RD_MP3_CEIL} dB ceiling for MP3s.`);

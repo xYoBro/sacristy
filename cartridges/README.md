@@ -259,7 +259,8 @@ When the top says **Update the cartridge**, press it: nothing is finished twice,
   `splits.tsv`'s last column and press Finish and pack again.
 - A file that won't open is named in the result and the report, with the reason read from its bytes (empty, never
   finished saving, another codec); the rest still packs. Apple Lossless (as Voice Memos saves) Sacristan reads
-  itself (`audio/studio/media.js`, a port of Apple's own decoder, checked sample for sample). For a file the Mac can
+  itself (`audio/studio/media.js`, a port of Apple's own decoder, checked sample for sample). A frame it can't read is left silent for its own length (about a tenth of a second)
+  and the report says where, so you can listen there; a file that's mostly unreadable fails with its reason. For a file the Mac can
   open but Sacristan can't, `tools/Make readable copies.command` (in your copy of this repository) writes a 24-bit WAV
   at `<cartridge>/Readable copies/<same path>.wav`, and Finish uses it. The recording itself is never touched.
 - A recording over 20 minutes (a game session of hours, say) is read from its file and finished two minutes at a
