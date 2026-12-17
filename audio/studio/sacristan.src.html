@@ -7,18 +7,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#f5f1ea">
+<meta name="theme-color" content="#0c0b09">
 <style>
+/* A studio, not a reading room: Sacristan is always dark, so it never looks like Verger (which is set light, for
+   reading on a phone). Red is what you do (buttons, steps, reading notes), the light text is what it means. */
 :root{
-  /* Set like the Sacristy page: red is what you do (buttons, steps, reading notes), black is what it means. */
-  --bg:#f5f1ea; --panel:#fffcf7; --ink:#1c1916; --soft:#5f5850; --faint:#948b80; --line:#e5ddd1;
-  --accent:#8a2b22; --accent-ink:#fbf7f2; --wash:rgba(138,43,34,.07);
-  --good:#2f6f4f; --warn:#a8650a; --bad:#c0392b; --quote:#4a3f6b;
+  color-scheme:dark;
+  --bg:#12100e; --panel:#1b1916; --panel2:#24201c; --deep:#0c0b09; --ink:#ede7dd; --soft:#b9afa2; --faint:#7e766c; --line:#322d27;
+  --accent:#e08a74; --accent-ink:#1a1412; --wash:rgba(224,138,116,.09); --red:#8a2b22;
+  --good:#6cc08f; --warn:#e0a54a; --bad:#ff7b6b; --quote:#c4b5f0;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"New York",ui-serif,Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root{--bg:#12100e;--panel:#1b1916;--ink:#ede7dd;--soft:#b9afa2;--faint:#7e766c;--line:#322d27;--accent:#e08a74;--accent-ink:#1a1412;--wash:rgba(224,138,116,.09);--good:#6cc08f;--warn:#e0a54a;--bad:#ff7b6b;--quote:#c4b5f0;}
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{overflow-x:clip}
@@ -134,7 +134,7 @@ a{color:var(--accent)}
 #home h1{font-size:56px;margin:0}
 #home #cartTitle{font:400 22px/1.4 var(--serif);color:var(--soft);margin:10px 0 0}
 #home .acts{margin:34px 0 0}
-#home .hm-note{margin:16px 0 0;max-width:560px}
+#home .hm-note{margin:22px 0 0;max-width:560px}
 .rite{margin-top:72px}
 #fdBox .rite.fd{margin-top:28px;max-width:720px}
 .fd .fd-lead{margin:14px 0 4px;color:var(--soft);font-size:15px;line-height:1.55}
@@ -171,10 +171,8 @@ details.opt>summary .tag{font-size:11px;font-weight:600;letter-spacing:.1em;text
 details.opt>summary .more{margin-left:auto;color:var(--accent);font-size:14px;font-weight:600}
 details.opt>summary .more::after{content:"Show ▼"} details.opt[open]>summary .more::after{content:"Hide ▲"}
 details.opt .rubrics{padding-bottom:10px}
-#home .foot{margin-top:40px}
 @media (max-width:700px){
   .wrap{--pt:40px;--px:22px;padding:var(--pt) var(--px) 110px}
-  #home h1{font-size:44px}
   .rubrics{grid-template-columns:1fr}
   .session{grid-template-columns:1fr;gap:22px}
   .session>div:not(:last-child)::after{content:none}
@@ -493,14 +491,74 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .ol-box.none .ol-w{color:var(--faint)}
 #director .ol-box .ol-go{margin-top:auto;padding-top:10px;font-size:13px;color:var(--accent)}
 #director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
-/* Home: one card for each cartridge */
-#cartPick.hm-cards{display:grid;gap:10px}
-.hm-card{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer}
-.hm-card:hover{border-color:var(--accent)}
-.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.hm-card b{font:500 20px/1.25 var(--serif)}
-.hm-card .hm-line{font-size:14px;color:var(--soft)}
-.hm-card .hm-next{font-size:14px;color:var(--accent)}
+/* Home: the studio's front desk (outline.js olHomeCards). A bar across the top, the cartridges by shelf down the
+   left, the one picked on the right, and a status line at the foot. */
+#home{min-height:100vh;display:flex;flex-direction:column}
+.hm-top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--deep);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.hm-brand{font:400 21px/1 var(--serif);color:var(--ink)}
+.hm-tag{font:700 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:4px 6px 3px}
+.hm-folder{margin-left:14px;font:12px/1 var(--mono);color:var(--faint)}
+.hm-folder b{color:var(--soft);font-weight:500}
+.hm-top .skip{margin:0;font-size:13px}
+.hm-sp{flex:1}
+.hm-top .btn{padding:7px 14px;font-size:14px;border-radius:9px}
+.hm-body{flex:1;display:flex;min-height:0}
+.hm-side{flex:0 0 310px;background:var(--panel);border-right:1px solid var(--line);padding:14px 0 30px;overflow:auto}
+.hm-main{flex:1;min-width:0;padding:44px 48px 80px}
+#cartPick:not(.hidden) ~ .hm-main #hmStart{display:none}
+#cartPick.hidden ~ .hm-main #hmDetail{display:none}
+#cartPick.hidden ~ .hm-main{max-width:860px;margin:0 auto;padding-top:64px}
+.hm-shelf{margin:0 0 6px}
+.hm-sh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;padding:10px 20px 6px;text-align:left;color:var(--faint);font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.hm-sh:hover{color:var(--soft)}
+.hm-sh .hm-ar{width:10px;font-size:10px}
+.hm-sh .hm-shc{margin-left:auto;font:11px/1 var(--mono);letter-spacing:0;color:var(--faint)}
+.hm-shelf.folded .hm-list{display:none}
+.hm-card{display:flex;align-items:center;gap:11px;padding:9px 16px 9px 20px;cursor:pointer;border-left:3px solid transparent;outline:none}
+.hm-card:hover{background:var(--panel2)}
+.hm-card.on{background:var(--panel2);border-left-color:var(--accent)}
+.hm-card:focus-visible{box-shadow:0 0 0 2px var(--accent) inset}
+.hm-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint)}
+.hm-dot.go{background:var(--accent);border-color:var(--accent)}
+.hm-dot.ok{background:var(--good);border-color:var(--good)}
+.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hm-card b{font:400 16px/1.25 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-card .hm-line{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-card .hm-open{flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:none;border:1px solid transparent;border-radius:6px;padding:5px 8px;cursor:pointer;opacity:0}
+.hm-card:hover .hm-open,.hm-card .hm-open:focus-visible{opacity:1}
+.hm-card .hm-open:hover{border-color:var(--accent)}
+#hmDetail .hm-eb{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+#hmDetail h2{font:400 36px/1.12 var(--serif);margin:0 0 10px;color:var(--ink)}
+#hmDetail .hm-brief{margin:0 0 4px;color:var(--soft);font-size:15px;line-height:1.5;max-width:620px}
+#hmDetail .hm-brief b{color:var(--faint);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+.hm-now{margin:28px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:640px}
+.hm-now .hm-k{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+.hm-now .hm-v{font:400 20px/1.35 var(--serif);color:var(--ink);margin:0 0 18px}
+.hm-now .hm-v.next{color:var(--accent)}
+.hm-go{display:flex;align-items:center;gap:14px;margin-top:4px}
+.hm-go .btn.primary{font-size:17px;padding:12px 26px;border-radius:11px}
+.hm-go .hm-key{font-size:13px;color:var(--faint)}
+kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;background:var(--panel2)}
+#hmDetail .hm-when{margin:16px 0 0;font:12px/1.4 var(--mono);color:var(--faint)}
+.hm-status{display:flex;align-items:center;gap:18px;padding:9px 22px;background:var(--deep);border-top:1px solid var(--line);font:12px/1.3 var(--mono);color:var(--faint);position:sticky;bottom:0;z-index:5}
+.hm-status #hmMic::before{content:"● ";color:var(--good)}
+.hm-status #hmMic.none::before{color:var(--faint)}
+.hm-link{white-space:nowrap;font:600 13px/1.2 var(--sans);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.hm-link:hover{text-decoration:underline;text-underline-offset:3px}
+#hmRite{max-width:900px;width:calc(100% - 40px);max-height:calc(100vh - 60px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0}
+#hmRite::backdrop{background:rgba(0,0,0,.6)}
+.hm-rite-in{position:relative;padding:64px 36px 40px}
+.hm-rite-in .rite:first-of-type{margin-top:8px}
+.hm-rite-in .rite{margin-top:48px}
+.hm-close{position:absolute;right:20px;top:18px;padding:6px 14px;font-size:14px}
+@media (max-width:760px){
+  .hm-top{flex-wrap:wrap;padding:12px 16px}
+  .hm-folder{display:none}
+  .hm-body{flex-direction:column}
+  .hm-side{flex:none;border-right:0;border-bottom:1px solid var(--line);max-height:45vh}
+  .hm-main{padding:28px 20px 60px}
+  #home h1{font-size:44px}
+}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -545,59 +603,78 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
 </div>
 
-<!-- Home -->
-<div id="home" class="wrap hidden">
-  <p class="sc">Sacristy · the studio</p>
-  <h1>Sacristan</h1>
-  <p class="sub" id="cartTitle"></p>
-  <div class="row acts">
-    <button id="resumeBtn" class="btn primary hidden"></button>
-    <button id="startBtn" class="btn">Open my folders</button>
-  </div>
-  <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
-  <div id="fdBox" class="hidden"></div>
-  <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
-  <div class="row acts hm-foot" style="margin-top:14px">
-    <button id="newBtn" class="btn">+ New cartridge</button>
+<!-- Home: the studio's front desk. Every cartridge by shelf on the left, the one picked on the right. -->
+<div id="home" class="hidden">
+  <header class="hm-top">
+    <span class="hm-brand">Sacristan</span><span class="hm-tag">Studio</span>
+    <span class="hm-folder hidden" id="hmFolder"></span>
+    <a class="skip hidden" id="otherLib">Open another folder</a>
+    <span class="hm-sp"></span>
     <button id="inboxBtn" class="btn">Inbox</button>
-    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
+    <button id="newBtn" class="btn primary">+ New cartridge</button>
+  </header>
+  <div class="hm-body">
+    <aside class="hm-side hm-cards hidden" id="cartPick" aria-label="Your cartridges"></aside>
+    <main class="hm-main">
+      <div id="hmStart">
+        <p class="sc">Sacristy · the studio</p>
+        <h1>Sacristan</h1>
+        <p class="sub" id="cartTitle"></p>
+        <div class="row acts">
+          <button id="resumeBtn" class="btn primary hidden"></button>
+          <button id="startBtn" class="btn">Open my folders</button>
+        </div>
+        <p class="small faint hm-note">Press Open my folders and pick Sacristy. Your cartridges show here, by shelf; pick one to open its page, which shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+      </div>
+      <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin:14px 0 18px"></div>
+      <div id="fdBox" class="hidden"></div>
+      <section id="hmDetail" aria-live="polite"></section>
+    </main>
   </div>
-  <p class="small faint hm-note">Press Open my folders and pick Sacristy, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+  <footer class="hm-status">
+    <span id="hmMic"></span>
+    <span class="hm-sp"></span>
+    <button class="hm-link" id="riteBtn" type="button">Before you read</button>
+    <a class="hm-link" href="../index.html" target="_blank" rel="noopener">How it all works</a>
+  </footer>
+  <dialog id="hmRite" aria-label="Before you read">
+    <div class="hm-rite-in">
+      <button class="btn hm-close" id="riteClose" type="button">Close</button>
+      <section class="rite">
+        <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
+        <ol class="rubrics">
+          <li><b>The same place.</b>Same chair, same spot, same mic position as last time.</li>
+          <li><b>Quiet.</b>Phone silent and away. Fans, heating and the fridge off if you can.</li>
+          <li><b>The mic.</b>About a hand's width from your mouth, a little off to the side.</li>
+          <li><b>Water.</b>Nearby. A few sips before you start helps mouth noise.</li>
+          <li><b>Headphones.</b>On, if you like to hear yourself.</li>
+        </ol>
+      </section>
 
-  <section class="rite">
-    <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
-    <ol class="rubrics">
-      <li><b>The same place.</b>Same chair, same spot, same mic position as last time.</li>
-      <li><b>Quiet.</b>Phone silent and away. Fans, heating and the fridge off if you can.</li>
-      <li><b>The mic.</b>About a hand's width from your mouth, a little off to the side.</li>
-      <li><b>Water.</b>Nearby. A few sips before you start helps mouth noise.</li>
-      <li><b>Headphones.</b>On, if you like to hear yourself.</li>
-    </ol>
-  </section>
+      <section class="rite">
+        <header><p class="sc r">How a session goes</p><span>Core</span></header>
+        <div class="session">
+          <div><span class="n">1</span><b>Set up</b><p>Three quick checks: mic, level, and 30 seconds of quiet room. Back later the same day? Reuse the room tone.</p></div>
+          <div><span class="n">2</span><b>Read</b><p>Each recording comes in short parts. Read a part, listen back, then keep it or redo it.</p></div>
+          <div><span class="n">3</span><b>Finish</b><p>Cleans the takes, joins them inside the silences with your room tone, levels them, and makes the MP3 and the cartridge. Only the take you kept stays, without loss at about half the size. Nothing leaves this Mac.</p></div>
+          <div><span class="n">4</span><b>Redo, if asked</b><p>If a part clipped or was cut off, Finish says which. Redo that part and press Finish again.</p></div>
+        </div>
+        <div class="back" aria-hidden="true"><span>a redo goes back to reading</span></div>
+      </section>
 
-  <section class="rite">
-    <header><p class="sc r">How a session goes</p><span>Core</span></header>
-    <div class="session">
-      <div><span class="n">1</span><b>Set up</b><p>Three quick checks: mic, level, and 30 seconds of quiet room. Back later the same day? Reuse the room tone.</p></div>
-      <div><span class="n">2</span><b>Read</b><p>Each recording comes in short parts. Read a part, listen back, then keep it or redo it.</p></div>
-      <div><span class="n">3</span><b>Finish</b><p>Cleans the takes, joins them inside the silences with your room tone, levels them, and makes the MP3 and the cartridge. Only the take you kept stays, without loss at about half the size. Nothing leaves this Mac.</p></div>
-      <div><span class="n">4</span><b>Redo, if asked</b><p>If a part clipped or was cut off, Finish says which. Redo that part and press Finish again.</p></div>
+      <details class="opt">
+        <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more"></span></summary>
+        <ol class="rubrics">
+          <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
+          <li><b>Quotations.</b>A small pause before and after each one.</li>
+          <li><b>Lines you know by heart.</b>A prayer or a poem gets the same care as new words.</li>
+          <li><b>Before a silence.</b>Let the last words settle. Breathe, then stop.</li>
+          <li><b>Stumbled?</b>Just record the part again. Only the take you keep is used.</li>
+        </ol>
+      </details>
+
     </div>
-    <div class="back" aria-hidden="true"><span>a redo goes back to reading</span></div>
-  </section>
-
-  <details class="opt">
-    <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more"></span></summary>
-    <ol class="rubrics">
-      <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
-      <li><b>Quotations.</b>A small pause before and after each one.</li>
-      <li><b>Lines you know by heart.</b>A prayer or a poem gets the same care as new words.</li>
-      <li><b>Before a silence.</b>Let the last words settle. Breathe, then stop.</li>
-      <li><b>Stumbled?</b>Just record the part again. Only the take you keep is used.</li>
-    </ol>
-  </details>
-
-  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your two folders, and what to back up.</p>
+  </dialog>
 </div>
 
 <!-- Setup -->
@@ -1368,6 +1445,11 @@ async function boot() {
     };
   }
   if (home || lib) homeCardsQuiet(); else fdHome().catch(() => {});
+  // the status line: the mic last used here, and what to do before reading (a sheet over Home, so Home stays short)
+  kv.get("micLabel").then((m) => { const el = $("hmMic"); el.textContent = m ? `Last mic: ${m}` : "No mic picked yet. Sacristan asks when you first record."; el.classList.toggle("none", !m); }).catch(() => {});
+  $("riteBtn").onclick = () => $("hmRite").showModal();
+  $("riteClose").onclick = () => $("hmRite").close();
+  $("hmRite").onclick = (e) => { if (e.target === $("hmRite")) $("hmRite").close(); };
   $("otherLib").onclick = async () => {
     if (state.busy) return;
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }

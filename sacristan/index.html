@@ -7,18 +7,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#f5f1ea">
+<meta name="theme-color" content="#0c0b09">
 <style>
+/* A studio, not a reading room: Sacristan is always dark, so it never looks like Verger (which is set light, for
+   reading on a phone). Red is what you do (buttons, steps, reading notes), the light text is what it means. */
 :root{
-  /* Set like the Sacristy page: red is what you do (buttons, steps, reading notes), black is what it means. */
-  --bg:#f5f1ea; --panel:#fffcf7; --ink:#1c1916; --soft:#5f5850; --faint:#948b80; --line:#e5ddd1;
-  --accent:#8a2b22; --accent-ink:#fbf7f2; --wash:rgba(138,43,34,.07);
-  --good:#2f6f4f; --warn:#a8650a; --bad:#c0392b; --quote:#4a3f6b;
+  color-scheme:dark;
+  --bg:#12100e; --panel:#1b1916; --panel2:#24201c; --deep:#0c0b09; --ink:#ede7dd; --soft:#b9afa2; --faint:#7e766c; --line:#322d27;
+  --accent:#e08a74; --accent-ink:#1a1412; --wash:rgba(224,138,116,.09); --red:#8a2b22;
+  --good:#6cc08f; --warn:#e0a54a; --bad:#ff7b6b; --quote:#c4b5f0;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"New York",ui-serif,Georgia,serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root{--bg:#12100e;--panel:#1b1916;--ink:#ede7dd;--soft:#b9afa2;--faint:#7e766c;--line:#322d27;--accent:#e08a74;--accent-ink:#1a1412;--wash:rgba(224,138,116,.09);--good:#6cc08f;--warn:#e0a54a;--bad:#ff7b6b;--quote:#c4b5f0;}
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{overflow-x:clip}
@@ -134,7 +134,7 @@ a{color:var(--accent)}
 #home h1{font-size:56px;margin:0}
 #home #cartTitle{font:400 22px/1.4 var(--serif);color:var(--soft);margin:10px 0 0}
 #home .acts{margin:34px 0 0}
-#home .hm-note{margin:16px 0 0;max-width:560px}
+#home .hm-note{margin:22px 0 0;max-width:560px}
 .rite{margin-top:72px}
 #fdBox .rite.fd{margin-top:28px;max-width:720px}
 .fd .fd-lead{margin:14px 0 4px;color:var(--soft);font-size:15px;line-height:1.55}
@@ -171,10 +171,8 @@ details.opt>summary .tag{font-size:11px;font-weight:600;letter-spacing:.1em;text
 details.opt>summary .more{margin-left:auto;color:var(--accent);font-size:14px;font-weight:600}
 details.opt>summary .more::after{content:"Show ▼"} details.opt[open]>summary .more::after{content:"Hide ▲"}
 details.opt .rubrics{padding-bottom:10px}
-#home .foot{margin-top:40px}
 @media (max-width:700px){
   .wrap{--pt:40px;--px:22px;padding:var(--pt) var(--px) 110px}
-  #home h1{font-size:44px}
   .rubrics{grid-template-columns:1fr}
   .session{grid-template-columns:1fr;gap:22px}
   .session>div:not(:last-child)::after{content:none}
@@ -493,14 +491,74 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .ol-box.none .ol-w{color:var(--faint)}
 #director .ol-box .ol-go{margin-top:auto;padding-top:10px;font-size:13px;color:var(--accent)}
 #director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
-/* Home: one card for each cartridge */
-#cartPick.hm-cards{display:grid;gap:10px}
-.hm-card{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer}
-.hm-card:hover{border-color:var(--accent)}
-.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.hm-card b{font:500 20px/1.25 var(--serif)}
-.hm-card .hm-line{font-size:14px;color:var(--soft)}
-.hm-card .hm-next{font-size:14px;color:var(--accent)}
+/* Home: the studio's front desk (outline.js olHomeCards). A bar across the top, the cartridges by shelf down the
+   left, the one picked on the right, and a status line at the foot. */
+#home{min-height:100vh;display:flex;flex-direction:column}
+.hm-top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--deep);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.hm-brand{font:400 21px/1 var(--serif);color:var(--ink)}
+.hm-tag{font:700 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:4px 6px 3px}
+.hm-folder{margin-left:14px;font:12px/1 var(--mono);color:var(--faint)}
+.hm-folder b{color:var(--soft);font-weight:500}
+.hm-top .skip{margin:0;font-size:13px}
+.hm-sp{flex:1}
+.hm-top .btn{padding:7px 14px;font-size:14px;border-radius:9px}
+.hm-body{flex:1;display:flex;min-height:0}
+.hm-side{flex:0 0 310px;background:var(--panel);border-right:1px solid var(--line);padding:14px 0 30px;overflow:auto}
+.hm-main{flex:1;min-width:0;padding:44px 48px 80px}
+#cartPick:not(.hidden) ~ .hm-main #hmStart{display:none}
+#cartPick.hidden ~ .hm-main #hmDetail{display:none}
+#cartPick.hidden ~ .hm-main{max-width:860px;margin:0 auto;padding-top:64px}
+.hm-shelf{margin:0 0 6px}
+.hm-sh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;padding:10px 20px 6px;text-align:left;color:var(--faint);font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.hm-sh:hover{color:var(--soft)}
+.hm-sh .hm-ar{width:10px;font-size:10px}
+.hm-sh .hm-shc{margin-left:auto;font:11px/1 var(--mono);letter-spacing:0;color:var(--faint)}
+.hm-shelf.folded .hm-list{display:none}
+.hm-card{display:flex;align-items:center;gap:11px;padding:9px 16px 9px 20px;cursor:pointer;border-left:3px solid transparent;outline:none}
+.hm-card:hover{background:var(--panel2)}
+.hm-card.on{background:var(--panel2);border-left-color:var(--accent)}
+.hm-card:focus-visible{box-shadow:0 0 0 2px var(--accent) inset}
+.hm-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint)}
+.hm-dot.go{background:var(--accent);border-color:var(--accent)}
+.hm-dot.ok{background:var(--good);border-color:var(--good)}
+.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hm-card b{font:400 16px/1.25 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-card .hm-line{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-card .hm-open{flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:none;border:1px solid transparent;border-radius:6px;padding:5px 8px;cursor:pointer;opacity:0}
+.hm-card:hover .hm-open,.hm-card .hm-open:focus-visible{opacity:1}
+.hm-card .hm-open:hover{border-color:var(--accent)}
+#hmDetail .hm-eb{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+#hmDetail h2{font:400 36px/1.12 var(--serif);margin:0 0 10px;color:var(--ink)}
+#hmDetail .hm-brief{margin:0 0 4px;color:var(--soft);font-size:15px;line-height:1.5;max-width:620px}
+#hmDetail .hm-brief b{color:var(--faint);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+.hm-now{margin:28px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:640px}
+.hm-now .hm-k{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
+.hm-now .hm-v{font:400 20px/1.35 var(--serif);color:var(--ink);margin:0 0 18px}
+.hm-now .hm-v.next{color:var(--accent)}
+.hm-go{display:flex;align-items:center;gap:14px;margin-top:4px}
+.hm-go .btn.primary{font-size:17px;padding:12px 26px;border-radius:11px}
+.hm-go .hm-key{font-size:13px;color:var(--faint)}
+kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;background:var(--panel2)}
+#hmDetail .hm-when{margin:16px 0 0;font:12px/1.4 var(--mono);color:var(--faint)}
+.hm-status{display:flex;align-items:center;gap:18px;padding:9px 22px;background:var(--deep);border-top:1px solid var(--line);font:12px/1.3 var(--mono);color:var(--faint);position:sticky;bottom:0;z-index:5}
+.hm-status #hmMic::before{content:"● ";color:var(--good)}
+.hm-status #hmMic.none::before{color:var(--faint)}
+.hm-link{white-space:nowrap;font:600 13px/1.2 var(--sans);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.hm-link:hover{text-decoration:underline;text-underline-offset:3px}
+#hmRite{max-width:900px;width:calc(100% - 40px);max-height:calc(100vh - 60px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0}
+#hmRite::backdrop{background:rgba(0,0,0,.6)}
+.hm-rite-in{position:relative;padding:64px 36px 40px}
+.hm-rite-in .rite:first-of-type{margin-top:8px}
+.hm-rite-in .rite{margin-top:48px}
+.hm-close{position:absolute;right:20px;top:18px;padding:6px 14px;font-size:14px}
+@media (max-width:760px){
+  .hm-top{flex-wrap:wrap;padding:12px 16px}
+  .hm-folder{display:none}
+  .hm-body{flex-direction:column}
+  .hm-side{flex:none;border-right:0;border-bottom:1px solid var(--line);max-height:45vh}
+  .hm-main{padding:28px 20px 60px}
+  #home h1{font-size:44px}
+}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -545,59 +603,78 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
 </div>
 
-<!-- Home -->
-<div id="home" class="wrap hidden">
-  <p class="sc">Sacristy · the studio</p>
-  <h1>Sacristan</h1>
-  <p class="sub" id="cartTitle"></p>
-  <div class="row acts">
-    <button id="resumeBtn" class="btn primary hidden"></button>
-    <button id="startBtn" class="btn">Open my folders</button>
-  </div>
-  <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
-  <div id="fdBox" class="hidden"></div>
-  <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
-  <div class="row acts hm-foot" style="margin-top:14px">
-    <button id="newBtn" class="btn">+ New cartridge</button>
+<!-- Home: the studio's front desk. Every cartridge by shelf on the left, the one picked on the right. -->
+<div id="home" class="hidden">
+  <header class="hm-top">
+    <span class="hm-brand">Sacristan</span><span class="hm-tag">Studio</span>
+    <span class="hm-folder hidden" id="hmFolder"></span>
+    <a class="skip hidden" id="otherLib">Open another folder</a>
+    <span class="hm-sp"></span>
     <button id="inboxBtn" class="btn">Inbox</button>
-    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
+    <button id="newBtn" class="btn primary">+ New cartridge</button>
+  </header>
+  <div class="hm-body">
+    <aside class="hm-side hm-cards hidden" id="cartPick" aria-label="Your cartridges"></aside>
+    <main class="hm-main">
+      <div id="hmStart">
+        <p class="sc">Sacristy · the studio</p>
+        <h1>Sacristan</h1>
+        <p class="sub" id="cartTitle"></p>
+        <div class="row acts">
+          <button id="resumeBtn" class="btn primary hidden"></button>
+          <button id="startBtn" class="btn">Open my folders</button>
+        </div>
+        <p class="small faint hm-note">Press Open my folders and pick Sacristy. Your cartridges show here, by shelf; pick one to open its page, which shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+      </div>
+      <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin:14px 0 18px"></div>
+      <div id="fdBox" class="hidden"></div>
+      <section id="hmDetail" aria-live="polite"></section>
+    </main>
   </div>
-  <p class="small faint hm-note">Press Open my folders and pick Sacristy, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+  <footer class="hm-status">
+    <span id="hmMic"></span>
+    <span class="hm-sp"></span>
+    <button class="hm-link" id="riteBtn" type="button">Before you read</button>
+    <a class="hm-link" href="../index.html" target="_blank" rel="noopener">How it all works</a>
+  </footer>
+  <dialog id="hmRite" aria-label="Before you read">
+    <div class="hm-rite-in">
+      <button class="btn hm-close" id="riteClose" type="button">Close</button>
+      <section class="rite">
+        <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
+        <ol class="rubrics">
+          <li><b>The same place.</b>Same chair, same spot, same mic position as last time.</li>
+          <li><b>Quiet.</b>Phone silent and away. Fans, heating and the fridge off if you can.</li>
+          <li><b>The mic.</b>About a hand's width from your mouth, a little off to the side.</li>
+          <li><b>Water.</b>Nearby. A few sips before you start helps mouth noise.</li>
+          <li><b>Headphones.</b>On, if you like to hear yourself.</li>
+        </ol>
+      </section>
 
-  <section class="rite">
-    <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
-    <ol class="rubrics">
-      <li><b>The same place.</b>Same chair, same spot, same mic position as last time.</li>
-      <li><b>Quiet.</b>Phone silent and away. Fans, heating and the fridge off if you can.</li>
-      <li><b>The mic.</b>About a hand's width from your mouth, a little off to the side.</li>
-      <li><b>Water.</b>Nearby. A few sips before you start helps mouth noise.</li>
-      <li><b>Headphones.</b>On, if you like to hear yourself.</li>
-    </ol>
-  </section>
+      <section class="rite">
+        <header><p class="sc r">How a session goes</p><span>Core</span></header>
+        <div class="session">
+          <div><span class="n">1</span><b>Set up</b><p>Three quick checks: mic, level, and 30 seconds of quiet room. Back later the same day? Reuse the room tone.</p></div>
+          <div><span class="n">2</span><b>Read</b><p>Each recording comes in short parts. Read a part, listen back, then keep it or redo it.</p></div>
+          <div><span class="n">3</span><b>Finish</b><p>Cleans the takes, joins them inside the silences with your room tone, levels them, and makes the MP3 and the cartridge. Only the take you kept stays, without loss at about half the size. Nothing leaves this Mac.</p></div>
+          <div><span class="n">4</span><b>Redo, if asked</b><p>If a part clipped or was cut off, Finish says which. Redo that part and press Finish again.</p></div>
+        </div>
+        <div class="back" aria-hidden="true"><span>a redo goes back to reading</span></div>
+      </section>
 
-  <section class="rite">
-    <header><p class="sc r">How a session goes</p><span>Core</span></header>
-    <div class="session">
-      <div><span class="n">1</span><b>Set up</b><p>Three quick checks: mic, level, and 30 seconds of quiet room. Back later the same day? Reuse the room tone.</p></div>
-      <div><span class="n">2</span><b>Read</b><p>Each recording comes in short parts. Read a part, listen back, then keep it or redo it.</p></div>
-      <div><span class="n">3</span><b>Finish</b><p>Cleans the takes, joins them inside the silences with your room tone, levels them, and makes the MP3 and the cartridge. Only the take you kept stays, without loss at about half the size. Nothing leaves this Mac.</p></div>
-      <div><span class="n">4</span><b>Redo, if asked</b><p>If a part clipped or was cut off, Finish says which. Redo that part and press Finish again.</p></div>
+      <details class="opt">
+        <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more"></span></summary>
+        <ol class="rubrics">
+          <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
+          <li><b>Quotations.</b>A small pause before and after each one.</li>
+          <li><b>Lines you know by heart.</b>A prayer or a poem gets the same care as new words.</li>
+          <li><b>Before a silence.</b>Let the last words settle. Breathe, then stop.</li>
+          <li><b>Stumbled?</b>Just record the part again. Only the take you keep is used.</li>
+        </ol>
+      </details>
+
     </div>
-    <div class="back" aria-hidden="true"><span>a redo goes back to reading</span></div>
-  </section>
-
-  <details class="opt">
-    <summary><p class="sc">Reading aloud</p><span class="tag">Optional</span><span class="more"></span></summary>
-    <ol class="rubrics">
-      <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
-      <li><b>Quotations.</b>A small pause before and after each one.</li>
-      <li><b>Lines you know by heart.</b>A prayer or a poem gets the same care as new words.</li>
-      <li><b>Before a silence.</b>Let the last words settle. Breathe, then stop.</li>
-      <li><b>Stumbled?</b>Just record the part again. Only the take you keep is used.</li>
-    </ol>
-  </details>
-
-  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your two folders, and what to back up.</p>
+  </dialog>
 </div>
 
 <!-- Setup -->
@@ -6039,6 +6116,11 @@ async function boot() {
     };
   }
   if (home || lib) homeCardsQuiet(); else fdHome().catch(() => {});
+  // the status line: the mic last used here, and what to do before reading (a sheet over Home, so Home stays short)
+  kv.get("micLabel").then((m) => { const el = $("hmMic"); el.textContent = m ? `Last mic: ${m}` : "No mic picked yet. Sacristan asks when you first record."; el.classList.toggle("none", !m); }).catch(() => {});
+  $("riteBtn").onclick = () => $("hmRite").showModal();
+  $("riteClose").onclick = () => $("hmRite").close();
+  $("hmRite").onclick = (e) => { if (e.target === $("hmRite")) $("hmRite").close(); };
   $("otherLib").onclick = async () => {
     if (state.busy) return;
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
@@ -9991,17 +10073,17 @@ $("newBtn").onclick = async () => {
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "The five places every cartridge has, then Shape it with an LLM, Pictures and Help. A small red line under a place says what to do next."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Bring in from outside and Help. A small red line under a place says what to do next."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The cartridge itself, Pictures and Bring in a script. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Bring in from outside and Help. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself, Pictures and Ask an LLM. A dot shows whether each one plays."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then the days, by period, and the lists on the shelf's tab. At the foot, Bring in from outside and Help. A dot shows whether each one plays."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
 };
@@ -10029,12 +10111,12 @@ const HP_PLACES = {
 const HP_FAQ = [
   ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
-  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your studio folder (before the move, Cartridges). A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
   ["What's the difference between a section, a fold and a door?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A door is a switch at the top between two or more ways into the same shelf, like Selections and Every book; you add doors only when one shelf needs two ways in. Sections group, folds keep a long shelf to about one screen, doors choose the way in.", "whole scripts readings"],
-  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your studio folder (before the move, Cartridges). From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
+  ["Where do odd or bonus recordings go?", "Into the Inbox, inside Studio in your Sacristy folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
@@ -10201,23 +10283,100 @@ function olBuilt(sh, m) {
   }
 }
 
-/* ---------- Home: one card for each cartridge ---------- */
-let olCardsAt = 0;
-async function olHomeCards(carts, open) {
-  const box = $("cartPick"), me = ++olCardsAt, all = [];   // built whole, then shown at once: a second call (Home shown again) wins
-  for (const c of carts) {
-    const s = await kv.get(`summary:${c.name}`).catch(() => null);
-    const card = dvEl("div", "hm-card");
-    const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", (s && s.title) || c.name));
-    t.append(dvEl("span", "hm-line", s ? s.line : "Not opened on this Mac yet"));
-    if (s && s.next) t.append(dvEl("span", "hm-next", "Next: " + s.next));
-    const b = dvEl("button", "btn", "Open");
-    b.onclick = () => open(c); card.onclick = (e) => { if (e.target !== b) open(c); };
-    card.append(t, b); all.push(card);
-  }
-  if (me !== olCardsAt) return;
-  box.replaceChildren(...all); box.classList.remove("hidden");
+/* ---------- Home: the studio's cartridges, by shelf, and the one picked ----------
+   Each row is a .hm-card: its title (b), where it stands, and an Open button. A press on the row picks it and shows it
+   on the right, with its next step and one big Open; a double press, Enter, or the row's own Open opens its page.
+   ↑ and ↓ move between rows. Shelves fold, and stay folded on this Mac. Where it stands is what its page said last
+   time it was open on this Mac (olKeep), so a cartridge not opened here yet says so instead of guessing. */
+const OL_SHELVES = ["Faith", "Training", "Family", "Stories"];   // Verger's own order (whole.js); any other shelf after them
+const olKindOf = (cj) => !cj ? "Cartridge" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
+  : cj.readings ? "A book already recorded" : "Written, then read aloud";
+async function olReadCj(h) {
+  try { return JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); }
+  catch (e) { return null; }
 }
+let olCardsAt = 0, olRows = [], olOpen = null;
+async function olHomeCards(carts, open) {
+  const box = $("cartPick"), me = ++olCardsAt;   // built whole, then shown at once: a second call (Home shown again) wins
+  const got = (p) => p.catch(() => null);
+  const rows = await Promise.all(carts.map(async (c) => {
+    const [s, cj] = await Promise.all([got(kv.get(`summary:${c.name}`)), olReadCj(c)]);
+    return { c, s, cj, title: (s && s.title) || c.name, shelf: (cj && String(cj.shelf || "").replace(/\s+/g, " ").trim()) || "", kind: olKindOf(cj) };
+  }));
+  const [folded, picked, last, home] = await Promise.all([got(kv.get("hmFold")), got(kv.get("hmSel")), got(kv.get("cart")), got(kv.get("home"))]);
+  if (me !== olCardsAt) return;
+  const fold = new Set(Array.isArray(folded) ? folded : []);
+  const order = (n) => (n === "" ? 1e3 : OL_SHELVES.includes(n) ? OL_SHELVES.indexOf(n) : 100);
+  const shelves = [...new Set(rows.map((r) => r.shelf))].sort((x, y) => order(x) - order(y) || x.localeCompare(y));
+  const all = [];
+  for (const name of shelves) {
+    const mine = rows.filter((r) => r.shelf === name).sort((x, y) => x.title.localeCompare(y.title));
+    const sec = dvEl("section", "hm-shelf" + (fold.has(name) ? " folded" : ""));
+    const head = dvEl("button", "hm-sh"); head.type = "button";
+    const ar = dvEl("span", "hm-ar", fold.has(name) ? "▸" : "▾");
+    head.append(ar, dvEl("span", "hm-shn", name || (shelves.length > 1 ? "No shelf" : "Cartridges")), dvEl("span", "hm-shc", String(mine.length)));
+    head.setAttribute("aria-expanded", String(!fold.has(name)));
+    head.onclick = () => {
+      const shut = sec.classList.toggle("folded");
+      ar.textContent = shut ? "▸" : "▾"; head.setAttribute("aria-expanded", String(!shut));
+      if (shut) fold.add(name); else fold.delete(name);
+      kv.set("hmFold", [...fold]).catch(() => {});
+    };
+    const list = dvEl("div", "hm-list");
+    for (const r of mine) {
+      const card = dvEl("div", "hm-card"); card.tabIndex = -1; card.setAttribute("role", "option");
+      const dot = dvEl("i", "hm-dot" + (r.s ? (r.s.next ? " go" : " ok") : ""));
+      const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", r.title), dvEl("span", "hm-line", r.s ? r.s.line : "Not opened on this Mac yet"));
+      const b = dvEl("button", "hm-open", "Open"); b.type = "button"; b.title = `Open ${r.title}`;
+      b.onclick = (e) => { e.stopPropagation(); open(r.c); };
+      card.onclick = () => olPick(r);
+      card.ondblclick = () => open(r.c);
+      card.append(dot, t, b); r.card = card; r.sec = sec; list.append(card);
+    }
+    sec.append(head, list); all.push(sec);
+  }
+  olRows = shelves.flatMap((n) => rows.filter((r) => r.shelf === n).sort((x, y) => x.title.localeCompare(y.title)));
+  olOpen = open;
+  const f = $("hmFolder");
+  if (home && home.name) { f.replaceChildren("Folder ", dvEl("b", "", home.name)); f.classList.remove("hidden"); } else f.classList.add("hidden");
+  box.replaceChildren(...all); box.classList.remove("hidden");
+  olPick(olRows.find((r) => r.c.name === picked) || olRows.find((r) => r.c.name === last) || olRows[0], true);
+}
+// The picked cartridge, on the right: what it is, where it stands, its next step, and Open.
+function olPick(r, quiet) {
+  if (!r) return;
+  for (const x of olRows) x.card.classList.toggle("on", x === r);
+  if (r.sec.classList.contains("folded")) r.sec.querySelector(".hm-sh").click();
+  if (!quiet) { kv.set("hmSel", r.c.name).catch(() => {}); r.card.focus({ preventScroll: true }); }
+  if (r.card.scrollIntoView) r.card.scrollIntoView({ block: "nearest" });
+  const d = $("hmDetail"); d.innerHTML = "";
+  d.append(dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
+  const brief = (r.cj && r.cj.brief) || {};
+  for (const [k, v] of [["For", brief.for], ["Why", brief.why]]) if (String(v || "").trim()) {
+    const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);
+  }
+  const now = dvEl("div", "hm-now");
+  now.append(dvEl("p", "hm-k", "Where it stands"), dvEl("p", "hm-v", r.s ? r.s.line : "Not opened on this Mac yet. Open it to see where it stands."));
+  if (r.s && r.s.next) now.append(dvEl("p", "hm-k", "Next"), dvEl("p", "hm-v next", r.s.next));
+  const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Open");
+  b.type = "button"; b.onclick = () => olOpen && olOpen(r.c);
+  const key = dvEl("span", "hm-key"); key.append("or press ", dvEl("kbd", "", "Enter"));
+  go.append(b, key); now.append(go); d.append(now);
+  if (r.s && r.s.at) d.append(dvEl("p", "hm-when", "Last open on this Mac " + new Date(r.s.at).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })));
+}
+// ↑ ↓ between rows, Enter to open, on Home only. Space is left alone: it's the recording key elsewhere.
+document.addEventListener("keydown", (e) => {
+  if (state.screen !== "home" || $("cartPick").classList.contains("hidden") || !olRows.length) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || ($("hmRite") && $("hmRite").open)) return;
+  const t = e.target, tag = t && t.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tag === "BUTTON" && e.key === "Enter")) return;
+  const shown = olRows.filter((r) => !r.sec.classList.contains("folded")), at = olRows.findIndex((r) => r.card.classList.contains("on"));
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); if (!shown.length) return;
+    const k = shown.indexOf(olRows[at]), n = k < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, k + (e.key === "ArrowDown" ? 1 : -1)));
+    olPick(shown[n]);
+  } else if (e.key === "Enter" && at >= 0 && olOpen) { e.preventDefault(); olOpen(olRows[at].c); }
+});
 /* ---------- a phone, drawn in Verger's look (phone.js) ----------
    A sketch of what the listener sees, beside the thing being made: New cartridge draws one, and so does
    the page editor. It is drawn from plain values, never from the cartridge on disk, so it can't change anything. */
@@ -12210,7 +12369,7 @@ async function whvShape(sh) {
    anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
    when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.
    (The apps themselves live on GitHub; a copy for use with no internet is a clone of the Sacristy repo.) */
-const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Each file here ending in .verger.zip is one cartridge,\nnamed for what is on it. Nothing here is an app, and nothing here needs one.\n\nTo listen on an iPhone or iPad:\n  1. Open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n  2. AirDrop a .verger.zip from this folder to the phone, or open it from Files.\n  3. In Verger, tap \"Load a cartridge\" and pick it. Verger keeps your place.\n\nWhen a newer copy of a cartridge appears here, load it the same way. Your place is kept.\n\nYears from now, with no apps: a .verger.zip is an ordinary zip file. Open it on any computer.\nThe recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists them\nin order with their names.\n\nPlease leave this folder as it is: whoever makes the cartridges keeps it up to date.\nIf you see folders named Sources or Inbox here, they are working files from before. Leave them;\nthey will be moved to their own folder.\n\nAbout the apps: xyobro.github.io/sacristy. Their code: github.com/xYoBro/sacristy.\n";   // filled in by build.py from folder/READ ME FIRST.txt
+const README = "CARTRIDGES\n\nCourses, books read aloud, family recordings and training programs, to go through a step at a time.\nEach file here ending in .verger.zip is one cartridge, named for what is on it. Nothing here is an\napp, and nothing here needs one.\n\nTo listen on an iPhone or iPad:\n  1. Open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n  2. AirDrop a .verger.zip from this folder to the phone, or open it from Files.\n  3. In Verger, tap \"Load a cartridge\" and pick it. Verger keeps your place.\n\nWhen a newer copy of a cartridge appears here, load it the same way. Your place is kept.\n\nYears from now, with no apps: a .verger.zip is an ordinary zip file. Open it on any computer.\nAny recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists every\nstep in order with its name and words.\n\nPlease leave this folder as it is: whoever makes the cartridges keeps it up to date.\nIf you see folders named Sources or Inbox here, they are working files from before. Leave them;\nthey will be moved to their own folder.\n\nAbout the apps: xyobro.github.io/sacristy. Their code: github.com/xYoBro/sacristy.\n";   // filled in by build.py from folder/READ ME FIRST.txt
 // always: write it even from a local copy (a folder just made here). text: the studio folder has its own.
 async function refreshReadme(lib, always = false, text = README) {
   if (!text || !lib || (!always && location.protocol !== "https:")) return 0;

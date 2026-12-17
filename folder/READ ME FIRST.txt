@@ -1,7 +1,8 @@
 CARTRIDGES
 
-Recordings to listen to a step at a time. Each file here ending in .verger.zip is one cartridge,
-named for what is on it. Nothing here is an app, and nothing here needs one.
+Courses, books read aloud, family recordings and training programs, to go through a step at a time.
+Each file here ending in .verger.zip is one cartridge, named for what is on it. Nothing here is an
+app, and nothing here needs one.
 
 To listen on an iPhone or iPad:
   1. Open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.
@@ -11,8 +12,8 @@ To listen on an iPhone or iPad:
 When a newer copy of a cartridge appears here, load it the same way. Your place is kept.
 
 Years from now, with no apps: a .verger.zip is an ordinary zip file. Open it on any computer.
-The recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists them
-in order with their names.
+Any recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists every
+step in order with its name and words.
 
 Please leave this folder as it is: whoever makes the cartridges keeps it up to date.
 If you see folders named Sources or Inbox here, they are working files from before. Leave them;

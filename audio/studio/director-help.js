@@ -7,17 +7,17 @@
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "The five places every cartridge has, then Shape it with an LLM, Pictures and Help. A small red line under a place says what to do next."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Bring in from outside and Help. A small red line under a place says what to do next."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The cartridge itself, Pictures and Bring in a script. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Bring in from outside and Help. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself, Pictures and Ask an LLM. A dot shows whether each one plays."],
+    ["On the left", "How it's built, Name and pace and Pictures first. Then the days, by period, and the lists on the shelf's tab. At the foot, Bring in from outside and Help. A dot shows whether each one plays."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
 };
@@ -45,12 +45,12 @@ const HP_PLACES = {
 const HP_FAQ = [
   ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
-  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your studio folder (before the move, Cartridges). A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
   ["What's the difference between a section, a fold and a door?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A door is a switch at the top between two or more ways into the same shelf, like Selections and Every book; you add doors only when one shelf needs two ways in. Sections group, folds keep a long shelf to about one screen, doors choose the way in.", "whole scripts readings"],
-  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your studio folder (before the move, Cartridges). From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
+  ["Where do odd or bonus recordings go?", "Into the Inbox, inside Studio in your Sacristy folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],

@@ -3,7 +3,7 @@
     python3 pack/build.py [--cartridge cartridges/example/cartridge.json] [--audio DIR] [--out PATH]
 
 Reads the cartridge (cartridge.json, its scripts.txt, and its library and Bible text if it names them).
-Sacristan's Finish writes the same packed cartridge into the Finished folder by itself; this script is the backup.
+Sacristan's Finish writes the same packed cartridge into the Cartridges folder by itself; this script is the backup.
 
 Audio: every finished MP3 found under --audio whose name starts with a step id goes into the zip. Steps
 without one are still listed; their recording can be added on the phone later, or the cartridge packed again. MP3s are
