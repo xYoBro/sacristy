@@ -998,13 +998,6 @@ $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; t
 $("skipDirector").onclick = () => { eng.close(); state.session = null; state.pending = null; openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.busy) return;
-  let lib = state.lib || await kv.get("lib").catch(() => null);
-  try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
-  if (!lib || !(await hasDir(lib, "Sources"))) {
-    try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
-    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick your studio folder, the one with Sources in it. New here? Press Choose where on Home first.`); return; }
-    if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
-  }
-  await fdUseLib(lib, true);
+  const lib = await fdLib(); if (!lib) return;   // the studio, through Sacristy (folders.js)
   WH.afterNew = null; openNewCartridge();
 };

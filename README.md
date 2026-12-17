@@ -13,27 +13,32 @@ Three things, each in one place, and each with one job.
 |---|---|---|---|---|
 | **Sacristan** | The studio. Chrome on a laptop: read each step into a mic, keep or redo each take, press Finish. It cleans and levels the recordings and packs the cartridge. | This repo. Served at **https://xyobro.github.io/sacristy/sacristan/** | Every push to `main` that passes every check goes live. The page fetches itself fresh whenever there's internet (`sacristan/sw.js`) | GitHub |
 | **Verger** | The player. A phone plays any well-formed cartridge, a step at a time. | Its own repo, served at **https://xyobro.github.io/verger/**. Pinned here as the `verger/` submodule, which Sacristan builds against | Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check passes | GitHub |
-| **Cartridges** | Your data: scripts, recordings, finished MP3s and the packed `.verger.zip` files. | One folder of your own, called `Cartridges` (iCloud Drive) | Only Sacristan writes to it, and only when you record or finish. No app update touches it | You. It's the one folder to back up |
+| **Sacristy** | Your data, in one folder: `Studio` (scripts, recordings, finished MP3s, yours alone) and `Cartridges` (the packed `.verger.zip` files, the one you share). | One folder of your own, called `Sacristy` (iCloud Drive is a good place) | Only Sacristan writes to it, and only when you record or finish. No app update touches it | You. It's the one folder to back up |
 
-So a backup is two things: the `Cartridges` folder, and GitHub (which already keeps the apps). A copy of this repo
+So a backup is two things: the `Sacristy` folder, and GitHub (which already keeps the apps). A copy of this repo
 on your laptop (`~/Code/sacristy`) is the offline spare: open its `index.html` in Chrome with no internet; it links
 to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
 
-### The Cartridges folder
+### The Sacristy folder
 
-    Cartridges/
-    ├── READ ME FIRST.txt                 what this folder is, kept current by Sacristan
-    ├── <title>.verger.zip                each cartridge, ready for a phone
-    ├── Inbox/                            new recordings, waiting to be filed
-    │   ├── Filed/                        each original, moved here once its copy is in a cartridge and checked
-    │   └── Left out/                     stretches of a split recording that went in no cartridge
-    └── Sources/<cartridge>/              one folder per cartridge
-        ├── cartridge.json, Source/       what it is, its scripts or plan (earlier versions in Source/Older versions)
-        ├── takes/, Chapters/, Recordings/  the recordings themselves
-        ├── Finished/                     the finished MP3s and the quality report
-        └── <title> - MP3s/               the same, as plain numbered MP3s for any player
+    Sacristy/
+    ├── Cartridges/                       the one you share
+    │   ├── READ ME FIRST.txt             what this folder is, kept current by Sacristan
+    │   └── <title>.verger.zip            each cartridge, ready for a phone
+    └── Studio/                           yours alone
+        ├── READ ME FIRST.txt             its first line, SACRISTY STUDIO, is how Sacristan knows it
+        ├── Inbox/                        new recordings, waiting to be filed
+        │   ├── Filed/                    each original, moved here once its copy is in a cartridge and checked
+        │   └── Left out/                 stretches of a split recording that went in no cartridge
+        └── Sources/<cartridge>/          one folder per cartridge
+            ├── cartridge.json, Source/   what it is, its scripts or plan (earlier versions in Source/Older versions)
+            ├── takes/, Chapters/, Recordings/  the recordings themselves
+            ├── Finished/                 the finished MP3s and the quality report
+            └── <title> - MP3s/           the same, as plain numbered MP3s for any player
 
-Open Sacristan and pick the `Cartridges` folder once. Nothing else goes in it: no app, no guide, no copy of code.
+The first time, Sacristan's **Choose where** makes all three. After that, **Sacristy is the only folder anyone picks**:
+Sacristan finds Studio and Cartridges inside it by what they hold, so a renamed one is still found. Nothing else goes
+in it: no app, no guide, no copy of code.
 
 **Recordings already made** (family audio, game nights, talks) come in through `Inbox`. Drop them in (a folder of
 them is a batch), open Sacristan's Inbox, and File each one: Sacristan copies it into the cartridge's `Recordings/`,

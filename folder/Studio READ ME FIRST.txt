@@ -19,10 +19,11 @@ New recordings go in Inbox:
   - Mac: drag them into the Inbox in this folder. A folder of them is filed together.
   - iPhone (Voice Memos): Share > Save to Files, then find this folder and its Inbox.
 
-To record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and
-pick this folder. How everything works: xyobro.github.io/sacristy.
+To record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome, press
+Open my folders and pick Sacristy, the folder this one is in. How everything works:
+xyobro.github.io/sacristy.
 
-To keep it safe: copy this folder and Cartridges to a drive now and then. Together they are
-everything that's yours.
+To keep it safe: copy the Sacristy folder to a drive now and then. It holds this folder and
+Cartridges, everything that's yours.
 
 (Sacristan reads the first line of this file to know this is the studio folder. Leave it as is.)

@@ -67,7 +67,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   ok(/Start here: your folders/.test($("fdBox").textContent) && byText("#fdBox button", /^Choose where$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Choose where");
   const used = mk(icloud, "Used"); mk(used, "Sources");
   picks = [used]; byText("#fdBox button", /^Choose where$/).click(); await sleep(80);
-  ok(/already a studio folder/.test(toastText()) && !used.e.has("Sacristy"), "a folder that's already a studio isn't made into another: " + toastText());
+  ok(/from before/.test(toastText()) && /named Sacristy/.test(toastText()) && !used.e.has("Sacristy"), "a Cartridges folder from before isn't made into another: " + toastText());
   const shared = mk(icloud, "Shared"); put(shared, "A.verger.zip", "x");
   picks = [shared]; byText("#fdBox button", /^Choose where$/).click(); await sleep(80);
   ok(/is a Cartridges folder/.test(toastText()) && !shared.e.has("Sacristy"), "nor a Cartridges folder: " + toastText());
@@ -82,35 +82,54 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   ok(studio && out && [...icloud.e.get("Sacristy").e.keys()].sort().join("|") === "Cartridges|Studio", "a folder with things in it gets a Sacristy folder, holding Studio and Cartridges side by side");
   ok(studio.e.has("Sources") && studio.e.has("Inbox") && txt(studio.e.get("READ ME FIRST.txt")) === STUDIO_README, "Studio gets Sources, Inbox and its own READ ME FIRST");
   ok(txt(out.e.get("READ ME FIRST.txt")) === FAMILY_README && out.e.size === 1, "Cartridges gets only the family's READ ME FIRST");
-  ok(store.lib === studio && store.out === out, "Sacristan remembers both");
+  const sac = icloud.e.get("Sacristy");
+  ok(store.home === sac && store.lib === studio && store.out === out, "Sacristan remembers Sacristy, and both inside it");
   await sleep(1400);
   ok($("fdBox").classList.contains("hidden"), "with both made, the card goes");
   // an empty folder picked becomes Sacristy itself
   const keep = { ...store }; for (const k of Object.keys(store)) delete store[k];
   const fresh = mk(icloud, "My Sacristy");
-  S(`state.lib = null; state.out = null`); await S("fdHome()");
+  S(`state.lib = null; state.out = null; state.home = null`); await S("fdHome()");
   picks = [fresh]; byText("#fdBox button", /^Choose where$/).click();
   await until(() => byText("#fdBox .fd-done", /Made: My Sacristy › Studio/), "made in the empty folder");
   ok(!fresh.e.has("Sacristy") && fresh.e.get("Studio").e.has("Sources") && fresh.e.has("Cartridges"), "an empty folder is used as it is, with Studio and Cartridges inside");
   icloud.e.delete("My Sacristy"); for (const k of Object.keys(store)) delete store[k]; Object.assign(store, keep);
-  S(`state.lib = null; state.out = null`); await sleep(1400);
+  S(`state.lib = null; state.out = null; state.home = null`); await sleep(1400);
 
-  /* ---------- a cartridge in the studio packs into Cartridges ---------- */
+  /* ---------- Sacristy is the one folder picked; Studio and Cartridges are found inside it ---------- */
   const ex = mk(studio, "Sources/Example Workouts"); copyIn(path.join(__dirname, "../../../cartridges/example-workouts"), ex);
-  picks = [studio]; $("startBtn").click();
-  await until(() => S("state.screen") !== "home" || !$("cartErr").classList.contains("hidden"), "opened");
-  ok(S("state.lib") === studio && S("state.out") === out, "opening the studio knows where cartridges go: " + S("state.screen"));
+  S(`state.lib = null; state.out = null; state.home = null; show("home")`); await sleep(40);
+  picks = [studio]; $("startBtn").click(); await until(() => !$("cartErr").classList.contains("hidden"), "studio refused");
+  ok(/is the folder you work in\. Pick Sacristy, the folder it's in/.test($("cartErr").textContent) && !S("state.lib"), "picking Studio says to pick Sacristy instead: " + $("cartErr").textContent);
+  picks = [out]; $("startBtn").click(); await sleep(120);
+  ok(/is the folder you share, with the finished cartridges\. Pick Sacristy/.test($("cartErr").textContent) && !S("state.lib"), "so does picking Cartridges: " + $("cartErr").textContent);
+  const stray = mk(icloud, "Photos");
+  picks = [stray]; $("startBtn").click(); await sleep(120);
+  ok(/isn't a Sacristy folder/.test($("cartErr").textContent), "and any other folder: " + $("cartErr").textContent);
+  picks = [sac]; $("startBtn").click();
+  await until(() => S("state.screen") !== "home" || S("state.lib") === studio, "opened");
+  ok(S("state.lib") === studio && S("state.out") === out && S("state.home") === sac, "picking Sacristy opens Studio, with Cartridges as where cartridges go");
   ok((await S("fdFin()")) === out, "a finished cartridge is written to Cartridges, not the studio");
   ok(S("libName()") === "Studio" && S("outName()") === "Cartridges", "messages name the folders as they are");
 
-  // picking Cartridges by mistake opens the studio Sacristan knows
-  S(`state.lib = null; state.out = null; show("home")`); await sleep(40);
-  picks = [out]; $("startBtn").click();
-  await until(() => S("state.lib") === studio, "the studio opens instead");
-  ok(S("state.out") === out && $("cartErr").classList.contains("hidden"), "Cartridges picked on Home opens the studio, Cartridges kept as where cartridges go");
+  // renamed after it was set up: Chrome's saved Studio no longer opens, but Sacristy still finds it by its READ ME
+  sac.e.delete("Studio"); studio.name = "Sacristan"; sac.e.set("Sacristan", studio);
+  store.lib = new FDir("Studio"); store.out = new FDir("Cartridges");   // what Chrome kept, gone after the rename
+  S(`state.lib = null; state.out = null; state.home = null; show("home")`); await sleep(40);
+  ok((await S("fdKnown(true)")) === studio && S("state.out") === out && S("libName()") === "Sacristan", "a renamed Studio is still found, through Sacristy, with no folder to pick");
+  ok(store.lib === studio && store.out === out, "and Sacristan remembers it as it is now");
+  // Cartridges missing beside the studio: made again; two studios: a plain answer
+  const sac2 = mk(icloud, "Two"); mk(sac2, "A/Sources"); put(sac2, "A/READ ME FIRST.txt", STUDIO_README); mk(sac2, "B/Sources"); put(sac2, "B/READ ME FIRST.txt", STUDIO_README);
+  S(`state.lib = null; state.home = null`); picks = [sac2]; $("startBtn").click(); await sleep(150);
+  ok(/holds two studio folders, A and B/.test($("cartErr").textContent) && !S("state.lib"), "two studios in one Sacristy get a plain answer: " + $("cartErr").textContent);
+  sac2.e.delete("B");
+  picks = [sac2]; $("startBtn").click(); await until(() => S("state.lib") === sac2.e.get("A"), "the one studio opens");
+  ok(sac2.e.has("Cartridges") && txt(sac2.e.get("Cartridges").e.get("READ ME FIRST.txt")) === FAMILY_README && S("state.out") === sac2.e.get("Cartridges"), "a studio with no Cartridges beside it gets one made");
+  icloud.e.delete("Two"); icloud.e.delete("Photos");
+  for (const k of Object.keys(store)) delete store[k]; Object.assign(store, { home: sac, lib: studio, out: out });
 
   /* ---------- the one-time move, from a Cartridges folder that holds everything ---------- */
-  const old = mk(icloud, "Old Cartridges");
+  const fam = mk(icloud, "Family Sacristy"), old = mk(fam, "Old Cartridges");
   put(old, "READ ME FIRST.txt", "CARTRIDGES (an older read me)");
   put(old, "Ninety Days.verger.zip", new Uint8Array([80, 75, 3, 4, 1, 2, 3]));
   copyIn(path.join(__dirname, "../../../cartridges/example-workouts"), mk(old, "Sources/Example Workouts"));
@@ -122,28 +141,36 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   const snap = () => Object.entries(walk(old)).filter(([k, v]) => v.kind === "file" && /^(Sources|Inbox)\//.test(k)).map(([k, v]) => [k, Buffer.from(v.data).toString("base64")]);
   let before = snap();
   for (const k of Object.keys(store)) delete store[k];
-  S(`state.lib = null; state.out = null; show("home")`); await sleep(40);
+  S(`state.lib = null; state.out = null; state.home = null; show("home")`); await sleep(40);
   picks = [old]; $("startBtn").click();
-  await until(() => /Move your working files/.test($("fdBox").textContent), "the move card");
-  ok(S("state.lib") === old && S("state.out") === old, "before the move, one folder is both");
-  ok(/sharing doesn't change/.test($("fdBox").textContent) && byText("#fdBox button", /^Choose the studio folder$/) && /Any name works/.test($("fdBox").textContent) && !/iCloud Drive/.test($("fdBox").textContent), "Home offers the move, saying the cartridges and sharing stay put, any name, any place");
+  await until(() => /Move your working files/.test($("fdBox").textContent), "the move card, opened on its own");
+  ok(S("state.lib") === old && /put Old Cartridges in a new folder named Sacristy/.test($("fdBox").textContent) && !byText("#fdBox button", /^Move/), "the old Cartridges picked on its own still opens; Home says to put it in a Sacristy folder first");
+  S(`state.lib = null; state.out = null; state.home = null; show("home")`); await sleep(40);
+  S(`$("fdBox").replaceChildren()`); picks = [fam]; $("startBtn").click();
+  await until(() => S("state.home") === fam && /Move your working files/.test($("fdBox").textContent), "the move card");
+  ok(S("state.lib") === old && S("state.out") === old && S("state.home") === fam, "before the move, one folder is both, inside Sacristy: " + [S("state.lib") && S("state.lib.name"), S("state.out") && S("state.out.name"), S("state.home") && S("state.home.name")]);
+  ok(/sharing doesn't change/.test($("fdBox").textContent) && !byText("#fdBox button", /Choose/) && /moves them into Studio/.test($("fdBox").textContent), "Home offers the move with no folder to choose: Studio is made beside Cartridges");
+  await until(() => byText("#fdBox button", /^Move \d+ files/), "the move button");
   // Chrome forgets the folder on reload: Home still shows the move is due, one press from going on
-  await sleep(60); denied.add(old); S(`state.lib = null; state.out = null`); await S("fdHome()");
-  ok(/one step left/.test($("fdBox").textContent) && byText("#fdBox button", /^Open Old Cartridges$/), "after a reload, Home asks to open the folder instead of hiding the move");
-  byText("#fdBox button", /^Open Old Cartridges$/).click();
-  await until(() => byText("#fdBox button", /^Choose the studio folder$/), "the move card again");
-  ok(!denied.has(old), "one press lets Sacristan back in and shows the move");
+  denied.add(fam); denied.add(old); S(`state.lib = null; state.out = null; state.home = null`); await S("fdHome()");
+  ok(/one step left/.test($("fdBox").textContent) && byText("#fdBox button", /^Open Family Sacristy$/), "after a reload, Home asks to open Sacristy instead of hiding the move");
+  denied.delete(old); byText("#fdBox button", /^Open Family Sacristy$/).click();
+  await until(() => byText("#fdBox button", /^Move \d+ files/), "the move card again");
+  ok(!denied.has(fam), "one press lets Sacristan back in and shows the move");
   S(`show("home")`);
-  const st2 = mk(icloud, "Sacristy Studio 2");
-  picks = [mk(old, "Studio inside")]; byText("#fdBox button", /^Choose the studio folder$/).click(); await sleep(80);
-  ok(/side by side/.test(toastText()), "the studio can't go inside Cartridges: " + toastText());
-  old.e.delete("Studio inside");
+
+  // a Studio folder already there with other things in it: nothing moves
+  put(fam, "Studio/notes.txt", "mine");
+  byText("#fdBox button", /^Move \d+ files/).click();
+  await until(() => byText("#fdBox button", /Try the move again/), "the stop");
+  ok(/already has a folder named Studio/.test($("fdBox").textContent) && /Nothing was moved/.test($("fdBox").textContent) && old.e.has("Sources"), "a Studio with other things in it stops the move: nothing copied, nothing cleared");
+  fam.e.delete("Studio");
 
   // a file still only in iCloud: nothing moves until it's on this Mac
   put(old, "Inbox/.late.m4a.icloud", "");
-  picks = [st2]; byText("#fdBox button", /^Choose the studio folder$/).click();
+  byText("#fdBox button", /Try the move again/).click();
   await until(() => byText("#fdBox button", /Check again/), "the iCloud stop");
-  ok(/still only in iCloud/.test($("fdBox").textContent) && !st2.e.get("Sources").e.size, "a file only in iCloud stops the move before anything is copied");
+  ok(/still only in iCloud/.test($("fdBox").textContent) && !fam.e.has("Studio"), "a file only in iCloud stops the move before anything is copied");
   old.e.get("Inbox").e.delete(".late.m4a.icloud");
   byText("#fdBox button", /Check again/).click();
   await until(() => byText("#fdBox button", /^Move \d+ files/), "the move button");
@@ -160,13 +187,13 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   await until(() => byText("#fdBox button", /^Move \d+ files/), "ready again");
   byText("#fdBox button", /^Move \d+ files/).click();
   await until(() => /Done\. All/.test($("fdBox").textContent), "done");
-  const after = walk(st2);
-  ok(before.every(([k, b64]) => after[k] && Buffer.from(after[k].data).toString("base64") === b64), "every file is in the studio folder, byte for byte");
+  const st2 = fam.e.get("Studio"), after = walk(st2);
+  ok(st2 && before.every(([k, b64]) => after[k] && Buffer.from(after[k].data).toString("base64") === b64), "every file is in Studio, beside Cartridges, byte for byte");
   ok(after["Sources/Example Workouts/Source/Older versions/"], "empty folders come along too");
   ok([...old.e.keys()].sort().join("|") === "Ninety Days.verger.zip|READ ME FIRST.txt", "Cartridges keeps only the cartridges and READ ME FIRST: " + [...old.e.keys()].join(", "));
   ok(txt(old.e.get("READ ME FIRST.txt")) === FAMILY_README && txt(st2.e.get("READ ME FIRST.txt")) === STUDIO_README, "each folder's READ ME FIRST says what it holds");
-  ok(store.lib === st2 && store.out === old && S("state.lib") === st2 && S("state.out") === old, "Sacristan opens the studio from now on, and packs into Cartridges");
-  ok(byText("#fdBox button", /^Open Sacristy Studio 2$/), "and one press opens the studio");
+  ok(store.home === fam && store.lib === st2 && store.out === old && S("state.lib") === st2 && S("state.out") === old && !store.moveDue, "Sacristan opens Studio from now on, through Sacristy, and packs into Cartridges");
+  ok(byText("#fdBox button", /^Open Studio$/), "and one press opens it");
 
   console.log(results.join("\n"));
   console.log(results.every((r) => r.startsWith("PASS")) ? "ALL PASS" : "SOME FAILED");

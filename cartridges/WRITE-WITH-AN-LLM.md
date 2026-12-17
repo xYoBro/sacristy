@@ -117,7 +117,7 @@ you were unsure of or that I should check (quotes, facts, pronunciations).
 - Make sure every quotation is word for word. The model can misquote with confidence.
 - Read three steps aloud from the page before recording anything. If a line is hard to say,
   rewrite it now: Sacristan will show it to you exactly as written.
-- Put `cartridge.json` in a new folder in `Studio/Sources`, and `scripts.txt` in a `Source` folder beside it. Open your studio folder in Sacristan and pick it: it checks it again and lists anything that must be fixed.
+- Put `cartridge.json` in a new folder in `Studio/Sources`, and `scripts.txt` in a `Source` folder beside it. In Sacristan, press Open my folders, pick Sacristy, then pick the cartridge: Sacristan checks it again and lists anything that must be fixed.
   Page files go in `Source/pages`. From then on, fix and reshape it in Sacristan's director's view.
   To bring a whole new `scripts.txt` from the model into a cartridge you've already recorded, use
   **Director's view › Bring in a script** rather than copying the file over: it keeps the takes with their words.

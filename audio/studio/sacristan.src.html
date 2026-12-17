@@ -562,7 +562,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <button id="inboxBtn" class="btn">Inbox</button>
     <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
   </div>
-  <p class="small faint hm-note">Open your folders, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in your studio folder, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+  <p class="small faint hm-note">Press Open my folders and pick Sacristy, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -1297,27 +1297,22 @@ async function openCartridge(h) {
   if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
   return true;
 }
-// The folder the reader picked: the studio (Studio, or before the split Cartridges with Sources in it),
-// Cartridges itself (then the studio Sacristan already knows opens), or one cartridge folder on its own.
-// Resolves to the cartridge to open, or shows a choice when the library holds several.
+// The folder the reader picked: Sacristy (folders.js finds Studio and Cartridges in it), or one cartridge folder on its own.
+// Resolves to the cartridge to open, or shows a choice when the studio holds several.
 async function openPicked(picked) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return null; };
   box.classList.add("hidden");
-  if (!(await hasDir(picked, "Sources"))) {
-    if (await hasFile(picked, "cartridge.json")) { state.lib = null; state.out = null; return picked; }
-    if (await fdLooksLikeOut(picked)) {
-      const known = await kv.get("lib").catch(() => null);
-      if (known && await fdIsStudio(known) && await fdOk(known, true) && !(await fdOutWhy(picked, known))) { await kv.set("out", picked); return openPicked(known); }
-      return say(`“${picked.name}” is the folder you share, with the finished cartridges. Open your studio folder, where your work is kept.`);
-    }
-    return say(`“${picked.name}” isn't your studio folder. Open your studio folder, the one with Sources in it (before the move, that's ${FD.out}).`);
-  }
-  if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
-  await fdUseLib(picked, true);
-  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
-  fdHome().catch(() => {});   // the folders card: the one-time move, or Cartridges still to choose (folders.js)
-  const carts = await cartridgesIn(await picked.getDirectoryHandle("Sources"));
-  if (!carts.length) return say(`${picked.name} is ready, with nothing in it yet. Start with + New cartridge below.`);
+  if (await hasFile(picked, "cartridge.json") && !(await hasDir(picked, "Sources"))) { state.lib = null; state.out = null; return picked; }
+  const f = await fdFromPicked(picked); if (f.why) return say(f.why);
+  return openLib(await fdUseHome(f));
+}
+// The studio, open: the Inbox count, the folders card if one is due, then its cartridges.
+async function openLib(lib) {
+  $("cartErr").classList.add("hidden");
+  whInboxDir(lib).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
+  fdHome().catch(() => {});   // the folders card: the one-time move, if it's still to do (folders.js)
+  const carts = await cartridgesIn(await lib.getDirectoryHandle("Sources"));
+  if (!carts.length) { $("cartErr").textContent = `${lib.name} is ready, with nothing in it yet. Start with + New cartridge below.`; $("cartErr").classList.remove("hidden"); return null; }
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
@@ -1332,18 +1327,23 @@ async function homeCards(carts) {
   });
   $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden");
 }
-// Shown on Home when the Cartridges folder is known and Chrome still lets Sacristan in: no press needed to see them.
-async function homeCardsQuiet(lib) {
+// Shown on Home when Chrome still lets Sacristan into the folders: no press needed to see the cartridges.
+async function homeCardsQuiet() {
+  let lib = null; try { lib = await fdKnown(false); } catch (e) {}
   fdHome().catch(() => {});   // the folders card, if one is due (folders.js)
   try {
-    if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" || await oldLayout(lib)) return;
+    if (!lib || await oldLayout(lib)) return;
     const sources = await hasDir(lib, "Sources"); if (!sources) return;
     const carts = await cartridgesIn(sources); if (!carts.length) return;
-    await fdUseLib(lib, false); await homeCards(carts);
-  } catch (e) { /* moved or renamed: Open Cartridges asks for it */ }
+    await homeCards(carts);
+  } catch (e) { /* moved or renamed: Open my folders asks for Sacristy */ }
 }
 async function begin(picked) {
   const h = await openPicked(picked);
+  if (h && await openCartridge(h)) { state.busy = false; await openCartPage(); }
+}
+async function beginLib(lib) {
+  const h = await openLib(lib);
   if (h && await openCartridge(h)) { state.busy = false; await openCartPage(); }
 }
 async function boot() {
@@ -1351,28 +1351,23 @@ async function boot() {
   if (!window.showDirectoryPicker || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show("unsupported"); return; }
   document.querySelectorAll(".micChange").forEach((a) => (a.onclick = changeMic));
   show("home");
-  const lib = await kv.get("lib").catch(() => null), cart = await kv.get("cart").catch(() => null);
-  if (lib && cart) {
+  const home = await kv.get("home").catch(() => null), lib = await kv.get("lib").catch(() => null), cart = await kv.get("cart").catch(() => null);
+  if ((home || lib) && cart) {
     $("resumeBtn").textContent = `Continue “${cart}”`;
     $("resumeBtn").classList.remove("hidden");
     $("startBtn").textContent = "Open something else";
     $("resumeBtn").onclick = async () => {
       if (state.busy) return; state.busy = true;
+      const lost = () => { $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders"; toast(fdLost(home && home.name)); };
       try {
-        if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
-        if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
-        await fdUseLib(lib, true);
-        const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
+        const l = await fdKnown(true); if (!l) { lost(); return; }
+        const h = await (await l.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
-      } catch (e) {
-        // the folder was renamed or moved: ask for it once more
-        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders";
-        toast(`Couldn't open ${lib.name}. If you moved or renamed it, press Open my folders and pick it in its new place.`);
-      }
+      } catch (e) { lost(); }   // moved or renamed: ask for Sacristy once more
       finally { state.busy = false; }
     };
   }
-  if (lib) homeCardsQuiet(lib); else fdHome().catch(() => {});
+  if (home || lib) homeCardsQuiet(); else fdHome().catch(() => {});
   $("otherLib").onclick = async () => {
     if (state.busy) return;
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
@@ -1381,13 +1376,11 @@ async function boot() {
   };
   $("startBtn").onclick = async () => {
     if (state.busy) return;
-    // The Cartridges folder is already known: show what's in it, without asking for the folder again
-    const known = state.lib || (lib && cart && !$("resumeBtn").classList.contains("hidden") ? lib : null);
-    if (known) {
+    // The folders are already known: show what's in them, without asking for Sacristy again
+    if (state.lib || !$("resumeBtn").classList.contains("hidden")) {
       state.busy = true;
-      try {
-        if (((await known.queryPermission({ mode: "readwrite" })) === "granted" || (await known.requestPermission({ mode: "readwrite" })) === "granted") && await hasDir(known, "Sources")) { await begin(known); return; }
-      } catch (e) { /* moved or renamed: ask for it below */ }
+      try { const known = await fdKnown(true); if (known) { await beginLib(known); return; } }
+      catch (e) { /* moved or renamed: ask for Sacristy below */ }
       finally { state.busy = false; }
     }
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
