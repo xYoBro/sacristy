@@ -46,7 +46,7 @@ FILE 1: cartridge.json
   "language": "<two-letter code>",
   "genre": "Spoken Word",
   "pace": "daily",                       // or "free" if any step can be done any time
-  "scripts": "scripts.txt",
+  "scripts": "Source/scripts.txt",
   "words": { "step": "Day", "steps": "Days", "group": "Stage", "groups": "Stages" },   // whatever fits: Day/Month, Session/Week
   "intro": "Before Day 1",
   "afterPanel": "Afterwards",
@@ -120,4 +120,4 @@ you were unsure of or that I should check (quotes, facts, pronunciations).
 - Put `cartridge.json` in a new folder in `Studio/Sources`, and `scripts.txt` in a `Source` folder beside it. In Sacristan, press Open my folders, pick Sacristy, then pick the cartridge: Sacristan checks it again and lists anything that must be fixed.
   Page files go in `Source/pages`. From then on, fix and reshape it in Sacristan's director's view.
   To bring a whole new `scripts.txt` from the model into a cartridge you've already recorded, use
-  **Director's view › Bring in a script** rather than copying the file over: it keeps the takes with their words.
+  **Bring in from outside**, on the cartridge's page rather than copying the file over: it keeps the takes with their words.

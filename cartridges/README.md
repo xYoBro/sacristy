@@ -1,33 +1,41 @@
 # Cartridges
 
-A cartridge is one guided course: its scripts, its recordings, and the one file Verger plays
-(`<title>.verger.zip`, the cartridge packed for the phone).
-`example/` is a three-day one that shows the smallest cartridge that works.
+A cartridge is one thing to go through: its material, its recordings, and the one file Verger plays
+(`<title>.verger.zip`, the cartridge packed for the phone). **+ New cartridge** on Sacristan's Home starts any of
+four kinds, and each has its section below:
+
+- **Words you write, then read aloud** (scripts): the path just below, then [cartridge.json](#cartridgejson) and [scripts.txt](#scriptstxt).
+- **A book you've already recorded** (readings): [Readings](#readings-recordings-made-before-sacristan).
+- **A training program** (workouts): [Workouts](#workouts-training-days-made-from-a-lifting-program).
+- **Recordings you already have** (family audio, game nights, talks): [Recordings](#recordings-one-file-for-everything-cartridgejson-version-2).
+
+Every kind can carry [pictures](#pictures). `example/` holds an introduction and two days: the smallest cartridge
+of scripts that works.
 
 ## The path
 
 1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
-   `Studio/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
+   `Studio/Sources`. **+ New cartridge** on Sacristan's Home makes both and opens the first step to write;
    or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
-2. **Open** that folder in Sacristan (https://xyobro.github.io/sacristy/sacristan/, or `sacristan/index.html` in your copy of this repository, in Chrome). It checks the
+2. **Open** it in Sacristan (https://xyobro.github.io/sacristy/sacristan/, or `sacristan/index.html` in your copy of this repository, in Chrome): press **Open my folders**, pick your Sacristy folder, then pick the cartridge. It checks the
    cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
    step with nothing to say, two silences in a row) is listed, and it won't record until it's fixed.
    For the full report, with what's worth a look too (timing, a missing aim, a part too long to read in one
    take): `python3 audio/pipeline/course_data.py <cartridge folder> --check`.
 3. **Record and Finish** in Sacristan. Takes save into the cartridge's `takes/`; Finish writes each step's
-   MP3 into its `Finished/` and packs the cartridge for Verger, `<title>.verger.zip`, beside them.
+   MP3 into its `Finished/` and packs the cartridge for Verger, `<title>.verger.zip`, at the top of the Cartridges folder.
 4. **Play** the zip in Verger on the phone.
 
-Edit a cartridge any time in Sacristan's **director's view** (Days › Director's view): every step by group,
+Edit a cartridge any time on its own page in Sacristan, the **director's view**, which opens when you open the cartridge: every step by group,
 each piece in place (what it's for, the recording part by part, what's around it, notes for you), and steps
 added, moved or removed. Every change is checked before it's saved; the earlier `scripts.txt` is kept in
 `Source/Older versions`. When a recorded part's words change, that part alone is marked to record again, and
 its old take stays beside it. Moving a step takes its takes and MP3 with it; removing one sets its takes aside
 in `takes/Set aside`, never deleted. Editing the text files by hand still works: Sacristan reads the folder
 fresh each time it opens, and a step whose script changed after it was recorded says so. But a hand edit that adds
-or removes a part in a recorded step leaves its takes under the old part numbers, so for that use **Director's view ›
-Bring in a script** (near the top of the list on the left): choose the edited `scripts.txt` (and `library.json` with it, to replace the library
-too). Sacristan checks it, lists step by step what it changes and how many parts each recorded step will need,
+or removes a part in a recorded step leaves its takes under the old part numbers, so for that use **Bring in from
+outside** (at the foot of the list on the left, above Help): choose the edited `scripts.txt` (and `library.json` with it, to replace the library
+too) and press **See what it changes**. Sacristan checks it, lists step by step what it changes and how many parts each recorded step will need,
 and saves nothing until **Bring it in**. Then each step follows the one with the same number, and each recorded
 part follows its words (`Director.bringIn`), like any change made in the view.
 
@@ -40,10 +48,12 @@ Nothing else changes per cartridge: the code reads everything below.
     ├── Source/
     │   ├── scripts.txt   every step's script
     │   ├── library.json  optional: reference pages (prayers, how-tos), in Verger's library format
-    │   ├── pages/        optional: a step's own pages (.md or .txt) and their pictures, for @page
+    │   ├── pages/        optional: a step's own pages and their pictures, written in Sacristan or by hand, for @page
     │   ├── Older versions/  earlier scripts.txt, kept by the director's view at every change
-    │   └── <bible>.tsv   optional: Scripture text, for a reading panel per step
+    │   ├── <bible>.tsv   optional: Scripture text, for a reading panel per step
+    │   └── pictures.tsv, Pictures/  optional: the cartridge's pictures (see Pictures)
     ├── takes/            Sacristan's raw recordings: the kept take per part, as FLAC, once a step is finished
+    ├── Made by hand/     the signed record of how each recording was made, packed into the cartridge
     ├── Finished/         the MP3s and Quality report.html
     └── <title> - MP3s/   the same MP3s, numbered in folders, for any music player
 
@@ -80,23 +90,23 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | Field | | |
 |---|---|---|
 | `cartridge` | required | Always `1`. |
-| `id` | required | The cartridge's id in Verger. Letters, digits, `-`. Never change it once people use it: Verger keeps their place by it. |
+| `id` | | The cartridge's id in Verger. Letters, digits, `-`. Defaults to the code in lower case. Never change it once people use it: Verger keeps their place by it. |
 | `code` | required | 2 to 4 capital letters. Starts every file name and id (`SP-D01`). |
 | `title` | required | The album name in every MP3, the cartridge's title in Verger, and its file name (`<title>.verger.zip`, characters no computer allows taken out). |
 | `narrator` | | The voice. Written as the MP3's artist. |
 | `language` | | Two-letter code (`en`). Written as the MP3's language. |
 | `genre` | | Default `Spoken Word`. |
 | `pace` | | `daily`: one step a day, the next opens tomorrow. `free` (default): all open. |
-| `seek` | | Whether a listener can drag around Verger's circle to go back and forward, and skip ahead. `nowhere`: heard straight through (going back 15 seconds still works). `anywhere`: free to move. `shelf`: only on a reading cartridge's Books tab, while each day is heard through. Default: heard straight through for a daily pace, free for any pace, and `shelf` for a reading cartridge. Set it in the director's view under What it is. |
+| `seek` | | Whether a listener can drag around Verger's circle to go back and forward, and skip ahead. `nowhere`: heard straight through (going back 15 seconds still works). `anywhere`: free to move. `shelf`: only on a reading cartridge's Books tab, while each day is heard through. Default: heard straight through for a daily pace, free for any pace, and `shelf` for a reading cartridge. Set it under **Name and pace** › Moving through. |
 | `scripts` | required | The scripts file. |
-| `library` | | Reference pages, as a Verger `library` array. A step's `@guide` links to one by id or title. |
-| `bible` | | Tab-separated Scripture text, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. |
+| `library` | | The file of reference pages (`"Source/library.json"`), a Verger `library` array. A step's `@guide` links to one by id or title. |
+| `bible` | | The Scripture file (`"Source/<bible>.tsv"`), tab-separated, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. |
 | `words` | | What things are called: `step`, `steps`, `group`, `groups`, `library`, `libraryTitle`. Defaults: Step, Steps, Section, Sections, Library. Sacristan and Verger use these words everywhere they'd say "day" or "stage". The `step` word is also how headings are read (`=== DAY 7` is step 7 when `step` is `Day`). |
 | `intro` | | The label for a step 0 (an introduction before step 1). |
 | `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Lectio's Read, Stay, Speak, Rest. |
 | `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
 | `end` | | `{title, text}` that Verger shows when every step is done. |
-| `shelf` | | One word for the kind of cartridge (Faith, Training, Family or Stories; see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it in the director's view under What it is. |
+| `shelf` | | One word for the kind of cartridge (Faith, Training, Family or Stories; see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it under **Name and pace** › Shelf. |
 | `prayers` | | Openings of set prayers (`"Our Father"`). A line that starts with one is marked as a prayer for the narrator. |
 | `levelCheck` | | The line Sacristan asks the narrator to read for the level check. Default: the opening of step 1's longest part. |
 | `bellSeconds` | | How long each bell rings. Default 6. |
@@ -198,7 +208,7 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
 }
 ```
 
-**Starting one.** Home › **Start a new cartridge** › What kind: **Readings**. Name it, choose the folder of
+**Starting one.** Home › **+ New cartridge** › Start from: **A book you've already recorded**. Name it, choose the folder of
 recordings, say how many chapters a day. Sacristan reads the books and chapters from the file names: "Genesis 1" is
 chapter 1 of Genesis, "Jude" a book of one file, "Proverbs 1_1-7" verses 1 to 7 of a chapter recorded in parts,
 "Sirach 0_ The Prologue" a prologue. Books go in the order their files sort, so number the folders ("01 Genesis",
@@ -221,17 +231,17 @@ a change that would leave the plan needing a fix (a chapter with no recording, a
 New days go at the end (**+ Add Day N** under the last period) and only the last day can be taken out, so no phone's
 day changes number. **+ New period** starts one after the last; **Start a new period here** splits one at a day; naming
 a period like the one before it joins the two. They're kept in `Source/plan.tsv` (day, period, readings, question,
-a tab between), the earlier file in Source › Older versions. **The cartridge itself** sets how a listener moves
-through it (`seek`).
+a tab between), the earlier file in Source › Older versions. **Name and pace** › Moving through sets how a listener
+moves through it (`seek`).
 
-**Ask an LLM.** In the same Director's view, **Ask an LLM** writes a prompt for questions for the days (a period's
+**Ask an LLM.** **Bring in from outside** opens Write it with an LLM, which writes a prompt for questions for the days (a period's
 or every day's), the whole plan again (say what to change, like "spread it over 90 days"), or a list for the shelf.
 The prompt names every recording there is and the one shape to answer in. **Copy the prompt**, paste it into Claude or
 any LLM, and paste its whole answer back. Every line is checked against the recordings as it's pasted; **Use it**
 saves only an answer that plays, and keeps the earlier file in Source › Older versions.
 
 **Lists** (optional). The shelf can open with lists before the books, like Wisdom, Parables or Stories. Make them in
-Sacristan: on this screen press **Director's view**, then **+ New list**, and add entries, each a title and its
+Sacristan: on the cartridge's page press **+ New list** under The shelf, and add entries, each a title and its
 readings as the plan writes them ("Luke 15", "Psalm 23; Psalm 103"). Each entry is checked against the recordings as
 it's typed: what it plays, what isn't recorded yet, or why it can't be read. They're kept in `Source/lists.tsv` (list,
 title, readings, a tab between), the earlier file in Source › Older versions. An entry plays the very same tracks as
@@ -240,23 +250,19 @@ Until a listener has played anything from the shelf, Verger opens it on **Start 
 first list, so put the best way in at the top.
 
 **Pictures** (optional). A reading cartridge can carry one picture for each book and one for itself, all by one artist
-so they look like one set. In the Director's view press **Pictures**: write the artist (for the Bible, Gustave Doré's
+so they look like one set. Press **Pictures**, near the top of the list on the left: write the artist (for the Bible, Gustave Doré's
 engravings) and **Copy the prompt** for an LLM, which suggests one public-domain picture from Wikimedia Commons for each
 book, with a reason. Paste its whole answer back and press **Use these**; each book shows as a card to keep or
 **Change** (paste another Commons page, or choose a picture from this Mac). **By hand**, at the bottom, walks through it
 without an LLM. **Get the pictures** fetches only pictures marked public domain or CC0, and turns anything else away
-with the reason. They're kept in `Source/pictures.tsv` (book, title, file, why, artist, year, licence, source, focus)
+with the reason. They're kept in `Source/pictures.tsv` (for, picture, file, why, artist, year, licence, source, focus)
 and `Source/Pictures/`; pack the cartridge again to put them in it. On the phone a book's picture shows at the top of
 its page, in the player's circle and on the lock screen; a book without one uses the cartridge's. A cartridge without
 pictures looks exactly as before.
 
-Every kind of cartridge has the same **Pictures** page, in the same place in its Director's view (for workouts, the
-**Pictures** button on its screen): a course gets one picture for each stage, shown in the circle while each of its
-days plays; a recordings cartridge one for each item on its shelf (or each step, with no shelf); a workouts cartridge
-one for each workout, shown on every session of it. Each kind's prompt says what the pictures are for.
 With lists, the shelf stands behind two doors, **Selections** (the lists) and **Every book** (the books in order),
 each list or group of books folded to one row. A chapter recorded in pieces counts as one chapter there.
-To change them, open the director's view › **The cartridge itself** › **The Books tab**: which door comes first, each
+To change them, open **Name and pace** › **The Books tab**: which door comes first, each
 door's name, or **One list** (no doors, everything open). It's kept in `cartridge.json` as `readings.doors`, where the
 words a door counts its rows in can be changed too:
 
@@ -266,6 +272,7 @@ words a door counts its rows in can be changed too:
 ```
 
 `"doors": false` is one list. Left out, it's the two doors above.
+
 When the top says **Update the cartridge**, press it: nothing is finished twice, the cartridge is only packed again.
 
 - The recordings are only read. A recording is finished again only when its file changes (new size or date), when
@@ -291,6 +298,18 @@ When the top says **Update the cartridge**, press it: nothing is finished twice,
 - Tests: `node audio/studio/test/readings.test.js` (the plan and the files) and, with jsdom,
   `node audio/studio/test/readings-studio.test.js /tmp/S.html` (the screen, end to end, with stand-in audio).
 
+## Pictures
+
+Every kind of cartridge can carry pictures, all by one artist so they look like one set, and every kind has the same
+**Pictures** page, near the top of the list on the left (for workouts, the **Pictures** button on its screen). A
+course gets one picture for each stage, shown in the circle while each of its days plays; a reading cartridge one for
+each book and one for itself; a recordings cartridge one for each item on its shelf (or each step, with no shelf); a
+workouts cartridge one for each workout, shown on every session of it. **By hand** walks through choosing them without
+an LLM; **Copy the prompt** asks an LLM to suggest one public-domain picture from Wikimedia Commons for each, with a
+reason. **Get the pictures** fetches only pictures marked public domain or CC0. They're kept in `Source/pictures.tsv`
+and `Source/Pictures/`, and packed into the cartridge as `pictures/<id>.jpg`. The reading cartridge section above
+walks through it step by step.
+
 ## Workouts: training days made from a lifting program
 
 A workouts cartridge has no recordings. Its days are made from a program, and Verger walks through each one:
@@ -312,7 +331,7 @@ in each week, so 12 weeks. Each week is named by its days ("Day A, Day B, Day A"
 `{"step": "Session", "steps": "Sessions"}` to count them as sessions. Packing again after the program changes keeps
 every place, because the ids stay the same. The plain file stays the program itself, not the written-out run.
 
-To start one, Home › **Start a new cartridge** › What kind: **Workouts**. Name it, paste the Liftoscript (or write
+To start one, Home › **+ New cartridge** › Start from: **A training program**. Name it, paste the Liftoscript (or write
 the days by hand in the same shape), and Sacristan shows what it read as you paste. It makes the folder in Sources with
 `cartridge.json` and `Source/program.liftoscript`, then opens the cartridge.
 
@@ -329,7 +348,7 @@ Tests: `node audio/studio/test/workouts.test.js` (the program, the plain file, V
 For recordings already made that aren't a book: family audio, game nights, talks. The whole cartridge is one
 file, `cartridge.json` with `"cartridge": 2`: Verger's own fields (as in `verger/FORMAT.md`) plus what only the
 maker needs (the brief, where each recording came from). Nothing else describes it, so the director's view can edit
-all of it, and it packs the same way every time. Ninety Days, the Bible and The Program keep their own files.
+all of it, and it packs the same way every time. Cartridges of scripts, readings and workouts keep their own files and screens.
 
     Home life/
       cartridge.json                     the one file
@@ -360,7 +379,7 @@ all of it, and it packs the same way every time. Ninety Days, the Bible and The 
 - **library** is Verger's library (pages and First letters).
 - When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
 
-**The way in.** Start a new cartridge › What kind: **Recordings**, with its shelf (Family, Stories, Faith, Training).
+**The way in.** + New cartridge › Start from: **Recordings you already have**, with its shelf (Family, Stories, Faith, Training, or None).
 Then put recordings in `Studio/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
 date and length; ▶ Hear it plays it. **File it…** asks the cartridge, the title and the date (both read from the
 file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the section (empty means its year). A folder
@@ -415,15 +434,18 @@ this shape, the same lines it uses to show the cartridge now:
     PAGE Before you listen | 2 moves  TEXT ...  MOVE Read | Once, slowly.
     SECTION Bug Hunt                  ITEM Arrival | r-0001 | 2026-11-02 | a note        START HERE Arrival
     LIBRARY How to play  TEXT ...     NAME r-0004 | Christmas Eve stories              END Title | Words
+    DOOR Selections | reading | readings                 two or more ways into a big shelf
+    FIRST LETTERS                                      on a LIBRARY page: a prayer said by heart
 
 Steps and items keep their ids when their recordings (or else their titles) match; a path or shelf the answer
 leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Shelf, Check, Finish
 and pack) is on the director's view's Help page, and its next step shows as a red Next line in the list. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
 tests `shape.test.js` and `whole-studio.test.js`.
 
-The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
-Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
-The library, Recordings, each with + Add, then Shape it with an LLM and Help. Each place says one guide line, and
+Its page has the same outline as every kind: How it's built, Name and pace, Pictures; The path, The shelf, The
+library, each with + Add; Recordings; then Bring in from outside (Shape it with an LLM) and Help. The top bar holds
+the one next step: Open the Inbox, **Finish and pack** (each recording once, the same cleanup as a reading), or
+Update the cartridge. Each place says one guide line, and
 the rest is on Help (`director-help.js`). Every change is checked before it's saved.
 
 Code: `audio/studio/whole.js` (the file, pure), `whole-studio.js` (the screen, the Inbox, filing),

@@ -10,4 +10,5 @@ reference decoder (https://github.com/macosforge/alac: ALACDecoder.cpp, ag_dec.c
 Copyright (c) 2011 Apple Inc., licensed under the Apache License 2.0 (full text in `alac.LICENSE`). It was
 changed from C++ to JavaScript and reads into floating point; nothing else was changed.
 
-Everything else in this repository is MIT licensed (see `LICENSE` at the top).
+Everything else in this repository is MIT licensed (see `LICENSE` at the top), except the listener in
+`sacristan/listen/` (see its `README.md`) and the Apple Lossless decoder above.

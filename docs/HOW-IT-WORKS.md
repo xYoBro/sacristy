@@ -14,14 +14,21 @@ cleans and levels the recordings and packs the cartridge. It lives in this repo 
 https://xyobro.github.io/sacristy/sacristan/. Every push to `main` that passes every check goes live; the page
 fetches itself fresh whenever there's internet (`sacristan/sw.js`). GitHub keeps it.
 
+Sacristan's Home shows each cartridge as a card with its next step. **+ New cartridge** starts one of four kinds:
+words you write, then read aloud (scripts); a book you've already recorded (readings); recordings you already have;
+a training program (workouts). Each kind's files are in `cartridges/README.md`. Opening a cartridge opens its own
+page, the director's view, with the same outline for every kind: How it's built (a map of the whole cartridge),
+Name and pace, Pictures; The path, The shelf, The library; Bring in from outside, Help. Code:
+`audio/studio/outline.js`.
+
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
 Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check
 passes. GitHub keeps it.
 
 **Your folders.** Scripts, recordings, finished MP3s and the packed `.verger.zip` files, in one folder of your own,
-`Sacristy`, holding `Studio` and `Cartridges`. Only Sacristan writes to them, and only when you record, file or
-finish. No app update touches them. You keep them: it's the one folder to back up.
+`Sacristy`, holding `Studio` and `Cartridges`. Only Sacristan writes to them, and only for something you press
+(record, file, change, finish), besides keeping each READ ME FIRST current. No app update touches them. You keep them: it's the one folder to back up.
 
 So a backup is two things: the `Sacristy` folder, and GitHub (which already keeps the apps). A copy of this repo
 on your laptop is the offline spare: open its `index.html` in Chrome with no internet; it links
@@ -39,7 +46,7 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
     │       ├── cartridge.json, Source/     what it is, its scripts or plan (earlier versions in Source/Older versions)
     │       ├── takes/, Chapters/, Recordings/  the recordings themselves
     │       ├── Made by hand/               the signed record of how its recordings were made
-    │       ├── Finished/                   the finished MP3s and the quality report
+    │       ├── Finished/                   the quality report, and for a cartridge of scripts its finished MP3s
     │       └── <title> - MP3s/             the same, as plain numbered MP3s for any player
     └── Cartridges/                         the one you share
         ├── READ ME FIRST.txt               for listeners, kept current by Sacristan
@@ -49,14 +56,19 @@ The first time, Sacristan's **Choose where** makes all three. After that, **Sacr
 Sacristan finds Studio and Cartridges inside it by what they hold (Studio's READ ME FIRST starts with the line
 SACRISTY STUDIO), so a renamed one is still found. Nothing else goes in them: no app, no guide, no copy of code.
 
+An older Cartridges folder that still holds the old app folders is turned away with a note to run
+`tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
+and after. Sacristan's one-time **Move** then brings Sources and Inbox out of it into Studio, copied and checked byte
+for byte.
+
 **Recordings already made** (family audio, game nights, talks) come in through `Inbox`. Drop them in (a folder of
 them is a batch), open Sacristan's Inbox, and File each one: Sacristan copies it into the cartridge's `Recordings/`,
 reads the copy back to check it, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, checks that
 too, and only then takes it out of the Inbox. Nothing is deleted. A recording's title and date come from its file
 name (`2026-12-10 First snow.m4a`), and it goes on the shelf under its year unless you name a section. Such a
-cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`), and its director's
-view always shows the same five places: What it is, The path, The shelf, The library, Recordings. Ninety Days of
-Contemplation, the Bible and The Program keep their own files and screens, unchanged.
+cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`). It opens on its own
+page, laid out like every cartridge's: Name and pace, The path, The shelf, The library and Recordings. Cartridges of
+scripts, readings and workouts keep their own files and screens.
 
 **A recording's words** can be written down by Sacristan, on the computer: in the Inbox, press **Write down the
 words**. The first time, Chrome downloads the listener (a speech model, up to 560 MB) and keeps it; after that it
@@ -81,7 +93,7 @@ things, its row has **Copy its whole words**, a second prompt with all of them. 
 `audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
 
 **Getting around.** Every screen but Home opens with the same line at the top: the way there from Sacristan, as
-names (Sacristan › Game nights › Director's view). The last name is where you are, in black; each name before it
+names (Sacristan › Game nights › Inbox). The last name is where you are, in black; each name before it
 goes back there, in red. So Sacristan always goes home, and the name just before this screen is always one step
 back. The way is the way you came: the Inbox opened from a cartridge reads Sacristan › Game nights › Inbox. The
 browser's Back button takes that same one step and stops at Home. While leaving would lose something (a take
@@ -97,8 +109,8 @@ from recordings, Help also holds the **maker's checklist** (Brief › Path › A
 and pack, one line lit), and the lit step shows as one small red **Next** line under its place in the list. Code:
 `audio/studio/director-help.js`.
 
-**Shaping with an LLM.** **Shape it with an LLM** (on the cartridge's screen, or in the director's view) copies one prompt: how a
-cartridge works and its usual patterns, the cartridge as it stands, and each recording by id with its date, length
+**Shaping with an LLM.** **Shape it with an LLM** (under **Bring in from outside**, at the foot of the
+cartridge's list, or the button on Help's maker's checklist) copies one prompt: how a cartridge works and its usual patterns, the cartridge as it stands, and each recording by id with its date, length
 and opening words. Paste the whole answer back and Sacristan checks every line and lists what changes before
 anything is saved; **Use it** saves it, with the earlier file kept. The answer can set the name, shelf and brief, the
 path (parts, steps, aims, readings, pages with guided moves, questions, links) and the shelf (sections, items, doors,
@@ -106,9 +118,16 @@ Start here), library pages and recording titles. Ids are kept, so places on phon
 replaced, and what's written around a step stays unless the answer names it. Everything it makes can be changed by
 hand afterwards: a step's pages with their moves, and which library pages a step points to, are edited on The path.
 The answer's shape is in `audio/studio/shape.js`.
-Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
-`tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
-and after.
+
+
+## Pictures
+
+Every kind of cartridge can carry pictures, chosen on its **Pictures** page: by hand, or with an LLM's suggestions.
+They come from Wikimedia Commons, public domain or CC0 only (**Get the pictures** turns anything else away with the
+reason), and are kept in the cartridge's `Source/pictures.tsv` and `Source/Pictures/`. Packing puts them in the
+cartridge as `pictures/<id>.jpg`. On the phone a picture shows at the top of its item's page, in the player's circle
+and on the lock screen. How each kind uses them is in `cartridges/README.md`, Pictures. Code:
+`audio/studio/pictures.js` (pure) and `pictures-studio.js`.
 
 ## Made by hand: the record of how recordings were made
 
@@ -179,7 +198,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | `cartridges/` | What a cartridge is and its formats, a prompt for drafting one with an LLM, and two small examples |
 | `pack/` | Packs a cartridge from the command line, the backup for Sacristan's Finish |
 | `folder/` | The two `READ ME FIRST` files Sacristan keeps, one in Studio and one in Cartridges |
-| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time move to this layout), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
+| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time clean-up of an older Cartridges folder; Sacristan's Move then does the rest), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
 | `sacristan/listen/` | The listener that writes down a recording's words, kept unchanged (see its `README.md`) |
 | `verger/` | The player, as a submodule |
 
@@ -224,5 +243,6 @@ Verger keeps its own look, which its screenshot tests hold in place.
 
 Made by xYoBro and Claude. Free, and always will be. If it helped you and you'd like to say thanks, [a tip on Ko-fi](https://ko-fi.com/xyobro) helps pay for the tools it's built with.
 
-MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
-`audio/studio/vendor/README.md`.
+MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged, and the
+Apple Lossless decoder in `media.js` is translated from Apple's (Apache-2.0): `audio/studio/vendor/README.md`.
+Transformers.js (Apache-2.0) and ONNX Runtime Web (MIT) ship unchanged in `sacristan/listen/` (see its `README.md`).
