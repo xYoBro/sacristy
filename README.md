@@ -162,7 +162,7 @@ Verger keeps its own look, which its screenshot tests hold in place.
 
 ## Credits and license
 
-Made by xYoBro and Claude.
+Made by xYoBro and Claude. Free, and always will be. If it helped you and you'd like to say thanks, [a tip on Ko-fi](https://ko-fi.com/xyobro) helps pay for the tools it's built with.
 
 MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
 `audio/studio/vendor/README.md`.
