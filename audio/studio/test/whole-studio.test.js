@@ -172,12 +172,13 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
 
   // open the cartridge from there: its own screen, Finish and pack
   const goB = $("ibGo").querySelector("button");
-  ok(!$("ibGo").classList.contains("hidden") && goB && goB.textContent === "Open Home life to finish and pack", "after filing, the way on is one button: " + (goB && goB.textContent));
+  ok(!$("ibGo").classList.contains("hidden") && goB && goB.textContent === "Open Home life", "after filing, the way on is one button: " + (goB && goB.textContent));
   goB.click();
-  await until(() => S("state.screen") === "whole" && !$("whGo").disabled, "its screen");
-  ok($("whTitle").textContent === "Home life" && /3 recordings, 3 on the shelf/.test($("whSub").textContent), "its screen: " + $("whSub").textContent);
-  ok(/0 of 3/.test($("whBig").textContent) && $("whGo").textContent === "Finish and pack", "nothing finished yet");
-  $("whGo").click();
+  await until(() => S("state.screen") === "director" && $("dvState").querySelector("button"), "its page");
+  ok(/^0 of 3 recordings finished/.test($("dvState").textContent) && $("dvState").querySelector("button.primary").textContent === "Finish and pack", "its page, with Finish and pack on top: " + $("dvState").textContent);
+  $("dvState").querySelector("button.primary").click();
+  await until(() => S("state.screen") === "whole", "its Finish page");
+  ok($("whTitle").textContent === "Home life" && /3 recordings, 3 on the shelf/.test($("whSub").textContent), "Finish runs on its own page: " + $("whSub").textContent);
   await until(() => !S("WH.running") && !$("whRes").classList.contains("hidden"), "finish and pack");
   ok(/Home life is ready: Cartridges › Home life\.verger\.zip/.test($("whRes").textContent) && /AirDrop/.test($("whRes").textContent), "says where it is and what's next: " + $("whRes").textContent);
   ok(/3 of 3/.test($("whBig").textContent) && $("whGo").textContent === "Pack again", "all finished");
@@ -197,11 +198,14 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(walk(home)["Finished/Quality report.html"], "a quality report");
 
   // the director's view: the five places, an edit saved with the earlier file kept
+  const row = (n) => [...doc.querySelectorAll("#dvRail .srow")].find((r) => { const t = r.querySelector(".th"); return t && t.textContent.split(" · ")[0] === n; });
   $("whDirector").click();
-  await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 5, "director");
-  ok([...doc.querySelectorAll("#dvRail .srow:not(.plain) .th")].map((x) => x.textContent).join("|") === "What it is|The path|The shelf|The library|Recordings", "the five places, in order");
-  await until(() => /In the cartridge/.test($("dvState").textContent), "state");
-  ok(/✓ In the cartridge/.test($("dvState").textContent), "it says the phone's copy is up to date");
+  await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow").length === 9, "director");
+  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "How it's built|Name and pace|Pictures|The path · in order|The shelf · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
+  ok($("dvSheet").querySelector("h1").textContent === "How it's built" && $("dvSheet").querySelectorAll(".ol-box").length === 3, "it opens on how it's built");
+  await until(() => /in the cartridge/.test($("dvState").textContent), "state");
+  ok(/^✓/.test($("dvState").textContent), "it says the phone's copy is up to date: " + $("dvState").textContent);
+  row("Name and pace").click(); await sleep(20);
   const olderBefore = Object.keys(walk(home)).filter((p) => p.startsWith("Source/Older versions/")).length;
   const nameRow = [...doc.querySelectorAll("#dvSheet .r")].find((r) => r.querySelector(".k").textContent === "Name");
   nameRow.querySelector("a.e").click();
@@ -212,13 +216,13 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const olders = Object.keys(walk(home)).filter((p) => p.startsWith("Source/Older versions/"));
   ok(olders.length >= olderBefore && olders.length >= 1 && olders.every((p) => JSON.parse(txt(home, p)).title === "Home life"), "the earlier file is kept (one a minute, from before a run of changes)");
   await sleep(50);
-  ok(doc.querySelector("#director .trail a.cart").textContent === "Our Home" && /Changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
-  [...doc.querySelectorAll("#dvRail .srow")][4].click();
+  ok(doc.querySelector("#director .trail b").textContent === "Our Home" && /changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
+  row("Recordings").click();
   ok(/2026-12-10/.test($("dvSheet").textContent) && /First snow/.test($("dvSheet").textContent) && /Carols/.test($("dvSheet").textContent), "Recordings lists every one with its date");
-  [...doc.querySelectorAll("#dvRail .srow")][2].click();
+  row("The shelf").click();
   ok(/Christmas 2025/.test($("dvSheet").textContent) && /Morning/.test($("dvSheet").textContent), "The shelf shows its sections and items");
   ok(doc.querySelectorAll("#dvSheet .tag.start").length === 1 && doc.querySelector("#dvSheet .tag.start").closest(".v").querySelector("b").textContent === S("WH.cart.collection.sections.find((x) => x.items.length).items[0].title"), "Start here is a small tag on the first item of the first section");
-  [...doc.querySelectorAll("#dvRail .srow")][1].click();
+  row("The path").click();
   ok(/shelf alone/.test($("dvSheet").textContent), "an empty path says the cartridge is a shelf alone");
   const tc = JSON.parse(txt(home, "cartridge.json")); tc.title = "";
   ok(S(`Whole.check(${JSON.stringify(tc)}).errors.length`) > 0, "a change that would break it is refused by the check");
@@ -238,12 +242,12 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(doc.querySelectorAll(".sh-list .sh-step.lit").length === 1, "one line lit at a time: " + (doc.querySelector(".sh-step.lit") || {}).textContent);
   ok([...doc.querySelectorAll("#dvSheet details.opt > summary .name")].map((x) => x.textContent).join("|") === "Shaping with an LLM|Questions" && [...doc.querySelectorAll("#dvSheet details.opt")].every((d) => !d.open && /Optional/.test(d.querySelector("summary").textContent)), "shaping and the questions are folded, marked Optional");
   ok(doc.querySelectorAll("#dvSheet .hp-q").length >= 8 && [...doc.querySelectorAll("#dvSheet .hp-q summary")].some((x) => /join this cartridge/.test(x.textContent)), "the questions: " + doc.querySelectorAll("#dvSheet .hp-q").length);
-  [...doc.querySelectorAll("#dvRail .srow")][1].click();
+  row("The path").click();
   [...doc.querySelectorAll("#dvSheet .guide a")][0].click(); await sleep(30);
   ok(doc.querySelector("#dvSheet h1").textContent === "Help" && doc.getElementById("hp-path").classList.contains("hp-here"), "More in Help opens Help at that place");
-  [...doc.querySelectorAll("#dvRail .srow")][1].click();
-  // Shape it with an LLM
-  doc.querySelector("#dvRail .srow.plain").click();
+  row("The path").click();
+  // Shape it with an LLM, behind Bring in from outside
+  row("Bring in from outside").click();
   await until(() => doc.querySelector(".sh-answer"), "shape panel");
   btn($("dvSheet"), "Copy the prompt").click();
   await until(() => S("SH.prompt"), "prompt");
@@ -281,9 +285,9 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await until(() => (JSON.parse(txt(home, "cartridge.json")).steps[0].links || []).length, "link saved");
   const sl = JSON.parse(txt(home, "cartridge.json"));
   ok(sl.steps[0].links[0].to.startsWith("library:") && sl.steps[0].panels.length === 1 && !S(`Whole.check(${JSON.stringify(sl)}).errors.length`), "a step points to a library page, its page kept, and the check takes it");
-  doc.querySelector("#director .trail a.up").click();
-  await until(() => S("state.screen") === "whole", "back");
-  ok($("whTitle").textContent === "Our Home" && $("whGo").textContent === "Pack again", "back on its screen with the new name");
+  await S("whvLeave()");
+  await until(() => S("state.screen") === "whole" && !$("whGo").disabled, "back");
+  ok($("whTitle").textContent === "Our Home" && $("whGo").textContent === "Pack again", "back on its screen with the new name: " + $("whTitle").textContent + " / " + $("whGo").textContent);
 
   // Pictures: one for each item on the shelf, shown on its page and in the player
   $("whDirector").click(); await until(() => S("state.screen") === "director", "director again");
@@ -297,7 +301,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await S(`writeFile("Source/Pictures/${pid}.jpg", new Uint8Array([1, 2, 3]))`); await S(`writeFile("Source/Pictures/${pid}-square.jpg", new Uint8Array([4, 5]))`);
   S("picReset()");
   ok(!(await S("whUpToDate(WH.cart)")), "a new picture means the cartridge needs packing again");
-  doc.querySelector("#director .trail a.up").click(); await until(() => S("state.screen") === "whole", "back again");
+  await S("whvLeave()"); await until(() => S("state.screen") === "whole", "back again");
   await until(() => !$("whGo").disabled, "ready to pack"); await sleep(50);
   $("whGo").click(); await until(() => !S("WH.running") && !$("whRes").classList.contains("hidden"), "pack with pictures");
   ok(/with 1 picture/.test($("whLine").textContent), "the screen says the picture is in: " + $("whLine").textContent);
@@ -313,10 +317,10 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   // the old three still open on their own screens, their files untouched
   S(`show("home")`);
   $("startBtn").click(); await until(() => !$("cartPick").classList.contains("hidden"), "choice 2");
-  ok([...$("cartPick").querySelectorAll("button")].map((b) => b.textContent).includes("Home life"), "Open lists its folder with the others: " + [...$("cartPick").querySelectorAll("button")].map((b) => b.textContent).join(", "));
-  [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Bible readings").click();
-  await until(() => S("state.screen") === "readings", "readings");
-  ok(S("state.whole") === false && S("state.readings") === true, "the Bible opens its readings screen, as before");
+  ok([...$("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent).includes("Our Home"), "Home lists it with the others, by its title: " + [...$("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent).join(", "));
+  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Bible readings").querySelector("button").click();
+  await until(() => S("state.screen") === "director" || S("state.screen") === "readings", "readings");
+  ok(S("state.whole") === false && S("state.readings") === true, "the Bible opens as a readings cartridge, as before");
   const after = walk(sources);
   ok(Object.entries(oldBefore).every(([p, d]) => after[p] && Buffer.compare(Buffer.from(after[p].data), d) === 0), "the Bible's and the course's files are untouched");
 

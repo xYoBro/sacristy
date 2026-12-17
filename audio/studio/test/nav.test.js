@@ -60,7 +60,8 @@ const back = async () => { w.history.back(); await sleep(80); };
 const pick = async (name) => {
   S(`show("home")`); $("startBtn").click();
   await until(() => !$("cartPick").classList.contains("hidden"), "the list of cartridges");
-  [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === name).click();
+  const card = [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === name);
+  card.querySelector("button").click();
 };
 // What every screen's bar must be: Home first, this screen last, each name before it a way back.
 function barOk(want, what) {
@@ -92,27 +93,29 @@ function barOk(want, what) {
   await back();
   ok(scr() === "home", "the browser's Back goes home from it: " + scr());
 
-  /* ---------- a one-file cartridge: its page, Inbox and director's view ---------- */
+  /* ---------- a one-file cartridge: its page, its Inbox and Finish ---------- */
   $("newBtn").click(); await until(() => scr() === "newcart", "new cartridge 2");
   $("ncKind").value = "recordings"; $("ncKind").dispatchEvent(new w.Event("change"));
   $("ncName").value = "Home life"; $("ncMake").click();
-  await until(() => scr() === "whole", "the new cartridge's page");
-  barOk("Sacristan › Home life", "a one-file cartridge's page (where Game nights had no way back)");
-  $("whInbox").click(); await until(() => scr() === "inbox", "its Inbox");
+  await until(() => scr() === "director", "the new cartridge's page");
+  barOk("Sacristan › Home life", "a new cartridge opens on its own page, named as the cartridge");
+  await until(() => [...$("dvState").querySelectorAll("button")].some((x) => x.textContent === "Open the Inbox"), "the top bar's next step");
+  [...$("dvState").querySelectorAll("button")].find((x) => x.textContent === "Open the Inbox").click();
+  await until(() => scr() === "inbox", "its Inbox");
   barOk("Sacristan › Home life › Inbox", "the Inbox opened from the cartridge keeps the way you came");
-  up().click(); await until(() => scr() === "whole", "back to the page");
+  up().click(); await until(() => scr() === "director", "back to the page");
   ok(true, "one step back from that Inbox is the cartridge's page");
-  $("whDirector").click(); await until(() => scr() === "director", "its director's view");
-  barOk("Sacristan › Home life › Director's view", "the director's view");
+  await S("showWhole()"); await until(() => scr() === "whole", "Finish");
+  barOk("Sacristan › Home life › Finish", "Finish is a page under the cartridge's own");
   await back();
-  ok(scr() === "whole", "the browser's Back takes one step: director's view to the cartridge's page (" + scr() + ")");
-  await back();
-  ok(scr() === "home", "and one more: to Home (" + scr() + ")");
+  ok(scr() === "director", "the browser's Back takes one step: Finish to the cartridge's page (" + scr() + ")");
+  homeLink().click(); await until(() => scr() === "home", "home from the page");
   ok(!$("resumeBtn").classList.contains("hidden") && $("resumeBtn").textContent === "Continue “Home life”", "Home offers the open cartridge: " + $("resumeBtn").textContent);
   await back();
   ok(scr() === "home", "Back stops at Home");
-  $("resumeBtn").click(); await until(() => scr() === "whole", "Continue");
+  $("resumeBtn").click(); await until(() => scr() === "director", "Continue");
   ok(true, "Continue goes back to the cartridge's page");
+  await S("showWhole()"); await until(() => scr() === "whole", "Finish again");
 
   // leaving mid-work says why instead
   S("WH.running = true"); homeLink().click(); await sleep(40);
@@ -121,32 +124,38 @@ function barOk(want, what) {
   ok(scr() === "whole", "the browser's Back stays too");
   S("WH.running = false");
   await back();
-  ok(scr() === "home", "once it's done, Back goes home");
+  ok(scr() === "director", "once it's done, Back goes to the cartridge's page (" + scr() + ")");
+  homeLink().click(); await until(() => scr() === "home", "home after Finish");
 
-  /* ---------- a course: mic, days, a day, director's view ---------- */
-  await pick("Daily course"); await until(() => scr() === "setup", "setup");
-  const T = S("DATA.title"), steps = S("W.steps");
+  /* ---------- a course: its page, the mic, a day ---------- */
+  await pick("Daily course"); await until(() => scr() === "director", "the course's page");
+  const T = S("DATA.title");
+  barOk(`Sacristan › ${T}`, "a course opens on its own page, named as the cartridge");
+  ok(!!$("dvSheet").querySelector(".ol-map"), "the page opens on how it's built");
+  S("dvGo('day', DAYS[1])"); await sleep(40);
+  const rec = $("dvSheet").querySelector("button.dv-rec");
+  ok(rec && /^Record|Carry on recording|Record again/.test(rec.textContent), "a day's page has its Record button: " + (rec && rec.textContent));
+  rec.click(); await until(() => scr() === "setup", "setup");
   barOk(`Sacristan › ${T} › Set up the mic`, "setting up the mic");
-  up().click(); await until(() => scr() === "library", "the days");
-  barOk(`Sacristan › ${T}`, "the course's days");
+  up().click(); await until(() => scr() === "director", "the course's page from setup");
   ok(S("state.session") === null && !S("eng.stream"), "leaving the mic checks unfinished puts the mic down");
   S("state.day = DAYS[1]"); S(`show("done")`);
   barOk(`Sacristan › ${T} › ${S("DAYS[1].title")}`, "a finished day");
-  up().click(); await until(() => scr() === "library", "days again");
+  up().click(); await until(() => scr() === "director", "the page again");
   S("state.day = DAYS[2]"); S(`show("record")`);
   barOk(`Sacristan › ${T} › ${S("DAYS[2].title")}`, "recording a day");
   S("eng.recording = true"); up().click(); await sleep(40);
   ok(scr() === "record" && /A take is recording/.test($("toast").textContent), "while a take records, the bar stays and says why");
-  S("eng.recording = false"); up().click(); await until(() => scr() === "library", "days from record");
-  $("libDirector").click(); await until(() => scr() === "director", "course director");
-  barOk(`Sacristan › ${T} › Director's view`, "the course's director's view");
-  bar().querySelector("a.cart").click(); await until(() => scr() === "library", "days from director");
-  ok(true, "the cartridge's name goes to its " + steps.toLowerCase());
+  S("eng.recording = false"); up().click(); await until(() => scr() === "director", "the page from record");
+  await S("openLibrary()"); await until(() => scr() === "library", "the days to record");
+  barOk(`Sacristan › ${T} › Record`, "the list of days to record");
+  up().click(); await until(() => scr() === "director", "the page from the days");
+  ok(true, "the cartridge's name goes to its page");
 
   /* ---------- the Bible kind and workouts ---------- */
   await pick("Bible readings"); await until(() => scr() === "readings", "readings");
   const RT = S("RD.cart.title");
-  barOk(`Sacristan › ${RT}`, "a readings cartridge's page");
+  barOk(`Sacristan › ${RT} › Finish`, "a readings cartridge missing its files opens on Finish, which says what's missing");
   // (its director's view needs the Bible's own files; readings-studio.test.js goes back from it by the bar)
   homeLink().click(); await until(() => scr() === "home", "home from readings");
 

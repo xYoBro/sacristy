@@ -167,14 +167,14 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   }
   const before = text(get("Source/scripts.txt"));
 
-  // open Sacristy, skip the mic, open the director's view
-  $("startBtn").click(); await until(() => S("state.screen") === "setup", "setup");
-  ok(!$("newBtn").classList.contains("hidden"), "Home offers Start a new cartridge");
-  $("skipDirector").click(); await until(() => S("state.screen") === "director", "director");
-  ok(doc.querySelector("#director .trail a.cart").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the director's view lists every day of the cartridge, by week");
+  // open Sacristy: the cartridge opens on its own page, at How it's built
+  $("startBtn").click(); await until(() => S("state.screen") === "director", "director"); await sleep(30);
+  ok(!$("newBtn").classList.contains("hidden"), "Home offers + New cartridge");
+  ok(doc.querySelector("#dvSheet h1").textContent === "How it's built" && doc.querySelectorAll("#dvSheet .ol-box").length === 3, "the cartridge's page opens on How it's built: the path, the shelf and the library");
+  ok(doc.querySelector("#director .trail b").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the cartridge's page is named by the cartridge, and lists every day of it, by week");
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
-  ok(/1 day to finish/.test($("dvState").textContent) && byText("#dvState button", /Finish them/), "the top says what's left to do: " + $("dvState").textContent);
+  ok(/1 not finished yet/.test($("dvState").textContent) && byText("#dvState button.primary", /^Finish Day 2$/) && byText("#dvState button", /^Record Day 0|^Record Intro|^Record/), "the top says what's left to do, with Record beside it: " + $("dvState").textContent);
   // Help, at the foot of the list: how this screen works and the questions, the days unchanged
   click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Help")); await sleep(20);
   ok(doc.querySelector("#dvSheet h1").textContent === "Help" && byText("#dvSheet .sl .name", /The screen/) && doc.querySelectorAll("#dvSheet .hp-q").length >= 4 && !byText("#dvSheet .hp-q summary", /join this cartridge/), "Help says how this screen works, with the questions that fit it");
@@ -182,7 +182,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
 
   // Day 2, part 2: new words
   click([...doc.querySelectorAll("#dvRail .srow:not(.plain)")][2]); await sleep(20);
-  ok(doc.querySelector("#dvSheet h1").textContent.startsWith("Breathing") && byText("#dvSheet .sl .name", /The recording/) && byText("#dvSheet .sl .name", /Around it/), "a day shows what it's for, the recording, around it, and for you only");
+  ok(doc.querySelector("#dvSheet h1").textContent.startsWith("Breathing") && byText("#dvSheet .sl .name", /What you read/) && byText("#dvSheet .sl .name", /What they get with it/) && byText("#dvSheet .headrow button", /Record/), "a day shows what it's for, what you read, what they get with it, and for you only, with Record at its top");
   const p2 = data.days[2].items.filter((x) => x.t === "part")[1];
   S(`dv.edit = ${JSON.stringify(p2.id)}; dvRender();`); await sleep(20);
   const ta = doc.querySelector("#dvSheet .part.editing textarea");
@@ -264,7 +264,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   S(`dv.cartSheet = false; dv.edit = null; dvRender()`); await sleep(20);
 
   // update the cartridge: verger.json with the page's picture inside
-  await until(() => byText("#dvState button", /Update the cartridge|Finish them|Record it/), "state button");
+  await until(() => byText("#dvState button", /Update the cartridge|Finish|Record/), "state button");
   await S("buildDisc()");
   const zip = walk(library)["A Short Pause.verger.zip"], zs = Buffer.from(zip.data).toString("latin1");
   ok(zs.includes("pages/chair.png") && zs.includes("verger.json"), "the packed cartridge carries the page's picture");
@@ -298,11 +298,12 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");
 
   // bring in a scripts.txt edited elsewhere: a look first, then saved, recordings following their words
-  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in a script")); await sleep(20);
-  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in a script" && [...doc.querySelectorAll("#dvRail .srow")].indexOf(doc.querySelector("#dvRail .srow.on")) === 2, "Bring in a script has its own row near the top of the rail, under The cartridge itself and Pictures");
+  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in from outside")); await sleep(20);
+  const railRows = [...doc.querySelectorAll("#dvRail .srow")].map((r) => r.textContent);
+  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in from outside" && railRows.slice(0, 3).join("|") === "How it's built|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Bring in from outside|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Bring in from outside", "the rail runs in the same order as every cartridge: How it's built, Name and pace, Pictures, the path, then Bring in from outside and Help: " + railRows.join(", "));
   ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 1 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for one file at a time, by name, and waits for one before it looks");
   S(`dv.cartSheet = true; dv.bringSheet = false; dvRender()`); await sleep(20);
-  ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside The cartridge itself any more");
+  ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside Name and pace");
   S(`dv.cartSheet = false; dv.bringSheet = true; dvRender()`); await sleep(20);
   const nowB = text(get("Source/scripts.txt")), dB = S("DAYS[1]"), mB0 = JSON.parse(text(get(`takes/${dB.folder}/manifest.json`)));
   const brought = nowB.replace(/(=== DAY 1[^]*?)~ 2:00/, "$1~ 1:00\nIf you've wandered, come back.\n~ 0:57");
@@ -325,7 +326,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   // the library: each page in the rail opens, as the phone shows it, with the days that link to it
   S(`DISC.library = [{ id: "rosary", title: "The rosary", blocks: [{ t: "h", text: "How to pray it" }, { t: "ol", items: ["One", "Two"] }, { t: "prayer", text: "**V.** Pray for us.\\n**R.** Amen." }, { t: "link", text: "Back", to: "library:rosary" }] }]; W.library = "Prayers"; DAYS[1].guide = "rosary"; dvRender()`); await sleep(20);
   const libRow = [...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "The rosary");
-  ok(libRow && byText("#dvRail h4", /^Prayers$/), "the rail lists the library's pages under its own name");
+  ok(libRow && byText("#dvRail h4", /^Prayerspages, any time$/), "the rail lists the library's pages under its own name");
   click(libRow); await sleep(20);
   ok(doc.querySelector("#dvSheet h1").textContent === "The rosary" && libRow.isConnected === false && doc.querySelector("#dvRail .srow.plain.on").textContent === "The rosary", "a page's row opens the page, and stays lit");
   ok(doc.querySelectorAll("#dvSheet .lib ol li").length === 2 && doc.querySelector("#dvSheet .lib p.prayer strong").textContent === "V." && doc.querySelector("#dvSheet .lib p.prayer br"), "the page reads as the phone shows it: lists, prayers, bold and line breaks");

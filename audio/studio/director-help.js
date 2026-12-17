@@ -43,7 +43,7 @@ const HP_PLACES = {
 
 // Answers. [question, answer, kinds it applies to]
 const HP_FAQ = [
-  ["How do I get back?", "Press a name in the line at the very top: the one before Director's view goes back to the cartridge's page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
+  ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
   ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],

@@ -104,7 +104,9 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     pickFolder = library;   // the Cartridges folder: its one cartridge in Sources opens
   }
   if (mode === "new") gumFail = { name: "NotAllowedError", msg: "Permission denied" };
-  $("startBtn").click(); await until(() => S("state.screen") === "setup", "setup");
+  $("startBtn").click(); await until(() => S("state.screen") === "director" && $("dvState").querySelector("button.primary"), "the course's page");
+  ok(/^Record /.test($("dvState").querySelector("button.primary").textContent), "the course opens on its own page, its next recording on top: " + $("dvState").textContent);
+  $("dvState").querySelector("button.primary").click(); await until(() => S("state.screen") === "setup", "setup");
   { // the page's words come from the cartridge folder: no tokens left, no hard "day"/"course" in the page text
     ok(S("state.root") === root && S("DATA.title") === TITLE && S("DAYS.length") === 91, "the Cartridges folder opens the cartridge in Sources, read from its own scripts");
     ok(doc.title === "Sacristan · " + TITLE && S("DISC.steps.length") === 91 && S("DISC_NAME") === TITLE + ".verger.zip", "title, disc and names from cartridge.json");
@@ -160,7 +162,9 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   warp = 1; await until(() => !$("roomNext").classList.contains("hidden"), "room");
   if (mode === "new") ok(!$("roomPlay").classList.contains("hidden"), "room tone has Play it back");
   ok(/dB/.test($("roomRes").textContent) && !/I heard/.test($("roomRes").textContent), "a still room tone, no sounds heard in it: " + $("roomRes").textContent);
-  $("roomNext").click(); await until(() => S("state.screen") === "library", "library");
+  $("roomNext").click(); await until(() => S("state.screen") === "record", "the day the top button picked");
+  ok(S("state.day && state.day.id") === S("DAYS[0].id"), "after the room tone, the day picked on the cartridge's page opens: " + S("state.day && state.day.id"));
+  await S("openLibrary()"); await until(() => S("state.screen") === "library", "library");
   if (mode === "new") ok($("cNext").textContent === "Record next: Before Day 1 · " + S("DAYS[0].theme"), "library offers the next day: " + $("cNext").textContent);
   const day = S("DAYS[1]"); // Day 1
   doc.querySelectorAll(".day")[1].click(); await until(() => S("state.screen") === "record", "record");
@@ -284,7 +288,8 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   }
   if (mode === "new") {
     ok(/Day 1 is recorded/.test($("doneTitle").textContent) && /1 of 91 recorded · Stage 1: 1 of 11/.test($("doneSub").textContent), "day done shows progress: " + $("doneSub").textContent);
-    S("state.manifests = {}"); $("toLib").click(); await until(() => S("state.screen") === "library", "lib");
+    S("state.manifests = {}"); $("toLib").click(); await until(() => S("state.screen") === "director", "the cartridge's page");
+    await S("openLibrary()"); await until(() => S("state.screen") === "library", "lib");
     await sleep(20); const hb = doc.querySelectorAll(".day")[1].querySelector(".hear");
     ok(!!hb && doc.querySelectorAll(".hear").length === 1, "library: ▶ beside the finished day only");
     hb.click(); await sleep(20); ok(!$("fin").classList.contains("hidden") && /Day 1/.test($("finT").textContent) && S("eng.playingId") === "fin", "▶ plays it from the library");
@@ -312,7 +317,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     // back later the same day: today's room tone is offered
     const sid = S("state.session.id"); S("state.session = null"); await S("offerRoomReuse()");
     ok(!$("roomReuse").classList.contains("hidden") && /^Use the one from /.test($("roomReuse").textContent), "same mic and level within hours: room tone reuse offered: " + $("roomReuse").textContent);
-    $("roomReuse").click(); await until(() => S("state.screen") === "library", "lib reuse");
+    $("roomReuse").click(); await until(() => S("state.screen") === "director", "reuse goes on to the cartridge's page");
     ok(S("state.session.id") === sid, "reuse keeps the earlier session (and its room tone)");
     S("levelSamples.speechDb += 6"); S("state.session = null"); await S("offerRoomReuse()");
     ok($("roomReuse").classList.contains("hidden"), "not offered when the level changed");

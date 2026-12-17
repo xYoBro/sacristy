@@ -230,7 +230,7 @@ const Sort = (() => {
     // a new cartridge nothing goes into isn't made
     const used = new Set(out.flatMap((c) => (c.kind === "whole" && c.to.isNew ? [key(c.to.cart)] : c.kind === "split" ? c.parts.filter((p) => !p.leave && p.isNew).map((p) => key(p.cart)) : [])));
     const fresh = [...made.entries()].filter(([k]) => used.has(k)).map(([, v]) => v);
-    for (const c of fresh) if (!clean(c.brief.for) && !clean(c.brief.why)) notes.push(`The new cartridge ${c.title} has no brief, so later sorting has less to go on. Add one in its director's view.`);
+    for (const c of fresh) if (!clean(c.brief.for) && !clean(c.brief.why)) notes.push(`The new cartridge ${c.title} has no brief, so later sorting has less to go on. Add one on its page.`);
     return { cards: out, carts: { new: fresh, briefs }, notes };
   }
 

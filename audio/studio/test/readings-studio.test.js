@@ -126,11 +126,11 @@ async function rememberedSacristy() {
   ok($2("resumeBtn").textContent === "Continue “Daily course”" && $2("startBtn").textContent === "Open something else", "home: Continue the course, or Open something else");
   $2("startBtn").click();
   await until(() => !$2("cartPick").classList.contains("hidden"), "choice of cartridges");
-  const btns = [...$2("cartPick").querySelectorAll("button")].map((b) => b.textContent);
+  const btns = [...$2("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent);
   ok(picked === 0 && btns.join("|") === "Bible readings|Daily course", "Open something else lists the folder's cartridges without asking for the folder: " + btns.join(", "));
-  $2("cartPick").querySelector("button").click();
-  await until(() => d2.window.eval("state.screen") === "readings" && !$2("rdGo").disabled, "Bible opened");
-  ok($2("rdGo").textContent === "Finish and pack", "picking the Bible opens its Finish and pack screen");
+  $2("cartPick").querySelector(".hm-card button").click();
+  await until(() => d2.window.eval("state.screen") === "director" && $2("dvState").querySelector("button"), "Bible opened");
+  ok($2("dvSheet").querySelector("h1").textContent === "How it's built" && /Finish and pack|Update the cartridge/.test($2("dvState").textContent), "picking the Bible opens its own page, how it's built, with its next step on top: " + $2("dvState").textContent);
   d2.window.close();
 }
 
@@ -139,9 +139,12 @@ async function rememberedSacristy() {
   await sleep(50);
   $("startBtn").click();
   await until(() => !$("cartPick").classList.contains("hidden"), "choice");
-  [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Bible readings").click();
+  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Bible readings").querySelector("button").click();
+  await until(() => S("state.screen") === "director", "the Bible's page");
+  ok(S("state.readings") === true && !S("eng.stream"), "Sacristy with the Bible opens its own page, no mic step");
+  await S("showReadings()");
   await until(() => S("state.screen") === "readings" && !$("rdGo").disabled || !$("rdRes").classList.contains("hidden"), "readings screen");
-  ok(S("state.screen") === "readings" && S("state.readings") === true, "Sacristy with the Bible opens the readings screen, no mic step");
+  ok(S("state.screen") === "readings", "its Finish page opens from there");
   ok($("rdTitle").textContent === "The Bible" && doc.title === "Sacristan · The Bible", "title from cartridge.json");
   ok(/5 recordings in 3 books, on 3 days/.test($("rdSub").textContent), "counts the recordings: " + $("rdSub").textContent);
   ok($("rdGo").textContent === "Finish and pack" && /0 of 5/.test($("rdBig").textContent), "nothing finished yet: " + $("rdBig").textContent);
@@ -217,9 +220,11 @@ async function rememberedSacristy() {
     const save = async () => { btn(sheet(), "Save").click(); await sleep(40); };
     const srow = (re) => [...rail().querySelectorAll(".srow")].find((r) => re.test(r.textContent));
     const plan = () => new TextDecoder().decode(walk(library)["Sources/Bible readings/Source/plan.tsv"].data);
+    const pathGrp = () => [...rail().querySelectorAll(".grp")].find((g) => /^The path/.test(g.textContent));
     $("rdDirector").click(); await sleep(40);
-    ok(S("state.screen") === "director" && /The days, one a day/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /Lists on the Books tab/.test(rail().textContent), "Director's view opens with the days by period, then the lists: " + rail().textContent.slice(0, 120));
-    ok(/In the cartridge/.test($("dvState").textContent), "it knows the cartridge is up to date: " + $("dvState").textContent);
+    ok(S("state.screen") === "director" && sheet().querySelector("h1").textContent === "How it's built" && /The pathin order, one a day/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /The shelfany time, on the Books tab/.test(rail().textContent), "the Bible's page opens on how it's built, the days by period, then the shelf's lists: " + rail().textContent.slice(0, 120));
+    ok(/^✓/.test($("dvState").textContent), "it knows the cartridge is up to date: " + $("dvState").textContent);
+    srow(/Early World/).click(); await sleep(20);
     ok(/Day 1/.test(sheet().textContent) && /Plays Genesis 1, Psalm 1:1-3/.test(sheet().textContent) && /What did God make first\?/.test(sheet().textContent), "a period shows each day: its readings, what it plays, its question");
     srow(/Stories/).click(); await sleep(20);
     ok(/Plays Genesis 1, Genesis 2/.test(sheet().textContent) && /Plays Psalm 2/.test(sheet().textContent), "each entry says what it plays");
@@ -235,7 +240,7 @@ async function rememberedSacristy() {
     ok(Object.keys(walk(library)).some((k) => /Source\/Older versions\/lists .*\.tsv$/.test(k)), "the earlier list is kept in Source › Older versions");
     ok(sheet().querySelectorAll("input.dv-input").length === 2, "after adding one, the next is ready to write");
     btn(sheet(), "Cancel").click(); await sleep(20);
-    ok(/Changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating");
+    ok(/changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating");
     link(rail(), "+ New list").click(); await sleep(20);
     type(sheet().querySelector("input.dv-input"), "Wisdom"); await save();
     ins = sheet().querySelectorAll("input.dv-input"); type(ins[0], "Rest"); type(ins[1], "Psalm 2"); await save();
@@ -262,9 +267,9 @@ async function rememberedSacristy() {
     [...sheet().querySelectorAll(".r")].find((r) => /Day 4/.test(r.textContent)).querySelector("a.e").click(); await sleep(20);
     link(sheet(), "Start a new period here").click(); await sleep(20);
     type(sheet().querySelector(".askbox input.dv-input"), "Exodus"); btn(sheet().querySelector(".askbox"), "Save").click(); await sleep(40);
-    ok(/\n4\tExodus\tGenesis 2\n$/.test(plan()) && rail().querySelectorAll(".grp")[0].querySelectorAll(".srow").length === 3 && /Exodus/.test(sheet().querySelector("h1").textContent), "a period can be split at a day, and opens: " + sheet().querySelector("h1").textContent);
+    ok(/\n4\tExodus\tGenesis 2\n$/.test(plan()) && pathGrp().querySelectorAll(".srow").length === 3 && /Exodus/.test(sheet().querySelector("h1").textContent), "a period can be split at a day, and opens: " + sheet().querySelector("h1").textContent);
     link(sheet(), "Rename").click(); await sleep(20); type(sheet().querySelector("input.dv-input"), "Patriarchs"); await save();
-    ok(/\n4\tPatriarchs\tGenesis 2\n$/.test(plan()) && rail().querySelectorAll(".grp")[0].querySelectorAll(".srow").length === 2, "naming it like the period before joins them again");
+    ok(/\n4\tPatriarchs\tGenesis 2\n$/.test(plan()) && pathGrp().querySelectorAll(".srow").length === 2, "naming it like the period before joins them again");
     srow(/Patriarchs/).click(); await sleep(20);
     [...sheet().querySelectorAll(".r")].find((r) => /Day 4/.test(r.textContent)).querySelector("a.e").click(); await sleep(20);
     link(sheet(), "Remove").click(); await sleep(40);
@@ -277,7 +282,7 @@ async function rememberedSacristy() {
     srow(/^Help$/).click(); await sleep(20);
     ok(sheet().querySelector("h1").textContent === "Help" && /The screen/.test(sheet().textContent) && sheet().querySelectorAll(".hp-q").length >= 4 && srow(/^Help$/).classList.contains("on"), "Help opens on the right, with how this screen works and the questions");
     // the cartridge itself: how a listener moves through it
-    srow(/The cartridge itself/).click(); await sleep(20);
+    srow(/^Name and pace$/).click(); await sleep(20);
     ok(/Moving through/.test(sheet().textContent) && /Days heard straight through the first time; the Books tab free to move/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
     link(sheet(), "Edit").click(); await sleep(20);
     sheet().querySelector("select").value = "anywhere"; btn(sheet(), "Save").click(); await sleep(40);
@@ -289,9 +294,9 @@ async function rememberedSacristy() {
     ok(man3.seek === "anywhere" && man3.steps[2].carry === "Who keeps you?" && man3.steps[2].title === "Psalm 2 · Genesis 1" && man3.steps.length === 3, "and the days as they are now, and how to move through them");
     ok(man3.collection.sections[0].title === "Wisdom" && man3.collection.sections[1].items.map((i) => i.title).join(", ") === "The first days, The second psalm, Light", "Update the cartridge packs the lists as they are now: " + man3.collection.sections.map((x) => x.title).join(", "));
     $("rdDirector").click(); await sleep(40);
-    ok(/In the cartridge/.test($("dvState").textContent), "and the top bar agrees");
+    ok(/^✓/.test($("dvState").textContent), "and the top bar agrees: " + $("dvState").textContent);
     // the shelf's doors: which first, their names, or one plain list
-    srow(/The cartridge itself/).click(); await sleep(20);
+    srow(/^Name and pace$/).click(); await sleep(20);
     const doorsRow = () => [...sheet().querySelectorAll(".r")].find((r) => /The Books tab/.test(r.textContent));
     ok(/Two doors: Selections \(counted in readings\), then Every book \(counted in books\)/.test(doorsRow().textContent), "the Books tab row: two doors, the lists first, by default, with how each counts");
     doorsRow().querySelector("a.e").click(); await sleep(20);
@@ -308,7 +313,7 @@ async function rememberedSacristy() {
     await until(() => !S("RD.running"), "update with the doors changed");
     const man4 = JSON.parse(new TextDecoder().decode(unzip(walk(library)["The Bible.verger.zip"].data)["verger.json"].data)).collection;
     ok(man4.doors.map((d) => `${d.title} (${d.items})`).join(", ") === "The whole Bible (books), Favorites (passages)" && man4.sections[0].door === "books", "packed with the books' door first, its sections first too");
-    $("rdDirector").click(); await sleep(40); srow(/The cartridge itself/).click(); await sleep(20);
+    $("rdDirector").click(); await sleep(40); srow(/^Name and pace$/).click(); await sleep(20);
     doorsRow().querySelector("a.e").click(); await sleep(20);
     doorsRow().querySelector("select").value = "one"; btn(sheet(), "Save").click(); await sleep(40);
     ok(JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/cartridge.json"].data)).readings.doors === false && /One list/.test(doorsRow().textContent), "One list: doors off");
@@ -323,7 +328,7 @@ async function rememberedSacristy() {
     // Ask an LLM: copy a prompt, paste the answer, every line checked before it's saved
     let copied = ""; Object.defineProperty(w.navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { copied = t; } } });
     const ask = (id) => $(id), useIt = async () => { ask("rdvAskUse").click(); await sleep(60); };
-    srow(/Ask an LLM/).click(); await sleep(20);
+    srow(/^Bring in from outside$/).click(); await sleep(20);
     ask("rdvAskCopy").click(); await sleep(20);
     ok(/Genesis 1-2/.test(copied) && /Psalm 1-2/.test(copied) && /one line per day: its number, a tab, the question/.test(copied) && /“The Bible”/.test(copied), "the prompt lists the recordings there are and the one shape to answer in");
     type(ask("rdvAskAnswer"), "Here you go:\n```\n1\tWhat did you notice first?\n9\tAnything?\n```");
@@ -332,7 +337,7 @@ async function rememberedSacristy() {
     ok(/^1 question/.test(ask("rdvAskCheck").textContent) && !ask("rdvAskUse").disabled, "a table answer is read too: " + ask("rdvAskCheck").textContent);
     await useIt();
     ok(/^1\t[^\t]+\t[^\t]+\tWhat did you notice first\?$/m.test(plan()) && S("rdv.view") === "plan", "Use it saves the question and shows the days");
-    srow(/Ask an LLM/).click(); await sleep(20);
+    srow(/^Bring in from outside$/).click(); await sleep(20);
     ask("rdvAskKind").value = "plan"; ask("rdvAskKind").dispatchEvent(new w.Event("change")); await sleep(20);
     const rows = plan().split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
     type(ask("rdvAskAnswer"), rows.map((r) => [r[0], "Beginnings", r[2], ...r.slice(3)].join("\t")).join("\n") + "\n4\tBeginnings\tGenesis 9");
@@ -341,7 +346,7 @@ async function rememberedSacristy() {
     ok(/^3 days in 1 part\. Every reading plays/.test(ask("rdvAskCheck").textContent), "the whole plan back: " + ask("rdvAskCheck").textContent);
     await useIt();
     ok(plan().split("\n").filter((l) => l && !l.startsWith("#")).every((l) => l.split("\t")[1] === "Beginnings") && Object.keys(walk(library)).some((k) => /Source\/Older versions\/plan /.test(k)), "the plan is saved, the earlier one kept");
-    srow(/Ask an LLM/).click(); await sleep(20);
+    srow(/^Bring in from outside$/).click(); await sleep(20);
     ask("rdvAskKind").value = "list"; ask("rdvAskKind").dispatchEvent(new w.Event("change")); await sleep(20);
     ask("rdvAskCopy").click(); await sleep(20);
     ok(/one line per entry: the list's name, a tab, the entry's title/.test(copied), "a list prompt asks for name, title, readings");
@@ -352,8 +357,7 @@ async function rememberedSacristy() {
     type(ask("rdvAskAnswer"), "Comfort\tThe shepherd\tPsalm 2\nComfort\tThe beginning\tGenesis 1");
     await useIt();
     ok(/^Comfort\tThe shepherd\tPsalm 2$/m.test(lists()) && /Light/.test(lists()) && S("rdv.view") === "list", "the list is saved beside the others");
-    doc.querySelector("#director .trail a.up").click(); await sleep(40);
-    ok(S("state.screen") === "readings", "← goes back to the readings screen");
+    ok([...doc.querySelectorAll("#director .trail a.tr, #director .trail b")].map((x) => x.textContent).join(" › ") === "Sacristan › The Bible", "its page is named as the cartridge, one step from Home");
   }
 
   // a recording the reader re-exports (new date): only that one is made again
@@ -445,7 +449,8 @@ async function rememberedSacristy() {
     ok(/3 books, 4 chapters, 2 days at 2 a day/.test(sum) && $("ncName").value === "Psalms and Wisdom", "the folder is read by name: " + sum.split("\n")[0]);
     ok(/2 files aren't named like a chapter/.test(sum) && /Psalm 3 take 2\.m4a/.test(sum) && /rename it/.test(sum), "files named some other way are listed, with what to do: " + sum.split("\n")[1]);
     $("ncRNarr").value = "A Reader"; $("ncMake").click();
-    await until(() => S("state.screen") === "readings" && /recordings in/.test($("rdSub").textContent), "new readings open", 8000);
+    await until(() => S("state.screen") === "director", "new readings open on their page", 8000);
+    await S("showReadings()"); await until(() => S("state.screen") === "readings" && /recordings in/.test($("rdSub").textContent), "its Finish page", 8000);
     const nr = sources.e.get("Psalms and Wisdom"), ncj = JSON.parse(txt(nr, "cartridge.json")), all = walk(nr);
     ok(ncj.readings && ncj.narrator === "A Reader" && ncj.code === "PAW" && ncj.pace === "daily", "its cartridge.json is a readings cartridge");
     ok(Buffer.from(all["Chapters/01 Wisdom/19 Psalms/Psalm 1.m4a"].data).equals(Buffer.from(r1)) && Buffer.from(all["Chapters/01 Wisdom/19 Psalms/Psalm 2.m4a"].data).equals(Buffer.from(r2)) && all["Chapters/02 Letters/57 Jude/Jude.m4a"], "the recordings are copied in, folders and all");

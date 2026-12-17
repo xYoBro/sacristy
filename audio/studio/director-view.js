@@ -2,13 +2,13 @@
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { bringPick: null, di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, busy: false, warn: [], bring: null };
+const dv = { bringPick: null, di: 0, edit: null, menu: false, ask: null, err: "", built: false, cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, busy: false, warn: [], bring: null };
 // Where the sheet is: one place at a time. dvGo opens one, from the rail, and closes whatever was open before.
-const DV_CLOSED = () => ({ cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, edit: null, menu: false, ask: null, err: "" });
+const DV_CLOSED = () => ({ built: false, cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, edit: null, menu: false, ask: null, err: "" });
 function dvGo(o) { Object.assign(dv, DV_CLOSED(), o); if (o.pics && typeof PIC !== "undefined") PIC.edit = null; dvRender(false); window.scrollTo(0, 0); }
 const dvAdding = () => dv.ask && dv.ask.kind === "add";
 // What the sheet shows now, so the rail can light the row that opened it.
-const dvPlace = () => dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
+const dvPlace = () => dv.built ? "built" : dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -141,7 +141,7 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  Object.assign(dv, DV_CLOSED());
+  Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
@@ -151,49 +151,49 @@ async function openDirector(d) {
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
   dvState(); dvRail();
-  ({ help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
+  ({ built: dvBuiltSheet, help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
   if (keepScroll) window.scrollTo(0, y);
 }
+// The next step to record: a half-done step first, else the first not started (the same as the Record list's).
+const dvNextRec = () => DAYS.find((x) => dayStatus(x).cls === "part") || DAYS.find((x) => x.parts && !["done", "sent", "redo"].includes(dayStatus(x).cls));
+// The one next step, on top: a part to record again, then steps recorded and not finished, then the next to record,
+// then changes the phones don't have yet. What it says is kept for Home's card (outline.js).
 async function dvState() {
-  const st = $("dvState"); st.innerHTML = "";
+  const rec = DAYS.filter((d) => d.parts), got = rec.filter((d) => ["done", "sent", "redo"].includes(dayStatus(d).cls)).length;
+  const nx = dvNextRec(), recNx = nx ? { text: `Record ${nx.title}`, go: () => openDay(nx), quiet: true } : null;
+  const counted = rec.length ? `${got} of ${rec.length} recorded` : `${DAYS.length} ${DAYS.length === 1 ? T.step : T.steps} to read`;
   const again = DAYS.flatMap((d) => dvAgain(d).map((p) => [d, p]));
   if (again.length) {
-    st.append(dvEl("span", "", `${again.length} ${again.length === 1 ? "part" : "parts"} to record again`));
-    const b = dvEl("button", "btn dv-redb", "Record it");
-    b.onclick = () => { const [d, p] = again[0]; openDay(d, partsOf(d).indexOf(p)); };
-    st.append(b); return;
+    const [d, p] = again[0];
+    return olBar(`${again.length} ${again.length === 1 ? "part" : "parts"} to record again`, { buttons: [{ text: "Record it", red: true, go: () => openDay(d, partsOf(d).indexOf(p)) }], next: `Record ${d.title} part ${p.p} again` });
   }
   const ready = DAYS.filter((d) => dayStatus(d).cls === "done");
-  if (ready.length) {
-    st.append(dvEl("span", "", `${ready.length} ${ready.length === 1 ? T.step : T.steps} to finish`));
-    const b = dvEl("button", "btn primary", "Finish them"); b.onclick = packAll; st.append(b); return;
-  }
+  if (ready.length) return olBar(`${counted} · ${ready.length} not finished yet`, { buttons: [{ text: `Finish ${ready.length === 1 ? ready[0].title : `${ready.length} ${T.steps}`}`, go: packAll }].concat(recNx ? [recNx] : []), next: `Finish ${ready.length} ${ready.length === 1 ? T.step : T.steps}` });
   const finished = DAYS.some((d) => ["sent", "redo"].includes(dayStatus(d).cls)), packed = await dvPackedSig();
-  const reads = DAYS.some((d) => !d.parts);
-  if ((finished || reads) && packed !== dvSig()) {
-    st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-    const b = dvEl("button", "btn primary", "Update the cartridge");
-    b.onclick = async () => {
-      if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
-      try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
-      catch (e) { toast(`Couldn't update it: ${e.message || e}`); }
-      state.busy = false; dvState();
-    };
-    st.append(b); return;
-  }
-  st.append(dvEl("span", "ok", "✓ Checked, ready to record"));
+  const reads = DAYS.some((d) => !d.parts), stale = (finished || reads) && packed !== dvSig();
+  const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
+    const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
+    try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
+    catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
+    state.busy = false; dvState();
+  } };
+  if (nx) return olBar(`${counted} · next is ${nx.title}, ${nx.theme}`, { buttons: [{ text: `Record ${nx.title}`, go: () => openDay(nx) }].concat(stale ? [update] : []), next: `Record ${nx.title} · ${nx.theme}` });
+  if (stale) return olBar(`${counted} · changes not in the cartridge yet`, { buttons: [update], next: "Update the cartridge" });
+  olBar(rec.length ? `✓ Every ${T.step} recorded and in the cartridge` : "✓ In the cartridge", { cls: "ok" });
 }
 function dvRail() {
   const rail = $("dvRail"), top = rail.scrollTop, at = dvPlace(); rail.innerHTML = "";
-  const row = (name, on, go) => { const r = dvEl("div", "srow plain" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", name)); r.onclick = go; return r; };
-  // the cartridge as a whole: its settings, its pictures, and the door for a script edited elsewhere
-  rail.append(row("The cartridge itself", at === "cart", () => dvGo({ cartSheet: true })),
-    row("Pictures", at === "pics", () => dvGo({ pics: true })),
-    row("Bring in a script", at === "bring", () => dvGo({ bringSheet: true })));
+  const row = olRow;
+  // the same outline as every cartridge (outline.js): the map, its name and pace, its pictures; then the path, the
+  // library, and the door for a script edited elsewhere
+  olTop(rail, at, { built: () => dvGo({ built: true }), cart: () => dvGo({ cartSheet: true }), pics: () => dvGo({ pics: true }) });
+  const path = dvEl("div", "grp ol-place"); path.style.marginTop = "26px";
+  path.append(olHead("The path", CART.pace === "daily" ? `in order, one a ${T.step === "day" ? "day" : "day"}` : "in order"));
+  rail.append(path);
   const adding = dvAdding() ? dv.ask : null, lit = (r) => { r.classList.add("on", "dv-new"); return r; };
   const newRow = () => { const r = dvEl("div", "srow"); r.append(dvEl("i", "dot"), dvEl("span", "lab", "New"), dvEl("span", "th", `A new ${T.step}`)); return lit(r); };
   for (const g of DATA.stages) {
-    const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
+    const box = dvEl("div", "grp"); box.style.marginTop = "10px"; box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
       const r = dvEl("div", "srow" + (at === "step" && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
@@ -203,7 +203,7 @@ function dvRail() {
     // adding here: the new step stands lit where it will go, and the sheet asks what kind it is
     if (adding && adding.group.n === g.n) box.append(newRow());
     else {
-      const add = dvEl("a", "add", `+ Add a ${T.step}`);
+      const add = dvEl("a", "add", `+ Add a ${T.step} to ${W.group} ${g.n}`);
       add.onclick = () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === g.n).pop()) + 1, group: g });
       box.append(add);
     }
@@ -218,13 +218,11 @@ function dvRail() {
   }
   // the library: pages the listener opens any time, on their own tab; each opens here
   if (DISC.library && DISC.library.length) {
-    const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(dvEl("h4", "", W.library));
+    const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(olHead(W.library === "Library" ? "The library" : W.library, "pages, any time"));
     for (const p of DISC.library) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
     rail.append(lib);
   }
-  const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
-  hb.append(hpRow(at === "help", () => dvGo({ help: true })));
-  rail.append(hb);
+  olFoot(rail, at, { bring: () => dvGo({ bringSheet: true }), help: () => dvGo({ help: true }) });
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
     if (c === "read" && !DAYS.some((d) => !d.parts)) continue;
@@ -303,6 +301,12 @@ function dvSheet() {
   const hr = dvEl("div", "headrow");
   if (dv.edit === "theme") { const b = dvEl("div", "piece"); dvEditor(b, { value: d.theme, input: true, save: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })) : "Give it a name." }); hr.append(b); }
   else { const h = dvEl("h1", "", d.theme); const e = dvEditLink("Rename", "theme"); e.className = "rn"; h.append(e); hr.append(h); }
+  // Record, on the step itself: the mic checks come first when today's aren't done (openDay)
+  if (d.parts && dv.edit !== "theme") {
+    const cls = st.cls, b = dvEl("button", "btn" + (["sent", "redo"].includes(cls) ? "" : " primary") + " dv-rec",
+      cls === "part" ? "Carry on recording" : ["sent", "redo", "done"].includes(cls) ? "Record again" : `Record ${d.title}`);
+    b.onclick = () => openDay(d); hr.append(b);
+  }
   hr.append(dvMenu(d, di)); sh.append(hr);
   if (dv.ask) sh.append(dvAskBox());
   // meta: minutes, reading pace, where it stands
@@ -334,7 +338,7 @@ function dvSheet() {
   dvYours(sh, d, di);
 }
 function dvRecording(sh, d, di) {
-  const s2 = dvSection(sh, "The recording", true, "Read in this order. Each part is one take.");
+  const s2 = dvSection(sh, "What you read", true, "Read aloud in this order. Each part is one take.");
   if (dv.edit === "script") {
     const box = dvEl("div", "piece"); s2.append(box);
     const text = d.items.map((it) => (it.t === "bell" ? "* bell" : it.t === "sil" ? `~ ${dvClock(it.s)}` : Director.partText(it))).join("\n");
@@ -392,7 +396,7 @@ function dvSetScript(text, di, typed) {
   return { text: doc.bom + L.join(doc.eol), follow: doc.days.map((_, i) => i) };
 }
 function dvReading(sh, d, di) {
-  const s = dvSection(sh, "The words to read", true, "Shown on the step. The listener reads them, then taps Done.");
+  const s = dvSection(sh, "What they read", true, "Words only, nothing to record. The listener reads them, then taps Done.");
   const box = dvEl("div", "piece read");
   if (dv.edit === "text") dvEditor(box, { value: (d.text || []).join("\n\n"), rows: 8, tip: "A blank line starts a new paragraph",
     live: (v) => { const n = dvWords(v); return n ? `${n} words, ${dvReadTime(n * 0.8)} to read` : ""; },
@@ -401,7 +405,7 @@ function dvReading(sh, d, di) {
   s.append(box);
 }
 function dvAround(sh, d, di) {
-  const s3 = dvSection(sh, "Around it", false, "What the listener sees beside the " + (d.parts ? "recording" : "words")), rows = dvRows(s3);
+  const s3 = dvSection(sh, "What they get with it", false, "Shown beside the " + (d.parts ? "recording" : "words")), rows = dvRows(s3);
   const after = CART.afterPanel || "Afterwards";
   const ol = d.reflect.length ? dvEl("ol") : null; for (const q of d.reflect) ol.append(dvEl("li", "", q.trim()));
   dvRow(rows, "reflect", `${after}: questions`, ol, (b) => dvEditor(b, { value: d.reflect.map((q) => q.trim()).join("\n"), rows: 3, tip: "One question a line",
@@ -615,9 +619,37 @@ function dvAskBox() {
 }
 
 /* ---------- the cartridge itself ---------- */
+// How it's built: the map of this course (outline.js), and where each change is made.
+function dvBuiltSheet() {
+  const sh = $("dvSheet"), lib = DISC.library || [], rec = DAYS.filter((d) => d.parts).length, after = CART.afterPanel || "Afterwards";
+  const daily = CART.pace === "daily", libName = W.library === "Library" ? "the library" : `${W.library} (the library)`;
+  olBuilt(sh, {
+    kind: `${DATA.title} · ${fmtN(DAYS.length)} ${T.steps} you read aloud and record`,
+    path: { count: `${DAYS.length} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}`,
+      what: daily ? `Heard in order. One opens each day; the next stays locked until tomorrow.` : "Heard in order, all open.",
+      go: () => { dv.di = 0; dvGo({}); } },
+    shelf: null,
+    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}${W.library !== "Library" ? `, called ${W.library}` : ""}`,
+      what: `On their own tab, any time, like ${lib[0].title}.`, go: () => dvGo({ lib: lib[0].id }) } : null,
+    made: [
+      [`Each ${T.step} gives the listener`, `Its name and what it's for, then the recording. After it: ${after.toLowerCase()} questions${daily ? ", a line to carry into the day" : ""}, and any pages of its own.`],
+      ["How it's made", rec ? `Words you read aloud, in short parts. Press Record, read a part with Space, keep it with →. Finish cleans the parts and joins them.` : "Words to read."],
+      ["Words only", `A ${T.step} can be words to read instead, with nothing to record. It shows a square dot in the list.`],
+      ["Only for you", "Reading notes and sources. Never shown to the listener."]],
+    change: [
+      ["Record", `Record at the top of the page, or on any ${T.step}'s own page.`],
+      ["Change the words", `Open the ${T.step} in the list, then Edit beside the part.`],
+      [`Add a ${T.step}`, `+ Add a ${T.step} under its ${T.group} in the list, or + New ${T.group} below them.`],
+      [`Move or remove a ${T.step}`, `Open it, then Move or remove at its top right.`]]
+      .concat(lib.length ? [[`Change a page of ${libName}`, `Open it in the list, under ${W.library}.`]] : [])
+      .concat([["Rename it, or change its pace", "Name and pace, at the top of the list."],
+      ["Use a script made elsewhere", "Bring in from outside. You see every change before it's saved."],
+      ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]),
+  });
+}
 function dvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", DATA.title)); sh.append(hr);
   const total = DAYS.length, rec = DAYS.filter((d) => d.parts).length;
   sh.append(dvEl("p", "meta", `${total} ${total === 1 ? T.step : T.steps}${rec < total ? ` (${total - rec} to read)` : ""} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups} · ${CART.pace === "daily" ? `one a ${T.step === "day" ? "day" : "day, each opening the morning after the one before"}` : "any pace, all open"}`));
@@ -625,7 +657,7 @@ function dvCartSheet() {
     const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
     return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
   };
-  const s1 = dvSection(sh, "What it is", true, "Shown on every phone"), rows = dvRows(s1);
+  const s1 = dvSection(sh, "Name and pace", true, "Shown on every phone"), rows = dvRows(s1);
   dvRow(rows, "title", "Name", DATA.title, (b) => dvEditor(b, { value: DATA.title, input: true, note: "Phones keep their place: the cartridge's id stays the same. The next update writes it under the new name.", save: (v) => (v.trim() ? cj((c) => (c.title = v.trim())) : "Give it a name.") }));
   dvRow(rows, "pace", "Pace", CART.pace === "daily" ? `One a ${T.step === "day" ? "day" : "day"}: each opens the morning after the one before` : "Any pace: every one is open", (b) => {
     const sel = dvEl("select"); for (const [v, t] of [["daily", "One a day"], ["free", "Any pace"]]) { const o = dvEl("option", "", t); o.value = v; o.selected = CART.pace === v; sel.append(o); }
@@ -729,7 +761,7 @@ function dvBringLines(b) {
 // Its own page, near the top of the rail: the way in for a script (and the library) edited outside Sacristan.
 function dvBringSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Bring in a script")); sh.append(hr);
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Bring in from outside")); sh.append(hr);
   sh.append(dvEl("p", "guide", "For a script edited outside Sacristan, by hand or by an LLM. You see what it changes first, and nothing is saved until Bring it in."));
   dvBringSection(sh);
 }
@@ -801,7 +833,7 @@ function ncKindShown() {
     : work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
-    : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
+    : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
 }
 function ncProgSum() {
   const text = $("ncProg").value.trim(), box = $("ncProgSum");
@@ -929,8 +961,8 @@ async function makeNewReadings(say) {
   await put(h, "cartridge.json", made.json);
   ncRdSummary();
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
-  await showReadings();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
+  await openCartPage();
+  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };

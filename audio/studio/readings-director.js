@@ -7,10 +7,11 @@ const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null,
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return; } }
+  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
   rdv.per = Math.min(rdv.per, Math.max(0, rdvPeriods().length - 1));
+  rdv.view = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   rdvRender(false);
 }
@@ -22,7 +23,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
+  if (rdv.view === "built") rdvBuiltSheet(); else if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -71,14 +72,17 @@ async function rdvWrite(sections) {
 const rdvCopy = () => rdv.L.sections.map((s) => ({ title: s.title, items: s.items.map((it) => ({ title: it.title, readings: it.readings.slice() })) }));
 
 /* ---------- the top bar: is the cartridge up to date ---------- */
+// The one next step, on top: a fix the plan needs, then recordings not finished, then changes the phones don't have.
+// What it says is kept for Home's card (outline.js).
 async function rdvState() {
-  const st = $("dvState"); st.innerHTML = "";
+  const finish = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
+  const errs = (RD.r && RD.r.errors) || [];
+  if (errs.length) return olBar(`${errs.length} ${errs.length === 1 ? "line of the plan needs" : "lines of the plan need"} a fix`, { buttons: [{ text: "Show them", go: () => { rdv.view = "plan"; rdv.edit = null; rdv.ask = null; rdvRender(false); } }], next: "Fix the plan" });
+  const c = RD.log ? rdCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
   const packed = RD.packed || await kv.get(`rdpacked:${state.root.name}`).catch(() => null);
-  if (packed === rdMadeOf()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
-  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-  const b = dvEl("button", "btn primary", "Update the cartridge");
-  b.onclick = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
-  st.append(b);
+  if (packed === rdMadeOf()) return olBar(`✓ ${counted ? counted + ", all" : "All"} in the cartridge`, { cls: "ok" });
+  olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
 }
 
 // The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
@@ -92,7 +96,8 @@ function rdvPicCtx() {
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
   const go = (view, set) => () => { rdv.view = view; set(); rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
-  const yr = dvEl("div", "grp"); yr.append(dvEl("h4", "", `The ${T.steps}, one a ${T.step}`));
+  olTop(rail, rdv.view, { built: go("built", () => {}), cart: go("cart", () => {}), pics: go("pics", () => { PIC.edit = null; }) });
+  const yr = dvEl("div", "grp"); yr.style.marginTop = "26px"; yr.append(olHead("The path", `in order, one a ${T.step}`));
   rdvPeriods().forEach((p, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "plan" && k === rdv.per ? " on" : "")), dot = rdvPerDot(p);
     r.append(dvEl("i", "dot" + (dot ? " d-" + dot : "")), dvEl("span", "lab", p.from > p.to ? "0" : `${p.from + 1}–${p.to + 1}`), dvEl("span", "th", p.name || `${W.group} ${k + 1}`));
@@ -103,7 +108,7 @@ function rdvRail() {
   const addP = dvEl("a", "add", `+ New ${T.group}`);
   addP.onclick = () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); };
   yr.append(addP); rail.append(yr);
-  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(dvEl("h4", "", `Lists on the ${rdvShelf()} tab`));
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("The shelf", `any time, on the ${rdvShelf()} tab`));
   rdv.L.sections.forEach((s, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "list" && k === rdv.list ? " on" : ""));
     r.append(dvEl("i", "dot" + (rdvDot(s) ? " d-" + rdvDot(s) : "")), dvEl("span", "lab", String(s.items.length)), dvEl("span", "th", s.title || "New list"));
@@ -113,18 +118,10 @@ function rdvRail() {
   const add = dvEl("a", "add", "+ New list");
   add.onclick = () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
   box.append(add); rail.append(box);
-  const bk = dvEl("div", "grp"); bk.style.marginTop = "26px"; bk.append(dvEl("h4", "", `After them, every book`));
+  // after the lists, every book: made from the recordings themselves, so nothing to change here
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
-  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `${books} books, from your recordings`)); bk.append(r);
-  rail.append(bk);
-  const it = dvEl("div", "grp"); it.style.marginTop = "26px";
-  const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = go("cart", () => {}); it.append(cr);
-  const pr = dvEl("div", "srow plain" + (rdv.view === "pics" ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
-  pr.onclick = go("pics", () => { PIC.edit = null; }); it.append(pr);
-  const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
-  lr.onclick = go("llm", () => {}); it.append(lr);
-  it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);
+  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `Then every book: ${books}, from your recordings`)); box.append(r);
+  olFoot(rail, rdv.view === "llm" ? "bring" : rdv.view, { bring: go("llm", () => {}), help: go("help", () => {}) });
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);
@@ -411,9 +408,34 @@ function rdvAskSplit(p, at) {
 }
 
 /* ---------- the cartridge itself ---------- */
+// How it's built: the map of this reading plan (outline.js), and where each change is made.
+function rdvBuiltSheet() {
+  const sh = $("dvSheet"), books = new Set(RD.r.recordings.map((x) => x.b)).size, L = rdv.L.sections, n = rdv.P.length, per = rdvPeriods();
+  olBuilt(sh, {
+    kind: `${RD.cart.title} · recordings you already have, on a plan`,
+    path: { count: `${fmtN(n)} ${n === 1 ? T.step : T.steps}${per.length ? ` in ${per.length} ${per.length === 1 ? T.group : T.groups}` : ""}`,
+      what: `Heard in order, one a ${T.step}. Each ${T.step} plays the readings the plan gives it.`,
+      go: () => { rdv.view = "plan"; rdv.per = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
+    shelf: { count: `${L.length} ${L.length === 1 ? "list" : "lists"}, then ${books} books`,
+      what: `On the ${rdvShelf()} tab, never locked. What's heard is ticked everywhere.`,
+      go: () => { rdv.view = "list"; rdv.list = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
+    library: null,
+    made: [
+      [`Each ${T.step} gives the listener`, `Its readings, each one recording of yours, played in order, then a question to carry when it has one.`],
+      ["How it's made", "From recordings you already have, one file a chapter. Nothing new to record: Finish cleans each one once, then packs."],
+      ["A list on the shelf", "Names and readings, like Psalm 23. Each entry plays the same recordings as the books."]],
+    change: [
+      [`Change a ${T.step}'s readings`, `Open its ${T.group} under The path, then Edit beside the ${T.step}.`],
+      [`Add a ${T.group}`, `+ New ${T.group} under The path.`],
+      ["Add a list to the shelf", "+ New list under The shelf."],
+      ["Questions or a whole plan from an LLM", "Bring in from outside. Every line is checked against your recordings first."],
+      ["Rename it, or how it moves", "Name and pace, at the top of the list."],
+      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  });
+}
 function rdvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", RD.cart.title)); sh.append(hr);
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
@@ -536,7 +558,7 @@ function rdvLlmCheck() {
 }
 function rdvLlmSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "Ask an LLM"));
+  sh.append(dvEl("div", "eyebrow", "Bring in from outside"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Write it with an LLM")); sh.append(hr);
   sh.append(dvEl("p", "meta", "Copy the prompt into Claude or any LLM, then paste its answer here. Every line is checked against your recordings, and nothing is saved until you press Use it. The earlier file is kept in Source › Older versions."));
   const L = rdv.llm, sec = dvSection(sh, "The prompt", true, "What to ask for"), box = dvEl("div", "rbox editing rdv-llm"); sec.append(box);

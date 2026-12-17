@@ -48,7 +48,7 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   await sleep(100);
   $("startBtn").click();
   await until(() => S("state.screen") === "workouts" || !$("cartPick").classList.contains("hidden"), "opened");
-  if (S("state.screen") !== "workouts") { [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Example Workouts").click(); }
+  if (S("state.screen") !== "workouts") { [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Example Workouts").querySelector("button").click(); }
   await until(() => S("state.screen") === "workouts" && !$("wkPack").disabled, "workouts screen");
   ok(S("state.workouts") === true && S("state.readings") === false, "a workouts cartridge opens its own screen: no mic step, no readings");
   ok($("wkTitle").textContent === "Example Workouts" && /4 days over 2 weeks, from program\.liftoscript/.test($("wkSub").textContent), "title and count: " + $("wkSub").textContent);

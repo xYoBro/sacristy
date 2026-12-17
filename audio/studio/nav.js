@@ -1,6 +1,6 @@
 /* ---------- getting around: one bar, the same on every screen ----------
    Every screen but Home opens with the same bar, in the same place: the way here from Sacristan, as names.
-     Sacristan › Game nights › Director's view
+     Sacristan › Game nights › Finish
    The last name is where you are (black). Each name before it goes back there (red, as everything you press), so
    Home is always the first name, and one step back is always the name just before this screen. The browser's Back
    button takes that same one step, never more, and stops at Home. The way is the way you came: the Inbox opened from
@@ -16,14 +16,14 @@ const navFromCart = () => WH.back === "whole" && state.whole;   // the Inbox, op
 
 // Each screen's way here, after Sacristan: [name, how to go there] pairs, the last one this screen (no way to go).
 const NAV_WAY = {
-  library: () => [[navTitle()]],
-  readings: () => [[navTitle()]],
-  whole: () => [[navTitle()]],
+  library: () => [[navTitle(), navCart], ["Record"]],
+  readings: () => [[navTitle(), navCart], ["Finish"]],
+  whole: () => [[navTitle(), navCart], ["Finish"]],
   workouts: () => (navEditing() ? [[navTitle(), navCart], ["Edit the workouts"]] : [[navTitle()]]),
   setup: () => [[navTitle(), navCart], ["Set up the mic"]],
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   done: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
-  director: () => [[navTitle(), navCart], [state.workouts ? "Pictures" : "Director's view"]],   // a workout cartridge's only page there is Pictures
+  director: () => (state.workouts ? [[navTitle(), navCart], ["Pictures"]] : [[navTitle()]]),   // the cartridge's own page (a workout cartridge's only page there is Pictures)
   inbox: () => (navFromCart() ? [[navTitle(), navCart], ["Inbox"]] : [["Inbox"]]),
   newcart: () => (WH.afterNew === "inbox" ? [...NAV_WAY.inbox().slice(0, -1), ["Inbox", navInbox], ["Start a new cartridge"]] : [["Start a new cartridge"]]),
 };
@@ -58,10 +58,9 @@ function navGo(to, open) {
   navLeave(to); open(); return true;
 }
 function navHome() { return navGo("home", navHomeShown); }
-// The cartridge's own page: its days, or Finish and pack.
-function navCart() {
-  return navGo("cart", () => (state.whole ? showWhole() : state.readings ? showReadings() : state.workouts ? showWorkouts() : openLibrary()));
-}
+// The cartridge's own page: how it's built, every piece in it, and its next step (a workout cartridge keeps its own).
+function openCartPage() { return state.workouts ? showWorkouts() : openDirector(); }
+function navCart() { return navGo("cart", openCartPage); }
 function navInbox() { return navGo("inbox", () => { WH.afterNew = null; openInbox(); }); }
 function navUp() { const t = navTrail(); if (t && t.length > 1) return t[t.length - 2][1](); return false; }
 
@@ -75,6 +74,7 @@ function navHomeShown() {
     $("resumeBtn").onclick = () => { if (!state.busy) navCart(); };
     $("startBtn").textContent = "Open something else";
   }
+  if (state.lib) homeCardsQuiet(state.lib);   // every cartridge, where it stands and its next step
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 

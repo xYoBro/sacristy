@@ -233,10 +233,12 @@ KEEP No words to go on.`);
 
   // the new cartridge finishes and packs, its FLAC pieces as any recording
   S(`show("home")`);
-  $("startBtn").click(); await until(() => !$("cartPick").classList.contains("hidden"), "choice");
-  [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Game nights").click();
-  await until(() => S("state.screen") === "whole" && !$("whGo").disabled, "its screen");
-  $("whGo").click();
+  const gameCard = () => [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Game nights");
+  $("startBtn").click(); await until(() => !$("cartPick").classList.contains("hidden") && gameCard(), "choice");
+  gameCard().querySelector("button").click();
+  await until(() => S("state.screen") === "director" && $("dvState").querySelector("button.primary"), "its page");
+  ok($("dvState").querySelector("button.primary").textContent === "Finish and pack", "its page puts Finish and pack on top: " + $("dvState").textContent);
+  $("dvState").querySelector("button.primary").click();
   await until(() => !S("WH.running") && !$("whRes").classList.contains("hidden"), "finish and pack");
   all = walk(library);
   ok(all["Game nights.verger.zip"] && /Game nights is ready/.test($("whRes").textContent), "Game nights packs: " + $("whRes").textContent.slice(0, 90));

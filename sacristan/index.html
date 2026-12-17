@@ -398,6 +398,29 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .piece.read.lib dl{margin:0 0 14px}
 #director .piece.read.lib dt{font-weight:600;margin-top:10px}
 #director .piece.read.lib dd{margin:2px 0 0;font-family:var(--serif);font-size:17px;line-height:1.5}
+/* the cartridge's own page: one outline for every kind (outline.js) */
+#director .rail h4.ol-h{display:flex;align-items:baseline;gap:8px}
+#director .rail h4 .ol-how{font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
+#director .ol-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 8px}
+#director .ol-box{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;min-height:150px}
+#director button.ol-box{cursor:pointer}
+#director button.ol-box:hover{border-color:var(--accent)}
+#director .ol-box.none{background:transparent;border-style:dashed;color:var(--faint)}
+#director .ol-box .ol-k{font:500 19px/1.2 var(--serif)}
+#director .ol-box .ol-how{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+#director .ol-box .ol-n{font-size:15px;margin-top:10px}
+#director .ol-box .ol-w{font-size:13px;color:var(--soft);line-height:1.45}
+#director .ol-box.none .ol-w{color:var(--faint)}
+#director .ol-box .ol-go{margin-top:auto;padding-top:10px;font-size:13px;color:var(--accent)}
+#director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
+/* Home: one card for each cartridge */
+#cartPick.hm-cards{display:grid;gap:10px}
+.hm-card{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer}
+.hm-card:hover{border-color:var(--accent)}
+.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hm-card b{font:500 20px/1.25 var(--serif)}
+.hm-card .hm-line{font-size:14px;color:var(--soft)}
+.hm-card .hm-next{font-size:14px;color:var(--accent)}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -447,12 +470,15 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="row acts">
     <button id="resumeBtn" class="btn primary hidden"></button>
     <button id="startBtn" class="btn">Open Cartridges</button>
-    <button id="newBtn" class="btn">Start a new cartridge</button>
-    <button id="inboxBtn" class="btn">Inbox</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
-  <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
-  <p class="small faint hm-note">Open your Cartridges folder, then pick what you're recording. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
+  <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
+  <div class="row acts hm-foot" style="margin-top:14px">
+    <button id="newBtn" class="btn">+ New cartridge</button>
+    <button id="inboxBtn" class="btn">Inbox</button>
+    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another Cartridges folder</a>
+  </div>
+  <p class="small faint hm-note">Open your Cartridges folder, then pick a cartridge. Its page shows how it's built and what to do next. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -494,8 +520,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <div id="setup" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="steps"><span></span><span></span><span></span></div>
-  <a class="skip" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
-  <a class="skip" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
+  <a class="skip hidden" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
+  <a class="skip hidden" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
 
   <div id="s-mic" class="card hidden">
     <div class="label">Step 1 of 3</div>
@@ -551,7 +577,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="row" style="justify-content:space-between;align-items:flex-start">
     <div><h1>The {steps}</h1><p class="sub" id="libSub"></p></div>
-    <div class="row"><button class="btn" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
+    <div class="row"><button class="btn hidden" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
   </div>
   <div class="card course" id="course">
     <div class="big" id="cBig"></div>
@@ -612,7 +638,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn primary" id="rdGo" disabled>Finish and pack</button>
       <button class="btn hidden" id="rdStop">Stop for now</button>
       <button class="btn hidden" id="rdReport">Open the quality report</button>
-      <button class="btn" id="rdDirector">Director's view</button>
+      <button class="btn hidden" id="rdDirector">Director's view</button>
     </div>
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
@@ -634,8 +660,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn hidden" id="whStop">Stop for now</button>
       <button class="btn hidden" id="whReport">Open the quality report</button>
       <button class="btn" id="whInbox">Inbox</button>
-      <button class="btn" id="whDirector">Director's view</button>
-      <button class="btn" id="whShape">Shape it with an LLM</button>
+      <button class="btn hidden" id="whDirector">Director's view</button>
+      <button class="btn hidden" id="whShape">Shape it with an LLM</button>
     </div>
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
@@ -741,7 +767,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <div id="newcart" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1>Start a new cartridge</h1>
-  <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
+  <p class="sub" id="ncSub">A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
     <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
@@ -766,14 +792,14 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <select id="ncRStep"><option>Day</option><option>Reading</option><option>Session</option></select>
       <div class="label" style="margin-top:22px">Chapters each day</div>
       <select id="ncPerDay" style="width:auto;min-width:0"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
+      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part on the cartridge's page.</p>
       <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncRec" class="hidden">
       <div class="label" style="margin-top:22px">On the shelf</div>
       <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
-      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it in the director's view: a path through it, its words, a library.</p>
+      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -4446,7 +4472,7 @@ const Sort = (() => {
     // a new cartridge nothing goes into isn't made
     const used = new Set(out.flatMap((c) => (c.kind === "whole" && c.to.isNew ? [key(c.to.cart)] : c.kind === "split" ? c.parts.filter((p) => !p.leave && p.isNew).map((p) => key(p.cart)) : [])));
     const fresh = [...made.entries()].filter(([k]) => used.has(k)).map(([, v]) => v);
-    for (const c of fresh) if (!clean(c.brief.for) && !clean(c.brief.why)) notes.push(`The new cartridge ${c.title} has no brief, so later sorting has less to go on. Add one in its director's view.`);
+    for (const c of fresh) if (!clean(c.brief.for) && !clean(c.brief.why)) notes.push(`The new cartridge ${c.title} has no brief, so later sorting has less to go on. Add one on its page.`);
     return { cards: out, carts: { new: fresh, briefs }, notes };
   }
 
@@ -5848,21 +5874,31 @@ async function openPicked(picked) {
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
   if (carts.length === 1) return carts[0];
-  const row = $("cartPick"); row.innerHTML = ""; row.classList.remove("hidden");
-  for (const c of carts) {
-    const btn = document.createElement("button"); btn.className = "btn"; btn.textContent = c.name;
-    btn.onclick = async () => {
-      if (state.busy) return; state.busy = true;
-      try { if (await openCartridge(c)) { state.busy = false; await beginSetup(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
-      finally { state.busy = false; }
-    };
-    row.append(btn);
-  }
+  await homeCards(carts);
   return null;   // the reader picks one above
+}
+// Home's cards: every cartridge in Sources, where it stands, and its next step (outline.js). One press opens its page.
+async function homeCards(carts) {
+  await olHomeCards(carts, async (c) => {
+    for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
+    if (state.busy) return; state.busy = true;
+    try { if (await openCartridge(c)) { state.busy = false; await openCartPage(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
+    finally { state.busy = false; }
+  });
+  $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden");
+}
+// Shown on Home when the Cartridges folder is known and Chrome still lets Sacristan in: no press needed to see them.
+async function homeCardsQuiet(lib) {
+  try {
+    if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" || await oldLayout(lib)) return;
+    const sources = await hasDir(lib, "Sources"); if (!sources) return;
+    const carts = await cartridgesIn(sources); if (!carts.length) return;
+    state.lib = lib; await homeCards(carts);
+  } catch (e) { /* moved or renamed: Open Cartridges asks for it */ }
 }
 async function begin(picked) {
   const h = await openPicked(picked);
-  if (h && await openCartridge(h)) { state.busy = false; await beginSetup(); }
+  if (h && await openCartridge(h)) { state.busy = false; await openCartPage(); }
 }
 async function boot() {
   // Needs Chrome (or Edge) itself: folder saving and the microphone. App viewers and other browsers lack one or both.
@@ -5881,7 +5917,7 @@ async function boot() {
         if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
         state.lib = lib;
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
-        if (await openCartridge(h)) { state.busy = false; await beginSetup(); }
+        if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
       } catch (e) {
         // the folder was renamed or moved: ask for it once more
         $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open Cartridges";
@@ -5890,6 +5926,13 @@ async function boot() {
       finally { state.busy = false; }
     };
   }
+  if (lib) homeCardsQuiet(lib);
+  $("otherLib").onclick = async () => {
+    if (state.busy) return;
+    let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
+    state.busy = true;
+    try { await begin(h2); } catch (e) { toast("Couldn't open that folder. Open it again."); } finally { state.busy = false; }
+  };
   $("startBtn").onclick = async () => {
     if (state.busy) return;
     // The Cartridges folder is already known: show what's in it, without asking for the folder again
@@ -6133,7 +6176,7 @@ function progress() {
 }
 
 /* ---------- library ---------- */
-function afterSetup() { const p = state.pending; state.pending = null; return p ? openDay(p[0], p[1]) : openLibrary(); }
+function afterSetup() { const p = state.pending; state.pending = null; return p ? openDay(p[0], p[1]) : openDirector(); }
 async function openLibrary() {
   for (const d of DAYS) { if (!state.manifests[d.id]) { const m = await readJSON(manPath(d), null); if (m) state.manifests[d.id] = m; } }
   const box = $("stages"); box.innerHTML = "";
@@ -6391,7 +6434,7 @@ async function dayDone() {
   const nd = dayByN(d.n + 1);
   $("nextDay").classList.toggle("hidden", !nd);
   if (nd) { $("nextDay").textContent = `Next: ${nd.title}`; $("nextDay").onclick = () => openDay(nd); }
-  $("toLib").onclick = openLibrary;
+  $("toLib").onclick = () => navCart();   // the cartridge's own page, with every step
   show("done");
 }
 
@@ -6607,12 +6650,14 @@ async function finishOne(d) {
   }
   state.busy = false; $("packOne").disabled = false;
 }
-async function packAll() {
+async function packAll(e) {
   if (state.busy) return;
+  const from = state.screen;   // pressed on the cartridge's own page or on the Record list: progress shows on that button, and it comes back there
   const todo = DAYS.filter((d) => dayStatus(d).cls === "done");
   if (!todo.length) { toast("Nothing new to finish."); return; }
   state.busy = true; let n = 0, took = 0; const redo = [];
-  const btn = $("packAll"), label = btn.textContent;
+  const btn = (e && e.currentTarget && e.currentTarget.tagName === "BUTTON") ? e.currentTarget : $("packAll"), label = btn.textContent;
+  btn.disabled = true;
   try {
     for (const d of todo) {
       const qc = await finishDay(d, (t, f) => (btn.textContent = `${d.title}: ${Math.round(f * 100)}%`));
@@ -6623,8 +6668,8 @@ async function packAll() {
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
     toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? ", and the cartridge for Verger is in your Cartridges folder" : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
   } catch (e) { toast(`Stopped: ${e.message || e}`); }
-  btn.textContent = label; state.busy = false;
-  openLibrary();
+  btn.textContent = label; btn.disabled = false; state.busy = false;
+  if (from === "director") openDirector(); else openLibrary();
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.
@@ -7076,10 +7121,11 @@ const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null,
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return; } }
+  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
   rdv.per = Math.min(rdv.per, Math.max(0, rdvPeriods().length - 1));
+  rdv.view = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   rdvRender(false);
 }
@@ -7091,7 +7137,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
+  if (rdv.view === "built") rdvBuiltSheet(); else if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -7140,14 +7186,17 @@ async function rdvWrite(sections) {
 const rdvCopy = () => rdv.L.sections.map((s) => ({ title: s.title, items: s.items.map((it) => ({ title: it.title, readings: it.readings.slice() })) }));
 
 /* ---------- the top bar: is the cartridge up to date ---------- */
+// The one next step, on top: a fix the plan needs, then recordings not finished, then changes the phones don't have.
+// What it says is kept for Home's card (outline.js).
 async function rdvState() {
-  const st = $("dvState"); st.innerHTML = "";
+  const finish = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
+  const errs = (RD.r && RD.r.errors) || [];
+  if (errs.length) return olBar(`${errs.length} ${errs.length === 1 ? "line of the plan needs" : "lines of the plan need"} a fix`, { buttons: [{ text: "Show them", go: () => { rdv.view = "plan"; rdv.edit = null; rdv.ask = null; rdvRender(false); } }], next: "Fix the plan" });
+  const c = RD.log ? rdCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
   const packed = RD.packed || await kv.get(`rdpacked:${state.root.name}`).catch(() => null);
-  if (packed === rdMadeOf()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
-  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-  const b = dvEl("button", "btn primary", "Update the cartridge");
-  b.onclick = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
-  st.append(b);
+  if (packed === rdMadeOf()) return olBar(`✓ ${counted ? counted + ", all" : "All"} in the cartridge`, { cls: "ok" });
+  olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
 }
 
 // The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
@@ -7161,7 +7210,8 @@ function rdvPicCtx() {
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
   const go = (view, set) => () => { rdv.view = view; set(); rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
-  const yr = dvEl("div", "grp"); yr.append(dvEl("h4", "", `The ${T.steps}, one a ${T.step}`));
+  olTop(rail, rdv.view, { built: go("built", () => {}), cart: go("cart", () => {}), pics: go("pics", () => { PIC.edit = null; }) });
+  const yr = dvEl("div", "grp"); yr.style.marginTop = "26px"; yr.append(olHead("The path", `in order, one a ${T.step}`));
   rdvPeriods().forEach((p, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "plan" && k === rdv.per ? " on" : "")), dot = rdvPerDot(p);
     r.append(dvEl("i", "dot" + (dot ? " d-" + dot : "")), dvEl("span", "lab", p.from > p.to ? "0" : `${p.from + 1}–${p.to + 1}`), dvEl("span", "th", p.name || `${W.group} ${k + 1}`));
@@ -7172,7 +7222,7 @@ function rdvRail() {
   const addP = dvEl("a", "add", `+ New ${T.group}`);
   addP.onclick = () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); };
   yr.append(addP); rail.append(yr);
-  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(dvEl("h4", "", `Lists on the ${rdvShelf()} tab`));
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("The shelf", `any time, on the ${rdvShelf()} tab`));
   rdv.L.sections.forEach((s, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "list" && k === rdv.list ? " on" : ""));
     r.append(dvEl("i", "dot" + (rdvDot(s) ? " d-" + rdvDot(s) : "")), dvEl("span", "lab", String(s.items.length)), dvEl("span", "th", s.title || "New list"));
@@ -7182,18 +7232,10 @@ function rdvRail() {
   const add = dvEl("a", "add", "+ New list");
   add.onclick = () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
   box.append(add); rail.append(box);
-  const bk = dvEl("div", "grp"); bk.style.marginTop = "26px"; bk.append(dvEl("h4", "", `After them, every book`));
+  // after the lists, every book: made from the recordings themselves, so nothing to change here
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
-  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `${books} books, from your recordings`)); bk.append(r);
-  rail.append(bk);
-  const it = dvEl("div", "grp"); it.style.marginTop = "26px";
-  const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = go("cart", () => {}); it.append(cr);
-  const pr = dvEl("div", "srow plain" + (rdv.view === "pics" ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
-  pr.onclick = go("pics", () => { PIC.edit = null; }); it.append(pr);
-  const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
-  lr.onclick = go("llm", () => {}); it.append(lr);
-  it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);
+  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `Then every book: ${books}, from your recordings`)); box.append(r);
+  olFoot(rail, rdv.view === "llm" ? "bring" : rdv.view, { bring: go("llm", () => {}), help: go("help", () => {}) });
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);
@@ -7480,9 +7522,34 @@ function rdvAskSplit(p, at) {
 }
 
 /* ---------- the cartridge itself ---------- */
+// How it's built: the map of this reading plan (outline.js), and where each change is made.
+function rdvBuiltSheet() {
+  const sh = $("dvSheet"), books = new Set(RD.r.recordings.map((x) => x.b)).size, L = rdv.L.sections, n = rdv.P.length, per = rdvPeriods();
+  olBuilt(sh, {
+    kind: `${RD.cart.title} · recordings you already have, on a plan`,
+    path: { count: `${fmtN(n)} ${n === 1 ? T.step : T.steps}${per.length ? ` in ${per.length} ${per.length === 1 ? T.group : T.groups}` : ""}`,
+      what: `Heard in order, one a ${T.step}. Each ${T.step} plays the readings the plan gives it.`,
+      go: () => { rdv.view = "plan"; rdv.per = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
+    shelf: { count: `${L.length} ${L.length === 1 ? "list" : "lists"}, then ${books} books`,
+      what: `On the ${rdvShelf()} tab, never locked. What's heard is ticked everywhere.`,
+      go: () => { rdv.view = "list"; rdv.list = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
+    library: null,
+    made: [
+      [`Each ${T.step} gives the listener`, `Its readings, each one recording of yours, played in order, then a question to carry when it has one.`],
+      ["How it's made", "From recordings you already have, one file a chapter. Nothing new to record: Finish cleans each one once, then packs."],
+      ["A list on the shelf", "Names and readings, like Psalm 23. Each entry plays the same recordings as the books."]],
+    change: [
+      [`Change a ${T.step}'s readings`, `Open its ${T.group} under The path, then Edit beside the ${T.step}.`],
+      [`Add a ${T.group}`, `+ New ${T.group} under The path.`],
+      ["Add a list to the shelf", "+ New list under The shelf."],
+      ["Questions or a whole plan from an LLM", "Bring in from outside. Every line is checked against your recordings first."],
+      ["Rename it, or how it moves", "Name and pace, at the top of the list."],
+      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  });
+}
 function rdvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", RD.cart.title)); sh.append(hr);
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
@@ -7605,7 +7672,7 @@ function rdvLlmCheck() {
 }
 function rdvLlmSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "Ask an LLM"));
+  sh.append(dvEl("div", "eyebrow", "Bring in from outside"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Write it with an LLM")); sh.append(hr);
   sh.append(dvEl("p", "meta", "Copy the prompt into Claude or any LLM, then paste its answer here. Every line is checked against your recordings, and nothing is saved until you press Use it. The earlier file is kept in Source › Older versions."));
   const L = rdv.llm, sec = dvSection(sh, "The prompt", true, "What to ask for"), box = dvEl("div", "rbox editing rdv-llm"); sec.append(box);
@@ -8452,13 +8519,13 @@ if (typeof module !== "undefined") module.exports = Director;
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { bringPick: null, di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, busy: false, warn: [], bring: null };
+const dv = { bringPick: null, di: 0, edit: null, menu: false, ask: null, err: "", built: false, cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, busy: false, warn: [], bring: null };
 // Where the sheet is: one place at a time. dvGo opens one, from the rail, and closes whatever was open before.
-const DV_CLOSED = () => ({ cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, edit: null, menu: false, ask: null, err: "" });
+const DV_CLOSED = () => ({ built: false, cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, edit: null, menu: false, ask: null, err: "" });
 function dvGo(o) { Object.assign(dv, DV_CLOSED(), o); if (o.pics && typeof PIC !== "undefined") PIC.edit = null; dvRender(false); window.scrollTo(0, 0); }
 const dvAdding = () => dv.ask && dv.ask.kind === "add";
 // What the sheet shows now, so the rail can light the row that opened it.
-const dvPlace = () => dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
+const dvPlace = () => dv.built ? "built" : dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -8591,7 +8658,7 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  Object.assign(dv, DV_CLOSED());
+  Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
@@ -8601,49 +8668,49 @@ async function openDirector(d) {
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
   dvState(); dvRail();
-  ({ help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
+  ({ built: dvBuiltSheet, help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
   if (keepScroll) window.scrollTo(0, y);
 }
+// The next step to record: a half-done step first, else the first not started (the same as the Record list's).
+const dvNextRec = () => DAYS.find((x) => dayStatus(x).cls === "part") || DAYS.find((x) => x.parts && !["done", "sent", "redo"].includes(dayStatus(x).cls));
+// The one next step, on top: a part to record again, then steps recorded and not finished, then the next to record,
+// then changes the phones don't have yet. What it says is kept for Home's card (outline.js).
 async function dvState() {
-  const st = $("dvState"); st.innerHTML = "";
+  const rec = DAYS.filter((d) => d.parts), got = rec.filter((d) => ["done", "sent", "redo"].includes(dayStatus(d).cls)).length;
+  const nx = dvNextRec(), recNx = nx ? { text: `Record ${nx.title}`, go: () => openDay(nx), quiet: true } : null;
+  const counted = rec.length ? `${got} of ${rec.length} recorded` : `${DAYS.length} ${DAYS.length === 1 ? T.step : T.steps} to read`;
   const again = DAYS.flatMap((d) => dvAgain(d).map((p) => [d, p]));
   if (again.length) {
-    st.append(dvEl("span", "", `${again.length} ${again.length === 1 ? "part" : "parts"} to record again`));
-    const b = dvEl("button", "btn dv-redb", "Record it");
-    b.onclick = () => { const [d, p] = again[0]; openDay(d, partsOf(d).indexOf(p)); };
-    st.append(b); return;
+    const [d, p] = again[0];
+    return olBar(`${again.length} ${again.length === 1 ? "part" : "parts"} to record again`, { buttons: [{ text: "Record it", red: true, go: () => openDay(d, partsOf(d).indexOf(p)) }], next: `Record ${d.title} part ${p.p} again` });
   }
   const ready = DAYS.filter((d) => dayStatus(d).cls === "done");
-  if (ready.length) {
-    st.append(dvEl("span", "", `${ready.length} ${ready.length === 1 ? T.step : T.steps} to finish`));
-    const b = dvEl("button", "btn primary", "Finish them"); b.onclick = packAll; st.append(b); return;
-  }
+  if (ready.length) return olBar(`${counted} · ${ready.length} not finished yet`, { buttons: [{ text: `Finish ${ready.length === 1 ? ready[0].title : `${ready.length} ${T.steps}`}`, go: packAll }].concat(recNx ? [recNx] : []), next: `Finish ${ready.length} ${ready.length === 1 ? T.step : T.steps}` });
   const finished = DAYS.some((d) => ["sent", "redo"].includes(dayStatus(d).cls)), packed = await dvPackedSig();
-  const reads = DAYS.some((d) => !d.parts);
-  if ((finished || reads) && packed !== dvSig()) {
-    st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-    const b = dvEl("button", "btn primary", "Update the cartridge");
-    b.onclick = async () => {
-      if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
-      try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
-      catch (e) { toast(`Couldn't update it: ${e.message || e}`); }
-      state.busy = false; dvState();
-    };
-    st.append(b); return;
-  }
-  st.append(dvEl("span", "ok", "✓ Checked, ready to record"));
+  const reads = DAYS.some((d) => !d.parts), stale = (finished || reads) && packed !== dvSig();
+  const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
+    const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
+    try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
+    catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
+    state.busy = false; dvState();
+  } };
+  if (nx) return olBar(`${counted} · next is ${nx.title}, ${nx.theme}`, { buttons: [{ text: `Record ${nx.title}`, go: () => openDay(nx) }].concat(stale ? [update] : []), next: `Record ${nx.title} · ${nx.theme}` });
+  if (stale) return olBar(`${counted} · changes not in the cartridge yet`, { buttons: [update], next: "Update the cartridge" });
+  olBar(rec.length ? `✓ Every ${T.step} recorded and in the cartridge` : "✓ In the cartridge", { cls: "ok" });
 }
 function dvRail() {
   const rail = $("dvRail"), top = rail.scrollTop, at = dvPlace(); rail.innerHTML = "";
-  const row = (name, on, go) => { const r = dvEl("div", "srow plain" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", name)); r.onclick = go; return r; };
-  // the cartridge as a whole: its settings, its pictures, and the door for a script edited elsewhere
-  rail.append(row("The cartridge itself", at === "cart", () => dvGo({ cartSheet: true })),
-    row("Pictures", at === "pics", () => dvGo({ pics: true })),
-    row("Bring in a script", at === "bring", () => dvGo({ bringSheet: true })));
+  const row = olRow;
+  // the same outline as every cartridge (outline.js): the map, its name and pace, its pictures; then the path, the
+  // library, and the door for a script edited elsewhere
+  olTop(rail, at, { built: () => dvGo({ built: true }), cart: () => dvGo({ cartSheet: true }), pics: () => dvGo({ pics: true }) });
+  const path = dvEl("div", "grp ol-place"); path.style.marginTop = "26px";
+  path.append(olHead("The path", CART.pace === "daily" ? `in order, one a ${T.step === "day" ? "day" : "day"}` : "in order"));
+  rail.append(path);
   const adding = dvAdding() ? dv.ask : null, lit = (r) => { r.classList.add("on", "dv-new"); return r; };
   const newRow = () => { const r = dvEl("div", "srow"); r.append(dvEl("i", "dot"), dvEl("span", "lab", "New"), dvEl("span", "th", `A new ${T.step}`)); return lit(r); };
   for (const g of DATA.stages) {
-    const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
+    const box = dvEl("div", "grp"); box.style.marginTop = "10px"; box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
       const r = dvEl("div", "srow" + (at === "step" && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
@@ -8653,7 +8720,7 @@ function dvRail() {
     // adding here: the new step stands lit where it will go, and the sheet asks what kind it is
     if (adding && adding.group.n === g.n) box.append(newRow());
     else {
-      const add = dvEl("a", "add", `+ Add a ${T.step}`);
+      const add = dvEl("a", "add", `+ Add a ${T.step} to ${W.group} ${g.n}`);
       add.onclick = () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === g.n).pop()) + 1, group: g });
       box.append(add);
     }
@@ -8668,13 +8735,11 @@ function dvRail() {
   }
   // the library: pages the listener opens any time, on their own tab; each opens here
   if (DISC.library && DISC.library.length) {
-    const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(dvEl("h4", "", W.library));
+    const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(olHead(W.library === "Library" ? "The library" : W.library, "pages, any time"));
     for (const p of DISC.library) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
     rail.append(lib);
   }
-  const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
-  hb.append(hpRow(at === "help", () => dvGo({ help: true })));
-  rail.append(hb);
+  olFoot(rail, at, { bring: () => dvGo({ bringSheet: true }), help: () => dvGo({ help: true }) });
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
     if (c === "read" && !DAYS.some((d) => !d.parts)) continue;
@@ -8753,6 +8818,12 @@ function dvSheet() {
   const hr = dvEl("div", "headrow");
   if (dv.edit === "theme") { const b = dvEl("div", "piece"); dvEditor(b, { value: d.theme, input: true, save: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })) : "Give it a name." }); hr.append(b); }
   else { const h = dvEl("h1", "", d.theme); const e = dvEditLink("Rename", "theme"); e.className = "rn"; h.append(e); hr.append(h); }
+  // Record, on the step itself: the mic checks come first when today's aren't done (openDay)
+  if (d.parts && dv.edit !== "theme") {
+    const cls = st.cls, b = dvEl("button", "btn" + (["sent", "redo"].includes(cls) ? "" : " primary") + " dv-rec",
+      cls === "part" ? "Carry on recording" : ["sent", "redo", "done"].includes(cls) ? "Record again" : `Record ${d.title}`);
+    b.onclick = () => openDay(d); hr.append(b);
+  }
   hr.append(dvMenu(d, di)); sh.append(hr);
   if (dv.ask) sh.append(dvAskBox());
   // meta: minutes, reading pace, where it stands
@@ -8784,7 +8855,7 @@ function dvSheet() {
   dvYours(sh, d, di);
 }
 function dvRecording(sh, d, di) {
-  const s2 = dvSection(sh, "The recording", true, "Read in this order. Each part is one take.");
+  const s2 = dvSection(sh, "What you read", true, "Read aloud in this order. Each part is one take.");
   if (dv.edit === "script") {
     const box = dvEl("div", "piece"); s2.append(box);
     const text = d.items.map((it) => (it.t === "bell" ? "* bell" : it.t === "sil" ? `~ ${dvClock(it.s)}` : Director.partText(it))).join("\n");
@@ -8842,7 +8913,7 @@ function dvSetScript(text, di, typed) {
   return { text: doc.bom + L.join(doc.eol), follow: doc.days.map((_, i) => i) };
 }
 function dvReading(sh, d, di) {
-  const s = dvSection(sh, "The words to read", true, "Shown on the step. The listener reads them, then taps Done.");
+  const s = dvSection(sh, "What they read", true, "Words only, nothing to record. The listener reads them, then taps Done.");
   const box = dvEl("div", "piece read");
   if (dv.edit === "text") dvEditor(box, { value: (d.text || []).join("\n\n"), rows: 8, tip: "A blank line starts a new paragraph",
     live: (v) => { const n = dvWords(v); return n ? `${n} words, ${dvReadTime(n * 0.8)} to read` : ""; },
@@ -8851,7 +8922,7 @@ function dvReading(sh, d, di) {
   s.append(box);
 }
 function dvAround(sh, d, di) {
-  const s3 = dvSection(sh, "Around it", false, "What the listener sees beside the " + (d.parts ? "recording" : "words")), rows = dvRows(s3);
+  const s3 = dvSection(sh, "What they get with it", false, "Shown beside the " + (d.parts ? "recording" : "words")), rows = dvRows(s3);
   const after = CART.afterPanel || "Afterwards";
   const ol = d.reflect.length ? dvEl("ol") : null; for (const q of d.reflect) ol.append(dvEl("li", "", q.trim()));
   dvRow(rows, "reflect", `${after}: questions`, ol, (b) => dvEditor(b, { value: d.reflect.map((q) => q.trim()).join("\n"), rows: 3, tip: "One question a line",
@@ -9065,9 +9136,37 @@ function dvAskBox() {
 }
 
 /* ---------- the cartridge itself ---------- */
+// How it's built: the map of this course (outline.js), and where each change is made.
+function dvBuiltSheet() {
+  const sh = $("dvSheet"), lib = DISC.library || [], rec = DAYS.filter((d) => d.parts).length, after = CART.afterPanel || "Afterwards";
+  const daily = CART.pace === "daily", libName = W.library === "Library" ? "the library" : `${W.library} (the library)`;
+  olBuilt(sh, {
+    kind: `${DATA.title} · ${fmtN(DAYS.length)} ${T.steps} you read aloud and record`,
+    path: { count: `${DAYS.length} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}`,
+      what: daily ? `Heard in order. One opens each day; the next stays locked until tomorrow.` : "Heard in order, all open.",
+      go: () => { dv.di = 0; dvGo({}); } },
+    shelf: null,
+    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}${W.library !== "Library" ? `, called ${W.library}` : ""}`,
+      what: `On their own tab, any time, like ${lib[0].title}.`, go: () => dvGo({ lib: lib[0].id }) } : null,
+    made: [
+      [`Each ${T.step} gives the listener`, `Its name and what it's for, then the recording. After it: ${after.toLowerCase()} questions${daily ? ", a line to carry into the day" : ""}, and any pages of its own.`],
+      ["How it's made", rec ? `Words you read aloud, in short parts. Press Record, read a part with Space, keep it with →. Finish cleans the parts and joins them.` : "Words to read."],
+      ["Words only", `A ${T.step} can be words to read instead, with nothing to record. It shows a square dot in the list.`],
+      ["Only for you", "Reading notes and sources. Never shown to the listener."]],
+    change: [
+      ["Record", `Record at the top of the page, or on any ${T.step}'s own page.`],
+      ["Change the words", `Open the ${T.step} in the list, then Edit beside the part.`],
+      [`Add a ${T.step}`, `+ Add a ${T.step} under its ${T.group} in the list, or + New ${T.group} below them.`],
+      [`Move or remove a ${T.step}`, `Open it, then Move or remove at its top right.`]]
+      .concat(lib.length ? [[`Change a page of ${libName}`, `Open it in the list, under ${W.library}.`]] : [])
+      .concat([["Rename it, or change its pace", "Name and pace, at the top of the list."],
+      ["Use a script made elsewhere", "Bring in from outside. You see every change before it's saved."],
+      ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]),
+  });
+}
 function dvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", "The cartridge itself"));
+  sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", DATA.title)); sh.append(hr);
   const total = DAYS.length, rec = DAYS.filter((d) => d.parts).length;
   sh.append(dvEl("p", "meta", `${total} ${total === 1 ? T.step : T.steps}${rec < total ? ` (${total - rec} to read)` : ""} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups} · ${CART.pace === "daily" ? `one a ${T.step === "day" ? "day" : "day, each opening the morning after the one before"}` : "any pace, all open"}`));
@@ -9075,7 +9174,7 @@ function dvCartSheet() {
     const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
     return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
   };
-  const s1 = dvSection(sh, "What it is", true, "Shown on every phone"), rows = dvRows(s1);
+  const s1 = dvSection(sh, "Name and pace", true, "Shown on every phone"), rows = dvRows(s1);
   dvRow(rows, "title", "Name", DATA.title, (b) => dvEditor(b, { value: DATA.title, input: true, note: "Phones keep their place: the cartridge's id stays the same. The next update writes it under the new name.", save: (v) => (v.trim() ? cj((c) => (c.title = v.trim())) : "Give it a name.") }));
   dvRow(rows, "pace", "Pace", CART.pace === "daily" ? `One a ${T.step === "day" ? "day" : "day"}: each opens the morning after the one before` : "Any pace: every one is open", (b) => {
     const sel = dvEl("select"); for (const [v, t] of [["daily", "One a day"], ["free", "Any pace"]]) { const o = dvEl("option", "", t); o.value = v; o.selected = CART.pace === v; sel.append(o); }
@@ -9179,7 +9278,7 @@ function dvBringLines(b) {
 // Its own page, near the top of the rail: the way in for a script (and the library) edited outside Sacristan.
 function dvBringSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Bring in a script")); sh.append(hr);
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Bring in from outside")); sh.append(hr);
   sh.append(dvEl("p", "guide", "For a script edited outside Sacristan, by hand or by an LLM. You see what it changes first, and nothing is saved until Bring it in."));
   dvBringSection(sh);
 }
@@ -9251,7 +9350,7 @@ function ncKindShown() {
     : work
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
-    : "A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.";
+    : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
 }
 function ncProgSum() {
   const text = $("ncProg").value.trim(), box = $("ncProgSum");
@@ -9379,8 +9478,8 @@ async function makeNewReadings(say) {
   await put(h, "cartridge.json", made.json);
   ncRdSummary();
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
-  await showReadings();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
+  await openCartPage();
+  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
@@ -9442,7 +9541,7 @@ const HP_PLACES = {
 
 // Answers. [question, answer, kinds it applies to]
 const HP_FAQ = [
-  ["How do I get back?", "Press a name in the line at the very top: the one before Director's view goes back to the cartridge's page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
+  ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
   ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
@@ -9532,6 +9631,107 @@ function hpRow(on, open) {
   const r = dvEl("div", "srow plain hp-row" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", "Help"));
   r.onclick = open; return r;
 }
+/* ---------- the cartridge's own page: one outline for every kind ----------
+   Opening a cartridge opens its page. Every kind (a course of scripts, a reading plan, a one-file cartridge) lays the
+   page out the same way, in the order the phone shows it:
+     How it's built · Name and pace · Pictures
+     The path (in order) · The shelf (any time) · The library (pages)
+     Bring in from outside · Help
+   A kind shows only the parts it has. The top bar holds the one next step (olBar), and what it says is kept for the
+   cartridge's card on Home (olKeep), so Home can say where each cartridge stands without opening it. */
+
+// A heading in the rail: the place's name, and a quiet word on how the phone plays it.
+function olHead(name, how) {
+  const h = dvEl("h4", "ol-h", name);
+  if (how) h.append(dvEl("span", "ol-how", how));
+  return h;
+}
+// A plain row in the rail: a name, lit when it's the page shown.
+function olRow(name, on, go, cls) {
+  const r = dvEl("div", "srow plain" + (on ? " on" : "") + (cls ? " " + cls : ""));
+  r.append(dvEl("i"), dvEl("span", "th", name)); r.onclick = go; return r;
+}
+// The top of every rail: the map, then the cartridge's name and pace, then its pictures.
+function olTop(rail, at, go) {
+  const g = dvEl("div", "grp"); g.style.marginTop = "0";
+  g.append(olRow("How it's built", at === "built", go.built),
+    olRow("Name and pace", at === "cart", go.cart),
+    olRow("Pictures", at === "pics", go.pics));
+  rail.append(g);
+}
+// The foot of every rail: material made somewhere else, and Help.
+function olFoot(rail, at, go) {
+  const g = dvEl("div", "grp"); g.style.marginTop = "26px";
+  if (go.bring) g.append(olRow("Bring in from outside", at === "bring", go.bring));
+  g.append(hpRow(at === "help", go.help));
+  rail.append(g);
+}
+
+// The top bar: where the cartridge stands, and its one next step (the first button is it, in red).
+// buttons: [{ text, go, quiet }]. next: the words for Home's card, like "Record Day 13".
+function olBar(line, { cls = "", buttons = [], next = "" } = {}) {
+  const st = $("dvState"); st.innerHTML = "";
+  st.append(dvEl("span", cls, line));
+  buttons.forEach((b, k) => {
+    const el = dvEl("button", "btn" + (k === 0 && !b.quiet ? " primary" : "") + (b.red ? " dv-redb" : ""), b.text);
+    el.onclick = b.go; st.append(el);
+  });
+  olKeep(line, next);
+}
+// What the bar says, kept by cartridge folder for Home.
+function olKeep(line, next) {
+  if (!state.root) return;
+  kv.set(`summary:${state.root.name}`, { title: navTitle(), line, next, at: Date.now() }).catch(() => {});
+}
+
+/* ---------- How it's built: the map of this cartridge ----------
+   m = { kind, path, shelf, library, made: [[what, how]], change: [[I want to, where]] }
+   path, shelf, library: { count, what, go } or null when this cartridge has none (shown quiet, so the map is always
+   the same three boxes). */
+function olBuilt(sh, m) {
+  sh.innerHTML = "";
+  sh.append(dvEl("div", "eyebrow", m.kind));
+  sh.append(dvEl("h1", "", "How it's built"));
+  sh.append(dvEl("p", "meta", "Every cartridge has the same three places on the phone. This is what's in each one here. Press a place to open it."));
+  const map = dvEl("div", "ol-map");
+  for (const [key, name, how] of [["path", "The path", "In order"], ["shelf", "The shelf", "Any time"], ["library", "The library", "Pages"]]) {
+    const p = m[key], box = dvEl(p && p.go ? "button" : "div", "ol-box" + (p ? "" : " none"));
+    box.append(dvEl("span", "ol-k", name), dvEl("span", "ol-how", how));
+    box.append(dvEl("span", "ol-n", p ? p.count : "Not used"));
+    box.append(dvEl("span", "ol-w", p ? p.what : { path: "Nothing plays in order here.", shelf: "Nothing on a shelf here.", library: "No pages to come back to." }[key]));
+    if (p && p.go) { box.onclick = p.go; box.append(dvEl("span", "ol-go", "Open ›")); }
+    map.append(box);
+  }
+  sh.append(map);
+  if (m.made && m.made.length) {
+    const s = dvSection(sh, "What each one is made of", true);
+    const rows = dvRows(s);
+    for (const [k, v] of m.made) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); rows.append(r); }
+  }
+  if (m.change && m.change.length) {
+    const s = dvSection(sh, "How to change it", false, "Where each change is made");
+    const rows = dvRows(s);
+    for (const [k, v] of m.change) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); rows.append(r); }
+  }
+}
+
+/* ---------- Home: one card for each cartridge ---------- */
+let olCardsAt = 0;
+async function olHomeCards(carts, open) {
+  const box = $("cartPick"), me = ++olCardsAt, all = [];   // built whole, then shown at once: a second call (Home shown again) wins
+  for (const c of carts) {
+    const s = await kv.get(`summary:${c.name}`).catch(() => null);
+    const card = dvEl("div", "hm-card");
+    const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", (s && s.title) || c.name));
+    t.append(dvEl("span", "hm-line", s ? s.line : "Not opened on this Mac yet"));
+    if (s && s.next) t.append(dvEl("span", "hm-next", "Next: " + s.next));
+    const b = dvEl("button", "btn", "Open");
+    b.onclick = () => open(c); card.onclick = (e) => { if (e.target !== b) open(c); };
+    card.append(t, b); all.push(card);
+  }
+  if (me !== olCardsAt) return;
+  box.replaceChildren(...all); box.classList.remove("hidden");
+}
 
 /* ---------- a cartridge held in one file (cartridge.json version 2, whole.js): its screen, the Inbox, filing ----------
    Recordings already made (family audio, game nights, talks) come in through the Inbox at the top of Cartridges, are
@@ -9599,13 +9799,23 @@ async function whLoad() {
   WH.files = {};
   for (const r of WH.cart.recordings || []) WH.files[r.id] = await whFileOf(r);
   // a finished MP3 that went missing (or was changed) is made again
-  const out = await dir(plainMP3s(WH.cart.title), false).catch(() => null);
+  if (!WH.log.mp3s) WH.log.mp3s = await whFindMP3s();
+  const out = await dir(whMP3s(), false).catch(() => null);
   for (const r of WH.cart.recordings || []) {
     const e = WH.log.recordings[r.id]; if (!e || e.error) continue;
     let ok = false;
     try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
     if (!ok) e.sig = "missing";
   }
+}
+// The finished MP3s' folder keeps the name it was first given, so renaming the cartridge doesn't finish them all again.
+const whMP3s = () => (WH.log && WH.log.mp3s) || plainMP3s(WH.cart.title);
+async function whFindMP3s() {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
+  if (!Object.keys(WH.log.recordings || {}).length) return plainMP3s(WH.cart.title);
+  const named = plainMP3s(WH.cart.title);
+  if (await state.root.getDirectoryHandle(named).then(() => true, () => false)) return named;
+  const found = []; for await (const [n, h] of state.root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
+  return found.length === 1 ? found[0] : named;
 }
 function whIsDone(r) { const e = WH.log && WH.log.recordings[r.id], x = WH.files && WH.files[r.id]; return !!(e && !e.error && x && x.f && e.sig === whSig(r, x.f)); }
 function whDone() { const d = {}; for (const r of WH.cart.recordings || []) if (whIsDone(r)) d[r.id] = { seconds: WH.log.recordings[r.id].pieces[0].seconds }; return d; }
@@ -9641,7 +9851,7 @@ async function whOne(w, r, say) {
   let tpMp3 = null;
   try { tpMp3 = Math.round((await whMp3Peak(p.bytes)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
   if (tpMp3 != null && tpMp3 > RD_MP3_CEIL) warn.push(`The MP3 peaks at ${tpMp3} dB, above the ${RD_MP3_CEIL} dB ceiling for MP3s.`);
-  const home = await dir(plainMP3s(WH.cart.title));
+  const home = await dir(whMP3s());
   const fh = await (await home.getDirectoryHandle(place[0], { create: true })).getFileHandle(place[1], { create: true }), wr = await fh.createWritable();
   await wr.write(p.bytes); await wr.close();
   WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
@@ -9658,7 +9868,7 @@ async function whPack(say) {
   if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
-  const home = await dir(plainMP3s(WH.cart.title));
+  const home = await dir(whMP3s());
   const fin = state.lib || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
@@ -9751,7 +9961,7 @@ async function showWhole() {
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
   $("whNotes").classList.toggle("hidden", !notes.length);
   $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
-  if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Open the Director's view:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
+  if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Fix it on the cartridge's page:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
   if (!c.all.length) { whPaint("Nothing is filed in it yet. New recordings go in Cartridges › Inbox; open the Inbox to file one here."); $("whGo").textContent = "Finish and pack"; return; }
   const fresh = await whUpToDate();
   whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
@@ -9915,8 +10125,8 @@ async function whInboxPaint(msg) {
   // after filing: the way on to finishing it, so there's nothing to hunt for
   const go = $("ibGo"); go.innerHTML = ""; go.classList.toggle("hidden", !(msg && msg.open));
   if (msg && msg.open) {
-    const b = Object.assign(document.createElement("button"), { className: "btn primary", textContent: `Open ${msg.open.c.title} to finish and pack` });
-    b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await showWhole(); } finally { state.busy = false; } };
+    const b = Object.assign(document.createElement("button"), { className: "btn primary", textContent: `Open ${msg.open.c.title}` });
+    b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await openCartPage(); } finally { state.busy = false; } };
     go.append(b);
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
@@ -10029,7 +10239,7 @@ function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ titl
 function whBatchForm(box, these, carts) {
   if (box.querySelector(":scope > .ib-form")) return;
   const F = whFields(carts, null, these[0].batch);
-  const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later in the director's view.` });
+  const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later on the cartridge's page.` });
   F.f.prepend(tip); F.go.textContent = `File all ${these.length}`;
   box.querySelector(".ib-head").after(F.f);
   if (F.cart.value === "__new") return whNewFromInbox();
@@ -10144,7 +10354,7 @@ async function makeNewRecordings(say) {
     return;
   }
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
-  await showWhole();
+  await openCartPage();
   toast(`Made “${cart.title}” in Cartridges › Sources. File recordings into it from the Inbox.`);
 }
 
@@ -10162,7 +10372,7 @@ const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []
 
 async function openWholeDirector() {
   if (!WH.log) { try { await whLoad(); } catch (e) {} }
-  whv.edit = null; whv.ask = null;
+  whv.edit = null; whv.ask = null; whv.place = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   whvRender(false);
 }
@@ -10185,19 +10395,16 @@ async function whvSave(next) {
 }
 
 /* ---------- the top bar: what would stop it being packed, or whether the phone's copy is up to date ---------- */
+// The one next step, on top: a fix it needs, then recordings to file, then recordings not finished, then changes the
+// phones don't have. What it says is kept for Home's card (outline.js).
 async function whvState() {
-  const st = $("dvState"); st.innerHTML = "";
-  const chk = Whole.check(WH.cart);
-  if (chk.errors.length) { st.append(dvEl("span", "", `${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`)); return; }
-  if (!(WH.cart.recordings || []).length) {
-    st.append(dvEl("span", "", "Nothing filed yet"));
-    const b = dvEl("button", "btn", "Open the Inbox"); b.onclick = () => { WH.back = "whole"; openInbox(); }; st.append(b); return;
-  }
-  if (await whUpToDate()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
-  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-  const b = dvEl("button", "btn primary", "Update the cartridge");
-  b.onclick = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
-  st.append(b);
+  const chk = Whole.check(WH.cart), finish = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
+  if (chk.errors.length) return olBar(`${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`, { next: "Fix what the top bar names" });
+  if (!(WH.cart.recordings || []).length) return olBar("Nothing filed yet", { buttons: [{ text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "File recordings from the Inbox" });
+  const c = WH.log ? whCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
+  if (await whUpToDate()) return olBar(`✓ ${counted ? counted + ", all" : "All"} in the cartridge`, { cls: "ok" });
+  olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
 }
 
 /* ---------- the rail: the five places, always in this order, then Shape and Help ---------- */
@@ -10218,21 +10425,24 @@ function whvRail() {
   const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0), next = whvNext();
   const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
   const mark = (r, key) => { if (next && next.at === key) r.append(dvEl("span", "next", next.text)); };
-  const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
+  const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; if (key === "pics") PIC.edit = null; whvRender(false); window.scrollTo(0, 0); };
+  // the same outline as every cartridge (outline.js): the map, its name and pace, its pictures; the three places on
+  // the phone; what's filed in it; then material made elsewhere, and Help
+  olTop(rail, whv.place === "what" ? "cart" : whv.place, { built: go("built"), cart: go("what"), pics: go("pics") });
+  if (next && next.at === "what") mark(rail.querySelectorAll(".srow")[1], "what");
+  const HOW = { path: "in order", shelf: "any time", library: "pages" };
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("On the phone"));
   for (const [key, name] of Whole.PLACES) {
+    if (key === "what") continue;
+    if (key === "recordings") { rail.append(box); const g = dvEl("div", "grp"); g.style.marginTop = "26px"; g.append(olHead("What's filed in it")); rail.append(g); }
     const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
-    r.append(dvEl("i", "dot" + (key === "what" ? "" : count[key] ? " d-fin" : "")), dvEl("span", "lab", key === "what" ? "" : String(count[key])), dvEl("span", "th", name));
+    r.append(dvEl("i", "dot" + (count[key] ? " d-fin" : "")), dvEl("span", "lab", String(count[key])), dvEl("span", "th", name + (HOW[key] ? ` · ${HOW[key]}` : "")));
     mark(r, key);
-    r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
-    box.append(r);
+    r.onclick = go(key);
+    (key === "recordings" ? rail.lastChild : box).append(r);
   }
-  const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
-  mark(sr, "shape");
-  sr.onclick = () => shOpen(); box.append(sr);
-  const pr = dvEl("div", "srow plain" + (whv.place === "pics" ? " on" : "")); pr.append(dvEl("i", ""), dvEl("span", "th", "Pictures"));
-  pr.onclick = () => { whv.place = "pics"; whv.edit = null; whv.ask = null; PIC.edit = null; whvRender(false); window.scrollTo(0, 0); }; box.append(pr);
-  box.append(hpRow(whv.place === "help", () => whvHelp()));
-  rail.append(box);
+  olFoot(rail, whv.place === "shape" ? "bring" : whv.place, { bring: () => shOpen(), help: () => whvHelp() });
+  if (next && next.at === "shape") mark(rail.querySelector(".grp:last-child .srow"), "shape");
 }
 // Help, at the part about anchor (a place's key, "shape", "order" or "faq").
 function whvHelp(anchor) { whv.place = "help"; whv.anchor = anchor ? "hp-" + anchor : ""; whv.edit = null; whv.ask = null; whvRender(false); if (!anchor) window.scrollTo(0, 0); }
@@ -10247,10 +10457,38 @@ function whvSheet() {
   if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
   if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
   if (whv.place === "pics") { picSheet(whvPicCtx()); return; }
-  const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
+  if (whv.place === "built") { whvBuiltSheet(sh); return; }
+  const [, name0, guide] = Whole.PLACES.find((p) => p[0] === whv.place), name = whv.place === "what" ? "Name and pace" : name0;
   sh.append(dvEl("h1", "", name));
   whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+}
+
+// How it's built: the map of this cartridge (outline.js), and where each change is made.
+function whvBuiltSheet(sh) {
+  const c = WH.cart, secs = whvSecs(), items = secs.reduce((a, s) => a + (s.items || []).length, 0), steps = (c.steps || []).length, lib = c.library || [];
+  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {}), lw = (x) => x.toLowerCase();
+  const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
+  const recs = (c.recordings || []).length;
+  olBuilt(sh, {
+    kind: `${c.title} · recordings, filed from the Inbox`,
+    path: steps ? { count: `${fmtN(steps)} ${lw(steps === 1 ? w.step : w.steps)}${(c.groups || []).length ? ` in ${(c.groups || []).length} ${lw((c.groups || []).length === 1 ? w.group : w.groups)}` : ""}`,
+      what: c.pace === "daily" ? "Heard in order, one a day." : "Heard in order, at any pace.", go: go("path") } : null,
+    shelf: items ? { count: `${fmtN(items)} ${items === 1 ? "item" : "items"} in ${secs.length} ${secs.length === 1 ? "section" : "sections"}`,
+      what: "Played any time, never locked, like a shelf of albums.", go: go("shelf") } : null,
+    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}`, what: `On their own tab, any time, like ${lib[0].title}.`, go: go("library") } : null,
+    made: [
+      ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
+      ["How it's made", `From recordings you already have. Put them in Cartridges › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
+    change: [
+      ["Add recordings", "Put them in Cartridges › Inbox, then file them from the Inbox."],
+      [`Put them in order`, `The path. Leave it empty for a shelf alone.`],
+      ["Group them to play any time", "The shelf: sections and items."],
+      ["A page to come back to", "The library."],
+      ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
+      ["Rename it, or how it opens", "Name and pace, at the top of the list."],
+      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  });
 }
 
 // The Pictures page (pictures-studio.js): one picture for each part of the path and each item on the shelf (or, with
@@ -11267,7 +11505,7 @@ async function refreshReadme(lib) {
 
 /* ---------- getting around: one bar, the same on every screen ----------
    Every screen but Home opens with the same bar, in the same place: the way here from Sacristan, as names.
-     Sacristan › Game nights › Director's view
+     Sacristan › Game nights › Finish
    The last name is where you are (black). Each name before it goes back there (red, as everything you press), so
    Home is always the first name, and one step back is always the name just before this screen. The browser's Back
    button takes that same one step, never more, and stops at Home. The way is the way you came: the Inbox opened from
@@ -11283,14 +11521,14 @@ const navFromCart = () => WH.back === "whole" && state.whole;   // the Inbox, op
 
 // Each screen's way here, after Sacristan: [name, how to go there] pairs, the last one this screen (no way to go).
 const NAV_WAY = {
-  library: () => [[navTitle()]],
-  readings: () => [[navTitle()]],
-  whole: () => [[navTitle()]],
+  library: () => [[navTitle(), navCart], ["Record"]],
+  readings: () => [[navTitle(), navCart], ["Finish"]],
+  whole: () => [[navTitle(), navCart], ["Finish"]],
   workouts: () => (navEditing() ? [[navTitle(), navCart], ["Edit the workouts"]] : [[navTitle()]]),
   setup: () => [[navTitle(), navCart], ["Set up the mic"]],
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   done: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
-  director: () => [[navTitle(), navCart], [state.workouts ? "Pictures" : "Director's view"]],   // a workout cartridge's only page there is Pictures
+  director: () => (state.workouts ? [[navTitle(), navCart], ["Pictures"]] : [[navTitle()]]),   // the cartridge's own page (a workout cartridge's only page there is Pictures)
   inbox: () => (navFromCart() ? [[navTitle(), navCart], ["Inbox"]] : [["Inbox"]]),
   newcart: () => (WH.afterNew === "inbox" ? [...NAV_WAY.inbox().slice(0, -1), ["Inbox", navInbox], ["Start a new cartridge"]] : [["Start a new cartridge"]]),
 };
@@ -11325,10 +11563,9 @@ function navGo(to, open) {
   navLeave(to); open(); return true;
 }
 function navHome() { return navGo("home", navHomeShown); }
-// The cartridge's own page: its days, or Finish and pack.
-function navCart() {
-  return navGo("cart", () => (state.whole ? showWhole() : state.readings ? showReadings() : state.workouts ? showWorkouts() : openLibrary()));
-}
+// The cartridge's own page: how it's built, every piece in it, and its next step (a workout cartridge keeps its own).
+function openCartPage() { return state.workouts ? showWorkouts() : openDirector(); }
+function navCart() { return navGo("cart", openCartPage); }
 function navInbox() { return navGo("inbox", () => { WH.afterNew = null; openInbox(); }); }
 function navUp() { const t = navTrail(); if (t && t.length > 1) return t[t.length - 2][1](); return false; }
 
@@ -11342,6 +11579,7 @@ function navHomeShown() {
     $("resumeBtn").onclick = () => { if (!state.busy) navCart(); };
     $("startBtn").textContent = "Open something else";
   }
+  if (state.lib) homeCardsQuiet(state.lib);   // every cartridge, where it stands and its next step
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 

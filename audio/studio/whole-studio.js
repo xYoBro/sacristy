@@ -64,13 +64,23 @@ async function whLoad() {
   WH.files = {};
   for (const r of WH.cart.recordings || []) WH.files[r.id] = await whFileOf(r);
   // a finished MP3 that went missing (or was changed) is made again
-  const out = await dir(plainMP3s(WH.cart.title), false).catch(() => null);
+  if (!WH.log.mp3s) WH.log.mp3s = await whFindMP3s();
+  const out = await dir(whMP3s(), false).catch(() => null);
   for (const r of WH.cart.recordings || []) {
     const e = WH.log.recordings[r.id]; if (!e || e.error) continue;
     let ok = false;
     try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
     if (!ok) e.sig = "missing";
   }
+}
+// The finished MP3s' folder keeps the name it was first given, so renaming the cartridge doesn't finish them all again.
+const whMP3s = () => (WH.log && WH.log.mp3s) || plainMP3s(WH.cart.title);
+async function whFindMP3s() {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
+  if (!Object.keys(WH.log.recordings || {}).length) return plainMP3s(WH.cart.title);
+  const named = plainMP3s(WH.cart.title);
+  if (await state.root.getDirectoryHandle(named).then(() => true, () => false)) return named;
+  const found = []; for await (const [n, h] of state.root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
+  return found.length === 1 ? found[0] : named;
 }
 function whIsDone(r) { const e = WH.log && WH.log.recordings[r.id], x = WH.files && WH.files[r.id]; return !!(e && !e.error && x && x.f && e.sig === whSig(r, x.f)); }
 function whDone() { const d = {}; for (const r of WH.cart.recordings || []) if (whIsDone(r)) d[r.id] = { seconds: WH.log.recordings[r.id].pieces[0].seconds }; return d; }
@@ -106,7 +116,7 @@ async function whOne(w, r, say) {
   let tpMp3 = null;
   try { tpMp3 = Math.round((await whMp3Peak(p.bytes)) * 10) / 10; } catch (e) { warn.push("Its MP3 didn't play back here."); }
   if (tpMp3 != null && tpMp3 > RD_MP3_CEIL) warn.push(`The MP3 peaks at ${tpMp3} dB, above the ${RD_MP3_CEIL} dB ceiling for MP3s.`);
-  const home = await dir(plainMP3s(WH.cart.title));
+  const home = await dir(whMP3s());
   const fh = await (await home.getDirectoryHandle(place[0], { create: true })).getFileHandle(place[1], { create: true }), wr = await fh.createWritable();
   await wr.write(p.bytes); await wr.close();
   WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
@@ -123,7 +133,7 @@ async function whPack(say) {
   if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
-  const home = await dir(plainMP3s(WH.cart.title));
+  const home = await dir(whMP3s());
   const fin = state.lib || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
@@ -216,7 +226,7 @@ async function showWhole() {
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
   $("whNotes").classList.toggle("hidden", !notes.length);
   $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
-  if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Open the Director's view:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
+  if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Fix it on the cartridge's page:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
   if (!c.all.length) { whPaint("Nothing is filed in it yet. New recordings go in Cartridges › Inbox; open the Inbox to file one here."); $("whGo").textContent = "Finish and pack"; return; }
   const fresh = await whUpToDate();
   whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
@@ -380,8 +390,8 @@ async function whInboxPaint(msg) {
   // after filing: the way on to finishing it, so there's nothing to hunt for
   const go = $("ibGo"); go.innerHTML = ""; go.classList.toggle("hidden", !(msg && msg.open));
   if (msg && msg.open) {
-    const b = Object.assign(document.createElement("button"), { className: "btn primary", textContent: `Open ${msg.open.c.title} to finish and pack` });
-    b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await showWhole(); } finally { state.busy = false; } };
+    const b = Object.assign(document.createElement("button"), { className: "btn primary", textContent: `Open ${msg.open.c.title}` });
+    b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await openCartPage(); } finally { state.busy = false; } };
     go.append(b);
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
@@ -494,7 +504,7 @@ function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ titl
 function whBatchForm(box, these, carts) {
   if (box.querySelector(":scope > .ib-form")) return;
   const F = whFields(carts, null, these[0].batch);
-  const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later in the director's view.` });
+  const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later on the cartridge's page.` });
   F.f.prepend(tip); F.go.textContent = `File all ${these.length}`;
   box.querySelector(".ib-head").after(F.f);
   if (F.cart.value === "__new") return whNewFromInbox();
@@ -609,6 +619,6 @@ async function makeNewRecordings(say) {
     return;
   }
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
-  await showWhole();
+  await openCartPage();
   toast(`Made “${cart.title}” in Cartridges › Sources. File recordings into it from the Inbox.`);
 }

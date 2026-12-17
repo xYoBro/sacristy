@@ -136,9 +136,11 @@ const B = "Sources/Bible readings/";
   await until(() => $("startBtn") && !$("startBtn").classList.contains("hidden"), "home");
   await sleep(200);
   $("startBtn").click();
-  try { await until(() => !$("cartPick").classList.contains("hidden") || S("state.screen") === "readings", "choice", 20000); }
+  try { await until(() => !$("cartPick").classList.contains("hidden") || S("state.screen") === "director", "choice", 20000); }
   catch (e) { console.error("screen:", S("state.screen"), "| visible:", [...doc.querySelectorAll("section,div[id]")].filter((x) => !x.closest(".hidden") && x.id).map((x) => x.id).slice(0, 30).join(" "), "| msg:", (doc.body.textContent || "").replace(/\s+/g, " ").slice(0, 400)); throw e; }
-  if (S("state.screen") !== "readings") [...$("cartPick").querySelectorAll("button")].find((b) => b.textContent === "Bible readings").click();
+  if (S("state.screen") !== "director") [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Bible readings").querySelector("button").click();
+  await until(() => S("state.screen") === "director", "the Bible's page");
+  await S("showReadings()");
   await until(() => S("state.screen") === "readings" && !$("rdGo").disabled, "readings screen");
   $("rdGo").click();
   await until(() => !S("RD.running") && !$("rdRes").classList.contains("hidden"), "finish and pack");
@@ -151,7 +153,7 @@ const B = "Sources/Bible readings/";
   const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input")); };
   const card = (f) => [...sheet().querySelectorAll(".pic-card")].find((c) => c.dataset.for === f);
   $("rdDirector").click(); await sleep(40);
-  ok(/In the cartridge/.test($("dvState").textContent), "the cartridge starts up to date");
+  ok(/^✓/.test($("dvState").textContent), "the cartridge starts up to date");
   const row = [...rail().querySelectorAll(".srow")].find((r) => r.textContent === "Pictures");
   ok(!!row, "the rail has a Pictures row");
   row.click(); await until(() => !!$("picCopy"), "the Pictures page");
@@ -171,7 +173,7 @@ const B = "Sources/Bible readings/";
   const tsv = text(B + "Source/pictures.tsv");
   ok(/^# One picture/.test(tsv) && /\nCartridge\tEzra Reads the Law\tFile:109/.test(tsv) && tsv.indexOf("Cartridge") < tsv.indexOf("\nGenesis") && tsv.indexOf("\nGenesis") < tsv.indexOf("\nPsalms"), "Use these writes Source/pictures.tsv, the cover first, then the books in order");
   await sleep(30);
-  ok(/Changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating");
+  ok(/changes not in the cartridge yet/.test($("dvState").textContent), "the top bar says the cartridge needs updating: " + $("dvState").textContent);
   ok(/Not fetched yet/.test(card("Genesis").textContent) && /let there be light/.test(card("Genesis").textContent) && card("Genesis").querySelector("img").src.startsWith("https://commons.wikimedia.org/wiki/Special:FilePath/001.The_Creation_of_Light.jpg"), "each card shows its picture straight from Commons, with why, before anything is fetched");
   ok(!$("picGet").disabled, "Get the pictures is ready");
   {
@@ -227,7 +229,7 @@ const B = "Sources/Bible readings/";
   const res = vcheck.check(man, new Set(Object.keys(z)));
   ok(!res.errors.length && !res.warnings.some((x) => /picture/i.test(x)), "Verger's own check finds nothing wrong: " + res.errors.concat(res.warnings).join(" | "));
   $("rdDirector").click(); await sleep(40);
-  ok(/In the cartridge/.test($("dvState").textContent), "and the top bar agrees");
+  ok(/^✓/.test($("dvState").textContent), "and the top bar agrees");
   console.log(results.join("\n"));
   w.close();
 })().catch((e) => { console.log(results.join("\n")); console.log("FAIL " + (e.stack || e)); process.exit(1); });

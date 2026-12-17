@@ -398,6 +398,29 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .piece.read.lib dl{margin:0 0 14px}
 #director .piece.read.lib dt{font-weight:600;margin-top:10px}
 #director .piece.read.lib dd{margin:2px 0 0;font-family:var(--serif);font-size:17px;line-height:1.5}
+/* the cartridge's own page: one outline for every kind (outline.js) */
+#director .rail h4.ol-h{display:flex;align-items:baseline;gap:8px}
+#director .rail h4 .ol-how{font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
+#director .ol-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 8px}
+#director .ol-box{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;min-height:150px}
+#director button.ol-box{cursor:pointer}
+#director button.ol-box:hover{border-color:var(--accent)}
+#director .ol-box.none{background:transparent;border-style:dashed;color:var(--faint)}
+#director .ol-box .ol-k{font:500 19px/1.2 var(--serif)}
+#director .ol-box .ol-how{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
+#director .ol-box .ol-n{font-size:15px;margin-top:10px}
+#director .ol-box .ol-w{font-size:13px;color:var(--soft);line-height:1.45}
+#director .ol-box.none .ol-w{color:var(--faint)}
+#director .ol-box .ol-go{margin-top:auto;padding-top:10px;font-size:13px;color:var(--accent)}
+#director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
+/* Home: one card for each cartridge */
+#cartPick.hm-cards{display:grid;gap:10px}
+.hm-card{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;cursor:pointer}
+.hm-card:hover{border-color:var(--accent)}
+.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hm-card b{font:500 20px/1.25 var(--serif)}
+.hm-card .hm-line{font-size:14px;color:var(--soft)}
+.hm-card .hm-next{font-size:14px;color:var(--accent)}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -447,12 +470,15 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="row acts">
     <button id="resumeBtn" class="btn primary hidden"></button>
     <button id="startBtn" class="btn">Open Cartridges</button>
-    <button id="newBtn" class="btn">Start a new cartridge</button>
-    <button id="inboxBtn" class="btn">Inbox</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
-  <div class="row hidden" id="cartPick" style="margin-top:14px;flex-wrap:wrap"></div>
-  <p class="small faint hm-note">Open your Cartridges folder, then pick what you're recording. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
+  <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
+  <div class="row acts hm-foot" style="margin-top:14px">
+    <button id="newBtn" class="btn">+ New cartridge</button>
+    <button id="inboxBtn" class="btn">Inbox</button>
+    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another Cartridges folder</a>
+  </div>
+  <p class="small faint hm-note">Open your Cartridges folder, then pick a cartridge. Its page shows how it's built and what to do next. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -494,8 +520,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <div id="setup" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="steps"><span></span><span></span><span></span></div>
-  <a class="skip" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
-  <a class="skip" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
+  <a class="skip hidden" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
+  <a class="skip hidden" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
 
   <div id="s-mic" class="card hidden">
     <div class="label">Step 1 of 3</div>
@@ -551,7 +577,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="row" style="justify-content:space-between;align-items:flex-start">
     <div><h1>The {steps}</h1><p class="sub" id="libSub"></p></div>
-    <div class="row"><button class="btn" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
+    <div class="row"><button class="btn hidden" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
   </div>
   <div class="card course" id="course">
     <div class="big" id="cBig"></div>
@@ -612,7 +638,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn primary" id="rdGo" disabled>Finish and pack</button>
       <button class="btn hidden" id="rdStop">Stop for now</button>
       <button class="btn hidden" id="rdReport">Open the quality report</button>
-      <button class="btn" id="rdDirector">Director's view</button>
+      <button class="btn hidden" id="rdDirector">Director's view</button>
     </div>
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
@@ -634,8 +660,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <button class="btn hidden" id="whStop">Stop for now</button>
       <button class="btn hidden" id="whReport">Open the quality report</button>
       <button class="btn" id="whInbox">Inbox</button>
-      <button class="btn" id="whDirector">Director's view</button>
-      <button class="btn" id="whShape">Shape it with an LLM</button>
+      <button class="btn hidden" id="whDirector">Director's view</button>
+      <button class="btn hidden" id="whShape">Shape it with an LLM</button>
     </div>
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
@@ -741,7 +767,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <div id="newcart" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1>Start a new cartridge</h1>
-  <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
+  <p class="sub" id="ncSub">A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.</p>
   <div class="card">
     <div class="label">What kind</div>
     <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
@@ -766,14 +792,14 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
       <select id="ncRStep"><option>Day</option><option>Reading</option><option>Session</option></select>
       <div class="label" style="margin-top:22px">Chapters each day</div>
       <select id="ncPerDay" style="width:auto;min-width:0"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
-      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part in the director's view.</p>
+      <p class="hint" style="margin:4px 0 0">A first plan, in book order. Change any day, add a question, or start a new part on the cartridge's page.</p>
       <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncRec" class="hidden">
       <div class="label" style="margin-top:22px">On the shelf</div>
       <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
-      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it in the director's view: a path through it, its words, a library.</p>
+      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -1178,21 +1204,31 @@ async function openPicked(picked) {
   const carts = await cartridgesIn(sources);
   if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
   if (carts.length === 1) return carts[0];
-  const row = $("cartPick"); row.innerHTML = ""; row.classList.remove("hidden");
-  for (const c of carts) {
-    const btn = document.createElement("button"); btn.className = "btn"; btn.textContent = c.name;
-    btn.onclick = async () => {
-      if (state.busy) return; state.busy = true;
-      try { if (await openCartridge(c)) { state.busy = false; await beginSetup(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
-      finally { state.busy = false; }
-    };
-    row.append(btn);
-  }
+  await homeCards(carts);
   return null;   // the reader picks one above
+}
+// Home's cards: every cartridge in Sources, where it stands, and its next step (outline.js). One press opens its page.
+async function homeCards(carts) {
+  await olHomeCards(carts, async (c) => {
+    for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
+    if (state.busy) return; state.busy = true;
+    try { if (await openCartridge(c)) { state.busy = false; await openCartPage(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
+    finally { state.busy = false; }
+  });
+  $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden");
+}
+// Shown on Home when the Cartridges folder is known and Chrome still lets Sacristan in: no press needed to see them.
+async function homeCardsQuiet(lib) {
+  try {
+    if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" || await oldLayout(lib)) return;
+    const sources = await hasDir(lib, "Sources"); if (!sources) return;
+    const carts = await cartridgesIn(sources); if (!carts.length) return;
+    state.lib = lib; await homeCards(carts);
+  } catch (e) { /* moved or renamed: Open Cartridges asks for it */ }
 }
 async function begin(picked) {
   const h = await openPicked(picked);
-  if (h && await openCartridge(h)) { state.busy = false; await beginSetup(); }
+  if (h && await openCartridge(h)) { state.busy = false; await openCartPage(); }
 }
 async function boot() {
   // Needs Chrome (or Edge) itself: folder saving and the microphone. App viewers and other browsers lack one or both.
@@ -1211,7 +1247,7 @@ async function boot() {
         if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
         state.lib = lib;
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
-        if (await openCartridge(h)) { state.busy = false; await beginSetup(); }
+        if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
       } catch (e) {
         // the folder was renamed or moved: ask for it once more
         $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open Cartridges";
@@ -1220,6 +1256,13 @@ async function boot() {
       finally { state.busy = false; }
     };
   }
+  if (lib) homeCardsQuiet(lib);
+  $("otherLib").onclick = async () => {
+    if (state.busy) return;
+    let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
+    state.busy = true;
+    try { await begin(h2); } catch (e) { toast("Couldn't open that folder. Open it again."); } finally { state.busy = false; }
+  };
   $("startBtn").onclick = async () => {
     if (state.busy) return;
     // The Cartridges folder is already known: show what's in it, without asking for the folder again
@@ -1463,7 +1506,7 @@ function progress() {
 }
 
 /* ---------- library ---------- */
-function afterSetup() { const p = state.pending; state.pending = null; return p ? openDay(p[0], p[1]) : openLibrary(); }
+function afterSetup() { const p = state.pending; state.pending = null; return p ? openDay(p[0], p[1]) : openDirector(); }
 async function openLibrary() {
   for (const d of DAYS) { if (!state.manifests[d.id]) { const m = await readJSON(manPath(d), null); if (m) state.manifests[d.id] = m; } }
   const box = $("stages"); box.innerHTML = "";
@@ -1721,7 +1764,7 @@ async function dayDone() {
   const nd = dayByN(d.n + 1);
   $("nextDay").classList.toggle("hidden", !nd);
   if (nd) { $("nextDay").textContent = `Next: ${nd.title}`; $("nextDay").onclick = () => openDay(nd); }
-  $("toLib").onclick = openLibrary;
+  $("toLib").onclick = () => navCart();   // the cartridge's own page, with every step
   show("done");
 }
 
@@ -1937,12 +1980,14 @@ async function finishOne(d) {
   }
   state.busy = false; $("packOne").disabled = false;
 }
-async function packAll() {
+async function packAll(e) {
   if (state.busy) return;
+  const from = state.screen;   // pressed on the cartridge's own page or on the Record list: progress shows on that button, and it comes back there
   const todo = DAYS.filter((d) => dayStatus(d).cls === "done");
   if (!todo.length) { toast("Nothing new to finish."); return; }
   state.busy = true; let n = 0, took = 0; const redo = [];
-  const btn = $("packAll"), label = btn.textContent;
+  const btn = (e && e.currentTarget && e.currentTarget.tagName === "BUTTON") ? e.currentTarget : $("packAll"), label = btn.textContent;
+  btn.disabled = true;
   try {
     for (const d of todo) {
       const qc = await finishDay(d, (t, f) => (btn.textContent = `${d.title}: ${Math.round(f * 100)}%`));
@@ -1953,8 +1998,8 @@ async function packAll() {
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
     toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? ", and the cartridge for Verger is in your Cartridges folder" : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
   } catch (e) { toast(`Stopped: ${e.message || e}`); }
-  btn.textContent = label; state.busy = false;
-  openLibrary();
+  btn.textContent = label; btn.disabled = false; state.busy = false;
+  if (from === "director") openDirector(); else openLibrary();
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.

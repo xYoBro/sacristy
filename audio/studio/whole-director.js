@@ -12,7 +12,7 @@ const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []
 
 async function openWholeDirector() {
   if (!WH.log) { try { await whLoad(); } catch (e) {} }
-  whv.edit = null; whv.ask = null;
+  whv.edit = null; whv.ask = null; whv.place = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   whvRender(false);
 }
@@ -35,19 +35,16 @@ async function whvSave(next) {
 }
 
 /* ---------- the top bar: what would stop it being packed, or whether the phone's copy is up to date ---------- */
+// The one next step, on top: a fix it needs, then recordings to file, then recordings not finished, then changes the
+// phones don't have. What it says is kept for Home's card (outline.js).
 async function whvState() {
-  const st = $("dvState"); st.innerHTML = "";
-  const chk = Whole.check(WH.cart);
-  if (chk.errors.length) { st.append(dvEl("span", "", `${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`)); return; }
-  if (!(WH.cart.recordings || []).length) {
-    st.append(dvEl("span", "", "Nothing filed yet"));
-    const b = dvEl("button", "btn", "Open the Inbox"); b.onclick = () => { WH.back = "whole"; openInbox(); }; st.append(b); return;
-  }
-  if (await whUpToDate()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
-  st.append(dvEl("span", "", "Changes not in the cartridge yet"));
-  const b = dvEl("button", "btn primary", "Update the cartridge");
-  b.onclick = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
-  st.append(b);
+  const chk = Whole.check(WH.cart), finish = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
+  if (chk.errors.length) return olBar(`${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`, { next: "Fix what the top bar names" });
+  if (!(WH.cart.recordings || []).length) return olBar("Nothing filed yet", { buttons: [{ text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "File recordings from the Inbox" });
+  const c = WH.log ? whCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
+  if (await whUpToDate()) return olBar(`✓ ${counted ? counted + ", all" : "All"} in the cartridge`, { cls: "ok" });
+  olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
 }
 
 /* ---------- the rail: the five places, always in this order, then Shape and Help ---------- */
@@ -68,21 +65,24 @@ function whvRail() {
   const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0), next = whvNext();
   const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
   const mark = (r, key) => { if (next && next.at === key) r.append(dvEl("span", "next", next.text)); };
-  const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
+  const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; if (key === "pics") PIC.edit = null; whvRender(false); window.scrollTo(0, 0); };
+  // the same outline as every cartridge (outline.js): the map, its name and pace, its pictures; the three places on
+  // the phone; what's filed in it; then material made elsewhere, and Help
+  olTop(rail, whv.place === "what" ? "cart" : whv.place, { built: go("built"), cart: go("what"), pics: go("pics") });
+  if (next && next.at === "what") mark(rail.querySelectorAll(".srow")[1], "what");
+  const HOW = { path: "in order", shelf: "any time", library: "pages" };
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("On the phone"));
   for (const [key, name] of Whole.PLACES) {
+    if (key === "what") continue;
+    if (key === "recordings") { rail.append(box); const g = dvEl("div", "grp"); g.style.marginTop = "26px"; g.append(olHead("What's filed in it")); rail.append(g); }
     const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
-    r.append(dvEl("i", "dot" + (key === "what" ? "" : count[key] ? " d-fin" : "")), dvEl("span", "lab", key === "what" ? "" : String(count[key])), dvEl("span", "th", name));
+    r.append(dvEl("i", "dot" + (count[key] ? " d-fin" : "")), dvEl("span", "lab", String(count[key])), dvEl("span", "th", name + (HOW[key] ? ` · ${HOW[key]}` : "")));
     mark(r, key);
-    r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
-    box.append(r);
+    r.onclick = go(key);
+    (key === "recordings" ? rail.lastChild : box).append(r);
   }
-  const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
-  mark(sr, "shape");
-  sr.onclick = () => shOpen(); box.append(sr);
-  const pr = dvEl("div", "srow plain" + (whv.place === "pics" ? " on" : "")); pr.append(dvEl("i", ""), dvEl("span", "th", "Pictures"));
-  pr.onclick = () => { whv.place = "pics"; whv.edit = null; whv.ask = null; PIC.edit = null; whvRender(false); window.scrollTo(0, 0); }; box.append(pr);
-  box.append(hpRow(whv.place === "help", () => whvHelp()));
-  rail.append(box);
+  olFoot(rail, whv.place === "shape" ? "bring" : whv.place, { bring: () => shOpen(), help: () => whvHelp() });
+  if (next && next.at === "shape") mark(rail.querySelector(".grp:last-child .srow"), "shape");
 }
 // Help, at the part about anchor (a place's key, "shape", "order" or "faq").
 function whvHelp(anchor) { whv.place = "help"; whv.anchor = anchor ? "hp-" + anchor : ""; whv.edit = null; whv.ask = null; whvRender(false); if (!anchor) window.scrollTo(0, 0); }
@@ -97,10 +97,38 @@ function whvSheet() {
   if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
   if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
   if (whv.place === "pics") { picSheet(whvPicCtx()); return; }
-  const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
+  if (whv.place === "built") { whvBuiltSheet(sh); return; }
+  const [, name0, guide] = Whole.PLACES.find((p) => p[0] === whv.place), name = whv.place === "what" ? "Name and pace" : name0;
   sh.append(dvEl("h1", "", name));
   whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+}
+
+// How it's built: the map of this cartridge (outline.js), and where each change is made.
+function whvBuiltSheet(sh) {
+  const c = WH.cart, secs = whvSecs(), items = secs.reduce((a, s) => a + (s.items || []).length, 0), steps = (c.steps || []).length, lib = c.library || [];
+  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {}), lw = (x) => x.toLowerCase();
+  const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
+  const recs = (c.recordings || []).length;
+  olBuilt(sh, {
+    kind: `${c.title} · recordings, filed from the Inbox`,
+    path: steps ? { count: `${fmtN(steps)} ${lw(steps === 1 ? w.step : w.steps)}${(c.groups || []).length ? ` in ${(c.groups || []).length} ${lw((c.groups || []).length === 1 ? w.group : w.groups)}` : ""}`,
+      what: c.pace === "daily" ? "Heard in order, one a day." : "Heard in order, at any pace.", go: go("path") } : null,
+    shelf: items ? { count: `${fmtN(items)} ${items === 1 ? "item" : "items"} in ${secs.length} ${secs.length === 1 ? "section" : "sections"}`,
+      what: "Played any time, never locked, like a shelf of albums.", go: go("shelf") } : null,
+    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}`, what: `On their own tab, any time, like ${lib[0].title}.`, go: go("library") } : null,
+    made: [
+      ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
+      ["How it's made", `From recordings you already have. Put them in Cartridges › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
+    change: [
+      ["Add recordings", "Put them in Cartridges › Inbox, then file them from the Inbox."],
+      [`Put them in order`, `The path. Leave it empty for a shelf alone.`],
+      ["Group them to play any time", "The shelf: sections and items."],
+      ["A page to come back to", "The library."],
+      ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
+      ["Rename it, or how it opens", "Name and pace, at the top of the list."],
+      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  });
 }
 
 // The Pictures page (pictures-studio.js): one picture for each part of the path and each item on the shelf (or, with
