@@ -55,7 +55,7 @@ async function whFileOf(r, root = state.root) {   // the filed copy, or why it c
   catch (e) { return { why: `Its folder isn't there: ${r.file}. Was it moved?` }; }
   try { const h = await d.getFileHandle(name); return { h, f: await h.getFile() }; }
   catch (e) {
-    if (await hasFile(d, `.${name}.icloud`)) return { why: `It's still only in iCloud. In Finder, right-click Cartridges › Sources › ${state.root.name} › Recordings and choose Download Now, then press Carry on.` };
+    if (await hasFile(d, `.${name}.icloud`)) return { why: `It's still only in iCloud. In Finder, right-click ${libName()} › Sources › ${state.root.name} › Recordings and choose Download Now, then press Carry on.` };
     return { why: `The file isn't there: ${r.file}. Was it moved or renamed?` };
   }
 }
@@ -134,7 +134,7 @@ async function whPack(say) {
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(whMP3s());
-  const fin = state.lib || await dir("Finished");
+  const fin = (await fdFin()) || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -232,7 +232,7 @@ async function showWhole() {
   $("whNotes").classList.toggle("hidden", !notes.length);
   $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
   if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Fix it on the cartridge's page:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
-  if (!c.all.length) { whPaint("Nothing is filed in it yet. New recordings go in Cartridges › Inbox; open the Inbox to file one here."); $("whGo").textContent = "Finish and pack"; return; }
+  if (!c.all.length) { whPaint(`Nothing is filed in it yet. New recordings go in ${libName()} › Inbox; open the Inbox to file one here.`); $("whGo").textContent = "Finish and pack"; return; }
   const fresh = await whUpToDate();
   whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
   $("whGo").textContent = c.left.length ? (c.done.length ? "Carry on" : "Finish and pack") : "Pack again";
@@ -273,7 +273,7 @@ async function whStart() {
     whPaint("Packing the cartridge for Verger…");
     const out = await whPack((msg) => whPaint(msg));
     await whReport();
-    const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
+    const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
     whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}${out.pictures ? `, with ${out.pictures} ${out.pictures === 1 ? "picture" : "pictures"}` : ""}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
     const waits = out.left.length ? ` ${out.left.length === 1 ? `${out.left[0]} waits` : `${out.left.length} ${T.steps} wait`} for ${out.left.length === 1 ? "its" : "their"} recordings.` : "";
     whResult(`${WH.cart.title} is ready: ${where}. AirDrop it to a phone, then Load a cartridge in Verger.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${waits}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""}`, failed ? "warn" : "good");
@@ -299,16 +299,16 @@ $("whShape").onclick = () => { if (!WH.running) { whv.place = "shape"; openWhole
 $("whInbox").onclick = () => { if (!WH.running) { WH.back = "whole"; openInbox(); } };
 
 /* ---------- the Inbox: Cartridges › Inbox, at the top, beside READ ME FIRST ---------- */
-// The Cartridges folder, asked for once if Sacristan doesn't know it yet (as Start a new cartridge does).
+// The studio folder (Sacristy Studio, or before the move Cartridges), asked for once if Sacristan doesn't know it yet.
 async function whLib() {
   let lib = state.lib || await kv.get("lib").catch(() => null);
   try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
-    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return null; }
+    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick ${FD.studio}, the one with Sources in it. New here? Make your two folders on Home first.`); return null; }
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return null; }
   }
-  state.lib = lib; await kv.set("lib", lib);
+  await fdUseLib(lib, true);
   return lib;
 }
 async function whInboxDir(lib, create = true) {
@@ -385,12 +385,12 @@ async function whInboxPaint(msg) {
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read Cartridges › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
   WH.inbox = L;
   lsPaint(L);
   const n = L.recs.length;
   $("ibSub").textContent = n ? `${fmtN(n)} ${n === 1 ? "recording is" : "recordings are"} waiting. File each into a cartridge: it's copied in, checked, and only then moved to Inbox › Filed.`
-    : "Nothing is waiting. Put new recordings in Cartridges › Inbox, then come back here.";
+    : `Nothing is waiting. Put new recordings in ${libName()} › Inbox, then come back here.`;
   if (msg) whIbResult(msg.text, msg.cls);
   // after filing: the way on to finishing it, so there's nothing to hunt for
   const go = $("ibGo"); go.innerHTML = ""; go.classList.toggle("hidden", !(msg && msg.open));
@@ -399,7 +399,7 @@ async function whInboxPaint(msg) {
     b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await openCartPage(); } finally { state.busy = false; } };
     go.append(b);
   }
-  if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
+  if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click ${libName()} › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
   if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
@@ -599,7 +599,7 @@ async function whMakeRecordings(lib, { title, shelf, brief }) {
   if (brief) cart.brief = { for: Whole.clean(brief.for), why: Whole.clean(brief.why), way: Whole.clean(brief.way) };
   const name = plainName(cart.title);
   const sources = await lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) throw new Error(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) throw new Error(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(), ids = new Set();
   for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); codes.add(j.code); ids.add(j.id); } catch (e) {} }
   let code = cart.code, k = 2; while (codes.has(code)) code = (cart.code + k++).slice(-6);
@@ -620,10 +620,10 @@ async function makeNewRecordings(say) {
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
     WH.afterNew = null; WH.pick = name;
-    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in Cartridges › Sources. File recordings into it below.`, cls: "good" });
+    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. File recordings into it below.`, cls: "good" });
     return;
   }
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${cart.title}” in Cartridges › Sources. File recordings into it from the Inbox.`);
+  toast(`Made “${cart.title}” in ${libName()} › Sources. File recordings into it from the Inbox.`);
 }

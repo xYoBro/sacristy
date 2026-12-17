@@ -173,7 +173,7 @@ async function dvState() {
   const reads = DAYS.some((d) => !d.parts), stale = (finished || reads) && packed !== dvSig();
   const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
     const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
-    try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
+    try { await buildDisc(); toast(`${DISC_NAME} is up to date in ${outName()}.`); }
     catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
     state.busy = false; dvState();
   } };
@@ -919,7 +919,7 @@ $("ncPick").onclick = async () => {
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
-  if (!state.lib) return say("Open your Cartridges folder first.");
+  if (!state.lib) return say("Open your folders first, from Home.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
   if ($("ncKind").value === "readings") return makeNewReadings(say);
   if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
@@ -928,7 +928,7 @@ async function makeNewCartridge() {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   // the same code as a cartridge already there would mix their files: give this one its own
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
@@ -937,11 +937,11 @@ async function makeNewCartridge() {
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
   await put(await h.getDirectoryHandle("Source", { create: true }), "scripts.txt", made.scripts);
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   dv.warn = [];
   await openDirector(DAYS[0]);
   dv.edit = "script"; dvRender(false);
-  toast(`Made “${made.cart.title}” in Cartridges › Sources. Write its first ${T.step} here.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources. Write its first ${T.step} here.`);
 }
 async function makeNewWorkouts(say) {
   let made;
@@ -950,7 +950,7 @@ async function makeNewWorkouts(say) {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
   if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
@@ -958,9 +958,9 @@ async function makeNewWorkouts(say) {
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
   await put(await h.getDirectoryHandle("Source", { create: true }), "program.liftoscript", made.program);
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await showWorkouts();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources. Look over the days, then Pack for Verger.`);
 }
 async function makeNewReadings(say) {
   if (!nc.files) return say("Choose the folder with the recordings first.");
@@ -969,7 +969,7 @@ async function makeNewReadings(say) {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
   if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
@@ -982,16 +982,16 @@ async function makeNewReadings(say) {
     if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
     let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
     try { await put(d, file, await f.handle.getFile()); }
-    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in Cartridges › Sources › ${name}. Remove that folder, then try again.`); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
   }
   const src = await h.getDirectoryHandle("Source", { create: true });
   await put(src, "books.tsv", made.books);
   await put(src, "plan.tsv", made.plan);
   await put(h, "cartridge.json", made.json);
   ncRdSummary();
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
@@ -1002,9 +1002,9 @@ $("newBtn").onclick = async () => {
   try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
-    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return; }
+    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick ${FD.studio}, the one with Sources in it. New here? Make your two folders on Home first.`); return; }
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
-  state.lib = lib; await kv.set("lib", lib);
+  await fdUseLib(lib, true);
   WH.afterNew = null; openNewCartridge();
 };

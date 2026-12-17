@@ -2,7 +2,7 @@
    No mic, no takes. One button: every recording is finished once (the same cleanup as a recorded day, tuned for a
    reading: Finish.chapter), written as a plain MP3, then the cartridge is packed for Verger. It can stop and carry on:
    Finished/finished.json remembers what is done, and a recording is done again only if its file changed.
-   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › Sources › <cartridge> › <title> - MP3s,
+   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Sacristy Studio › Sources › <cartridge> › <title> - MP3s,
    whether the library or the cartridge folder alone was opened), Finished/finished.json, Finished/Quality report.html,
    and the packed cartridge (at the top of Cartridges). */
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };
@@ -51,7 +51,7 @@ async function rdResolve() {
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
-  if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click Cartridges › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick it again.`);
+  if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick it again.`);
   RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
   RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
 }
@@ -260,7 +260,7 @@ async function rdPack(say) {
   for (const pl of Readings.playlists(RD.r, (id) => (byId[id] ? byId[id].place.join("/") : null))) {
     const w = await (await year.getFileHandle(pl.name, { create: true })).createWritable(); await w.write(pl.text); await w.close();
   }
-  const fin = state.lib || await dir("Finished");
+  const fin = (await fdFin()) || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -401,7 +401,7 @@ async function rdStart() {
     rdPaint("Packing the cartridge for Verger…");
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport();
-    const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
+    const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
     rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.`, failed ? "warn" : "good");
     $("rdReport").classList.remove("hidden");

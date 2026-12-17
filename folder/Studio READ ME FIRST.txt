@@ -1,0 +1,25 @@
+SACRISTY STUDIO
+
+Your working files for Sacristan, the studio. This folder is yours alone: don't share it.
+The finished cartridges go to your other folder, Cartridges, the one you share.
+
+What is here:
+  - Sources holds one folder for each cartridge: its cartridge.json, its scripts or plan, its
+    pages and pictures, the takes you kept, the finished MP3s, and "<title> - MP3s", the same
+    recordings as plain numbered MP3 files that any player plays in order.
+  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,
+    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is
+    split, a stretch that went in no cartridge is kept in Inbox > Left out.
+  - A .txt file with the same name as a recording holds its words. It goes wherever the recording goes.
+
+New recordings go in Inbox:
+  - Mac: drag them into Sacristy Studio > Inbox. A folder of them is filed together.
+  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Sacristy Studio > Inbox.
+
+To record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and
+pick this folder. How everything works: xyobro.github.io/sacristy.
+
+To keep it safe: copy this folder and Cartridges to a drive now and then. Together they are
+everything that's yours.
+
+(Sacristan reads the first line of this file to know this is the studio folder. Leave it as is.)

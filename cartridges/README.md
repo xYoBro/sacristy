@@ -7,7 +7,7 @@ A cartridge is one guided course: its scripts, its recordings, and the one file 
 ## The path
 
 1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
-   `Cartridges/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
+   `Sacristy Studio/Sources`. Sacristan's **Start a new cartridge** makes both and opens the first step to write;
    or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
 2. **Open** that folder in Sacristan (https://xyobro.github.io/sacristy/sacristan/, or `sacristan/index.html` in your copy of this repository, in Chrome). It checks the
    cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
@@ -35,7 +35,7 @@ Nothing else changes per cartridge: the code reads everything below.
 
 ## Folder
 
-    Cartridges/Sources/<name>/
+    Sacristy Studio/Sources/<name>/
     ├── cartridge.json    what the cartridge is and what it calls things
     ├── Source/
     │   ├── scripts.txt   every step's script
@@ -48,7 +48,7 @@ Nothing else changes per cartridge: the code reads everything below.
     └── <title> - MP3s/   the same MP3s, numbered in folders, for any music player
 
 Sacristan writes the packed cartridge, `<title>.verger.zip`, to the top of the `Cartridges` folder, and the same MP3s
-as numbered folders to `Cartridges/Sources/<cartridge>/<title> - MP3s/`, beside the recordings they came from.
+as numbered folders to `Sacristy Studio/Sources/<cartridge>/<title> - MP3s/`, beside the recordings they came from.
 Each build replaces the file in place, then removes older copies of the same cartridge beside it: the old short name
 (`EX.verger.zip`) and numbered copies iCloud or Finder leave ("BIB.verger 2.zip"). The extension stays `.verger.zip`
 on purpose: every computer opens a zip, and a phone's file picker only offers types it knows. Verger knows a
@@ -176,7 +176,7 @@ Some cartridges are recordings that already exist, read along a plan, such as a 
 yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` has a `readings` section in place of
 `scripts`, and Sacristan opens it on one screen with one button, **Finish and pack**.
 
-    Cartridges/Sources/A Bible plan/
+    Sacristy Studio/Sources/A Bible plan/
     ├── cartridge.json    with "readings": where the recordings and the three lists are
     ├── Source/
     │   ├── books.tsv     the books in order: name, how the files name it, how the plan names it, section, chapters
@@ -209,7 +209,7 @@ period. Then change the days in the Director's view and Finish and pack.
 
 **Finish and pack** finishes every recording once with `Finish.chapter` (the same cleanup as a recorded day, tuned
 for a long reading: taps and handling trimmed, room tone evened, quiet strays in pauses taken out, -18 LUFS, peaks
-under -3 dB), writes each as a plain MP3 in `Cartridges/Sources/<cartridge>/<title> - MP3s/<NN Book>/`, adds a playlist a
+under -3 dB), writes each as a plain MP3 in `Sacristy Studio/Sources/<cartridge>/<title> - MP3s/<NN Book>/`, adds a playlist a
 day in `The Year/`, then packs `<title>.verger.zip` with two doors: the days, one a day in the plan's order (each
 day plays its readings in a row, then a short guided panel with that day's question; its steps are the cartridge's
 `readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
@@ -361,7 +361,7 @@ all of it, and it packs the same way every time. Ninety Days, the Bible and The 
 - When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
 
 **The way in.** Start a new cartridge › What kind: **Recordings**, with its shelf (Family, Stories, Faith, Training).
-Then put recordings in `Cartridges/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
+Then put recordings in `Sacristy Studio/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
 date and length; ▶ Hear it plays it. **File it…** asks the cartridge, the title and the date (both read from the
 file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the section (empty means its year). A folder
 dropped in is a batch: **File all together** files every one in a section named for the folder. Filing copies the

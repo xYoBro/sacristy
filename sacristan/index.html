@@ -136,6 +136,18 @@ a{color:var(--accent)}
 #home .acts{margin:34px 0 0}
 #home .hm-note{margin:16px 0 0;max-width:560px}
 .rite{margin-top:72px}
+#fdBox .rite.fd{margin-top:28px;max-width:720px}
+.fd .fd-lead{margin:14px 0 4px;color:var(--soft);font-size:15px;line-height:1.55}
+.fd-steps{list-style:none;padding:0;margin:8px 0 0}
+.fd-steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.fd-steps .n{font:400 22px/1.2 var(--serif);color:var(--faint)}
+.fd-steps b{display:block;font:400 20px/1.3 var(--serif);color:var(--ink)}
+.fd-steps p{margin:2px 0 10px;color:var(--soft);font-size:15px;line-height:1.5}
+.fd .fd-done{margin:4px 0 0;color:var(--ink);font-weight:600}
+.fd .fd-done::before{content:"✓ ";color:var(--accent)}
+.fd .fd-how{margin:12px 0 0;max-width:620px}
+.fd-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 8px;max-width:420px}
+.fd-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .rite>header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .rite>header .sc{margin:0}
 .rite>header span{font-size:13px;color:var(--faint)}
@@ -527,7 +539,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <!-- Not Chrome -->
 <div id="unsupported" class="wrap hidden">
   <h1>Open this in Chrome</h1>
-  <p class="sub">Sacristan needs Google Chrome, to save into your Cartridges folder and to use your mic. Open this page in Chrome.</p>
+  <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
 </div>
 
 <!-- Home -->
@@ -537,16 +549,17 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="cartTitle"></p>
   <div class="row acts">
     <button id="resumeBtn" class="btn primary hidden"></button>
-    <button id="startBtn" class="btn">Open Cartridges</button>
+    <button id="startBtn" class="btn">Open my folders</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
+  <div id="fdBox" class="hidden"></div>
   <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
   <div class="row acts hm-foot" style="margin-top:14px">
     <button id="newBtn" class="btn">+ New cartridge</button>
     <button id="inboxBtn" class="btn">Inbox</button>
-    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another Cartridges folder</a>
+    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
   </div>
-  <p class="small faint hm-note">Open your Cartridges folder, then pick a cartridge. Its page shows how it's built and what to do next. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
+  <p class="small faint hm-note">Open your folders, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Sacristy Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -581,7 +594,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </ol>
   </details>
 
-  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your Cartridges folder, and what to back up.</p>
+  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your two folders, and what to back up.</p>
 </div>
 
 <!-- Setup -->
@@ -734,7 +747,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">New recordings go in Cartridges › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
+  <p class="small faint" style="margin-top:18px">New recordings go in <span class="libname">Sacristy Studio</span> › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
 </div>
 
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
@@ -772,7 +785,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </details>
   </div>
   <div id="ibList"></div>
-  <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+  <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Sacristy Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Sacristy Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
@@ -5920,7 +5933,8 @@ async function cartridgesIn(h) {
 async function openCartridge(h) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
-  if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
+  if (state.out) refreshReadme(state.out).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
+  if (state.lib && state.lib !== state.out) refreshReadme(state.lib, false, STUDIO_README).catch(() => {});   // and the studio's own (folders.js)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false; state.whole = false;
   picReset();   // another cartridge's pictures (pictures-studio.js)
@@ -5947,21 +5961,27 @@ async function openCartridge(h) {
   if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
   return true;
 }
-// The folder the reader picked: Cartridges (the usual), or one cartridge folder on its own.
+// The folder the reader picked: the studio (Sacristy Studio, or before the split Cartridges with Sources in it),
+// Cartridges itself (then the studio Sacristan already knows opens), or one cartridge folder on its own.
 // Resolves to the cartridge to open, or shows a choice when the library holds several.
 async function openPicked(picked) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return null; };
   box.classList.add("hidden");
-  const sources = await hasDir(picked, "Sources");
-  if (!sources) {
-    if (await hasFile(picked, "cartridge.json")) { state.lib = null; return picked; }
-    return say(`“${picked.name}” isn't your Cartridges folder. Open the one with Sources in it.`);
+  if (!(await hasDir(picked, "Sources"))) {
+    if (await hasFile(picked, "cartridge.json")) { state.lib = null; state.out = null; return picked; }
+    if (await fdLooksLikeOut(picked)) {
+      const known = await kv.get("lib").catch(() => null);
+      if (known && await fdIsStudio(known) && await fdOk(known, true) && !(await fdOutWhy(picked, known))) { await kv.set("out", picked); return openPicked(known); }
+      return say(`“${picked.name}” is the folder you share, with the finished cartridges. Open ${FD.studio}, where your work is kept.`);
+    }
+    return say(`“${picked.name}” isn't your studio folder. Open ${FD.studio}, the folder with Sources in it (before the move, that's ${FD.out}).`);
   }
   if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
-  state.lib = picked; await kv.set("lib", picked);
-  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // Cartridges › Inbox, where new recordings go (whole-studio.js)
-  const carts = await cartridgesIn(sources);
-  if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
+  await fdUseLib(picked, true);
+  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
+  fdHome().catch(() => {});   // the folders card: the one-time move, or Cartridges still to choose (folders.js)
+  const carts = await cartridgesIn(await picked.getDirectoryHandle("Sources"));
+  if (!carts.length) return say(`${picked.name} is ready, with nothing in it yet. Start with + New cartridge below.`);
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
@@ -5978,11 +5998,12 @@ async function homeCards(carts) {
 }
 // Shown on Home when the Cartridges folder is known and Chrome still lets Sacristan in: no press needed to see them.
 async function homeCardsQuiet(lib) {
+  fdHome().catch(() => {});   // the folders card, if one is due (folders.js)
   try {
     if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" || await oldLayout(lib)) return;
     const sources = await hasDir(lib, "Sources"); if (!sources) return;
     const carts = await cartridgesIn(sources); if (!carts.length) return;
-    state.lib = lib; await homeCards(carts);
+    await fdUseLib(lib, false); await homeCards(carts);
   } catch (e) { /* moved or renamed: Open Cartridges asks for it */ }
 }
 async function begin(picked) {
@@ -6004,18 +6025,18 @@ async function boot() {
       try {
         if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
         if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
-        state.lib = lib;
+        await fdUseLib(lib, true);
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
       } catch (e) {
         // the folder was renamed or moved: ask for it once more
-        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open Cartridges";
-        toast("Couldn't find your Cartridges folder. Press Open Cartridges and pick it again.");
+        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders";
+        toast(`Couldn't find your ${FD.studio} folder. Press Open my folders and pick it again.`);
       }
       finally { state.busy = false; }
     };
   }
-  if (lib) homeCardsQuiet(lib);
+  if (lib) homeCardsQuiet(lib); else fdHome().catch(() => {});
   $("otherLib").onclick = async () => {
     if (state.busy) return;
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
@@ -6599,7 +6620,7 @@ async function finishDay(d, say) {
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
-  const fin = state.lib || await dir("Finished"), entries = [];
+  const fin = (await fdFin()) || await dir("Finished"), entries = [];
   if (state.lib) { try { const f = await dir("Finished", false); await tidyCartridges(f, { title: DATA.title, code: CART.code }, ""); } catch (e) {} }   // one copy, at the top of Cartridges
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
@@ -6676,7 +6697,7 @@ th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
 // The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
-// Cartridges › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+// Sacristy Studio › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
 const plainMP3s = (title) => `${plainName(title)} - MP3s`;   // the plain copy's folder, beside the cartridge's takes
 const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 function plainPath(sid) {
@@ -6756,7 +6777,7 @@ async function packAll(e) {
     }
     btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
-    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? ", and the cartridge for Verger is in your Cartridges folder" : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
+    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? `, and the cartridge for Verger is in ${outName()}` : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
   } catch (e) { toast(`Stopped: ${e.message || e}`); }
   btn.textContent = label; btn.disabled = false; state.busy = false;
   if (from === "director") openDirector(); else openLibrary();
@@ -6789,7 +6810,7 @@ $("pp").onclick = playPause;
    No mic, no takes. One button: every recording is finished once (the same cleanup as a recorded day, tuned for a
    reading: Finish.chapter), written as a plain MP3, then the cartridge is packed for Verger. It can stop and carry on:
    Finished/finished.json remembers what is done, and a recording is done again only if its file changed.
-   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Cartridges › Sources › <cartridge> › <title> - MP3s,
+   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Sacristy Studio › Sources › <cartridge> › <title> - MP3s,
    whether the library or the cartridge folder alone was opened), Finished/finished.json, Finished/Quality report.html,
    and the packed cartridge (at the top of Cartridges). */
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };
@@ -6838,7 +6859,7 @@ async function rdResolve() {
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
-  if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click Cartridges › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick it again.`);
+  if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick it again.`);
   RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
   RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
 }
@@ -7047,7 +7068,7 @@ async function rdPack(say) {
   for (const pl of Readings.playlists(RD.r, (id) => (byId[id] ? byId[id].place.join("/") : null))) {
     const w = await (await year.getFileHandle(pl.name, { create: true })).createWritable(); await w.write(pl.text); await w.close();
   }
-  const fin = state.lib || await dir("Finished");
+  const fin = (await fdFin()) || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -7188,7 +7209,7 @@ async function rdStart() {
     rdPaint("Packing the cartridge for Verger…");
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport();
-    const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
+    const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
     rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.`, failed ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
@@ -8301,7 +8322,7 @@ async function wkPack() {
   $("wkPack").disabled = true; wkSay("Packing…");
   try {
     const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
-    const fin = state.lib || await dir("Finished");
+    const fin = (await fdFin()) || await dir("Finished");
     const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -8321,7 +8342,7 @@ async function wkPack() {
       await w.close();
     } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
     try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
-    const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
+    const where = state.lib ? outName() : "the cartridge's Finished folder";
     wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
@@ -8818,7 +8839,7 @@ async function dvState() {
   const reads = DAYS.some((d) => !d.parts), stale = (finished || reads) && packed !== dvSig();
   const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
     const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
-    try { await buildDisc(); toast(`${DISC_NAME} is up to date in your Cartridges folder.`); }
+    try { await buildDisc(); toast(`${DISC_NAME} is up to date in ${outName()}.`); }
     catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
     state.busy = false; dvState();
   } };
@@ -9564,7 +9585,7 @@ $("ncPick").onclick = async () => {
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
-  if (!state.lib) return say("Open your Cartridges folder first.");
+  if (!state.lib) return say("Open your folders first, from Home.");
   if ($("ncKind").value === "workouts") return makeNewWorkouts(say);
   if ($("ncKind").value === "readings") return makeNewReadings(say);
   if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
@@ -9573,7 +9594,7 @@ async function makeNewCartridge() {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   // the same code as a cartridge already there would mix their files: give this one its own
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
@@ -9582,11 +9603,11 @@ async function makeNewCartridge() {
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
   await put(await h.getDirectoryHandle("Source", { create: true }), "scripts.txt", made.scripts);
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   dv.warn = [];
   await openDirector(DAYS[0]);
   dv.edit = "script"; dvRender(false);
-  toast(`Made “${made.cart.title}” in Cartridges › Sources. Write its first ${T.step} here.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources. Write its first ${T.step} here.`);
 }
 async function makeNewWorkouts(say) {
   let made;
@@ -9595,7 +9616,7 @@ async function makeNewWorkouts(say) {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
   if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
@@ -9603,9 +9624,9 @@ async function makeNewWorkouts(say) {
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
   await put(await h.getDirectoryHandle("Source", { create: true }), "program.liftoscript", made.program);
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await showWorkouts();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources. Look over the days, then Pack for Verger.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources. Look over the days, then Pack for Verger.`);
 }
 async function makeNewReadings(say) {
   if (!nc.files) return say("Choose the folder with the recordings first.");
@@ -9614,7 +9635,7 @@ async function makeNewReadings(say) {
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) return say(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
   let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
   if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
@@ -9627,16 +9648,16 @@ async function makeNewReadings(say) {
     if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
     let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
     try { await put(d, file, await f.handle.getFile()); }
-    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in Cartridges › Sources › ${name}. Remove that folder, then try again.`); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
   }
   const src = await h.getDirectoryHandle("Source", { create: true });
   await put(src, "books.tsv", made.books);
   await put(src, "plan.tsv", made.plan);
   await put(h, "cartridge.json", made.json);
   ncRdSummary();
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
@@ -9647,10 +9668,10 @@ $("newBtn").onclick = async () => {
   try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
-    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return; }
+    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick ${FD.studio}, the one with Sources in it. New here? Make your two folders on Home first.`); return; }
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
   }
-  state.lib = lib; await kv.set("lib", lib);
+  await fdUseLib(lib, true);
   WH.afterNew = null; openNewCartridge();
 };
 /* ---------- Help, in the director's view: one page for how the screen works, and answers ----------
@@ -9700,12 +9721,12 @@ const HP_PLACES = {
 const HP_FAQ = [
   ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
-  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your studio folder (Sacristy Studio; before the move, Cartridges). A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
   ["What's the difference between a section, a fold and a door?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A door is a switch at the top between two or more ways into the same shelf, like Selections and Every book; you add doors only when one shelf needs two ways in. Sections group, folds keep a long shelf to about one screen, doors choose the way in.", "whole scripts readings"],
-  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
+  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your studio folder (Sacristy Studio; before the move, Cartridges). From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
@@ -10181,7 +10202,7 @@ async function whFileOf(r, root = state.root) {   // the filed copy, or why it c
   catch (e) { return { why: `Its folder isn't there: ${r.file}. Was it moved?` }; }
   try { const h = await d.getFileHandle(name); return { h, f: await h.getFile() }; }
   catch (e) {
-    if (await hasFile(d, `.${name}.icloud`)) return { why: `It's still only in iCloud. In Finder, right-click Cartridges › Sources › ${state.root.name} › Recordings and choose Download Now, then press Carry on.` };
+    if (await hasFile(d, `.${name}.icloud`)) return { why: `It's still only in iCloud. In Finder, right-click ${libName()} › Sources › ${state.root.name} › Recordings and choose Download Now, then press Carry on.` };
     return { why: `The file isn't there: ${r.file}. Was it moved or renamed?` };
   }
 }
@@ -10260,7 +10281,7 @@ async function whPack(say) {
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(whMP3s());
-  const fin = state.lib || await dir("Finished");
+  const fin = (await fdFin()) || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -10358,7 +10379,7 @@ async function showWhole() {
   $("whNotes").classList.toggle("hidden", !notes.length);
   $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
   if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Fix it on the cartridge's page:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
-  if (!c.all.length) { whPaint("Nothing is filed in it yet. New recordings go in Cartridges › Inbox; open the Inbox to file one here."); $("whGo").textContent = "Finish and pack"; return; }
+  if (!c.all.length) { whPaint(`Nothing is filed in it yet. New recordings go in ${libName()} › Inbox; open the Inbox to file one here.`); $("whGo").textContent = "Finish and pack"; return; }
   const fresh = await whUpToDate();
   whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
   $("whGo").textContent = c.left.length ? (c.done.length ? "Carry on" : "Finish and pack") : "Pack again";
@@ -10399,7 +10420,7 @@ async function whStart() {
     whPaint("Packing the cartridge for Verger…");
     const out = await whPack((msg) => whPaint(msg));
     await whReport();
-    const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
+    const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
     whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}${out.pictures ? `, with ${out.pictures} ${out.pictures === 1 ? "picture" : "pictures"}` : ""}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
     const waits = out.left.length ? ` ${out.left.length === 1 ? `${out.left[0]} waits` : `${out.left.length} ${T.steps} wait`} for ${out.left.length === 1 ? "its" : "their"} recordings.` : "";
     whResult(`${WH.cart.title} is ready: ${where}. AirDrop it to a phone, then Load a cartridge in Verger.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${waits}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""}`, failed ? "warn" : "good");
@@ -10425,16 +10446,16 @@ $("whShape").onclick = () => { if (!WH.running) { whv.place = "shape"; openWhole
 $("whInbox").onclick = () => { if (!WH.running) { WH.back = "whole"; openInbox(); } };
 
 /* ---------- the Inbox: Cartridges › Inbox, at the top, beside READ ME FIRST ---------- */
-// The Cartridges folder, asked for once if Sacristan doesn't know it yet (as Start a new cartridge does).
+// The studio folder (Sacristy Studio, or before the move Cartridges), asked for once if Sacristan doesn't know it yet.
 async function whLib() {
   let lib = state.lib || await kv.get("lib").catch(() => null);
   try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
-    if (!(await hasDir(lib, "Sources"))) { toast("That isn't your Cartridges folder. Pick the one with Sources in it."); return null; }
+    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick ${FD.studio}, the one with Sources in it. New here? Make your two folders on Home first.`); return null; }
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return null; }
   }
-  state.lib = lib; await kv.set("lib", lib);
+  await fdUseLib(lib, true);
   return lib;
 }
 async function whInboxDir(lib, create = true) {
@@ -10511,12 +10532,12 @@ async function whInboxPaint(msg) {
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read Cartridges › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
   WH.inbox = L;
   lsPaint(L);
   const n = L.recs.length;
   $("ibSub").textContent = n ? `${fmtN(n)} ${n === 1 ? "recording is" : "recordings are"} waiting. File each into a cartridge: it's copied in, checked, and only then moved to Inbox › Filed.`
-    : "Nothing is waiting. Put new recordings in Cartridges › Inbox, then come back here.";
+    : `Nothing is waiting. Put new recordings in ${libName()} › Inbox, then come back here.`;
   if (msg) whIbResult(msg.text, msg.cls);
   // after filing: the way on to finishing it, so there's nothing to hunt for
   const go = $("ibGo"); go.innerHTML = ""; go.classList.toggle("hidden", !(msg && msg.open));
@@ -10525,7 +10546,7 @@ async function whInboxPaint(msg) {
     b.onclick = async () => { if (state.busy) return; state.busy = true; try { if (await openCartridge(msg.open.h)) await openCartPage(); } finally { state.busy = false; } };
     go.append(b);
   }
-  if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click Cartridges › Inbox and choose Download Now, then come back here.`, "warn"));
+  if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click ${libName()} › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
   if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
@@ -10725,7 +10746,7 @@ async function whMakeRecordings(lib, { title, shelf, brief }) {
   if (brief) cart.brief = { for: Whole.clean(brief.for), why: Whole.clean(brief.why), way: Whole.clean(brief.way) };
   const name = plainName(cart.title);
   const sources = await lib.getDirectoryHandle("Sources", { create: true });
-  if (await hasDir(sources, name)) throw new Error(`Cartridges › Sources already has “${name}”. Pick another name.`);
+  if (await hasDir(sources, name)) throw new Error(`${libName()} › Sources already has “${name}”. Pick another name.`);
   const codes = new Set(), ids = new Set();
   for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); codes.add(j.code); ids.add(j.id); } catch (e) {} }
   let code = cart.code, k = 2; while (codes.has(code)) code = (cart.code + k++).slice(-6);
@@ -10746,12 +10767,12 @@ async function makeNewRecordings(say) {
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
     WH.afterNew = null; WH.pick = name;
-    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in Cartridges › Sources. File recordings into it below.`, cls: "good" });
+    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. File recordings into it below.`, cls: "good" });
     return;
   }
-  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from your Cartridges folder.");
+  if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${cart.title}” in Cartridges › Sources. File recordings into it from the Inbox.`);
+  toast(`Made “${cart.title}” in ${libName()} › Sources. File recordings into it from the Inbox.`);
 }
 
 /* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
@@ -10875,9 +10896,9 @@ function whvBuiltSheet(sh) {
     library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}`, what: `On their own tab, any time, like ${lib[0].title}.`, go: go("library") } : null,
     made: [
       ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
-      ["How it's made", `From recordings you already have. Put them in Cartridges › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
+      ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
     change: [
-      ["Add recordings", "Put them in Cartridges › Inbox, then file them from the Inbox."],
+      ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
       [`Put them in order`, `The path. Leave it empty for a shelf alone.`],
       ["Group them to play any time", "The shelf: sections and items."],
       ["A page to come back to", "The library."],
@@ -11884,21 +11905,261 @@ async function whvShape(sh) {
   paint();
 }
 
-/* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------
+/* ---------- READ ME FIRST.txt, the one plain file at the top of Cartridges (and of Sacristy Studio, its own) ----------
    When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
    anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
    when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.
    (The apps themselves live on GitHub; a copy for use with no internet is a clone of the Sacristy repo.) */
-const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Everything in this folder is the recordings themselves:\nnothing here is an app, and nothing here needs one.\n\nWhat is here:\n  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip\n    file: inside are the MP3s and a plain-text list of them in order (verger.json).\n  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,\n    and \"<title> - MP3s\": the same recordings as plain numbered MP3 files.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is split,\n    a stretch that went in no cartridge is kept in Inbox > Left out.\n  - A .txt file with the same name as a recording holds its words, written down by Sacristan or by hand.\n    It goes wherever the recording goes.\n\nTo listen:\n  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n    AirDrop a .verger.zip from this folder to the phone, then tap \"Load a cartridge\" in Verger and pick it.\n  - Any other player, now or years from now: open Sources, then the cartridge, then its \"- MP3s\" folder.\n    The folders and files are numbered, so any music player plays them in the right order.\n\nNew recordings go in Inbox. Sacristan files them.\n  - Mac: drag them into Cartridges > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Cartridges > Inbox.\n\nTo record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.\nBoth apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.\n\nTo keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.\n";   // filled in by build.py from folder/READ ME FIRST.txt
-async function refreshReadme(lib) {
-  if (!README || !lib || location.protocol !== "https:") return 0;
-  const bytes = new TextEncoder().encode(README);
+const README = "CARTRIDGES\n\nRecordings to listen to a step at a time. Each file here ending in .verger.zip is one cartridge,\nnamed for what is on it. Nothing here is an app, and nothing here needs one.\n\nTo listen on an iPhone or iPad:\n  1. Open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.\n  2. AirDrop a .verger.zip from this folder to the phone, or open it from Files.\n  3. In Verger, tap \"Load a cartridge\" and pick it. Verger keeps your place.\n\nWhen a newer copy of a cartridge appears here, load it the same way. Your place is kept.\n\nYears from now, with no apps: a .verger.zip is an ordinary zip file. Open it on any computer.\nThe recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists them\nin order with their names.\n\nPlease leave this folder as it is: whoever makes the cartridges keeps it up to date.\nIf you see folders named Sources or Inbox here, they are working files from before. Leave them;\nthey will be moved to their own folder.\n\nAbout the apps: xyobro.github.io/sacristy. Their code: github.com/xYoBro/sacristy.\n";   // filled in by build.py from folder/READ ME FIRST.txt
+// always: write it even from a local copy (a folder just made here). text: the studio folder has its own.
+async function refreshReadme(lib, always = false, text = README) {
+  if (!text || !lib || (!always && location.protocol !== "https:")) return 0;
+  const bytes = new TextEncoder().encode(text);
   try {
     const f = await (await lib.getFileHandle("READ ME FIRST.txt")).getFile(), old = new Uint8Array(await f.arrayBuffer());
     if (old.length === bytes.length && old.every((b, i) => b === bytes[i])) return 0;
   } catch (e) {}
   const w = await (await lib.getFileHandle("READ ME FIRST.txt", { create: true })).createWritable(); await w.write(bytes); await w.close();
   return 1;
+}
+/* ---------- Two folders: Cartridges to share, Sacristy Studio to work in ----------
+   Cartridges is the folder the family has: READ ME FIRST.txt and the .verger.zip files, nothing else.
+   Sacristy Studio is the maker's own: Sources (every cartridge's working files) and Inbox (new recordings).
+   Before the two were split, Cartridges held both. Sacristan still opens it that way (state.out is then the same
+   folder) and offers, on Home, to move the working files out. Files move only on that one press: each is copied,
+   read back and compared byte for byte, and the old copies are cleared only once every one has arrived.
+   The studio folder is known by the first line of its READ ME FIRST.txt (folder/Studio READ ME FIRST.txt). */
+const STUDIO_README = "SACRISTY STUDIO\n\nYour working files for Sacristan, the studio. This folder is yours alone: don't share it.\nThe finished cartridges go to your other folder, Cartridges, the one you share.\n\nWhat is here:\n  - Sources holds one folder for each cartridge: its cartridge.json, its scripts or plan, its\n    pages and pictures, the takes you kept, the finished MP3s, and \"<title> - MP3s\", the same\n    recordings as plain numbered MP3 files that any player plays in order.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is\n    split, a stretch that went in no cartridge is kept in Inbox > Left out.\n  - A .txt file with the same name as a recording holds its words. It goes wherever the recording goes.\n\nNew recordings go in Inbox:\n  - Mac: drag them into Sacristy Studio > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Sacristy Studio > Inbox.\n\nTo record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and\npick this folder. How everything works: xyobro.github.io/sacristy.\n\nTo keep it safe: copy this folder and Cartridges to a drive now and then. Together they are\neverything that's yours.\n\n(Sacristan reads the first line of this file to know this is the studio folder. Leave it as is.)\n";
+const FD_MARK = "SACRISTY STUDIO", FD = { studio: "Sacristy Studio", out: "Cartridges" };
+state.out = null;   // where finished cartridges go: Cartridges, or before the split the same folder as state.lib
+
+const fdEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fdText = async (h, name) => { try { return new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle(name)).getFile()).arrayBuffer())); } catch (e) { return null; } };
+async function fdIsStudio(h) { const t = h && await fdText(h, "READ ME FIRST.txt"); return !!t && t.startsWith(FD_MARK); }
+async function fdWrite(h, name, text) { const w = await (await h.getFileHandle(name, { create: true })).createWritable(); await w.write(new TextEncoder().encode(text)); await w.close(); }
+const fdSame = async (a, b) => { if (!a || !b) return false; if (a === b) return true; try { if (a.isSameEntry) return await a.isSameEntry(b); } catch (e) {} return false; };
+const fdInside = async (outer, inner) => { try { return !!(outer.resolve && await outer.resolve(inner)); } catch (e) { return false; } };
+const fdOk = async (h, ask) => { try { if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true; return !!ask && (await h.requestPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } };
+const fdErr = (msg) => Object.assign(new Error(msg), { cartridge: true });
+// The name a message uses for the folder that holds Sources and Inbox, and for the one that gets the cartridges.
+const libName = () => (state.lib ? state.lib.name : FD.studio);
+const outName = () => (state.out ? state.out.name : FD.out);
+// A folder made for listening: a READ ME FIRST that isn't the studio's, or a .verger.zip at its top, and no Sources.
+async function fdLooksLikeOut(h) {
+  if (await hasDir(h, "Sources")) return false;
+  for await (const [n, e] of h.entries()) if (e.kind === "file" && (/\.verger\.zip$/i.test(n) || n === "READ ME FIRST.txt")) return !(await fdIsStudio(h));
+  return false;
+}
+
+// Set beside state.lib each time a studio is opened. Before the split it's the same folder. null: not known yet.
+async function fdSetOut(lib, ask) {
+  if (!lib) return (state.out = null);
+  if (!(await fdIsStudio(lib))) return (state.out = lib);
+  const known = await kv.get("out").catch(() => null);
+  return (state.out = known && await fdOk(known, ask) ? known : null);
+}
+// Every place that knows the studio folder goes through here, so the Cartridges folder is never forgotten.
+async function fdUseLib(lib, ask) {
+  state.lib = lib; await kv.set("lib", lib); await fdSetOut(lib, ask);
+  document.querySelectorAll(".libname").forEach((e) => (e.textContent = lib.name));   // the Inbox lines name the folder as it is
+  return lib;
+}
+// The folder a cartridge is packed into. Asked for once, by name, if Chrome has forgotten it. null with no studio open.
+async function fdFin() {
+  if (!state.lib) return null;
+  if (state.out || await fdSetOut(state.lib, true)) return state.out;
+  toast(`Choose your ${FD.out} folder: the one you share, where finished cartridges go.`);
+  const h = await fdPickOut();
+  if (!h) throw fdErr(`Choose your ${FD.out} folder first, the one you share. Nothing was packed.`);
+  return h;
+}
+async function fdOutWhy(h, studio) {
+  if (studio && await fdSame(h, studio)) return `That's ${studio.name}, your studio. ${FD.out} is the other folder, the one you share.`;
+  if (await fdIsStudio(h)) return `“${h.name}” is a studio folder. Pick ${FD.out}, the folder you share.`;
+  if (await hasDir(h, "Sources")) return `“${h.name}” holds working files (Sources). Pick ${FD.out}, the folder you share, or make a new one.`;
+  if (studio && (await fdInside(studio, h) || await fdInside(h, studio))) return "Keep the two folders side by side, not one inside the other.";
+  return "";
+}
+async function fdStudioWhy(h, out) {
+  if (out && await fdSame(h, out)) return `That's ${out.name}. ${FD.studio} is a folder of its own: make a new one beside it.`;
+  if (await fdIsStudio(h)) return "";   // the studio already: fine to choose again
+  if (await hasDir(h, "Sources")) return `“${h.name}” already holds Sources, so it's a ${FD.out} folder from before. Open it with Open my folders, then move its working files from Home.`;
+  for await (const [n] of h.entries()) if (!n.startsWith(".")) return `“${h.name}” already has things in it. Make a new, empty folder for the studio.`;
+  if (out && (await fdInside(out, h) || await fdInside(h, out))) return "Keep the two folders side by side, not one inside the other.";
+  return "";
+}
+async function fdPickOut() {
+  let h; try { h = await window.showDirectoryPicker({ id: "sacristan-cartridges", mode: "readwrite" }); } catch (e) { return null; }
+  const why = await fdOutWhy(h, state.lib); if (why) { toast(why); return null; }
+  state.out = h; await kv.set("out", h);
+  refreshReadme(h, true).catch(() => {});
+  return h;
+}
+async function fdPickStudio(out) {
+  let h; try { h = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
+  const why = await fdStudioWhy(h, out); if (why) { toast(why); return null; }
+  await h.getDirectoryHandle("Sources", { create: true }); await whInboxDir(h);
+  if (!(await fdIsStudio(h))) await fdWrite(h, "READ ME FIRST.txt", STUDIO_README);
+  return h;
+}
+
+/* ---------- the move: Sources and Inbox, from Cartridges to Sacristy Studio ---------- */
+// Every file and folder under Sources and Inbox. A file still only in iCloud (.name.icloud) can't be read yet.
+async function fdSurvey(from) {
+  const files = [], dirs = [], away = []; let bytes = 0;
+  async function walk(d, p) {
+    dirs.push(p);
+    for await (const [n, e] of d.entries()) {
+      if (n === ".DS_Store") continue;
+      const m = /^\.(.+)\.icloud$/.exec(n);
+      if (m && e.kind === "file") { away.push(p + m[1]); continue; }
+      if (e.kind === "directory") await walk(e, `${p}${n}/`);
+      else { const f = await e.getFile(); files.push({ path: p + n, h: e, size: f.size }); bytes += f.size; }
+    }
+  }
+  for (const top of ["Sources", "Inbox"]) if (await hasDir(from, top)) await walk(await from.getDirectoryHandle(top), top + "/");
+  return { files, dirs, away, bytes };
+}
+async function fdDirAt(root, path) { let d = root; for (const x of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(x, { create: true }); return d; }
+const fdPart = async (f, o, n) => new Uint8Array(f.slice ? await f.slice(o, o + n).arrayBuffer() : (await f.arrayBuffer()).slice(o, o + n));
+// Byte for byte, a few megabytes at a time, so a long recording never has to fit in memory at once.
+async function fdBytesSame(a, b) {
+  if (!a || !b || a.size !== b.size) return false;
+  const CH = 8 << 20;
+  for (let o = 0; o < a.size; o += CH) {
+    const [x, y] = await Promise.all([fdPart(a, o, CH), fdPart(b, o, CH)]);
+    if (x.length !== y.length) return false;
+    const q = x.length >> 2, xa = new Int32Array(x.buffer, x.byteOffset, x.byteOffset % 4 ? 0 : q), ya = new Int32Array(y.buffer, y.byteOffset, y.byteOffset % 4 ? 0 : q);
+    let i = 0; if (xa.length === q && ya.length === q) { for (; i < q; i++) if (xa[i] !== ya[i]) return false; i = q << 2; } else i = 0;
+    for (; i < x.length; i++) if (x[i] !== y[i]) return false;
+  }
+  return true;
+}
+// One press. Copies every file, reads each back and compares it, then clears the old copies only if all arrived.
+// A run that stopped part way can simply be run again: a file already there and the same is left as it is.
+async function fdMove(from, to, progress = () => {}) {
+  const s = await fdSurvey(from);
+  if (s.away.length) return { away: s.away };
+  for (const d of s.dirs) await fdDirAt(to, d);
+  const bad = []; let done = 0, doneBytes = 0;
+  for (const x of s.files) {
+    progress({ done, of: s.files.length, bytes: doneBytes, total: s.bytes, path: x.path });
+    try {
+      const src = await x.h.getFile(), parts = x.path.split("/"), name = parts.pop();
+      const dh = await (await fdDirAt(to, parts.join("/"))).getFileHandle(name, { create: true });
+      let have = null; try { have = await dh.getFile(); } catch (e) {}
+      if (!(await fdBytesSame(src, have))) { const w = await dh.createWritable(); await w.write(src); await w.close(); }
+      if (!(await fdBytesSame(src, await dh.getFile()))) bad.push(x.path);
+    } catch (e) { bad.push(`${x.path} (${e.message || e})`); }
+    done++; doneBytes += x.size;
+  }
+  progress({ done, of: s.files.length, bytes: doneBytes, total: s.bytes, path: "" });
+  if (bad.length) return { bad, moved: s.files.length - bad.length };
+  const left = [];
+  for (const top of ["Sources", "Inbox"]) if (await hasDir(from, top)) { try { await from.removeEntry(top, { recursive: true }); } catch (e) { left.push(top); } }
+  return { moved: s.files.length, bytes: s.bytes, left };
+}
+const fdSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+
+/* ---------- Home: the folders card (new here, or the one-time move) ---------- */
+const FD_HOW = "In the window that opens: go to iCloud Drive, press New Folder, type the name, then Open. When Chrome asks whether Sacristan may save there, say yes.";
+async function fdHome() {
+  const box = $("fdBox"); if (!box) return;
+  box.replaceChildren(); box.classList.add("hidden");
+  const lib = state.lib || await kv.get("lib").catch(() => null);
+  if (!lib) return fdNewCard(box);
+  if (!(await fdOk(lib, false))) return;   // Chrome asks again on Open my folders
+  if (await fdIsStudio(lib)) { if (!(state.out || await fdSetOut(lib, false)) && !(await kv.get("out").catch(() => null))) fdOutCard(box, lib); return; }
+  if (await hasDir(lib, "Sources")) fdMoveCard(box, lib);
+}
+function fdCard(box, title, tag) {
+  const sec = fdEl("section", "rite fd"), head = fdEl("header");
+  head.append(fdEl("p", "sc r", title), fdEl("span", "", tag)); sec.append(head); box.append(sec); box.classList.remove("hidden");
+  return sec;
+}
+function fdStep(list, n, name, what) {
+  const li = fdEl("li"), num = fdEl("span", "n", String(n)), body = fdEl("div"), b = fdEl("b", "", name);
+  body.append(b, fdEl("p", "", what)); li.append(num, body); list.append(li);
+  return body;
+}
+// New on this Mac: make the two folders, one press each, then open the studio.
+function fdNewCard(box) {
+  const sec = fdCard(box, "Start here: your two folders", "Core");
+  sec.append(fdEl("p", "fd-lead", "Sacristan keeps your work in two folders, side by side in iCloud Drive. Make them once, here."));
+  const ol = fdEl("ol", "fd-steps"); sec.append(ol);
+  const s1 = fdStep(ol, 1, FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
+  const s2 = fdStep(ol, 2, FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
+  const b1 = fdEl("button", "btn primary", `Make ${FD.studio}`), b2 = fdEl("button", "btn", `Make ${FD.out}`); b2.disabled = true;
+  s1.append(b1); s2.append(b2);
+  sec.append(fdEl("p", "small faint fd-how", FD_HOW), fdEl("p", "small faint", "Already have your folders? Press Open my folders above."));
+  let studio = null;
+  b1.onclick = async () => {
+    const h = await fdPickStudio(null); if (!h) return;
+    studio = h; await fdUseLib(h, false);
+    b1.replaceWith(fdEl("p", "fd-done", `Made: ${h.name}`)); b2.disabled = false; b2.classList.add("primary");
+  };
+  b2.onclick = async () => {
+    if (!studio) return;
+    const h = await fdPickOut(); if (!h) return;
+    b2.replaceWith(fdEl("p", "fd-done", `Made: ${h.name}`));
+    toast("Your folders are ready. Start with + New cartridge.");
+    setTimeout(() => fdHome(), 1200);
+  };
+}
+// The studio is known, the Cartridges folder isn't yet.
+function fdOutCard(box, lib) {
+  const sec = fdCard(box, `One more: your ${FD.out} folder`, "Core");
+  sec.append(fdEl("p", "fd-lead", `Finished cartridges go to ${FD.out}, the folder you share with family. Make it beside ${lib.name}, or pick it if you have it.`));
+  const b = fdEl("button", "btn primary", `Choose ${FD.out}`); sec.append(b, fdEl("p", "small faint fd-how", FD_HOW));
+  b.onclick = async () => { if (await fdPickOut()) { toast(`${FD.out} is set. Finished cartridges go there.`); fdHome(); } };
+}
+// Before the split: one folder holds everything. The move, explained, then one press.
+function fdMoveCard(box, from) {
+  const sec = fdCard(box, "Move your working files out of " + from.name, "One time");
+  sec.append(fdEl("p", "fd-lead", `${from.name} holds your working files, Sources and Inbox, beside the cartridges your family sees. Move them to a folder of their own, ${FD.studio}, that only you have. The cartridges and READ ME FIRST stay where they are, and its sharing doesn't change.`));
+  const ol = fdEl("ol", "fd-steps"); sec.append(ol);
+  const s1 = fdStep(ol, 1, `Make ${FD.studio}`, "A new, empty folder beside " + from.name + ", not inside it. " + FD_HOW);
+  const s2 = fdStep(ol, 2, "Move the files", "Each file is copied, read back and compared. Only when every one has arrived are the old copies cleared.");
+  const b1 = fdEl("button", "btn primary", `Make ${FD.studio}`), out = fdEl("div", "fd-out"); s1.append(b1); s2.append(out);
+  b1.onclick = async () => {
+    const to = await fdPickStudio(from); if (!to) return;
+    b1.replaceWith(fdEl("p", "fd-done", `Made: ${to.name}`));
+    await fdReady(out, from, to);
+  };
+}
+async function fdReady(out, from, to) {
+  out.replaceChildren(fdEl("p", "small faint", "Counting the files…"));
+  let s; try { s = await fdSurvey(from); } catch (e) { out.replaceChildren(fdEl("p", "result bad", `Couldn't read ${from.name}: ${e.message || e}`)); return; }
+  if (s.away.length) {
+    const again = fdEl("button", "btn", "Check again");
+    out.replaceChildren(fdEl("p", "result bad", `${fmtN(s.away.length)} ${s.away.length === 1 ? "file is" : "files are"} still only in iCloud, not on this Mac, so it can't be copied yet. In Finder, select ${from.name} › Sources and Inbox, right-click and choose Download Now. When the cloud icons are gone, press Check again.`), again);
+    again.onclick = () => fdReady(out, from, to); return;
+  }
+  const go = fdEl("button", "btn primary", `Move ${fmtN(s.files.length)} files (${fdSize(s.bytes)})`);
+  out.replaceChildren(go, fdEl("p", "small faint", `This Mac needs about ${fdSize(s.bytes)} free while it copies. Keep this tab open until it says Done.`));
+  go.onclick = async () => {
+    if (state.busy) return; state.busy = true;
+    const bar = fdEl("div", "fd-bar"), fill = fdEl("i"), line = fdEl("p", "small faint");
+    bar.append(fill); out.replaceChildren(bar, line);
+    const guard = (e) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", guard);
+    let r;
+    try { r = await fdMove(from, to, (p) => { fill.style.width = `${p.total ? Math.round((p.bytes / p.total) * 100) : 100}%`; line.textContent = p.path ? `${fmtN(p.done)} of ${fmtN(p.of)}: ${p.path}` : "Checking…"; }); }
+    catch (e) { r = { bad: [e.message || String(e)] }; }
+    finally { window.removeEventListener("beforeunload", guard); state.busy = false; }
+    if (r.away) return fdReady(out, from, to);
+    if (r.bad) {
+      const again = fdEl("button", "btn primary", "Try the move again");
+      out.replaceChildren(fdEl("p", "result bad", `${fmtN(r.bad.length)} ${r.bad.length === 1 ? "file" : "files"} didn't arrive, so nothing was cleared from ${from.name}: ${r.bad.slice(0, 3).join("; ")}${r.bad.length > 3 ? "…" : ""}. Your files are all still there. Press Try the move again; files that arrived are left as they are.`), again);
+      again.onclick = () => fdReady(out, from, to); return;
+    }
+    await kv.set("lib", to); await kv.set("out", from); state.lib = to; state.out = from;
+    await refreshReadme(from, true).catch(() => {});
+    const open = fdEl("button", "btn primary", `Open ${to.name}`);
+    out.replaceChildren(fdEl("p", "result good", r.left.length
+      ? `Done copying: all ${fmtN(r.moved)} files arrived in ${to.name}. ${r.left.join(" and ")} couldn't be cleared from ${from.name}; drag ${r.left.length > 1 ? "them" : "it"} to the Trash in Finder.`
+      : `Done. All ${fmtN(r.moved)} files (${fdSize(r.bytes)}) are in ${to.name}, and ${from.name} now holds only the cartridges and READ ME FIRST.`), open);
+    open.onclick = () => location.reload();
+  };
 }
 
 /* ---------- getting around: one bar, the same on every screen ----------
@@ -11977,7 +12238,7 @@ function navHomeShown() {
     $("resumeBtn").onclick = () => { if (!state.busy) navCart(); };
     $("startBtn").textContent = "Open something else";
   }
-  if (state.lib) homeCardsQuiet(state.lib);   // every cartridge, where it stands and its next step
+  if (state.lib) homeCardsQuiet(state.lib); else if (typeof fdHome === "function") fdHome().catch(() => {});   // every cartridge, where it stands and its next step
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 

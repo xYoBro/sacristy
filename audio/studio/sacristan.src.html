@@ -136,6 +136,18 @@ a{color:var(--accent)}
 #home .acts{margin:34px 0 0}
 #home .hm-note{margin:16px 0 0;max-width:560px}
 .rite{margin-top:72px}
+#fdBox .rite.fd{margin-top:28px;max-width:720px}
+.fd .fd-lead{margin:14px 0 4px;color:var(--soft);font-size:15px;line-height:1.55}
+.fd-steps{list-style:none;padding:0;margin:8px 0 0}
+.fd-steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.fd-steps .n{font:400 22px/1.2 var(--serif);color:var(--faint)}
+.fd-steps b{display:block;font:400 20px/1.3 var(--serif);color:var(--ink)}
+.fd-steps p{margin:2px 0 10px;color:var(--soft);font-size:15px;line-height:1.5}
+.fd .fd-done{margin:4px 0 0;color:var(--ink);font-weight:600}
+.fd .fd-done::before{content:"✓ ";color:var(--accent)}
+.fd .fd-how{margin:12px 0 0;max-width:620px}
+.fd-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 8px;max-width:420px}
+.fd-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
 .rite>header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .rite>header .sc{margin:0}
 .rite>header span{font-size:13px;color:var(--faint)}
@@ -527,7 +539,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <!-- Not Chrome -->
 <div id="unsupported" class="wrap hidden">
   <h1>Open this in Chrome</h1>
-  <p class="sub">Sacristan needs Google Chrome, to save into your Cartridges folder and to use your mic. Open this page in Chrome.</p>
+  <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
 </div>
 
 <!-- Home -->
@@ -537,16 +549,17 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="cartTitle"></p>
   <div class="row acts">
     <button id="resumeBtn" class="btn primary hidden"></button>
-    <button id="startBtn" class="btn">Open Cartridges</button>
+    <button id="startBtn" class="btn">Open my folders</button>
   </div>
   <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin-top:14px"></div>
+  <div id="fdBox" class="hidden"></div>
   <div class="hm-cards hidden" id="cartPick" style="margin-top:18px"></div>
   <div class="row acts hm-foot" style="margin-top:14px">
     <button id="newBtn" class="btn">+ New cartridge</button>
     <button id="inboxBtn" class="btn">Inbox</button>
-    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another Cartridges folder</a>
+    <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
   </div>
-  <p class="small faint hm-note">Open your Cartridges folder, then pick a cartridge. Its page shows how it's built and what to do next. Everything is saved on this Mac as you go, in Cartridges › Sources. Nothing is uploaded.</p>
+  <p class="small faint hm-note">Open your folders, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Sacristy Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -581,7 +594,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </ol>
   </details>
 
-  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your Cartridges folder, and what to back up.</p>
+  <p class="small faint foot"><a href="../index.html" target="_blank" rel="noopener">How it all works</a>: the studio, the player, your two folders, and what to back up.</p>
 </div>
 
 <!-- Setup -->
@@ -734,7 +747,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">New recordings go in Cartridges › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
+  <p class="small faint" style="margin-top:18px">New recordings go in <span class="libname">Sacristy Studio</span> › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
 </div>
 
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
@@ -772,7 +785,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </details>
   </div>
   <div id="ibList"></div>
-  <p class="small faint" style="margin-top:18px">Put new recordings in Cartridges › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › Cartridges › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+  <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Sacristy Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Sacristy Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
@@ -1249,7 +1262,8 @@ async function cartridgesIn(h) {
 async function openCartridge(h) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
-  if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
+  if (state.out) refreshReadme(state.out).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
+  if (state.lib && state.lib !== state.out) refreshReadme(state.lib, false, STUDIO_README).catch(() => {});   // and the studio's own (folders.js)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false; state.whole = false;
   picReset();   // another cartridge's pictures (pictures-studio.js)
@@ -1276,21 +1290,27 @@ async function openCartridge(h) {
   if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
   return true;
 }
-// The folder the reader picked: Cartridges (the usual), or one cartridge folder on its own.
+// The folder the reader picked: the studio (Sacristy Studio, or before the split Cartridges with Sources in it),
+// Cartridges itself (then the studio Sacristan already knows opens), or one cartridge folder on its own.
 // Resolves to the cartridge to open, or shows a choice when the library holds several.
 async function openPicked(picked) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return null; };
   box.classList.add("hidden");
-  const sources = await hasDir(picked, "Sources");
-  if (!sources) {
-    if (await hasFile(picked, "cartridge.json")) { state.lib = null; return picked; }
-    return say(`“${picked.name}” isn't your Cartridges folder. Open the one with Sources in it.`);
+  if (!(await hasDir(picked, "Sources"))) {
+    if (await hasFile(picked, "cartridge.json")) { state.lib = null; state.out = null; return picked; }
+    if (await fdLooksLikeOut(picked)) {
+      const known = await kv.get("lib").catch(() => null);
+      if (known && await fdIsStudio(known) && await fdOk(known, true) && !(await fdOutWhy(picked, known))) { await kv.set("out", picked); return openPicked(known); }
+      return say(`“${picked.name}” is the folder you share, with the finished cartridges. Open ${FD.studio}, where your work is kept.`);
+    }
+    return say(`“${picked.name}” isn't your studio folder. Open ${FD.studio}, the folder with Sources in it (before the move, that's ${FD.out}).`);
   }
   if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
-  state.lib = picked; await kv.set("lib", picked);
-  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // Cartridges › Inbox, where new recordings go (whole-studio.js)
-  const carts = await cartridgesIn(sources);
-  if (!carts.length) return say("Cartridges › Sources has nothing ready to record yet. A cartridge folder there needs its cartridge.json.");
+  await fdUseLib(picked, true);
+  whInboxDir(picked).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
+  fdHome().catch(() => {});   // the folders card: the one-time move, or Cartridges still to choose (folders.js)
+  const carts = await cartridgesIn(await picked.getDirectoryHandle("Sources"));
+  if (!carts.length) return say(`${picked.name} is ready, with nothing in it yet. Start with + New cartridge below.`);
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
@@ -1307,11 +1327,12 @@ async function homeCards(carts) {
 }
 // Shown on Home when the Cartridges folder is known and Chrome still lets Sacristan in: no press needed to see them.
 async function homeCardsQuiet(lib) {
+  fdHome().catch(() => {});   // the folders card, if one is due (folders.js)
   try {
     if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" || await oldLayout(lib)) return;
     const sources = await hasDir(lib, "Sources"); if (!sources) return;
     const carts = await cartridgesIn(sources); if (!carts.length) return;
-    state.lib = lib; await homeCards(carts);
+    await fdUseLib(lib, false); await homeCards(carts);
   } catch (e) { /* moved or renamed: Open Cartridges asks for it */ }
 }
 async function begin(picked) {
@@ -1333,18 +1354,18 @@ async function boot() {
       try {
         if ((await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") return;
         if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return; }
-        state.lib = lib;
+        await fdUseLib(lib, true);
         const h = await (await lib.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
       } catch (e) {
         // the folder was renamed or moved: ask for it once more
-        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open Cartridges";
-        toast("Couldn't find your Cartridges folder. Press Open Cartridges and pick it again.");
+        $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders";
+        toast(`Couldn't find your ${FD.studio} folder. Press Open my folders and pick it again.`);
       }
       finally { state.busy = false; }
     };
   }
-  if (lib) homeCardsQuiet(lib);
+  if (lib) homeCardsQuiet(lib); else fdHome().catch(() => {});
   $("otherLib").onclick = async () => {
     if (state.busy) return;
     let h2; try { h2 = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; /* cancelled */ }
@@ -1928,7 +1949,7 @@ async function finishDay(d, say) {
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
-  const fin = state.lib || await dir("Finished"), entries = [];
+  const fin = (await fdFin()) || await dir("Finished"), entries = [];
   if (state.lib) { try { const f = await dir("Finished", false); await tidyCartridges(f, { title: DATA.title, code: CART.code }, ""); } catch (e) {} }   // one copy, at the top of Cartridges
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
@@ -2005,7 +2026,7 @@ th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
 // The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
-// Cartridges › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+// Sacristy Studio › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
 const plainMP3s = (title) => `${plainName(title)} - MP3s`;   // the plain copy's folder, beside the cartridge's takes
 const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 function plainPath(sid) {
@@ -2085,7 +2106,7 @@ async function packAll(e) {
     }
     btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
-    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? ", and the cartridge for Verger is in your Cartridges folder" : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
+    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? `, and the cartridge for Verger is in ${outName()}` : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
   } catch (e) { toast(`Stopped: ${e.message || e}`); }
   btn.textContent = label; btn.disabled = false; state.busy = false;
   if (from === "director") openDirector(); else openLibrary();

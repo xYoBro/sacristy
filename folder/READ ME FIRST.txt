@@ -1,30 +1,21 @@
 CARTRIDGES
 
-Recordings to listen to a step at a time. Everything in this folder is the recordings themselves:
-nothing here is an app, and nothing here needs one.
+Recordings to listen to a step at a time. Each file here ending in .verger.zip is one cartridge,
+named for what is on it. Nothing here is an app, and nothing here needs one.
 
-What is here:
-  - Each file ending in .verger.zip is one cartridge, named for what is on it. It is an ordinary zip
-    file: inside are the MP3s and a plain-text list of them in order (verger.json).
-  - Sources holds, for each cartridge, the original recordings, the plan or scripts they were read from,
-    and "<title> - MP3s": the same recordings as plain numbered MP3 files.
-  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,
-    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is split,
-    a stretch that went in no cartridge is kept in Inbox > Left out.
-  - A .txt file with the same name as a recording holds its words, written down by Sacristan or by hand.
-    It goes wherever the recording goes.
+To listen on an iPhone or iPad:
+  1. Open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.
+  2. AirDrop a .verger.zip from this folder to the phone, or open it from Files.
+  3. In Verger, tap "Load a cartridge" and pick it. Verger keeps your place.
 
-To listen:
-  - iPhone or iPad: open Verger (xyobro.github.io/verger) in Safari, then Share > Add to Home Screen.
-    AirDrop a .verger.zip from this folder to the phone, then tap "Load a cartridge" in Verger and pick it.
-  - Any other player, now or years from now: open Sources, then the cartridge, then its "- MP3s" folder.
-    The folders and files are numbered, so any music player plays them in the right order.
+When a newer copy of a cartridge appears here, load it the same way. Your place is kept.
 
-New recordings go in Inbox. Sacristan files them.
-  - Mac: drag them into Cartridges > Inbox. A folder of them is filed together.
-  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Cartridges > Inbox.
+Years from now, with no apps: a .verger.zip is an ordinary zip file. Open it on any computer.
+The recordings are the MP3s in its audio folder, and verger.json, a plain text file, lists them
+in order with their names.
 
-To record: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and pick this folder.
-Both apps, and how everything works: xyobro.github.io/sacristy. Their code is kept at github.com/xYoBro/sacristy.
+Please leave this folder as it is: whoever makes the cartridges keeps it up to date.
+If you see folders named Sources or Inbox here, they are working files from before. Leave them;
+they will be moved to their own folder.
 
-To keep it safe: copy this whole folder to a drive now and then. It is everything that's yours.
+About the apps: xyobro.github.io/sacristy. Their code: github.com/xYoBro/sacristy.

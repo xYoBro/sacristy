@@ -43,6 +43,7 @@ run whole-studio node whole-studio.test.js "$O/S.html"
 run nav node nav.test.js "$O/S.html"
 run listen-studio node listen-studio.test.js "$O/S.html"
 run sort-studio node sort-studio.test.js "$O/S.html"
+run folders node folders.test.js "$O/S.html"
 run readings node readings.test.js
 for t in stray trim chapter workouts whole sort shape media long pictures; do run "$t" node "$t.test.js"; done
 cd "$R/verger"

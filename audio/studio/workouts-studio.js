@@ -149,7 +149,7 @@ async function wkPack() {
   $("wkPack").disabled = true; wkSay("Packing…");
   try {
     const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
-    const fin = state.lib || await dir("Finished");
+    const fin = (await fdFin()) || await dir("Finished");
     const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
@@ -169,7 +169,7 @@ async function wkPack() {
       await w.close();
     } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
     try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
-    const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
+    const where = state.lib ? outName() : "the cartridge's Finished folder";
     wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");

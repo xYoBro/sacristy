@@ -87,7 +87,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   { // before a cartridge is open: no words filled in yet, and a folder without cartridge.json is refused plainly
     ok(S("DATA") === null && $("cartTitle").textContent === "", "opens with no cartridge built in");
     pickFolder = new FDir("Some folder"); $("startBtn").click(); await until(() => !$("cartErr").classList.contains("hidden"), "no cartridge error");
-    ok(/isn't your Cartridges folder/.test($("cartErr").textContent) && S("state.screen") === "home", "a folder with no cartridge.json is refused: " + $("cartErr").textContent);
+    ok(/isn't your studio folder/.test($("cartErr").textContent) && S("state.screen") === "home", "a folder with no cartridge.json is refused: " + $("cartErr").textContent);
     const bad = new FDir("Broken"), bj = new FFile("cartridge.json"), bs = new FFile("scripts.txt");
     bj.data = new TextEncoder().encode(JSON.stringify({ code: "BX", title: "Broken", scripts: "scripts.txt" }));
     bs.data = new TextEncoder().encode("=== DAY 1 | A | Week 1: X | 1\n* bell\n~ 0:10\n~ 0:10\n");

@@ -74,7 +74,7 @@ function navHomeShown() {
     $("resumeBtn").onclick = () => { if (!state.busy) navCart(); };
     $("startBtn").textContent = "Open something else";
   }
-  if (state.lib) homeCardsQuiet(state.lib);   // every cartridge, where it stands and its next step
+  if (state.lib) homeCardsQuiet(state.lib); else if (typeof fdHome === "function") fdHome().catch(() => {});   // every cartridge, where it stands and its next step
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 

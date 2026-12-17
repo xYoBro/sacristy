@@ -119,9 +119,9 @@ function whvBuiltSheet(sh) {
     library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}`, what: `On their own tab, any time, like ${lib[0].title}.`, go: go("library") } : null,
     made: [
       ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
-      ["How it's made", `From recordings you already have. Put them in Cartridges › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
+      ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
     change: [
-      ["Add recordings", "Put them in Cartridges › Inbox, then file them from the Inbox."],
+      ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
       [`Put them in order`, `The path. Leave it empty for a shelf alone.`],
       ["Group them to play any time", "The shelf: sections and items."],
       ["A page to come back to", "The library."],
