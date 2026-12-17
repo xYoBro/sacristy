@@ -29,11 +29,13 @@ async function wkBuild() {
 async function showWorkouts() {
   show("workouts");
   $("wkTitle").textContent = WK.cart.title;
-  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
+  $("wkEdit").classList.add("hidden"); $("wkPage").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
+  $("wkNewPage").onclick = () => wkPageEdit(null);
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
+  wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
   const box = $("wkDays"); box.innerHTML = "";
@@ -48,6 +50,42 @@ async function showWorkouts() {
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
   wkNotes(notes);
   $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+}
+// Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
+async function wkPageFiles() {
+  const out = [];
+  try { let d = await state.root.getDirectoryHandle("Source"); d = await d.getDirectoryHandle("pages"); for await (const [n, h] of d.entries()) if (h.kind === "file" && /\.(md|markdown)$/i.test(n)) out.push(n); } catch (e) {}
+  return out.sort((a, b) => a.localeCompare(b));
+}
+async function wkPagesList() {
+  const box = $("wkPages"); box.innerHTML = "";
+  const files = await wkPageFiles(), used = {};
+  if (WK.r) for (const wk of WK.r.program.weeks) for (const d of wk.days) for (const ex of d.exercises) if (ex.page) (used[ex.page] = used[ex.page] || new Set()).add(ex.name || ex.title || "");
+  if (!files.length) { box.append(dvEl("p", "small muted", "None yet. A page can hold how to do a lift, a breathing pattern, pictures of the form.")); return; }
+  for (const f of files) {
+    const r = dvEl("div", "wk-pg"), u = used[f] ? [...used[f]].filter(Boolean) : [];
+    let title = VergerPages.titleOf(f); try { title = VergerPages.fromFile("pages/" + f, (await wkText("Source/pages/" + f)) || "").title || title; } catch (e) {}
+    r.append(dvEl("b", "", title), dvEl("span", "", u.length ? `During the rests of ${u.slice(0, 3).join(", ")}${u.length > 3 ? ` and ${u.length - 3} more` : ""}` : "Not shown yet: no exercise names it"));
+    const e = dvEl("a", "", "Edit"); e.onclick = () => wkPageEdit(f); r.append(e); box.append(r);
+  }
+}
+async function wkPageEdit(file) {
+  let name = "", blocks = [{ t: "p", text: "" }];
+  if (file) { const raw = await wkText("Source/pages/" + file); const g = VergerPages.fromFile("pages/" + file, raw || ""); name = g.title || VergerPages.titleOf(file); blocks = g.blocks; }
+  $("wkMain").classList.add("hidden"); const box = $("wkPage"); box.classList.remove("hidden"); box.innerHTML = ""; wkSay("");
+  const ed = dvEl("div", "card"); box.append(ed);
+  pageEditor(ed, { name, blocks, nameLabel: "Its name. The file in Source › pages is named after it",
+    cancel: () => showWorkouts(),
+    save: async ({ name: title, blocks: bl }) => {
+      const f = file || `${plainName(title) || "Page"}.md`;
+      if (!file && (await wkPageFiles()).includes(f)) return `There's already a page called ${title}.`;
+      const old = file ? await wkText("Source/pages/" + file) : null;
+      if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".")}$1`)}`, old);
+      await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
+      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Saved as ${f}. Name it above an exercise to show it during the rests.`);
+      showWorkouts(); return "";
+    } });
+  window.scrollTo(0, 0); navPaint();
 }
 function wkNotes(list) {
   $("wkNoteList").innerHTML = "";

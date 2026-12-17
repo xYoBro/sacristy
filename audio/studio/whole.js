@@ -221,7 +221,7 @@ const Whole = (() => {
       else if (b.t === "ol") out.push(b.items.map((x, k) => `${k + 1}. ${x}`).join("\n"));
       else if (b.t === "questions") out.push(b.items.map((x) => "? " + x).join("\n"));
       else if (b.t === "link") out.push(`[${b.text}](${b.to})`);
-      else if (b.t === "image") out.push(`![${b.alt || ""}](${b.src})`);
+      else if (b.t === "image") out.push(`![${b.alt || ""}](${b.src}${b.caption ? ` "${String(b.caption).replace(/"/g, "”")}"` : ""})`);
       else return null;
     }
     return out.join("\n\n");

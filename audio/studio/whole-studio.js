@@ -155,6 +155,11 @@ async function whPack(say) {
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
     }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
+    // pictures on its pages (library pages, a step's words and its pages), kept in Source/pages
+    const media = new Set(), inZip = new Set(entries.map((e) => e.name));
+    const blocksOf = [...(m.library || []), ...(m.steps || []), ...(m.steps || []).flatMap((s) => s.panels || [])].flatMap((x) => x.blocks || []);
+    for (const b of blocksOf) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "") && !inZip.has(b.src)) media.add(b.src);
+    for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }

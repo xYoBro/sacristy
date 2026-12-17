@@ -144,7 +144,7 @@ const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true
   w.showDirectoryPicker = async () => pickFolder;
   w.navigator.mediaDevices = { getUserMedia: async () => { throw new Error("no mic in this test"); }, enumerateDevices: async () => [] };
   w.AudioContext = class { constructor() { this.state = "running"; this.currentTime = 0; } async resume() {} createBuffer(c, n, sr) { return { length: n, duration: n / sr, copyToChannel() {}, getChannelData: () => new Float32Array(n) }; } createBufferSource() { return { connect() {}, start() {}, stop() {} }; } };
-  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.scrollTo = () => {};
+  w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder; w.scrollTo = () => {}; w.URL.createObjectURL = () => "blob:x"; w.URL.revokeObjectURL = () => {};
 } });
 const w = dom.window, doc = w.document, $ = (id) => doc.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -240,17 +240,45 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   click(byText("#dvSheet .read.editing button", /^Save$/)); await settle();
   ok(S("DISC.steps[3].blocks.length") === 2 && S("progress().total") === 3 && S("dayStatus(DAYS[3]).label") === "To read", "its paragraphs are on the step; Days counts only what there is to record");
 
-  // a page of its own, opening when the recording ends, with a picture
-  S(`dv.di = 1; dv.edit = "page+"; dvRender();`); await sleep(40);
-  const box = doc.querySelector("#dvSheet .sec .piece.editing");
-  box.querySelector("input.dv-input").value = "How to sit";
-  box.querySelector("textarea").value = "## Your back\n\nStraight, not stiff.\n\n- Feet flat\n- Hands resting\n\n![A chair](chair.png)";
-  box.querySelector("input[type=checkbox]").checked = true;
-  await put("Source/pages/chair.png", new Uint8Array([137, 80, 78, 71]));
-  click(byText("#dvSheet .sec .piece.editing button", /^Save$/)); await settle();
+  // a page of its own, opening when the recording ends, with a picture: written in the one page editor
+  const addPic = async (name, bytes) => { const fi = doc.querySelector("#dvSheet .pe-addpic input"); Object.defineProperty(fi, "files", { value: [new File([bytes], name, { type: "image/png" })], configurable: true }); fi.dispatchEvent(new w.Event("change")); await sleep(80); };
+  const peRows = () => [...doc.querySelectorAll("#dvSheet .pe-b")];
+  const peType = (k, v) => { const ta = peRows()[k].querySelector("textarea"); ta.value = v; ta.dispatchEvent(new w.Event("input")); };
+  const peAdd = (label) => click(byText("#dvSheet .pe-add button", new RegExp("^\\+ " + label + "$")));
+  S(`dv.di = 1; dv.edit = "page+"; dvRender();`); await sleep(60);
+  ok(doc.querySelector("#dvSheet .pe .phone") && peRows().length === 1, "a new page opens in the page editor, one paragraph to write and the phone beside it");
+  doc.querySelector("#dvSheet .pe input.dv-input").value = "How to sit";
+  const kind0 = peRows()[0].querySelector("select"); kind0.value = "h"; kind0.dispatchEvent(new w.Event("change"));
+  peType(0, "Your back");
+  peAdd("Paragraph"); peType(1, "Straight, not stiff.");
+  peAdd("List"); peType(2, "Feet flat\nHands resting");
+  await addPic("chair.png", new Uint8Array([137, 80, 78, 71]));
+  const cap = peRows()[3].querySelector(".pe-pic input"); cap.value = "A plain chair"; cap.dispatchEvent(new w.Event("input"));
+  ok(/Your back/.test(doc.querySelector("#dvSheet .phone").textContent) && /A plain chair/.test(doc.querySelector("#dvSheet .phone").textContent), "the phone shows the page as it's written, the picture's line under it");
+  doc.querySelector("#dvSheet .pe .dv-check input").checked = true;
+  click(byText("#dvSheet .pe .edrow button", /^Save$/)); await settle();
   const step3 = S("DISC.steps[1]"), pg = step3.panels.find((p) => p.id === "page-1"), q = step3.panels.find((p) => p.id === "after");
-  ok(get("Source/pages/How to sit.md") && pg && pg.title === "How to sit" && pg.after && q && !q.after, "the page is saved in Source/pages and opens when the recording ends; the questions stay a row");
-  ok(pg.blocks.map((b) => b.t).join(",") === "h,p,ul,image", "it becomes Verger's own blocks: " + pg.blocks.map((b) => b.t).join(","));
+  ok(get("Source/pages/How to sit.md") && get("Source/pages/chair.png") && pg && pg.title === "How to sit" && pg.after && q && !q.after, "the page is saved in Source/pages with its picture, and opens when the recording ends; the questions stay a row");
+  ok(pg.blocks.map((b) => b.t).join(",") === "h,p,ul,image" && pg.blocks[3].caption === "A plain chair", "it becomes Verger's own blocks, the picture with its line: " + pg.blocks.map((b) => b.t).join(","));
+  ok(/!\[A plain chair\]\(chair\.png "A plain chair"\)/.test(text(get("Source/pages/How to sit.md"))), "and stays a plain Markdown file anyone can open: " + text(get("Source/pages/How to sit.md")).split("\n").pop());
+
+  // a library page made from nothing: the cartridge gets its library file
+  const hadLib = !!JSON.parse(text(get("cartridge.json"))).library;
+  S(`dvGo({ lib: "+" })`); await sleep(60);
+  doc.querySelector("#dvSheet .pe input.dv-input").value = "Grace before meals";
+  const k1 = peRows()[0].querySelector("select"); k1.value = "prayer"; k1.dispatchEvent(new w.Event("change"));
+  peType(0, "Bless us, O Lord, and these thy gifts.");
+  await addPic("lamp.png", new Uint8Array([137, 80, 78, 71, 9]));
+  click(byText("#dvSheet .pe .edrow button", /^Save$/)); await settle();
+  const libPath = JSON.parse(text(get("cartridge.json"))).library, lib = libPath && JSON.parse(text(get(libPath)));
+  const grace = lib && lib.find((x) => x.title === "Grace before meals");
+  ok(grace && grace.id === "grace-before-meals" && grace.blocks.map((b) => b.t).join(",") === "prayer,image" && S("DISC.library").some((x) => x.id === "grace-before-meals"),
+    `a library page written by hand is saved${hadLib ? "" : ", with a library file named in cartridge.json"}, and the rail lists it`);
+  ok(byText("#dvRail .srow", /Grace before meals/), "its row is in the rail");
+  S(`dvGo({ lib: "grace-before-meals" })`); await sleep(40);
+  click(byText("#dvSheet button", /Edit this page/)); await sleep(60);
+  ok(peRows().length === 2 && peRows()[0].querySelector("select").value === "prayer", "Edit this page opens it again, block by block");
+  S(`dvGo({})`); await sleep(20);
 
   // the cartridge itself: whether listeners can drag the circle
   S(`dv.cartSheet = true; dv.edit = null; dvRender()`); await sleep(20);
@@ -267,7 +295,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   await until(() => byText("#dvState button", /Update the cartridge|Finish|Record/), "state button");
   await S("buildDisc()");
   const zip = walk(library)["A Short Pause.verger.zip"], zs = Buffer.from(zip.data).toString("latin1");
-  ok(zs.includes("pages/chair.png") && zs.includes("verger.json"), "the packed cartridge carries the page's picture");
+  ok(zs.includes("pages/chair.png") && zs.includes("pages/lamp.png") && zs.includes("verger.json"), "the packed cartridge carries the pictures on its pages, library pages too");
   ok(S("DISC.seek") === "nowhere", "and the cartridge tells Verger it's heard straight through");
 
   // Pictures on a course: one for each week, shown in the circle while each of its days plays
@@ -301,7 +329,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in from outside")); await sleep(20);
   const railRows = [...doc.querySelectorAll("#dvRail .srow")].map((r) => r.textContent);
   ok(doc.querySelector("#dvSheet h1").textContent === "Bring in from outside" && railRows.slice(0, 3).join("|") === "How it's built|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Bring in from outside|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Bring in from outside", "the rail runs in the same order as every cartridge: How it's built, Name and pace, Pictures, the path, then Bring in from outside and Help: " + railRows.join(", "));
-  ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 1 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for one file at a time, by name, and waits for one before it looks");
+  ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 2 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet .dv-slot button", /Choose library\.json/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for each file by name, the library too now there is one, and waits for one before it looks");
   S(`dv.cartSheet = true; dv.bringSheet = false; dvRender()`); await sleep(20);
   ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside Name and pace");
   S(`dv.cartSheet = false; dv.bringSheet = true; dvRender()`); await sleep(20);
@@ -330,7 +358,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   click(libRow); await sleep(20);
   ok(doc.querySelector("#dvSheet h1").textContent === "The rosary" && libRow.isConnected === false && doc.querySelector("#dvRail .srow.plain.on").textContent === "The rosary", "a page's row opens the page, and stays lit");
   ok(doc.querySelectorAll("#dvSheet .lib ol li").length === 2 && doc.querySelector("#dvSheet .lib p.prayer strong").textContent === "V." && doc.querySelector("#dvSheet .lib p.prayer br"), "the page reads as the phone shows it: lists, prayers, bold and line breaks");
-  ok(/Linked from Day 1\./.test(doc.querySelector("#dvSheet .meta").textContent) && byText("#dvSheet a", /bring it in/), "it says which days link to it, and how to change it");
+  ok(/Linked from Day 1\./.test(doc.querySelector("#dvSheet .meta").textContent) && byText("#dvSheet button", /Edit this page/), "it says which days link to it, and it can be edited right there");
   click(byText("#dvSheet .meta a", /Day 1/)); await sleep(20);
   ok(S("dvDay().id") === S("DAYS[1].id") && !S("dv.lib") && doc.querySelector("#dvSheet h1").textContent.startsWith(S("DAYS[1].theme")), "a linked day opens from there");
   S(`DISC.library = null; DAYS[1].guide = ""; dvRender()`); await sleep(20);
@@ -348,7 +376,16 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
 
   // a new cartridge from Home
   S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");
+  ok(doc.querySelectorAll("#ncKinds button").length === 4 && doc.querySelector('#ncKinds button[data-k="scripts"]').getAttribute("aria-checked") === "true" && $("ncKind").classList.contains("hidden"),
+    "New cartridge: four ways to start, as cards, the first chosen");
+  doc.querySelector('#ncKinds button[data-k="workouts"]').click();
+  ok($("ncKind").value === "workouts" && !$("ncWork").classList.contains("hidden") && /Cartridges/.test($("ncPhone").textContent) && !/Library/.test($("ncPhone").textContent),
+    "a card chooses the kind, and the phone beside it shows that kind's tabs: " + $("ncPhone").querySelector(".ph-tabs").textContent);
+  doc.querySelector('#ncKinds button[data-k="scripts"]').click();
   $("ncName").value = "Morning Walks"; $("ncStep").value = "Session"; $("ncGroup").value = "Week"; $("ncPace").value = "daily";
+  $("ncPace").dispatchEvent(new w.Event("change"));
+  ok(/MORNING WALKS|Morning Walks/.test($("ncPhone").textContent) && /Session 2\s*Opens tomorrow/.test($("ncPhone").textContent) && /Sessions/.test($("ncPhone").querySelector(".ph-tabs").textContent),
+    "the phone shows its name, its word for each one, and one a day locks the next: " + $("ncPhone").textContent.replace(/\s+/g, " ").slice(0, 160));
   $("ncMake").click(); await until(() => S("state.screen") === "director", "new one open", 8000);
   const nw = walk(sources)["Morning Walks/cartridge.json"], ns = walk(sources)["Morning Walks/Source/scripts.txt"];
   ok(nw && ns && JSON.parse(text(nw)).words.step === "Session" && S("DATA.title") === "Morning Walks" && S("DAYS.length") === 1, "Start a new cartridge makes its folder in Sources and opens it, one session ready to write");

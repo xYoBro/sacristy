@@ -268,9 +268,11 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(!plus.problems.length, "an answer can add a path and a library page: " + plus.problems.join("; "));
   w.__next = plus.next; await S("whvSave(window.__next)"); S(`whv.place = "path"; whv.edit = null; whvRender()`);
   btn($("dvSheet"), "+ Add a page").click();
+  await sleep(40);
   const field = (t) => [...doc.querySelectorAll("#dvSheet label")].find((l) => l.textContent.trim().startsWith(t)).querySelector("input, textarea");
-  field("Its title").value = "Before you listen";
-  field("What it says").value = "Sit somewhere quiet.";
+  ok(doc.querySelector("#dvSheet .pe .phone") && doc.querySelector("#dvSheet details.opt"), "a step's page is written in the one page editor, the moves folded away as optional");
+  doc.querySelector("#dvSheet .pe input.dv-input").value = "Before you listen";
+  const pta = doc.querySelector("#dvSheet .pe-b textarea"); pta.value = "Sit somewhere quiet."; pta.dispatchEvent(new w.Event("input"));
   field("Walk through it in moves").value = "Listen | Once through.\nRest | Let it sit.";
   field("Fade the words").checked = true;
   btn($("dvSheet"), "Save").click();

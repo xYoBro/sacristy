@@ -217,9 +217,11 @@ function dvRail() {
     rail.append(ng);
   }
   // the library: pages the listener opens any time, on their own tab; each opens here
-  if (DISC.library && DISC.library.length) {
+  {
     const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(olHead(W.library === "Library" ? "The library" : W.library, "pages, any time"));
-    for (const p of DISC.library) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
+    for (const p of DISC.library || []) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
+    if (dv.lib === "+") lib.append(row("A new page", true, () => {}));
+    else { const ad = dvEl("a", "add", "+ Add a page"); ad.onclick = () => dvGo({ lib: "+" }); lib.append(ad); }
     rail.append(lib);
   }
   olFoot(rail, at, { bring: () => dvGo({ bringSheet: true }), help: () => dvGo({ help: true }) });
@@ -437,51 +439,78 @@ function dvYours(sh, d, di) {
   dvRow(rows, "sources", "Sources", d.sources, (b) => dvEditor(b, { value: d.sources, input: true, save: (v) => dvSave((t) => Director.setField(t, di, "sources", v)) }));
 }
 
-/* ---------- pages of its own (Source/pages, turned into Verger blocks when it's packed) ---------- */
-const DV_PAGE_TIP = "<kbd>## </kbd>heading · <kbd>- </kbd>list · <kbd>&gt; </kbd>prayer · <kbd>? </kbd>question · a blank line starts a paragraph";
+/* ---------- pages of its own (Source/pages, turned into Verger blocks when it's packed), written in pageEditor ---------- */
 async function dvPageEditor(box, d, di, k) {
   const p = k >= 0 ? d.pages[k] : null;
-  let name = "", body = "";
+  let name = "", blocks = [{ t: "p", text: "" }];
   if (p) {
-    try { const raw = await dvText(`Source/pages/${p.file}`); const m = raw.match(/^﻿?#\s+(.*)\n+/); name = m ? m[1].trim() : VergerPages.titleOf(p.file); body = m ? raw.slice(m[0].length) : raw; }
-    catch (e) { name = VergerPages.titleOf(p.file); }
+    name = VergerPages.titleOf(p.file);
+    try { const raw = /\.(jpe?g|png|webp|gif)$/i.test(p.file) ? "" : await dvText(`Source/pages/${p.file}`); const g = VergerPages.fromFile("pages/" + p.file, raw); name = g.title || name; blocks = g.blocks; }
+    catch (e) { /* a missing file: start it again */ }
   }
-  const nm = dvEl("input", "dv-input"); nm.placeholder = "Its name, as the row shows it"; nm.value = name;
-  const ta = dvEl("textarea"); ta.rows = Math.max(6, body.split("\n").length); ta.value = body.replace(/\n+$/, ""); ta.placeholder = "What the page says.";
   const afterBox = dvEl("label", "dv-check"), cb = dvEl("input"); cb.type = "checkbox"; cb.checked = !!(p && p.after);
-  afterBox.append(cb, document.createTextNode(d.parts ? " Open it when the recording ends" : " Open it when Done is tapped"));
-  const pic = dvEl("label", "dv-pic"), fi = dvEl("input"); fi.type = "file"; fi.accept = "image/png,image/jpeg,image/webp,image/gif"; pic.append(document.createTextNode("Add a picture"), fi);
-  fi.onchange = async () => {
-    const f = fi.files[0]; if (!f) return;
-    const safe = f.name.replace(/[^A-Za-z0-9._ -]/g, "").replace(/\s+/g, " ").trim() || "picture.png";
-    await writeFile(`Source/pages/${safe}`, new Uint8Array(await f.arrayBuffer()));
-    ta.value = ta.value.replace(/\s*$/, "") + `\n\n![${VergerPages.titleOf(safe)}](${encodeURI(safe)})\n`; ta.rows = Math.max(6, ta.value.split("\n").length);
-  };
-  const err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
-  row.append(ok, no);
-  if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; row.append(rm); }
-  const tip = dvEl("span", "tip"); tip.innerHTML = DV_PAGE_TIP;
-  no.onclick = () => { dv.edit = null; dvRender(); };
-  ok.onclick = async () => {
-    const title = nm.value.replace(/\s+/g, " ").trim();
-    if (!title) { err.textContent = "Give the page a name."; err.classList.remove("hidden"); return; }
-    if (!ta.value.trim()) { err.textContent = "Write what the page says."; err.classList.remove("hidden"); return; }
-    const file = p ? p.file : `${plainName(title) || "Page"}.md`;
-    if (!p && (d.pages || []).some((x) => x.file === file)) { err.textContent = "This " + T.step + " already has a page with that name."; err.classList.remove("hidden"); return; }
-    const md = `# ${title}\n\n${ta.value.replace(/\r\n?/g, "\n").replace(/\s+$/, "")}\n`;
-    const list = (d.pages || []).map((x) => ({ file: x.file, after: x.after }));
-    if (p) list[k] = { file, after: cb.checked }; else list.push({ file, after: cb.checked });
-    if (cb.checked) list.forEach((x) => { if (x.file !== file) x.after = false; });
-    ok.disabled = true; ok.textContent = "Saving…";
-    const why = await dvSave((t) => Director.setList(t, di, "page", list.map((x) => x.file + (x.after ? " | after" : ""))), { [`Source/pages/${file}`]: md });
-    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
-    dv.edit = null; dvRender();
-  };
-  box.classList.add("editing");
-  box.append(nm, ta, afterBox, pic, err, row, tip);
-  setTimeout(() => (p ? ta : nm).focus(), 0);
+  afterBox.append(cb, document.createTextNode(d.parts ? " Open it by itself when the recording ends" : " Open it by itself when Done is tapped"));
+  const after = [];
+  if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; after.push(rm); }
+  pageEditor(box, { name, blocks, nameLabel: "Its name, as the row on the phone shows it", extra: [afterBox], after,
+    cancel: () => { dv.edit = null; dvRender(); },
+    save: async ({ name: title, blocks: bl }) => {
+      // a page kept as Markdown; one that was a picture or plain text becomes a Markdown page of its own
+      const file = p && /\.(md|markdown)$/i.test(p.file) ? p.file : `${plainName(title) || "Page"}.md`;
+      if ((!p || file !== p.file) && (d.pages || []).some((x) => x.file === file)) return "This " + T.step + " already has a page with that name.";
+      const list = (d.pages || []).map((x) => ({ file: x.file, after: x.after }));
+      if (p) list[k] = { file, after: cb.checked }; else list.push({ file, after: cb.checked });
+      if (cb.checked) list.forEach((x) => { if (x.file !== file) x.after = false; });
+      const why = await dvSave((t) => Director.setList(t, di, "page", list.map((x) => x.file + (x.after ? " | after" : ""))), { [`Source/pages/${file}`]: `# ${title}\n\n${peMarkdown(bl)}\n` });
+      if (!why) { dv.edit = null; dvRender(); }
+      return why;
+    } });
 }
 
+/* ---------- library pages (the library file, Source/library.json), written in pageEditor ---------- */
+// The library file is named in cartridge.json itself (the cartridge settings Sacristan reads leave it out).
+async function dvLibPages() { const cj = JSON.parse(await dvText("cartridge.json")); if (!cj.library) return []; return JSON.parse((await dvText(cj.library)).replace(/^\uFEFF/, "")); }
+// Saves every library page at once; a cartridge with none yet gets Source/library.json, named in cartridge.json.
+async function dvLibSave(pages) {
+  const cj = JSON.parse(await dvText("cartridge.json")), path = cj.library || "Source/library.json", extra = { [path]: JSON.stringify(pages, null, 1) + "\n" };
+  if (!cj.library) { cj.library = path; extra["cartridge.json"] = JSON.stringify(cj, null, 2) + "\n"; }
+  return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), extra);
+}
+const dvLibLinks = (pg) => DAYS.filter((d) => (d.guide || "").split("|").map((x) => x.trim().toLowerCase()).some((x) => x && pg && (x === pg.id.toLowerCase() || x === pg.title.toLowerCase())));
+function dvLibEditor(box, pg) {
+  const L = W.library || "Library", others = (DISC.library || []).filter((x) => !pg || x.id !== pg.id);
+  const cueBox = dvEl("label", "dv-check"), cue = dvEl("input"); cue.type = "checkbox"; cue.checked = !!(pg && pg.cue);
+  cueBox.append(cue, document.createTextNode(" Offer First letters: each prayer shown by the first letter of each word, to learn it by heart"));
+  const shortL = dvEl("label", "edlabel"), short = dvEl("input", "dv-input"); short.value = (pg && pg.short) || ""; short.placeholder = "Optional";
+  shortL.append(document.createTextNode("A short name, for where the full one won't fit"), short);
+  const after = [], linked = dvLibLinks(pg);
+  if (pg) {
+    const rm = dvEl("a", "rm", `Take this page out of ${L}`);
+    rm.onclick = async () => {
+      if (linked.length) { toast(`${linked.map((d) => d.title).join(", ")} ${linked.length === 1 ? "links" : "link"} to this page. Take the link off ${linked.length === 1 ? "that " + T.step : "those " + T.steps} first.`); return; }
+      if ((DISC.library || []).some((x) => x.id !== pg.id && (x.blocks || []).some((b) => b.t === "link" && b.to === "library:" + pg.id))) { toast(`Another ${L.toLowerCase()} page links to this one. Take that link out first.`); return; }
+      const why = await dvLibSave((await dvLibPages()).filter((x) => x.id !== pg.id));
+      if (why) toast(why); else dvGo({});
+    };
+    after.push(rm);
+  }
+  pageEditor(box, { name: pg ? pg.title : "", blocks: pg ? pg.blocks : [{ t: "p", text: "" }], full: true, nameLabel: "Its name, as the " + L + " tab shows it",
+    links: others.map((x) => ["library:" + x.id, x.title]), extra: [shortL, cueBox], after,
+    cancel: () => { dv.edit = null; if (!pg) dvGo({}); else dvRender(); },
+    save: async ({ name, blocks }) => {
+      const pages = await dvLibPages(), shortV = short.value.replace(/\s+/g, " ").trim();
+      let at = pg ? pages.findIndex((x) => x.id === pg.id) : -1, id = pg ? pg.id : "";
+      if (!pg) { const base = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "page"; id = base; let n = 2; while (pages.some((x) => x.id === id)) id = `${base}-${n++}`; }
+      if (pages.some((x, j) => j !== at && x.title.toLowerCase() === name.toLowerCase())) return `${L} already has a page called ${name}.`;
+      const page = Object.assign({}, at >= 0 ? pages[at] : {}, { id, title: name, blocks });
+      if (shortV) page.short = shortV; else delete page.short;
+      if (cue.checked) page.cue = true; else delete page.cue;
+      if (at >= 0) pages[at] = page; else pages.push(page);
+      const why = await dvLibSave(pages);
+      if (!why) dvGo({ lib: id });
+      return why;
+    } });
+}
 /* ---------- move, add, remove ---------- */
 function dvMenu(d, di) {
   const more = dvEl("div", "more"), a = dvEl("a", "", "Move or remove ▾"); more.append(a);
@@ -567,20 +596,19 @@ function dvLibBlock(box, b) {
   else if (b.items) list("ul", b.items.map((x) => (Array.isArray(x) ? x.join(": ") : String(x))));
 }
 function dvLibSheet() {
-  const L = W.library || "Library", sh = $("dvSheet"), pg = DISC.library.find((x) => x.id === dv.lib); sh.innerHTML = "";
-  if (!pg) { dv.lib = null; return dvSheet(); }
+  const L = W.library || "Library", sh = $("dvSheet"), fresh = dv.lib === "+", pg = fresh ? null : (DISC.library || []).find((x) => x.id === dv.lib); sh.innerHTML = "";
+  if (!pg && !fresh) { dv.lib = null; return dvSheet(); }
   sh.append(dvEl("div", "eyebrow", L));
-  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", pg.title)); sh.append(hr);
-  const links = DAYS.filter((d) => (d.guide || "").split("|").map((x) => x.trim().toLowerCase()).some((x) => x && (x === pg.id.toLowerCase() || x === pg.title.toLowerCase())));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", pg ? pg.title : `A new page for ${L}`)); sh.append(hr);
+  const links = dvLibLinks(pg);
   const meta = dvEl("p", "meta"); meta.append(`A page on the ${L} tab, open any time, never locked. `);
   if (links.length) { meta.append("Linked from "); links.forEach((d, i) => { const a = dvEl("a", "mlink", d.n === 0 ? d.theme : d.title); a.onclick = () => { dv.di = DAYS.indexOf(d); dvGo({}); }; meta.append(i ? ", " : "", a); }); meta.append("."); }
-  else meta.append(`No ${T.step} links to it yet.`);
+  else if (pg) meta.append(`No ${T.step} links to it yet. A ${T.step} links to it from its own page, under What they get with it.`);
   sh.append(meta);
+  if (fresh || dv.edit === "lib") { const b = dvEl("div", "piece"); sh.append(b); dvLibEditor(b, pg); return; }
   const s = dvSection(sh, "What the listener reads", true), box = dvEl("div", "piece read lib"); for (const b of pg.blocks || []) dvLibBlock(box, b); s.append(box);
-  const c = dvSection(sh, "To change it", false), t = dvEl("p", "muted");
-  t.append(`Its words are kept in ${CART.library || "the library file"}, with the other ${L.toLowerCase()} pages. Edit a copy of that file, then `);
-  const go = dvEl("a", "mlink", "bring it in"); go.onclick = () => dvGo({ bringSheet: true }); t.append(go, `. A ${T.step} links to it from Around it › ${L} to link.`);
-  c.append(t);
+  const ed = dvEl("button", "btn primary", "Edit this page"); ed.onclick = () => { dv.edit = "lib"; dvRender(); };
+  const er = dvEl("div", "edrow"); er.append(ed); s.append(er);
 }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
@@ -834,6 +862,7 @@ function ncKindShown() {
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
+  if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
 function ncProgSum() {
   const text = $("ncProg").value.trim(), box = $("ncProgSum");
@@ -885,7 +914,7 @@ $("ncPick").onclick = async () => {
   if (away) { nc.files = null; $("ncRdSum").textContent = `${fmtN(away)} ${away === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac. In Finder, right-click “${h.name}” and choose Download Now. When it's done, choose the folder again.`; return; }
   nc.files = files; nc.from = h.name;
   if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
-  ncRdSummary();
+  ncRdSummary(); if (typeof ncPreview === "function") ncPreview();
 };
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {

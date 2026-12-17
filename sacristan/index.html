@@ -56,6 +56,74 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 .label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);margin:0 0 8px}
 .result{margin-top:16px;font-size:15px;line-height:1.5}
 .result.good{color:var(--good)} .result.warn{color:var(--warn)} .result.bad{color:var(--bad)}
+/* new cartridge: the form, with the phone beside it */
+.nc-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start;margin-top:26px}
+.nc-side{position:sticky;top:24px}
+.nc-h{margin:-2px 0 10px}
+.nc-kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
+.nc-kinds button{font:inherit;text-align:left;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.nc-kinds button b{font:400 19px/1.25 var(--serif)}
+.nc-kinds button span{font-size:14px;line-height:1.45;color:var(--soft)}
+.nc-kinds button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.nc-kinds button[aria-checked="true"] b{color:var(--accent)}
+@media (max-width:980px){.nc-grid{grid-template-columns:1fr}.nc-side{position:static}}
+/* a phone, drawn in Verger's own look */
+.phone{--vb:#F6F2EB;--vi:#1F1C19;--vi2:#5C554D;--vi3:#968D83;--vl:rgba(31,28,25,.10);--va:#7A2E2E;--vc:#FFFDF9;
+  width:280px;height:560px;border-radius:38px;border:10px solid #1F1C19;background:var(--vb);color:var(--vi);position:relative;overflow:hidden;font:15px/1.45 var(--sans);box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
+.phone .ph-in{position:absolute;inset:0 0 52px;overflow:auto;padding:30px 20px 20px}
+.phone .ph-eb{font:600 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--vi3)}
+.phone .ph-h{font:400 26px/1.15 var(--serif);margin:10px 0 6px}
+.phone .ph-no{font:400 15px/1 var(--serif);color:var(--vi2);margin:10px 0 8px}
+.phone .ph-p{color:var(--vi2);font-size:14px;margin:6px 0}
+.phone .ph-play{width:58px;height:58px;border-radius:50%;background:var(--va);margin:18px 0 10px;display:grid;place-items:center}
+.phone .ph-play::after{content:"";border-left:16px solid #FBF7F2;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.phone .ph-g{font:600 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--vi3);margin:16px 0 6px}
+.phone .ph-r{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--vl);font-size:14px}
+.phone .ph-r i{font-style:normal;color:var(--vi3);font-size:12px}
+.phone .ph-r.on{color:var(--va)}
+.phone .ph-tabs{position:absolute;left:0;right:0;bottom:0;height:52px;border-top:1px solid var(--vl);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--vb)}
+.phone .ph-tabs span{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--vi3)}
+.phone .ph-tabs span.on{color:var(--va);font-weight:600}
+.phone .ph-img{height:120px;border-radius:10px;background:linear-gradient(135deg,#E7DFD2,#D6CBBB);margin:12px 0;display:grid;place-items:center;color:var(--vi3);font-size:12px}
+.phone .ph-img img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.phone .ph-cap{font-size:12px;color:var(--vi3);margin:-6px 0 12px}
+.phone .ph-pr{font:400 16px/1.5 var(--serif);border-left:2px solid var(--va);padding-left:12px;margin:10px 0}
+.phone .ph-ol{margin:6px 0;padding-left:18px;color:var(--vi2);font-size:14px}
+.phone .ph-q{font:italic 400 15px/1.45 var(--serif);color:var(--vi2);margin:8px 0}
+/* one page editor (page-editor.js): the page a block at a time, the phone beside it */
+.pe{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:30px;align-items:start}
+#director .sheet:has(.pe){max-width:none}
+.pe .edrow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}.pe .ederr{font-size:13px;color:var(--bad);margin:8px 0 0}.pe .ederr.hidden{display:none}.pe .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}.pe .edlabel{font-size:13px;color:var(--soft)}.pe .dv-check{font-size:14px;color:var(--soft)}
+#workouts:has(.pe){max-width:1180px}
+.wk-pg{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.wk-pg:first-of-type{border-top:0}.wk-pg b{font-weight:600}.wk-pg span{flex:1;color:var(--soft);font-size:14px}.wk-pg a{cursor:pointer;font-size:14px}
+#director .r:has(.pe){display:block;padding:18px 20px 20px}#director .r:has(.pe)>.k{margin:0 0 12px;font-weight:600}
+.pe .label{margin-top:4px}
+.pe .dv-input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);color:var(--ink);outline:0;margin:0 0 16px}
+.pe-side{position:sticky;top:96px}
+.pe-side .phone{width:268px;height:520px}
+.pe-blocks{display:flex;flex-direction:column;gap:10px}
+.pe-b{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 12px 12px}
+.pe-b:focus-within{border-color:var(--accent)}
+.pe-bh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pe .pe-kind{min-width:0;font-size:13px;padding:4px 8px;border-radius:8px}
+.pe-kept{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.pe-tools{margin-left:auto;display:flex;gap:4px}
+.pe-t{font:inherit;font-size:12px;color:var(--soft);background:none;border:1px solid transparent;border-radius:7px;padding:2px 8px;cursor:pointer}
+.pe-t:hover:not(:disabled){border-color:var(--line);color:var(--ink)}
+.pe-t:disabled{opacity:.3;cursor:default}
+.pe-h{font-size:13px;color:var(--faint);margin:0 0 6px}
+.pe-ta{display:block;width:100%;box-sizing:border-box;resize:none;overflow:hidden;font:17px/1.55 var(--serif);color:var(--ink);background:none;border:0;outline:0;padding:2px 0;min-height:46px}
+.pe-pic{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+.pe-pic .dv-input{margin:0}
+.pe-thumb{width:120px;height:84px;border-radius:8px;background:var(--line);display:grid;place-items:center;overflow:hidden;font-size:11px;color:var(--faint);text-align:center;word-break:break-all}
+.pe-thumb img{width:100%;height:100%;object-fit:cover}
+.pe-add{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.pe-add .btn{padding:6px 12px;font-size:14px;border-radius:9px}
+.pe-addpic{position:relative;cursor:pointer;border-color:var(--accent)!important;color:var(--accent)!important}
+.pe-addpic input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pe-tip{margin:4px 0 14px}
+.pe .dv-check,.pe .edlabel{display:block;margin:8px 0 12px}
+@media (max-width:1100px){.pe{grid-template-columns:1fr}.pe-side{position:static}}
 .nc-in{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px;width:100%;max-width:520px}
 select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px}
 a{color:var(--accent)}
@@ -714,12 +782,16 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <p class="sub" id="wkSub"></p>
   <div id="wkMain">
     <div class="card"><div id="wkDays" class="small"></div></div>
+    <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
+      <p class="small faint" style="margin:10px 0 0">To show a page during an exercise's rests, put <code>/// page: Its name.md</code> on the line above that exercise, in Edit the workouts.</p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
     <div class="row" style="margin-top:18px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
       <button class="btn" id="wkPics">Pictures</button>
     </div>
   </div>
+  <div id="wkPage" class="hidden"></div>
   <div id="wkEdit" class="hidden">
     <div class="card">
       <div class="label" id="wkEditName"></div>
@@ -768,17 +840,28 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1>Start a new cartridge</h1>
   <p class="sub" id="ncSub">A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.</p>
+  <div class="nc-grid"><div class="nc-form">
+  <div class="label">Start from</div>
+  <div class="nc-kinds" id="ncKinds" role="radiogroup" aria-label="Start from">
+    <button type="button" role="radio" data-k="scripts"><b>Words you write, then read aloud</b><span>Days to go through in order, or a book you read to someone. You write each one here, then record it a part at a time.</span></button>
+    <button type="button" role="radio" data-k="readings"><b>A book you've already recorded</b><span>One file per chapter, like a year through the Bible. Set out a few chapters a day.</span></button>
+    <button type="button" role="radio" data-k="recordings"><b>Recordings you already have</b><span>Family audio, game nights, talks. Filed onto a shelf by year, newest first.</span></button>
+    <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Workouts from a lifting program, with timed rests. Nothing to record.</span></button>
+  </div>
   <div class="card">
-    <div class="label">What kind</div>
-    <select id="ncKind"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
-    <div class="label" style="margin-top:22px">Its name</div>
+    <select id="ncKind" class="hidden"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
+    <div class="label">Its name</div>
+    <p class="hint nc-h">What the phone and the file are called. You can change it later.</p>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <div id="ncRead">
     <div class="label" style="margin-top:22px">Each one is called a</div>
+    <p class="hint nc-h">The word the phone uses: Day 1, Day 2.</p>
     <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
     <div class="label" style="margin-top:22px">They're grouped in</div>
+    <p class="hint nc-h">Groups fold on the phone, like chapters or stages. One group is fine to start.</p>
     <select id="ncGroup"><option>Week</option><option selected>Section</option><option>Stage</option><option>Unit</option><option>Book</option></select>
     <div class="label" style="margin-top:22px">Pace</div>
+    <p class="hint nc-h">One a day keeps the next one locked until tomorrow, so it can't be rushed.</p>
     <select id="ncPace"><option value="free">Any pace: every one is open</option><option value="daily">One a day: each opens the morning after the one before</option></select>
     <div class="label" style="margin-top:22px">Read by <span style="text-transform:none;letter-spacing:0">(optional, written into each MP3)</span></div>
     <input id="ncNarr" class="nc-in" placeholder="Your name">
@@ -798,6 +881,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </div>
     <div id="ncRec" class="hidden">
       <div class="label" style="margin-top:22px">On the shelf</div>
+      <p class="hint nc-h">Where it sits among the cartridges on the phone.</p>
       <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
       <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
@@ -820,6 +904,10 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="row"><button class="btn primary" id="ncMake">Make it</button></div>
   <div class="result bad hidden" id="ncErr"></div>
+  </div>
+  <aside class="nc-side"><div class="label">On the phone</div><div class="phone" id="ncPhone"></div>
+  <p class="hint small">Roughly how it looks in Verger. It changes as you choose.</p></aside>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -4132,7 +4220,7 @@ const Whole = (() => {
       else if (b.t === "ol") out.push(b.items.map((x, k) => `${k + 1}. ${x}`).join("\n"));
       else if (b.t === "questions") out.push(b.items.map((x) => "? " + x).join("\n"));
       else if (b.t === "link") out.push(`[${b.text}](${b.to})`);
-      else if (b.t === "image") out.push(`![${b.alt || ""}](${b.src})`);
+      else if (b.t === "image") out.push(`![${b.alt || ""}](${b.src}${b.caption ? ` "${String(b.caption).replace(/"/g, "”")}"` : ""})`);
       else return null;
     }
     return out.join("\n\n");
@@ -4948,6 +5036,7 @@ if (typeof module !== "undefined") module.exports = Shape;
 //   a paragraph       p                                       - item / 1. item  ul / ol
 //   > set apart       prayer (a text to say or learn)          ? question        questions
 //   ![alt](pic.png)   image, alone on its line                 [text](step:id)   link, alone on its line
+//   ![alt](pic.png "A line under it")   the same image, with that line shown under it as its caption
 //   **bold** *italic* kept; _x_ and __x__ become them; `code`, [text](url) and HTML tags become plain text.
 (function (root, make) {
   if (typeof module === "object" && module.exports) module.exports = make();
@@ -5012,10 +5101,10 @@ if (typeof module !== "undefined") module.exports = Shape;
         continue;
       }
       if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); continue; }   // a rule: the space between blocks is enough
-      if ((m = line.match(/^\s*!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)\s*$/))) {
+      if ((m = line.match(/^\s*!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"([^"]*)")?\s*\)\s*$/))) {
         flush();
-        const src = resolve(base, m[2]);
-        if (src && IMAGES.test(src)) blocks.push({ t: "image", src, alt: inline(m[1], warn) });
+        const src = resolve(base, m[2]), cap = m[3] ? inline(m[3], warn) : "";
+        if (src && IMAGES.test(src)) blocks.push(Object.assign({ t: "image", src, alt: inline(m[1], warn) }, cap ? { caption: cap } : {}));
         else warn(`A picture that isn't in the cartridge was left out: ${m[2]}`);
         continue;
       }
@@ -6543,9 +6632,10 @@ async function buildDisc(say) {
       await add(`audio/${sid}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
       if (plain) await plain.put(sid, data);
     }
-    // pictures in pages of the cartridge's own (Source/pages), stored as they are
+    // pictures in a step's own pages and in library pages (Source/pages), stored as they are
     const media = new Set();
-    for (const st of DISC.steps) for (const p of st.panels || []) for (const b of p.blocks || []) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) media.add(b.src);
+    const pageBlocks = [...DISC.steps.flatMap((st) => (st.panels || []).flatMap((p) => p.blocks || [])), ...(DISC.library || []).flatMap((p) => p.blocks || [])];
+    for (const b of pageBlocks) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     if (plain) await plain.done();
@@ -8091,11 +8181,13 @@ async function wkBuild() {
 async function showWorkouts() {
   show("workouts");
   $("wkTitle").textContent = WK.cart.title;
-  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
+  $("wkEdit").classList.add("hidden"); $("wkPage").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
+  $("wkNewPage").onclick = () => wkPageEdit(null);
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
+  wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
   const box = $("wkDays"); box.innerHTML = "";
@@ -8110,6 +8202,42 @@ async function showWorkouts() {
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
   wkNotes(notes);
   $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+}
+// Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
+async function wkPageFiles() {
+  const out = [];
+  try { let d = await state.root.getDirectoryHandle("Source"); d = await d.getDirectoryHandle("pages"); for await (const [n, h] of d.entries()) if (h.kind === "file" && /\.(md|markdown)$/i.test(n)) out.push(n); } catch (e) {}
+  return out.sort((a, b) => a.localeCompare(b));
+}
+async function wkPagesList() {
+  const box = $("wkPages"); box.innerHTML = "";
+  const files = await wkPageFiles(), used = {};
+  if (WK.r) for (const wk of WK.r.program.weeks) for (const d of wk.days) for (const ex of d.exercises) if (ex.page) (used[ex.page] = used[ex.page] || new Set()).add(ex.name || ex.title || "");
+  if (!files.length) { box.append(dvEl("p", "small muted", "None yet. A page can hold how to do a lift, a breathing pattern, pictures of the form.")); return; }
+  for (const f of files) {
+    const r = dvEl("div", "wk-pg"), u = used[f] ? [...used[f]].filter(Boolean) : [];
+    let title = VergerPages.titleOf(f); try { title = VergerPages.fromFile("pages/" + f, (await wkText("Source/pages/" + f)) || "").title || title; } catch (e) {}
+    r.append(dvEl("b", "", title), dvEl("span", "", u.length ? `During the rests of ${u.slice(0, 3).join(", ")}${u.length > 3 ? ` and ${u.length - 3} more` : ""}` : "Not shown yet: no exercise names it"));
+    const e = dvEl("a", "", "Edit"); e.onclick = () => wkPageEdit(f); r.append(e); box.append(r);
+  }
+}
+async function wkPageEdit(file) {
+  let name = "", blocks = [{ t: "p", text: "" }];
+  if (file) { const raw = await wkText("Source/pages/" + file); const g = VergerPages.fromFile("pages/" + file, raw || ""); name = g.title || VergerPages.titleOf(file); blocks = g.blocks; }
+  $("wkMain").classList.add("hidden"); const box = $("wkPage"); box.classList.remove("hidden"); box.innerHTML = ""; wkSay("");
+  const ed = dvEl("div", "card"); box.append(ed);
+  pageEditor(ed, { name, blocks, nameLabel: "Its name. The file in Source › pages is named after it",
+    cancel: () => showWorkouts(),
+    save: async ({ name: title, blocks: bl }) => {
+      const f = file || `${plainName(title) || "Page"}.md`;
+      if (!file && (await wkPageFiles()).includes(f)) return `There's already a page called ${title}.`;
+      const old = file ? await wkText("Source/pages/" + file) : null;
+      if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".")}$1`)}`, old);
+      await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
+      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Saved as ${f}. Name it above an exercise to show it during the rests.`);
+      showWorkouts(); return "";
+    } });
+  window.scrollTo(0, 0); navPaint();
 }
 function wkNotes(list) {
   $("wkNoteList").innerHTML = "";
@@ -8734,9 +8862,11 @@ function dvRail() {
     rail.append(ng);
   }
   // the library: pages the listener opens any time, on their own tab; each opens here
-  if (DISC.library && DISC.library.length) {
+  {
     const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(olHead(W.library === "Library" ? "The library" : W.library, "pages, any time"));
-    for (const p of DISC.library) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
+    for (const p of DISC.library || []) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
+    if (dv.lib === "+") lib.append(row("A new page", true, () => {}));
+    else { const ad = dvEl("a", "add", "+ Add a page"); ad.onclick = () => dvGo({ lib: "+" }); lib.append(ad); }
     rail.append(lib);
   }
   olFoot(rail, at, { bring: () => dvGo({ bringSheet: true }), help: () => dvGo({ help: true }) });
@@ -8954,51 +9084,78 @@ function dvYours(sh, d, di) {
   dvRow(rows, "sources", "Sources", d.sources, (b) => dvEditor(b, { value: d.sources, input: true, save: (v) => dvSave((t) => Director.setField(t, di, "sources", v)) }));
 }
 
-/* ---------- pages of its own (Source/pages, turned into Verger blocks when it's packed) ---------- */
-const DV_PAGE_TIP = "<kbd>## </kbd>heading · <kbd>- </kbd>list · <kbd>&gt; </kbd>prayer · <kbd>? </kbd>question · a blank line starts a paragraph";
+/* ---------- pages of its own (Source/pages, turned into Verger blocks when it's packed), written in pageEditor ---------- */
 async function dvPageEditor(box, d, di, k) {
   const p = k >= 0 ? d.pages[k] : null;
-  let name = "", body = "";
+  let name = "", blocks = [{ t: "p", text: "" }];
   if (p) {
-    try { const raw = await dvText(`Source/pages/${p.file}`); const m = raw.match(/^﻿?#\s+(.*)\n+/); name = m ? m[1].trim() : VergerPages.titleOf(p.file); body = m ? raw.slice(m[0].length) : raw; }
-    catch (e) { name = VergerPages.titleOf(p.file); }
+    name = VergerPages.titleOf(p.file);
+    try { const raw = /\.(jpe?g|png|webp|gif)$/i.test(p.file) ? "" : await dvText(`Source/pages/${p.file}`); const g = VergerPages.fromFile("pages/" + p.file, raw); name = g.title || name; blocks = g.blocks; }
+    catch (e) { /* a missing file: start it again */ }
   }
-  const nm = dvEl("input", "dv-input"); nm.placeholder = "Its name, as the row shows it"; nm.value = name;
-  const ta = dvEl("textarea"); ta.rows = Math.max(6, body.split("\n").length); ta.value = body.replace(/\n+$/, ""); ta.placeholder = "What the page says.";
   const afterBox = dvEl("label", "dv-check"), cb = dvEl("input"); cb.type = "checkbox"; cb.checked = !!(p && p.after);
-  afterBox.append(cb, document.createTextNode(d.parts ? " Open it when the recording ends" : " Open it when Done is tapped"));
-  const pic = dvEl("label", "dv-pic"), fi = dvEl("input"); fi.type = "file"; fi.accept = "image/png,image/jpeg,image/webp,image/gif"; pic.append(document.createTextNode("Add a picture"), fi);
-  fi.onchange = async () => {
-    const f = fi.files[0]; if (!f) return;
-    const safe = f.name.replace(/[^A-Za-z0-9._ -]/g, "").replace(/\s+/g, " ").trim() || "picture.png";
-    await writeFile(`Source/pages/${safe}`, new Uint8Array(await f.arrayBuffer()));
-    ta.value = ta.value.replace(/\s*$/, "") + `\n\n![${VergerPages.titleOf(safe)}](${encodeURI(safe)})\n`; ta.rows = Math.max(6, ta.value.split("\n").length);
-  };
-  const err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
-  row.append(ok, no);
-  if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; row.append(rm); }
-  const tip = dvEl("span", "tip"); tip.innerHTML = DV_PAGE_TIP;
-  no.onclick = () => { dv.edit = null; dvRender(); };
-  ok.onclick = async () => {
-    const title = nm.value.replace(/\s+/g, " ").trim();
-    if (!title) { err.textContent = "Give the page a name."; err.classList.remove("hidden"); return; }
-    if (!ta.value.trim()) { err.textContent = "Write what the page says."; err.classList.remove("hidden"); return; }
-    const file = p ? p.file : `${plainName(title) || "Page"}.md`;
-    if (!p && (d.pages || []).some((x) => x.file === file)) { err.textContent = "This " + T.step + " already has a page with that name."; err.classList.remove("hidden"); return; }
-    const md = `# ${title}\n\n${ta.value.replace(/\r\n?/g, "\n").replace(/\s+$/, "")}\n`;
-    const list = (d.pages || []).map((x) => ({ file: x.file, after: x.after }));
-    if (p) list[k] = { file, after: cb.checked }; else list.push({ file, after: cb.checked });
-    if (cb.checked) list.forEach((x) => { if (x.file !== file) x.after = false; });
-    ok.disabled = true; ok.textContent = "Saving…";
-    const why = await dvSave((t) => Director.setList(t, di, "page", list.map((x) => x.file + (x.after ? " | after" : ""))), { [`Source/pages/${file}`]: md });
-    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
-    dv.edit = null; dvRender();
-  };
-  box.classList.add("editing");
-  box.append(nm, ta, afterBox, pic, err, row, tip);
-  setTimeout(() => (p ? ta : nm).focus(), 0);
+  afterBox.append(cb, document.createTextNode(d.parts ? " Open it by itself when the recording ends" : " Open it by itself when Done is tapped"));
+  const after = [];
+  if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; after.push(rm); }
+  pageEditor(box, { name, blocks, nameLabel: "Its name, as the row on the phone shows it", extra: [afterBox], after,
+    cancel: () => { dv.edit = null; dvRender(); },
+    save: async ({ name: title, blocks: bl }) => {
+      // a page kept as Markdown; one that was a picture or plain text becomes a Markdown page of its own
+      const file = p && /\.(md|markdown)$/i.test(p.file) ? p.file : `${plainName(title) || "Page"}.md`;
+      if ((!p || file !== p.file) && (d.pages || []).some((x) => x.file === file)) return "This " + T.step + " already has a page with that name.";
+      const list = (d.pages || []).map((x) => ({ file: x.file, after: x.after }));
+      if (p) list[k] = { file, after: cb.checked }; else list.push({ file, after: cb.checked });
+      if (cb.checked) list.forEach((x) => { if (x.file !== file) x.after = false; });
+      const why = await dvSave((t) => Director.setList(t, di, "page", list.map((x) => x.file + (x.after ? " | after" : ""))), { [`Source/pages/${file}`]: `# ${title}\n\n${peMarkdown(bl)}\n` });
+      if (!why) { dv.edit = null; dvRender(); }
+      return why;
+    } });
 }
 
+/* ---------- library pages (the library file, Source/library.json), written in pageEditor ---------- */
+// The library file is named in cartridge.json itself (the cartridge settings Sacristan reads leave it out).
+async function dvLibPages() { const cj = JSON.parse(await dvText("cartridge.json")); if (!cj.library) return []; return JSON.parse((await dvText(cj.library)).replace(/^\uFEFF/, "")); }
+// Saves every library page at once; a cartridge with none yet gets Source/library.json, named in cartridge.json.
+async function dvLibSave(pages) {
+  const cj = JSON.parse(await dvText("cartridge.json")), path = cj.library || "Source/library.json", extra = { [path]: JSON.stringify(pages, null, 1) + "\n" };
+  if (!cj.library) { cj.library = path; extra["cartridge.json"] = JSON.stringify(cj, null, 2) + "\n"; }
+  return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), extra);
+}
+const dvLibLinks = (pg) => DAYS.filter((d) => (d.guide || "").split("|").map((x) => x.trim().toLowerCase()).some((x) => x && pg && (x === pg.id.toLowerCase() || x === pg.title.toLowerCase())));
+function dvLibEditor(box, pg) {
+  const L = W.library || "Library", others = (DISC.library || []).filter((x) => !pg || x.id !== pg.id);
+  const cueBox = dvEl("label", "dv-check"), cue = dvEl("input"); cue.type = "checkbox"; cue.checked = !!(pg && pg.cue);
+  cueBox.append(cue, document.createTextNode(" Offer First letters: each prayer shown by the first letter of each word, to learn it by heart"));
+  const shortL = dvEl("label", "edlabel"), short = dvEl("input", "dv-input"); short.value = (pg && pg.short) || ""; short.placeholder = "Optional";
+  shortL.append(document.createTextNode("A short name, for where the full one won't fit"), short);
+  const after = [], linked = dvLibLinks(pg);
+  if (pg) {
+    const rm = dvEl("a", "rm", `Take this page out of ${L}`);
+    rm.onclick = async () => {
+      if (linked.length) { toast(`${linked.map((d) => d.title).join(", ")} ${linked.length === 1 ? "links" : "link"} to this page. Take the link off ${linked.length === 1 ? "that " + T.step : "those " + T.steps} first.`); return; }
+      if ((DISC.library || []).some((x) => x.id !== pg.id && (x.blocks || []).some((b) => b.t === "link" && b.to === "library:" + pg.id))) { toast(`Another ${L.toLowerCase()} page links to this one. Take that link out first.`); return; }
+      const why = await dvLibSave((await dvLibPages()).filter((x) => x.id !== pg.id));
+      if (why) toast(why); else dvGo({});
+    };
+    after.push(rm);
+  }
+  pageEditor(box, { name: pg ? pg.title : "", blocks: pg ? pg.blocks : [{ t: "p", text: "" }], full: true, nameLabel: "Its name, as the " + L + " tab shows it",
+    links: others.map((x) => ["library:" + x.id, x.title]), extra: [shortL, cueBox], after,
+    cancel: () => { dv.edit = null; if (!pg) dvGo({}); else dvRender(); },
+    save: async ({ name, blocks }) => {
+      const pages = await dvLibPages(), shortV = short.value.replace(/\s+/g, " ").trim();
+      let at = pg ? pages.findIndex((x) => x.id === pg.id) : -1, id = pg ? pg.id : "";
+      if (!pg) { const base = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "page"; id = base; let n = 2; while (pages.some((x) => x.id === id)) id = `${base}-${n++}`; }
+      if (pages.some((x, j) => j !== at && x.title.toLowerCase() === name.toLowerCase())) return `${L} already has a page called ${name}.`;
+      const page = Object.assign({}, at >= 0 ? pages[at] : {}, { id, title: name, blocks });
+      if (shortV) page.short = shortV; else delete page.short;
+      if (cue.checked) page.cue = true; else delete page.cue;
+      if (at >= 0) pages[at] = page; else pages.push(page);
+      const why = await dvLibSave(pages);
+      if (!why) dvGo({ lib: id });
+      return why;
+    } });
+}
 /* ---------- move, add, remove ---------- */
 function dvMenu(d, di) {
   const more = dvEl("div", "more"), a = dvEl("a", "", "Move or remove ▾"); more.append(a);
@@ -9084,20 +9241,19 @@ function dvLibBlock(box, b) {
   else if (b.items) list("ul", b.items.map((x) => (Array.isArray(x) ? x.join(": ") : String(x))));
 }
 function dvLibSheet() {
-  const L = W.library || "Library", sh = $("dvSheet"), pg = DISC.library.find((x) => x.id === dv.lib); sh.innerHTML = "";
-  if (!pg) { dv.lib = null; return dvSheet(); }
+  const L = W.library || "Library", sh = $("dvSheet"), fresh = dv.lib === "+", pg = fresh ? null : (DISC.library || []).find((x) => x.id === dv.lib); sh.innerHTML = "";
+  if (!pg && !fresh) { dv.lib = null; return dvSheet(); }
   sh.append(dvEl("div", "eyebrow", L));
-  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", pg.title)); sh.append(hr);
-  const links = DAYS.filter((d) => (d.guide || "").split("|").map((x) => x.trim().toLowerCase()).some((x) => x && (x === pg.id.toLowerCase() || x === pg.title.toLowerCase())));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", pg ? pg.title : `A new page for ${L}`)); sh.append(hr);
+  const links = dvLibLinks(pg);
   const meta = dvEl("p", "meta"); meta.append(`A page on the ${L} tab, open any time, never locked. `);
   if (links.length) { meta.append("Linked from "); links.forEach((d, i) => { const a = dvEl("a", "mlink", d.n === 0 ? d.theme : d.title); a.onclick = () => { dv.di = DAYS.indexOf(d); dvGo({}); }; meta.append(i ? ", " : "", a); }); meta.append("."); }
-  else meta.append(`No ${T.step} links to it yet.`);
+  else if (pg) meta.append(`No ${T.step} links to it yet. A ${T.step} links to it from its own page, under What they get with it.`);
   sh.append(meta);
+  if (fresh || dv.edit === "lib") { const b = dvEl("div", "piece"); sh.append(b); dvLibEditor(b, pg); return; }
   const s = dvSection(sh, "What the listener reads", true), box = dvEl("div", "piece read lib"); for (const b of pg.blocks || []) dvLibBlock(box, b); s.append(box);
-  const c = dvSection(sh, "To change it", false), t = dvEl("p", "muted");
-  t.append(`Its words are kept in ${CART.library || "the library file"}, with the other ${L.toLowerCase()} pages. Edit a copy of that file, then `);
-  const go = dvEl("a", "mlink", "bring it in"); go.onclick = () => dvGo({ bringSheet: true }); t.append(go, `. A ${T.step} links to it from Around it › ${L} to link.`);
-  c.append(t);
+  const ed = dvEl("button", "btn primary", "Edit this page"); ed.onclick = () => { dv.edit = "lib"; dvRender(); };
+  const er = dvEl("div", "edrow"); er.append(ed); s.append(er);
 }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
@@ -9351,6 +9507,7 @@ function ncKindShown() {
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
+  if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
 function ncProgSum() {
   const text = $("ncProg").value.trim(), box = $("ncProgSum");
@@ -9402,7 +9559,7 @@ $("ncPick").onclick = async () => {
   if (away) { nc.files = null; $("ncRdSum").textContent = `${fmtN(away)} ${away === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac. In Finder, right-click “${h.name}” and choose Download Now. When it's done, choose the folder again.`; return; }
   nc.files = files; nc.from = h.name;
   if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
-  ncRdSummary();
+  ncRdSummary(); if (typeof ncPreview === "function") ncPreview();
 };
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
@@ -9732,6 +9889,240 @@ async function olHomeCards(carts, open) {
   if (me !== olCardsAt) return;
   box.replaceChildren(...all); box.classList.remove("hidden");
 }
+/* ---------- a phone, drawn in Verger's look (phone.js) ----------
+   A sketch of what the listener sees, beside the thing being made: New cartridge draws one, and so does
+   the page editor. It is drawn from plain values, never from the cartridge on disk, so it can't change anything. */
+const phEsc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const phPlural = (w) => /s$/i.test(w) ? w : /y$/i.test(w) && !/[aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s";
+function phoneDraw(box, inner, tabs, on) {
+  box.innerHTML = `<div class="ph-in">${inner}</div><div class="ph-tabs">${tabs.map((t) => `<span class="${t === on ? "on" : ""}">${phEsc(t)}</span>`).join("")}</div>`;
+}
+const phRows = (rows) => rows.map(([a, b, cls]) => `<div class="ph-r ${cls || ""}"><span>${phEsc(a)}</span><i>${phEsc(b || "")}</i></div>`).join("");
+
+// New cartridge: the kind and the words chosen so far, as the phone would show them.
+function ncPreview() {
+  const box = $("ncPhone"); if (!box) return;
+  const kind = $("ncKind").value, name = $("ncName").value.trim() || "Its name";
+  if (kind === "readings") {
+    const step = $("ncRStep").value, per = +$("ncPerDay").value || 1;
+    let first = per === 1 ? "Genesis 1" : `Genesis 1-${per}`;
+    if (nc.files) { try { const { books } = Readings.booksFromFiles(nc.files); const p = books.length && Readings.starterPlan(books, per)[0]; if (p) first = p.readings.join(", "); } catch (e) {} }
+    return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(first)}</div>
+      <p class="ph-p">${fmtN(per)} ${per === 1 ? "chapter" : "chapters"} today</p><div class="ph-play"></div>
+      <div class="ph-g">Or any book, any time</div>${phRows([["Genesis", "Start here"], ["Exodus", ""], ["Ruth", ""]])}`, ["Today", phPlural(step), "Books", "Cartridges"], "Today");
+  }
+  if (kind === "recordings") {
+    const shelf = $("ncRShelf").value, y = new Date().getFullYear();
+    return phoneDraw(box, `<div class="ph-eb">${phEsc(shelf || "Cartridges")}</div><div class="ph-h">${phEsc(name)}</div>
+      <p class="ph-p">Any recording, any time, newest first.</p>
+      <div class="ph-g">${y}</div>${phRows([["A recording's title", "Dec 12"], ["Another one", "Nov 3"]])}
+      <div class="ph-g">${y - 1}</div>${phRows([["An older one", "Jul 4"]])}`, [name, "Cartridges"], name);
+  }
+  if (kind === "workouts") {
+    const step = $("ncWStep").value, auto = $("ncAdv").value === "auto";
+    let ex = [["Squat", "3 × 5 · rest 2:00"], ["Pull Up", "3 × 8 · rest 1:30"]], day = "Day A";
+    try { const t = $("ncProg").value.trim(); if (t) { const s = Workouts.summary(t); if (s.days.length) { day = s.days[0].day; ex = s.days[0].exercises.slice(0, 4).map((e) => [String(e), ""]); } } } catch (e) {}
+    return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(day)}</div>
+      ${phRows(ex)}<div class="ph-play"></div><p class="ph-p">${auto ? "After each rest it goes on by itself." : "After each rest, a tap starts the next set."}</p>`, ["Today", phPlural(step), "Cartridges"], "Today");
+  }
+  const step = $("ncStep").value, group = $("ncGroup").value, daily = $("ncPace").value === "daily";
+  const lock = daily ? "Opens tomorrow" : "";
+  return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">The first one's name</div>
+    <p class="ph-p">What it's for, in a line.</p><div class="ph-play"></div>
+    <div class="ph-g">${phEsc(group)} 1</div>${phRows([[`${step} 1`, "Today", "on"], [`${step} 2`, lock], [`${step} 3`, lock]])}`,
+    ["Today", phPlural(step), "Library", "Cartridges"], "Today");
+}
+// The four ways to start: a card each. The hidden list keeps the choice, so everything that reads it still works.
+function ncKindCards() {
+  const k = $("ncKind").value;
+  for (const b of $("ncKinds").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.k === k));
+}
+$("ncKinds").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  $("ncKind").value = b.dataset.k; ncKindShown();
+});
+for (const id of ["ncName", "ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncRShelf", "ncWStep", "ncAdv", "ncProg"]) $(id).addEventListener("input", () => ncPreview());
+for (const id of ["ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncRShelf", "ncWStep", "ncAdv"]) $(id).addEventListener("change", () => ncPreview());
+/* ---------- one page editor, for every page a cartridge has (page-editor.js) ----------
+   A library page, a step's own page, a workout's page: each is written here the same way, a paragraph at a
+   time, with the phone beside it showing what the listener will read. A page is Verger blocks (FORMAT.md).
+   Each block is a row: what kind it is, then its words. Pictures are copied into the cartridge (Source/pages)
+   and placed between the words, each with an optional line under it. Blocks made elsewhere that have no row
+   here (a table of days, a passage) are kept just as they are, and can still be moved or taken out.
+
+   pageEditor(box, {
+     name, nameLabel, nameOff,       // the page's name (left out when nameOff)
+     blocks,                         // what it holds now
+     full,                           // offer every kind (a library file), or only what a Markdown page holds
+     links: [[to, title]],           // pages a "Link to a page" row can point to, if any
+     extra: [elements],              // more choices under the page (a checkbox), Remove and so on
+     save: async ({ name, blocks }) => why | "",   cancel: () => {} })
+   Pictures: written to Source/pages/<file> in the cartridge's folder; a block's src is pages/<file>. */
+const PE_KINDS = [
+  ["p", "Paragraph", "md"], ["lead", "Opening line", "full"], ["h", "Heading", "md"], ["prayer", "Prayer, set apart", "md"],
+  ["ul", "List", "md"], ["ol", "Numbered steps", "md"], ["questions", "Questions", "md"], ["note", "Note, small", "full"],
+  ["source", "Where it's from", "full"], ["facts", "Facts, label and value", "full"], ["image", "Picture", "md"], ["link", "Link to a page", "md"]];
+const PE_LINES = new Set(["ul", "ol", "questions"]), PE_TEXT = new Set(["p", "lead", "h", "prayer", "note", "source"]);
+const PE_HINT = { p: "", lead: "A line set larger, to open the page.", h: "A heading starts a new part of the page.", prayer: "Set apart, for a prayer or a text to learn by heart.",
+  ul: "One a line.", ol: "One a line. They're numbered for you.", questions: "One a line.", note: "Small, set under what it's about.", source: "Small: where the words come from.",
+  facts: "One a line, as Label: what it says." };
+
+// Markdown for a page kept as a file (Source/pages/*.md), from its blocks. Only kinds a Markdown page holds.
+function peMarkdown(blocks) {
+  const out = [], rel = (s) => String(s || "").replace(/^pages\//, "");
+  for (const b of blocks) {
+    if (b.t === "h") out.push("## " + b.text);
+    else if (b.t === "prayer") out.push(String(b.text).split("\n").map((l) => "> " + l).join("\n"));
+    else if (b.t === "ul") out.push(b.items.map((x) => "- " + x).join("\n"));
+    else if (b.t === "ol") out.push(b.items.map((x, k) => `${k + 1}. ${x}`).join("\n"));
+    else if (b.t === "questions") out.push(b.items.map((x) => "? " + x).join("\n"));
+    else if (b.t === "image") out.push(`![${String(b.alt || "").replace(/[[\]]/g, "")}](${encodeURI(rel(b.src))}${b.caption ? ` "${String(b.caption).replace(/"/g, "”")}"` : ""})`);
+    else if (b.t === "link") out.push(`[${b.text}](${b.to})`);
+    else if (b.text) out.push(String(b.text).split("\n").join("  \n"));
+  }
+  return out.join("\n\n");
+}
+
+// The phone's view of a page: the same order and weight Verger gives each block.
+function pePhoneHTML(blocks, url) {
+  const e = phEsc, il = (t) => e(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>").replace(/\n/g, "<br>");
+  return blocks.map((b) => {
+    switch (b.t) {
+      case "p": return `<p class="ph-p" style="color:var(--vi)">${il(b.text)}</p>`;
+      case "lead": return `<p class="ph-p" style="font:400 18px/1.4 var(--serif);color:var(--vi)">${il(b.text)}</p>`;
+      case "h": return `<div class="ph-h" style="font-size:19px;margin:16px 0 4px">${e(b.text)}</div>`;
+      case "prayer": return `<div class="ph-pr">${il(b.text)}</div>`;
+      case "ul": case "ol": return `<${b.t} class="ph-ol">${(b.items || []).map((x) => `<li>${il(x)}</li>`).join("")}</${b.t}>`;
+      case "questions": return (b.items || []).map((x) => `<p class="ph-q">${il(x)}</p>`).join("");
+      case "note": case "source": return `<p class="ph-cap" style="margin:6px 0">${il(b.text)}</p>`;
+      case "facts": return (b.items || []).map(([k, v]) => `<div class="ph-r"><span>${e(k)}</span><i>${il(v)}</i></div>`).join("");
+      case "image": { const u = url(b.src); return `<div class="ph-img">${u ? `<img src="${e(u)}" alt="">` : "Picture"}</div>${b.caption ? `<p class="ph-cap">${il(b.caption)}</p>` : ""}`; }
+      case "link": return `<p class="ph-p" style="color:var(--va)">→ ${e(b.text)}</p>`;
+      case "weekday": return `<p class="ph-cap">${e(b.heading || "A set for each day of the week")}</p>`;
+      default: return `<p class="ph-cap">${e(b.ref || b.title || "Kept as it is")}</p>`;
+    }
+  }).join("") || `<p class="ph-cap">Nothing on the page yet.</p>`;
+}
+
+function pageEditor(box, o) {
+  box.innerHTML = ""; box.classList.add("pe");
+  const rows = JSON.parse(JSON.stringify(o.blocks || [])), urls = new Map(), links = o.links || [];
+  const kinds = PE_KINDS.filter(([k, , m]) => (o.full || m === "md") && (k !== "link" || links.length));
+  const editor = dvEl("div", "pe-edit"), side = dvEl("aside", "pe-side"), phone = dvEl("div", "phone pe-phone");
+  side.append(dvEl("div", "label", "On the phone"), phone, dvEl("p", "hint small", "As the listener reads it. It changes as you write."));
+  box.append(editor, side);
+  let nm = null, at = -1;   // at: the row last worked in; new rows go under it
+  if (!o.nameOff) { editor.append(dvEl("div", "label", o.nameLabel || "Its name")); nm = dvEl("input", "dv-input"); nm.value = o.name || ""; nm.placeholder = "Its name, as the list shows it"; editor.append(nm); nm.oninput = () => draw(); }
+  const list = dvEl("div", "pe-blocks"); editor.append(list);
+  const urlOf = (src) => {
+    if (!src) return null; if (urls.has(src)) return urls.get(src);
+    urls.set(src, null);
+    readFile("Source/" + src).then((d) => {
+      const u = URL.createObjectURL(new Blob([d])); urls.set(src, u); draw();
+      for (const th of list.querySelectorAll(".pe-thumb")) if (th.dataset.src === src) { th.textContent = ""; th.append(Object.assign(dvEl("img"), { src: u, alt: "" })); }
+    }, () => {});
+    return null;
+  };
+  const draw = () => { phone.innerHTML = `<div class="ph-in">${nm ? `<div class="ph-h">${phEsc(nm.value || "Its name")}</div>` : ""}${pePhoneHTML(rows, urlOf)}</div>`; };
+  const textOf = (b) => (PE_LINES.has(b.t) ? (b.items || []).join("\n") : b.t === "facts" ? (b.items || []).map((x) => x.join(": ")).join("\n") : b.text || "");
+  const setText = (b, v) => {
+    if (PE_LINES.has(b.t)) { b.items = v.split("\n").map((x) => x.trim()).filter(Boolean); delete b.text; }
+    else if (b.t === "facts") { b.items = v.split("\n").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(":"); return i < 0 ? [x, ""] : [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }); delete b.text; }
+    else { b.text = b.t === "h" ? v.replace(/\s+/g, " ") : v; delete b.items; }
+  };
+  const grow = (ta) => { ta.style.height = "auto"; ta.style.height = Math.max(46, ta.scrollHeight + 2) + "px"; };
+  function render() {
+    list.innerHTML = "";
+    rows.forEach((b, i) => {
+      const r = dvEl("div", "pe-b"), head = dvEl("div", "pe-bh"), known = kinds.some(([k]) => k === b.t);
+      if (known) {
+        const sel = dvEl("select", "pe-kind");
+        for (const [k, label] of kinds) if (k !== "image" || b.t === "image") if (b.t !== "image" || k === "image") sel.append(Object.assign(dvEl("option", "", label), { value: k }));
+        sel.value = b.t; sel.disabled = b.t === "image" || b.t === "link";
+        sel.onchange = () => { const v = textOf(b); b.t = sel.value; if (b.t === "link") { b.to = links[0][0]; b.text = links[0][1]; } else setText(b, v); render(); };
+        head.append(sel);
+      } else head.append(dvEl("span", "pe-kept", "Made elsewhere, kept as it is"));
+      const tools = dvEl("span", "pe-tools");
+      const tool = (t, title, go, off) => { const x = dvEl("button", "pe-t", t); x.type = "button"; x.title = title; x.disabled = !!off; x.onclick = go; tools.append(x); };
+      tool("↑", "Move up", () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; at = i - 1; render(); }, i === 0);
+      tool("↓", "Move down", () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; at = i + 1; render(); }, i === rows.length - 1);
+      tool("Take out", "Take this out of the page", () => { rows.splice(i, 1); at = Math.min(i, rows.length - 1); render(); });
+      head.append(tools); r.append(head);
+      if (b.t === "image") {
+        const pic = dvEl("div", "pe-pic"), th = dvEl("div", "pe-thumb"), u = urlOf(b.src); th.dataset.src = b.src;
+        if (u) th.append(Object.assign(dvEl("img"), { src: u, alt: "" })); else th.textContent = String(b.src || "").replace(/^pages\//, "");
+        const cap = dvEl("input", "dv-input"); cap.placeholder = "A line under it (optional)"; cap.value = b.caption || "";
+        cap.oninput = () => { if (cap.value.trim()) b.caption = cap.value.trim(); else delete b.caption; b.alt = cap.value.trim() || VergerPages.titleOf(b.src); draw(); };
+        cap.onfocus = () => (at = i);
+        const w = dvEl("div"); w.append(dvEl("div", "pe-h", "The line under it"), cap); pic.append(th, w); r.append(pic);
+      } else if (b.t === "link") {
+        const sel = dvEl("select", "pe-kind"); for (const [to, title] of links) sel.append(Object.assign(dvEl("option", "", `→ ${title}`), { value: to }));
+        sel.value = b.to; sel.onchange = () => { b.to = sel.value; b.text = (links.find((x) => x[0] === sel.value) || [, ""])[1]; draw(); };
+        r.append(sel, dvEl("div", "pe-h", "Opens that page. A long guide can be split into pages linked like this."));
+      } else if (known) {
+        if (PE_HINT[b.t]) r.append(dvEl("div", "pe-h", PE_HINT[b.t]));
+        const ta = dvEl("textarea", "pe-ta"); ta.value = textOf(b); ta.rows = 2;
+        ta.placeholder = b.t === "h" ? "A heading" : PE_LINES.has(b.t) || b.t === "facts" ? "One a line" : "Write here.";
+        ta.oninput = () => { setText(b, ta.value); grow(ta); draw(); at = i; }; ta.onfocus = () => (at = i);
+        if (b.t === "h") ta.onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };
+        r.append(ta); setTimeout(() => grow(ta), 0);
+      } else r.append(dvEl("div", "pe-h", `${b.t === "weekday" ? "A set for each day of the week" : b.t === "passage" ? `A passage: ${b.ref || ""}` : `A ${b.t} block`}. Change it in the file it came from.`));
+      list.append(r);
+    });
+    if (!rows.length) list.append(dvEl("p", "hint", "Nothing on the page yet. Add a paragraph or a picture below."));
+    draw();
+  }
+  const addRow = (b) => { const k = at >= 0 && at < rows.length ? at + 1 : rows.length; rows.splice(k, 0, b); at = k; render(); const ta = list.children[k] && list.children[k].querySelector("textarea, input"); if (ta) ta.focus(); };
+  const adds = dvEl("div", "pe-add");
+  const add = (label, make) => { const a = dvEl("button", "btn small", label); a.type = "button"; a.onclick = make; adds.append(a); };
+  add("+ Paragraph", () => addRow({ t: "p", text: "" }));
+  add("+ Heading", () => addRow({ t: "h", text: "" }));
+  add("+ Prayer", () => addRow({ t: "prayer", text: "" }));
+  add("+ List", () => addRow({ t: "ul", items: [] }));
+  add("+ Questions", () => addRow({ t: "questions", items: [] }));
+  if (links.length) add("+ Link to a page", () => addRow({ t: "link", to: links[0][0], text: links[0][1] }));
+  const pick = dvEl("label", "btn small pe-addpic"), fi = dvEl("input"); fi.type = "file"; fi.accept = "image/png,image/jpeg,image/webp,image/gif"; fi.multiple = true;
+  pick.append(document.createTextNode("+ Add a picture"), fi); adds.append(pick);
+  fi.onchange = async () => {
+    for (const f of [...fi.files]) {
+      const file = await pePutPicture(f); if (!file) continue;
+      addRow({ t: "image", src: "pages/" + file, alt: VergerPages.titleOf(file) });
+    }
+    fi.value = "";
+  };
+  editor.append(adds, dvEl("p", "hint small pe-tip", "Two stars around words make them bold: **like this**. One star makes them italic. Pictures are copied into the cartridge; the ones on your Mac stay where they are."));
+  for (const x of o.extra || []) editor.append(x);
+  const err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  row.append(ok, no); for (const x of o.after || []) row.append(x); editor.append(err, row);
+  no.onclick = () => o.cancel && o.cancel();
+  ok.onclick = async () => {
+    const blocks = rows.filter((b) => (b.t === "image" ? b.src : b.t === "link" ? b.to : PE_LINES.has(b.t) || b.t === "facts" ? (b.items || []).length : PE_TEXT.has(b.t) ? String(b.text || "").trim() : true))
+      .map((b) => (PE_TEXT.has(b.t) ? Object.assign(b, { text: String(b.text).replace(/\s+$/, "").replace(/^\s+/, "") }) : b));
+    const name = nm ? nm.value.replace(/\s+/g, " ").trim() : "";
+    const say = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+    if (nm && !name) return say("Give the page a name.");
+    if (!blocks.length) return say("Write what the page says, or add a picture.");
+    ok.disabled = true; ok.textContent = "Saving…";
+    let why; try { why = await o.save({ name, blocks }); } catch (e) { why = e.message || String(e); }
+    if (why) { say(why); ok.disabled = false; ok.textContent = "Save"; }
+  };
+  render();
+  setTimeout(() => { const f = nm && !nm.value ? nm : list.querySelector("textarea"); if (f) f.focus(); at = -1; }, 0);   // nothing chosen yet: new rows go at the end
+  return { blocks: () => rows };
+}
+// A picture from the Mac, copied into the cartridge's Source/pages under a name of its own. Returns that name.
+async function pePutPicture(f) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) && !/\.(jpe?g|png|webp|gif)$/i.test(f.name)) { toast(`${f.name} isn't a picture Verger shows (JPEG, PNG, WebP or GIF).`); return null; }
+  if (f.size > 8e6) toast(`${f.name} is large (${(f.size / 1e6).toFixed(0)} MB). It will make the cartridge bigger; a smaller copy works as well on a phone.`);
+  const ext = (f.name.match(/\.[^.]+$/) || [".png"])[0].toLowerCase();
+  const stem = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._ -]/g, "").replace(/\s+/g, " ").trim() || "Picture";
+  const data = new Uint8Array(await f.arrayBuffer()), same = (a) => a.length === data.length && a.every((x, i) => x === data[i]);
+  let name = stem + ext, n = 2, had;
+  // the same picture added again is used again, not copied twice; another picture with its name gets a number
+  while ((had = await readFile("Source/pages/" + name).catch(() => null))) { if (same(had)) return name; name = `${stem} ${n++}${ext}`; }
+  await writeFile("Source/pages/" + name, data);
+  return name;
+}
 
 /* ---------- a cartridge held in one file (cartridge.json version 2, whole.js): its screen, the Inbox, filing ----------
    Recordings already made (family audio, game nights, talks) come in through the Inbox at the top of Cartridges, are
@@ -9890,6 +10281,11 @@ async function whPack(say) {
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
     }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
+    // pictures on its pages (library pages, a step's words and its pages), kept in Source/pages
+    const media = new Set(), inZip = new Set(entries.map((e) => e.name));
+    const blocksOf = [...(m.library || []), ...(m.steps || []), ...(m.steps || []).flatMap((s) => s.panels || [])].flatMap((x) => x.blocks || []);
+    for (const b of blocksOf) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "") && !inZip.has(b.src)) media.add(b.src);
+    for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
@@ -10704,36 +11100,40 @@ function whvStepForm(box, s, k) {
 // A page of a step (a panel): words to read, and if it helps, a walk-through in moves (Read, Stay, Rest).
 function whvStepPageForm(box, k, i) {
   const c = WH.cart, st = c.steps[k], pages = (st.panels || []).filter((p) => !p.after), p = i >= 0 ? pages[i] : null;
-  const text = p ? Whole.blocksText(p.blocks) : "", moves = (p && p.guided && p.guided.moves) || [];
+  const moves = (p && p.guided && p.guided.moves) || [];
   box.append(dvEl("div", "k", `A page of ${st.title}`));
-  if (text === null || moves.some((m) => !Array.isArray(m))) { box.append(dvEl("p", "muted", "This page holds something the editor can't show (a workout, or made by hand in cartridge.json). Change it there.")); const b = dvEl("button", "btn", "Back"); b.onclick = () => { whv.edit = null; whvRender(); }; box.append(b); return; }
-  const extra = [];
-  const save = (fn, after) => { const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after); fn(pg); s2.panels = pg.concat(af); if (!s2.panels.length) delete s2.panels; whvDo(n, after); };
+  if (moves.some((m) => !Array.isArray(m))) { box.append(dvEl("p", "muted", "This page holds something the editor can't show (a workout, or made by hand in cartridge.json). Change it there.")); const b = dvEl("button", "btn", "Back"); b.onclick = () => { whv.edit = null; whvRender(); }; box.append(b); return; }
+  const after = [];
+  const save = (fn, then) => { const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after); fn(pg); s2.panels = pg.concat(af); if (!s2.panels.length) delete s2.panels; whvDo(n, then); };
   if (p) {
-    whvMoves(extra, pages, i, (to) => save((pg) => whvMove(pg, i, to), () => (whv.edit = `pg:${st.id}:${to}`)));
-    extra.push(whvLink("Remove", () => save((pg) => pg.splice(i, 1), () => (whv.edit = null)), "rm"));
+    whvMoves(after, pages, i, (to) => save((pg) => whvMove(pg, i, to), () => (whv.edit = `pg:${st.id}:${to}`)));
+    after.push(whvLink("Remove", () => save((pg) => pg.splice(i, 1), () => (whv.edit = null)), "rm"));
   }
-  whvForm(box, [
-    { key: "title", label: "Its title, as a row under the step's main action", value: p ? p.title : "", placeholder: "Reading" },
-    { key: "hint", label: "A few words at the right of its row (optional)", value: (p && p.hint) || "", placeholder: "3 lines" },
-    { key: "text", label: "What it says", kind: "text", rows: 5, value: text || "", tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" },
-    { key: "moves", label: "Walk through it in moves (optional): one a line, as Name | one line", kind: "text", rows: 3, value: moves.map((m) => `${m[0]} | ${m[1] || ""}`).join("\n"), placeholder: "Read | Once, slowly.\nNotice | Which word stays with you?\nRest | Let it sit." },
-    { key: "dim", label: "Fade the words on the last move (for a rest or a quiet move)", kind: "check", value: !!(p && p.guided && p.guided.dimLast) },
-    { key: "end", label: "With moves: what the last button says (optional)", value: (p && p.guided && p.guided.end) || "", placeholder: "Done" },
-  ], (v) => {
-    const t = Whole.clean(v.title); if (!t) return "Give the page a title.";
-    const bl = Whole.textBlocks(v.text), mv = String(v.moves || "").split("\n").map((l) => l.split("|").map(Whole.clean)).filter((x) => x[0]).map((x) => [x[0], x.slice(1).join(" | ")]);
-    if (!bl.length && !mv.length) return "Write what the page says, or its moves.";
-    const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after);
-    const x = p ? pg[i] : { id: "" };
-    if (!p) { const ids = new Set((s2.panels || []).map((q) => q.id)); let m = pg.length + 1; while (ids.has(`page-${m}`)) m++; x.id = `page-${m}`; pg.push(x); }
-    x.title = t; if (Whole.clean(v.hint)) x.hint = Whole.clean(v.hint); else delete x.hint;
-    x.blocks = bl;
-    if (mv.length) { x.guided = Object.assign({}, x.guided, { moves: mv }); if (v.dim) x.guided.dimLast = true; else delete x.guided.dimLast; if (Whole.clean(v.end)) x.guided.end = Whole.clean(v.end); else delete x.guided.end; }
-    else delete x.guided;
-    s2.panels = pg.concat(af);
-    return whvSave(n);
-  }, extra);
+  // the walk-through, if it helps: optional, under the page
+  const field = (label, el) => { const l = dvEl("label", "edlabel"); l.append(document.createTextNode(label), el); return l; };
+  const hint = Object.assign(dvEl("input", "dv-input"), { value: (p && p.hint) || "", placeholder: "3 lines" });
+  const mv = Object.assign(dvEl("textarea", "dv-input"), { rows: 3, value: moves.map((m) => `${m[0]} | ${m[1] || ""}`).join("\n"), placeholder: "Read | Once, slowly.\nNotice | Which word stays with you?\nRest | Let it sit." });
+  const dimL = dvEl("label", "dv-check"), dim = dvEl("input"); dim.type = "checkbox"; dim.checked = !!(p && p.guided && p.guided.dimLast); dimL.append(dim, document.createTextNode(" Fade the words on the last move (for a rest or a quiet move)"));
+  const end = Object.assign(dvEl("input", "dv-input"), { value: (p && p.guided && p.guided.end) || "", placeholder: "Done" });
+  const opt = dvEl("details", "opt"); opt.open = moves.length > 0 || !!(p && p.hint);
+  opt.append(dvEl("summary", "", "Optional: a few words on its row, and a walk-through in moves"),
+    field("A few words at the right of its row", hint), field("Walk through it in moves: one a line, as Name | one line", mv), dimL, field("With moves: what the last button says", end));
+  const pe = dvEl("div"); box.append(pe);
+  pageEditor(pe, { name: p ? p.title : "", blocks: p ? p.blocks || [] : [{ t: "p", text: "" }], nameLabel: "Its name, as a row under the step's main action",
+    links: (c.library || []).map((x) => ["library:" + x.id, x.title]), extra: [opt], after,
+    cancel: () => { whv.edit = null; whvRender(); },
+    save: async ({ name, blocks }) => {
+      const m2 = String(mv.value || "").split("\n").map((l) => l.split("|").map(Whole.clean)).filter((x) => x[0]).map((x) => [x[0], x.slice(1).join(" | ")]);
+      const n = whvCopy(), s2 = n.steps[k], pg = (s2.panels || []).filter((x) => !x.after), af = (s2.panels || []).filter((x) => x.after);
+      const x = p ? pg[i] : { id: "" };
+      if (!p) { const ids = new Set((s2.panels || []).map((q) => q.id)); let q = pg.length + 1; while (ids.has(`page-${q}`)) q++; x.id = `page-${q}`; pg.push(x); }
+      x.title = name; if (Whole.clean(hint.value)) x.hint = Whole.clean(hint.value); else delete x.hint;
+      x.blocks = blocks;
+      if (m2.length) { x.guided = Object.assign({}, x.guided, { moves: m2 }); if (dim.checked) x.guided.dimLast = true; else delete x.guided.dimLast; if (Whole.clean(end.value)) x.guided.end = Whole.clean(end.value); else delete x.guided.end; }
+      else delete x.guided;
+      s2.panels = pg.concat(af);
+      const why = await whvSave(n); if (!why) { whv.edit = null; whvRender(); } return why;
+    } });
 }
 
 /* ---------- The shelf: sections and items ---------- */
@@ -10829,25 +11229,23 @@ function whvLibrary(sh) {
   else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
 }
 function whvPageForm(box, k) {
-  const c = WH.cart, p = k >= 0 ? c.library[k] : null, text = p ? Whole.blocksText(p.blocks) : "";
-  if (text === null) { box.append(dvEl("p", "muted", "This page holds something the editor can't show (made by hand in cartridge.json). Change it there.")); return; }
-  const extra = [];
+  const c = WH.cart, p = k >= 0 ? c.library[k] : null, L = W.library || "Library";
+  const after = [];
   if (p) {
-    whvMoves(extra, c.library, k, (to) => { const n = whvCopy(); whvMove(n.library, k, to); whvDo(n); });
-    extra.push(whvLink("Remove", () => { const n = whvCopy(); n.library.splice(k, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
+    whvMoves(after, c.library, k, (to) => { const n = whvCopy(); whvMove(n.library, k, to); whvDo(n); });
+    after.push(whvLink("Remove", () => { const n = whvCopy(); n.library.splice(k, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
   }
-  whvForm(box, [
-    { key: "title", label: "Its title", value: p ? p.title : "", placeholder: "The grace we say" },
-    { key: "text", label: "What it says", kind: "text", rows: 6, value: text, tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" },
-    { key: "cue", label: "First letters: a switch that shows a prayer as first letters, for learning it by heart", kind: "check", value: p && p.cue },
-  ], (v) => {
-    const t = Whole.clean(v.title); if (!t) return "Give the page a title.";
-    const bl = Whole.textBlocks(v.text); if (!bl.length) return "Write what the page says.";
-    const n = whvCopy(), pg = p ? n.library[k] : { id: Whole.newId(n, "p") };
-    pg.title = t; pg.blocks = bl; if (v.cue) pg.cue = true; else delete pg.cue;
-    if (!p) n.library = (n.library || []).concat(pg);
-    return whvSave(n);
-  }, extra);
+  const cueBox = dvEl("label", "dv-check"), cue = dvEl("input"); cue.type = "checkbox"; cue.checked = !!(p && p.cue);
+  cueBox.append(cue, document.createTextNode(" Offer First letters: each prayer shown by the first letter of each word, to learn it by heart"));
+  pageEditor(box, { name: p ? p.title : "", blocks: p ? p.blocks : [{ t: "p", text: "" }], full: true, nameLabel: `Its name, as the ${L} tab shows it`,
+    links: (c.library || []).filter((x) => !p || x.id !== p.id).map((x) => ["library:" + x.id, x.title]), extra: [cueBox], after,
+    cancel: () => { whv.edit = null; whvRender(); },
+    save: async ({ name, blocks }) => {
+      const n = whvCopy(), pg = p ? n.library[k] : { id: Whole.newId(n, "p") };
+      pg.title = name; pg.blocks = blocks; if (cue.checked) pg.cue = true; else delete pg.cue;
+      if (!p) n.library = (n.library || []).concat(pg);
+      const why = await whvSave(n); if (!why) { whv.edit = null; whvRender(); } return why;
+    } });
 }
 
 /* ---------- Recordings: every one filed, and where each is heard ---------- */
