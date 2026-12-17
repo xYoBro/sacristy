@@ -1,217 +1,82 @@
-# Sacristy
+<h1 align="center">Sacristy</h1>
 
-Sacristy is a small suite for making "cartridges" and playing them: material meant to be gone through a step at a time, mostly recordings with their text, sometimes pages or workouts. Its front page,
-**https://xyobro.github.io/sacristy/**, opens both apps and is the plain-language tour of the whole system, for
-picking it back up after a break (`index.html` here).
-What the suite is for, and the rules that keep it that way: [verger/VISION.md](verger/VISION.md).
+<p align="center"><b>Read it aloud once. They hear it a step at a time, for years.</b></p>
 
-## The model
+<p align="center">
+  <img src="docs/pictures/sacristy.png" width="100%"
+       alt="Sacristan, the studio, recording one short part of a day in Chrome. Beside it, Verger on a phone, showing that day ready to play.">
+</p>
 
-Three things, each in one place, and each with one job.
+<p align="center">
+  <a href="https://xyobro.github.io/sacristy/"><b>Read the guide</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://xyobro.github.io/verger/">Open Verger, the player</a>
+  &nbsp;·&nbsp;
+  <a href="https://xyobro.github.io/sacristy/sacristan/">Open Sacristan, the studio</a>
+</p>
 
-| | What it is | Where it lives | How it updates | Backed up by |
-|---|---|---|---|---|
-| **Sacristan** | The studio. Chrome on a laptop: read each step into a mic, keep or redo each take, press Finish. It cleans and levels the recordings and packs the cartridge. | This repo. Served at **https://xyobro.github.io/sacristy/sacristan/** | Every push to `main` that passes every check goes live. The page fetches itself fresh whenever there's internet (`sacristan/sw.js`) | GitHub |
-| **Verger** | The player. A phone plays any well-formed cartridge, a step at a time. | Its own repo, served at **https://xyobro.github.io/verger/**. Pinned here as the `verger/` submodule, which Sacristan builds against | Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check passes | GitHub |
-| **Sacristy** | Your data, in one folder: `Studio` (scripts, recordings, finished MP3s, yours alone) and `Cartridges` (the packed `.verger.zip` files, the one you share). | One folder of your own, called `Sacristy` (iCloud Drive is a good place) | Only Sacristan writes to it, and only when you record or finish. No app update touches it | You. It's the one folder to back up |
+<br>
 
-So a backup is two things: the `Sacristy` folder, and GitHub (which already keeps the apps). A copy of this repo
-on your laptop (`~/Code/sacristy`) is the offline spare: open its `index.html` in Chrome with no internet; it links
-to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
+Some things are meant to be gone through slowly: a course in prayer, a book read aloud at bedtime, a year of
+Scripture, the family's own recordings, a training program. Sacristy is for the person who makes one of these for
+the people they love, in their own voice, and wants it heard well, one step at a time, long after it was made.
 
-### The Sacristy folder
+It is two small apps and one kind of file.
 
-    Sacristy/
-    ├── Cartridges/                       the one you share
-    │   ├── READ ME FIRST.txt             what this folder is, kept current by Sacristan
-    │   └── <title>.verger.zip            each cartridge, ready for a phone
-    └── Studio/                           yours alone
-        ├── READ ME FIRST.txt             its first line, SACRISTY STUDIO, is how Sacristan knows it
-        ├── Inbox/                        new recordings, waiting to be filed
-        │   ├── Filed/                    each original, moved here once its copy is in a cartridge and checked
-        │   └── Left out/                 stretches of a split recording that went in no cartridge
-        └── Sources/<cartridge>/          one folder per cartridge
-            ├── cartridge.json, Source/   what it is, its scripts or plan (earlier versions in Source/Older versions)
-            ├── takes/, Chapters/, Recordings/  the recordings themselves
-            ├── Finished/                 the finished MP3s and the quality report
-            └── <title> - MP3s/           the same, as plain numbered MP3s for any player
+- **Sacristan, the studio.** In Chrome on a Mac, with a mic. Write each step, read it aloud one short part at a
+  time, keep or redo each take, and press Finish. It cleans, joins and levels the recordings and packs them.
+- **Verger, the player.** On a phone. It plays one step at a time and opens the next when it's time.
+- **A cartridge, the thing you hand over.** One file, ending in `.verger.zip`, that holds a whole course or book.
+  Listeners only ever need that file and Verger.
 
-The first time, Sacristan's **Choose where** makes all three. After that, **Sacristy is the only folder anyone picks**:
-Sacristan finds Studio and Cartridges inside it by what they hold, so a renamed one is still found. Nothing else goes
-in it: no app, no guide, no copy of code.
+## Why it's made this way
 
-**Recordings already made** (family audio, game nights, talks) come in through `Inbox`. Drop them in (a folder of
-them is a batch), open Sacristan's Inbox, and File each one: Sacristan copies it into the cartridge's `Recordings/`,
-reads the copy back to check it, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, checks that
-too, and only then takes it out of the Inbox. Nothing is deleted. A recording's title and date come from its file
-name (`2026-12-10 First snow.m4a`), and it goes on the shelf under its year unless you name a section. Such a
-cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`), and its director's
-view always shows the same five places: What it is, The path, The shelf, The library, Recordings. Ninety Days of
-Contemplation, the Bible and The Program keep their own files and screens, unchanged.
+- **Read aloud by a person.** As you record, Sacristan keeps a signed record of each take and packs it into the
+  cartridge, so anyone can [check](https://xyobro.github.io/sacristy/check/) that the recordings came in live and
+  weren't changed afterwards.
+- **By hand first.** Every step can be done by hand. Where an LLM can help, it's marked Optional, with the by-hand
+  way beside it.
+- **One step at a time.** A daily cartridge opens one day each day. Missing days is fine: the next step waits, with
+  no count of what was missed.
+- **Nothing to sign up for.** No server, no account, no ads. Nothing you load is ever uploaded, and it plays
+  offline with the screen locked.
+- **Built to outlast its maker.** A cartridge is a plain zip of MP3s and one text file. Years from now, with no apps
+  at all, it still opens on any computer.
+- **Free, and always will be.** MIT license.
 
-**A recording's words** can be written down by Sacristan, on the computer: in the Inbox, press **Write down the
-words**. The first time, Chrome downloads the listener (a speech model, up to 560 MB) and keeps it; after that it
-works with no internet, and the recordings never leave the computer. Each recording's words are saved as a plain
-`.txt` beside it, with the same name, and go with it when it's filed. That text file is the whole arrangement:
-words typed by hand, or made by any other program, count the same, and nothing needs the listener. A long recording
-is heard in pieces of about ten minutes, so it can be stopped and picks up where it left off. Sacristan never
-writes over a words file, so corrections made by hand stay. The engine is kept unchanged in `sacristan/listen/`.
+## Start here
 
-**Sorting with an LLM.** The Inbox's **Sort with an LLM** card copies one prompt: the rule for joining a cartridge
-(same listeners and reason, same way through, same title; when unsure, a new one), every cartridge with its brief,
-and each recording's words. Paste it into any LLM and paste its whole answer back. Sacristan checks every line, and
-each recording then shows what was proposed: its cartridge and section and a title, a new cartridge (with its shelf
-and brief), or Keep for later. **File them** files the whole ones. Nothing moves before that, and **Change** on any
-one opens File it… with the proposal filled in. A cartridge that had no brief gets the one the LLM wrote; a brief you
-wrote is never replaced. A recording that holds several things is split: **Find the pauses** moves each cut to the
-longest pause near where the LLM put it (▶ Hear it plays five seconds either side, and a cut can be moved by
-typing a time), then **Split it and file the parts** makes each stretch a lossless FLAC piece, reads it back and
-checks it against the original sample for sample, and only then files it, with its own words. What's left out goes
-to `Inbox/Left out/`, the original to `Inbox/Filed/`. When the first answer only says a recording holds several
-things, its row has **Copy its whole words**, a second prompt with all of them. The answer's shape is in
-`audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
+**To listen**, on an iPhone or iPad:
 
-**Getting around.** Every screen but Home opens with the same line at the top: the way there from Sacristan, as
-names (Sacristan › Game nights › Director's view). The last name is where you are, in black; each name before it
-goes back there, in red. So Sacristan always goes home, and the name just before this screen is always one step
-back. The way is the way you came: the Inbox opened from a cartridge reads Sacristan › Game nights › Inbox. The
-browser's Back button takes that same one step and stops at Home. While leaving would lose something (a take
-recording, Finish running, a change being saved), the line says why instead of going. Home has **Continue** back to
-the open cartridge; going home puts the mic down, so the next recording starts with the mic checks. The quality
-report opens in its own tab, with **‹ Back to Sacristan** at its top. Code: `audio/studio/nav.js`; a screen with no
-way back fails `test/nav.test.js`.
+1. Open [Verger](https://xyobro.github.io/verger/) in Safari, then Share › **Add to Home Screen**.
+2. Put a cartridge on the phone, by AirDrop or from Files. Or tap **Try a sample**.
+3. Tap **Load a cartridge**, pick it, and press play.
 
-**Help, and the maker's checklist.** Every director's view ends its left-hand list with **Help**: how the screen
-works (top bar, list, page), what each place holds, and the common questions, folded and marked Optional. Each place
-itself says one guide line, ending in **More in Help**, then its parts marked Core or Optional. For a cartridge made
-from recordings, Help also holds the **maker's checklist** (Brief › Path › Around each step › Shelf › Check › Finish
-and pack, one line lit), and the lit step shows as one small red **Next** line under its place in the list. Code:
-`audio/studio/director-help.js`.
+**To make one**, in Google Chrome on a Mac with a mic (about ten minutes for a first, one-day cartridge):
 
-**Shaping with an LLM.** **Shape it with an LLM** (on the cartridge's screen, or in the director's view) copies one prompt: how a
-cartridge works and its usual patterns, the cartridge as it stands, and each recording by id with its date, length
-and opening words. Paste the whole answer back and Sacristan checks every line and lists what changes before
-anything is saved; **Use it** saves it, with the earlier file kept. The answer can set the name, shelf and brief, the
-path (parts, steps, aims, readings, pages with guided moves, questions, links) and the shelf (sections, items, doors,
-Start here), library pages and recording titles. Ids are kept, so places on phones hold; a brief you wrote is never
-replaced, and what's written around a step stays unless the answer names it. Everything it makes can be changed by
-hand afterwards: a step's pages with their moves, and which library pages a step points to, are edited on The path.
-The answer's shape is in `audio/studio/shape.js`.
-Sacristan refuses a folder still in the older layout (with app folders in it) and says to run
-`tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
-and after.
+1. Open [Sacristan](https://xyobro.github.io/sacristy/sacristan/) and press **Choose where**. It makes one folder,
+   Sacristy, for your work and your finished cartridges.
+2. Press **+ New cartridge**, write the first day, and read it aloud a part at a time.
+3. Press **Finish**, then load the cartridge into Verger.
 
-## Made by hand: the record of how recordings were made
+The [guide](https://xyobro.github.io/sacristy/) walks through every task with pictures: recordings you already
+have, a book you've read aloud, pictures, backups, and what to do when something goes wrong.
 
-As you record, Sacristan keeps a signed record of how each recording came to be, so anyone who gets a cartridge can
-see it was read aloud by a person, not made up by a machine. Nothing about recording changes: you still press the
-space bar, and the record is written in the background.
+## Going deeper
 
-**What it writes.** One plain text file per cartridge, `Studio › Sources › <cartridge> › Made by hand ›
-log.jsonl`, one line per thing that happened: the room tone at the start of a sitting, each take as it's saved
-(when it started and stopped, the input's name, the words it reads and a print of its sound), each take set aside,
-each step started over, what Finish did to make the MP3, and each packing. Every line carries the SHA-256 of the
-line before it and an ECDSA P-256 signature from a key made once in Sacristan's browser, which can't be copied out.
-Change, add or drop one line and the record no longer checks out.
+*Optional. None of this is needed to make or play a cartridge.*
 
-**What travels.** When a cartridge is packed, its `.verger.zip` gets a `Made by hand/` folder: `log.jsonl`,
-`key.txt` (the studio key's public half and its number) and `How this was made.txt` (the same in plain words).
-A few kilobytes. Verger stores them with the rest and plays the cartridge exactly as before.
+- **[What it's for](https://github.com/xYoBro/verger/blob/main/VISION.md)**: the idea behind the whole suite, and
+  the rules that keep it that way.
+- **[How it works inside](docs/HOW-IT-WORKS.md)**: the folders, Made by hand, how updates reach you, building and
+  testing.
+- **[Cartridge format](cartridges/README.md)**: what a cartridge holds, for anyone who wants to make one another way.
+- **[Verger](https://github.com/xYoBro/verger)**: the player's own repository.
 
-**Checking it.** [How this was made](https://xyobro.github.io/sacristy/check/) (`check/index.html`, built from
-`audio/studio/check.src.html` by `audio/studio/build_check.py`) reads a cartridge in the browser, checks every
-line, hashes every recording and says which ones the record covers. Nothing leaves the computer.
-On a phone, Verger's **Cartridges › How this was made** (shown only when the cartridge carries a record) checks
-every line and signature and says what the record shows; it doesn't hash the recordings, which is too heavy for a
-phone, so matching each one stays on the check page. Verger keeps its own copy of the check, and
-`audio/studio/test/verger-record.test.js` makes sure the two always agree.
+## Thanks
 
-**What it shows, and what it doesn't.** A record that checks out shows each recording came in live through the
-named input, at the times written, with nothing changed afterwards but Finish's cleaning. It can't prove whose
-voice it is, or what was in front of the input: a computer can play a made-up voice into an input. A key proves
-only "the same studio"; to tie it to a person, the maker shares the key's number (it is in
-`key.txt`), if they choose. A new browser or computer makes a new key, and the record says so with a new key line.
-
-**What it doesn't cover.** Only recordings made in Sacristan since the record began. A cartridge with no record
-(older takes, or recordings brought in from elsewhere) packs exactly as before, with no `Made by hand/` folder; a
-recording finished from takes made before the record began is listed as such.
-
-**Built to grow.** Each line also says what Content Credentials (C2PA) call it (`c2pa.created` with
-`digitalCapture` for a take, `c2pa.edited` for Finish, `c2pa.published` for packing), so the record can be carried
-into signed C2PA manifests inside the MP3s later, or tied to a person through a public key. Code:
-`audio/studio/madebyhand.js` (the record, pure) and `madebyhand-studio.js` (keeping it as you record). A new Finish
-version needs its plain-words line in `RECIPE`; `test/madebyhand.test.js` checks it.
-
-## How a change reaches you
-
-1. A change is pushed to `main` (or, each morning, a newer Verger is found).
-2. GitHub runs every check (`tools/test.sh`, from `.github/workflows/publish.yml`).
-3. Only if all of it is green: a newer Verger is pinned, and the site is published to GitHub Pages.
-4. The next time Sacristan opens with internet, it is the new version. Your cartridges are not touched.
-
-If a check fails, nothing is published and the site keeps the last version that passed. The run shows red in the
-repo's Actions tab.
-
-One-time setting, in the repo on GitHub: **Settings › Pages › Build and deployment › Source: GitHub Actions**.
-
-## What's here
-
-| Folder | Holds |
-|---|---|
-| `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
-| `shots/` | The pictures the front page shows, taken from the real apps |
-| `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
-| `check/` | How this was made, built (`index.html`, never edit it by hand): reads a cartridge's Made by hand record |
-| `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` sends you to the front page |
-| `audio/studio/` | Sacristan's source: the page (`sacristan.src.html`), the cartridge reader, Finish, the readings studio, the director's view, and the tests |
-| `audio/pipeline/` | The same finishing in Python, for batch rebuilds, checked against the page |
-| `cartridges/` | What a cartridge is and its formats, a prompt for drafting one with an LLM, and two small examples |
-| `pack/` | Packs a cartridge from the command line, the backup for Sacristan's Finish |
-| `folder/` | `READ ME FIRST.txt`, the one file Sacristan keeps in the Cartridges folder |
-| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time move to this layout), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
-| `sacristan/listen/` | The listener that writes down a recording's words, kept unchanged (see its `README.md`) |
-| `verger/` | The player, as a submodule |
-
-## Building and testing
-
-    git clone --recurse-submodules https://github.com/xYoBro/sacristy.git
-    npm install jsdom fake-indexeddb
-    python3 audio/studio/build.py        # writes sacristan/index.html; commit it with the change that caused it
-    python3 audio/studio/build_check.py  # writes check/index.html, the same way
-    tools/test.sh                        # every check; GREEN or RED at the end
-
-The tests run on public fixtures in `audio/studio/test/fixtures/`: a long daily course with its words scrambled,
-and a readings cartridge. To run them on real cartridges, point `SACRISTY_FIXTURES` at a folder holding your own
-`course/` and `readings/` (with `readings-files.txt` for the full plan check). `tools/golden.txt` records how the
-fixtures read and pack; after a change you meant to make, `tools/test.sh --approve` writes it again. Verger's
-screen and phone tests need Chrome and run on their own (`verger/test/look.test.js`), and so does the listener's
-(`CHROME=<path> node audio/studio/test/listen-chrome.test.js`, after `npm install puppeteer-core`).
-
-## How the pages are set
-
-The front page and Sacristan share one way of setting things, taken from how the best tabletop rulebooks and
-liturgical books teach a system without a teacher in the room:
-
-- **Red is what you do; black is what it means.** Buttons, steps, what to press, and reading notes are red, as rubrics
-  are in a missal. Everything else is black. Red means nothing else (warnings and progress use other colors).
-- **Core first, reference folded.** What everyone needs, in order, is open; the rest is behind a fold marked
-  Optional, and can be skipped.
-- **Find it by what you want to do.** Procedures start from the situation ("When you want to record"), not from the
-  app's parts.
-- **A loop is drawn as a loop.** The system is four steps round a circle (write, read aloud, finish, listen), with the
-  Cartridges folder at the middle; a session in Sacristan shows its redo going back.
-- **One idea to a section, with room around it.** Large serif heads, short lines with a bold lead-in, wide margins.
-  Nothing on a screen that isn't needed there.
-- **One way to get around.** The same line at the top of every screen says where you are and goes back, in the
-  same place and the same words, as a book's running head does.
-- **Words.** "Material" is whatever a cartridge holds; "recording" means audio and nothing else; "step" is one
-  unit of it. Never "content".
-
-Verger keeps its own look, which its screenshot tests hold in place.
-
-## Credits and license
-
-Made by xYoBro and Claude. Free, and always will be. If it helped you and you'd like to say thanks, [a tip on Ko-fi](https://ko-fi.com/xyobro) helps pay for the tools it's built with.
+Made by xYoBro and Claude. If it helped you and you'd like to say thanks,
+[a tip on Ko-fi](https://ko-fi.com/xyobro) helps pay for the tools it's built with.
 
 MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
 `audio/studio/vendor/README.md`.
