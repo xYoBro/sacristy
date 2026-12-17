@@ -368,6 +368,36 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .hp-q>p{margin:8px 0 2px 18px;font-size:15px;color:var(--soft);line-height:1.6;max-width:620px}
 #director .hp-here{animation:hpflash 1.8s ease-out}
 @keyframes hpflash{from{background:var(--wash)}to{background:transparent}}
+/* a new step: lit in the rail where it will go; its page asks what kind it is */
+#director .srow.dv-new .lab{color:var(--accent)}
+#director .srow.dv-new .dot{border-style:dashed}
+#director .dv-kinds{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#director .dv-kind{display:block;text-align:left;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;cursor:pointer;color:var(--ink)}
+#director .dv-kind:hover{border-color:var(--soft)}
+#director .dv-kind.primary{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#director .dv-kind .k{display:block;font-weight:600;font-size:16px;margin-bottom:6px}
+#director .dv-kind.primary .k{color:var(--accent)}
+#director .dv-kind .s{display:block;color:var(--soft);font-size:14px;line-height:1.5}
+#director .dv-kind:disabled{opacity:.5;cursor:default}
+/* Bring in a script: one slot for each file */
+#director .dv-slots{display:grid;gap:12px;margin-bottom:16px}
+#director .dv-slot{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+#director .dv-slot.got{border-color:var(--good,#3c7a55)}
+#director .dv-slot .t{flex:1;min-width:0}
+#director .dv-slot .k{display:block;font-weight:600;margin-bottom:4px}
+#director .dv-slot .s{display:block;color:var(--soft);font-size:14px}
+/* a page of the library, read as the phone shows it */
+#director .piece.read.lib h3{font-family:var(--serif);font-weight:500;font-size:20px;margin:22px 0 8px}
+#director .piece.read.lib h3:first-child{margin-top:0}
+#director .piece.read.lib p.prayer{padding-left:14px;border-left:3px solid var(--line)}
+#director .piece.read.lib p.lead{font-style:italic;color:var(--soft)}
+#director .piece.read.lib p.lib-note{font-family:inherit;font-size:15px;color:var(--soft)}
+#director .piece.read.lib p.lib-source{font-family:inherit;font-size:13px;color:var(--faint)}
+#director .piece.read.lib ol,#director .piece.read.lib ul{font-family:var(--serif);font-size:17px;line-height:1.55;margin:0 0 14px;padding-left:24px}
+#director .piece.read.lib li{margin-bottom:6px}
+#director .piece.read.lib dl{margin:0 0 14px}
+#director .piece.read.lib dt{font-weight:600;margin-top:10px}
+#director .piece.read.lib dd{margin:2px 0 0;font-family:var(--serif);font-size:17px;line-height:1.5}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}

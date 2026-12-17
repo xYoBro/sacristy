@@ -227,8 +227,13 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(diff(beforeMove, text(get("Source/scripts.txt"))) >= 2, "scripts.txt has the two days in their new order");
 
   // add a day to read after the last one
-  S(`dv.di = 2; dvAsk({ kind: "add", at: 3, group: { n: 1, name: "Beginning" } })`); await sleep(20);
-  click(byText("#dvSheet .askbox button", /to read/)); await settle();
+  // with a real click on the rail's link, as in Chrome: a page of its own, the new day lit where it will go
+  click(byText("#dvRail a.add", /Add a day/)); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent === "A new day" && /as Day 3\./.test(doc.querySelector("#dvSheet .meta").textContent) && doc.querySelector("#dvRail .srow.on.dv-new") && !byText("#dvRail a.add", /Add a day/), "+ Add a day opens a page of its own, the new day lit in the rail where it goes: " + doc.querySelector("#dvSheet .meta").textContent);
+  click(byText("#dvSheet button", /^Cancel$/)); await sleep(20);
+  ok(S("DAYS.length") === 3 && !doc.querySelector("#dvRail .dv-new") && byText("#dvRail a.add", /Add a day/), "Cancel leaves it as it was");
+  click(byText("#dvRail a.add", /Add a day/)); await sleep(20);
+  click(byText("#dvSheet .dv-kind", /to read/)); await settle();
   ok(S("DAYS.length") === 4 && S("DAYS[3].parts") === 0 && S("DAYS[3].n") === 3 && S("DISC.steps[3].blocks.length") === 1 && !S("DISC.steps[3].audio"), "a day to read is added as Day 3, with its words on the step and nothing to record");
   ok(S("dvDay().id") === S("DAYS[3].id") && doc.querySelector("#dvSheet .read.editing textarea"), "it opens with its words ready to write");
   const rt = doc.querySelector("#dvSheet .read.editing textarea"); rt.value = "First paragraph to read.\n\nSecond paragraph, after a blank line."; rt.dispatchEvent(new w.Event("input"));
@@ -293,8 +298,12 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");
 
   // bring in a scripts.txt edited elsewhere: a look first, then saved, recordings following their words
-  S(`dv.cartSheet = true; dv.edit = null; dvRender()`); await sleep(20);
-  ok(byText("#dvSheet .sec .name", /Bring in a script/) && byText("#dvSheet button", /Choose the file/), "The cartridge itself offers Bring in a script");
+  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in a script")); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in a script" && [...doc.querySelectorAll("#dvRail .srow")].indexOf(doc.querySelector("#dvRail .srow.on")) === 2, "Bring in a script has its own row near the top of the rail, under The cartridge itself and Pictures");
+  ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 1 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for one file at a time, by name, and waits for one before it looks");
+  S(`dv.cartSheet = true; dv.bringSheet = false; dvRender()`); await sleep(20);
+  ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside The cartridge itself any more");
+  S(`dv.cartSheet = false; dv.bringSheet = true; dvRender()`); await sleep(20);
   const nowB = text(get("Source/scripts.txt")), dB = S("DAYS[1]"), mB0 = JSON.parse(text(get(`takes/${dB.folder}/manifest.json`)));
   const brought = nowB.replace(/(=== DAY 1[^]*?)~ 2:00/, "$1~ 1:00\nIf you've wandered, come back.\n~ 0:57");
   ok(brought !== nowB, "a copy of scripts.txt with one new line in a long silence");
@@ -311,7 +320,30 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   const keptB = Object.values(mB1.parts).filter((p) => p.keep).length, keptA = Object.values(mB0.parts).filter((p) => p.keep).length;
   ok(keptB === keptA && Object.keys(mB1.parts).length === Object.keys(mB0.parts).length && S("DAYS[1].parts") === Object.keys(mB0.parts).length + 1, "every take kept before is still kept, and the new part waits to be recorded");
   ok(!doc.querySelector("#dvSheet .bringbox"), "the look first closes once it's in");
-  S(`dv.cartSheet = false; dv.edit = null; dvRender()`); await sleep(20);
+  S(`dv.cartSheet = false; dv.bringSheet = false; dv.edit = null; dvRender()`); await sleep(20);
+
+  // the library: each page in the rail opens, as the phone shows it, with the days that link to it
+  S(`DISC.library = [{ id: "rosary", title: "The rosary", blocks: [{ t: "h", text: "How to pray it" }, { t: "ol", items: ["One", "Two"] }, { t: "prayer", text: "**V.** Pray for us.\\n**R.** Amen." }, { t: "link", text: "Back", to: "library:rosary" }] }]; W.library = "Prayers"; DAYS[1].guide = "rosary"; dvRender()`); await sleep(20);
+  const libRow = [...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "The rosary");
+  ok(libRow && byText("#dvRail h4", /^Prayers$/), "the rail lists the library's pages under its own name");
+  click(libRow); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent === "The rosary" && libRow.isConnected === false && doc.querySelector("#dvRail .srow.plain.on").textContent === "The rosary", "a page's row opens the page, and stays lit");
+  ok(doc.querySelectorAll("#dvSheet .lib ol li").length === 2 && doc.querySelector("#dvSheet .lib p.prayer strong").textContent === "V." && doc.querySelector("#dvSheet .lib p.prayer br"), "the page reads as the phone shows it: lists, prayers, bold and line breaks");
+  ok(/Linked from Day 1\./.test(doc.querySelector("#dvSheet .meta").textContent) && byText("#dvSheet a", /bring it in/), "it says which days link to it, and how to change it");
+  click(byText("#dvSheet .meta a", /Day 1/)); await sleep(20);
+  ok(S("dvDay().id") === S("DAYS[1].id") && !S("dv.lib") && doc.querySelector("#dvSheet h1").textContent.startsWith(S("DAYS[1].theme")), "a linked day opens from there");
+  S(`DISC.library = null; DAYS[1].guide = ""; dvRender()`); await sleep(20);
+
+  // a new week, from the rail: it asks its name first, then what kind its first day is
+  const nBefore = S("DAYS.length");
+  click(byText("#dvRail a.add", /New week/)); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent === "A new week" && doc.querySelector("#dvSheet input.dv-input") && byText("#dvRail .dv-newg", /Week 2/), "+ New week opens a page of its own, the new week lit in the rail");
+  click(byText("#dvSheet .dv-kind", /to record/)); await sleep(30);
+  ok(/name first/.test(doc.querySelector("#dvSheet .ederr").textContent) && S("DAYS.length") === nBefore, "it won't add one without a name: " + doc.querySelector("#dvSheet .ederr").textContent);
+  const nm = doc.querySelector("#dvSheet input.dv-input"); nm.value = "Going on"; nm.dispatchEvent(new w.Event("input"));
+  ok(doc.querySelector("#dvRail .dv-newg").textContent === "Week 2 · Going on", "the rail shows the name as it's typed");
+  click(byText("#dvSheet .dv-kind", /to record/)); await settle();
+  ok(S("DAYS.length") === nBefore + 1 && S("DATA.stages.length") === 2 && S("DATA.stages[1].name") === "Going on" && doc.querySelector("#dvSheet .part.editing textarea, #dvSheet .editing textarea"), "the week is made with its first day, open to write: " + S("DATA.stages.map((g) => g.name).join(', ')"));
 
   // a new cartridge from Home
   S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "new cartridge form");

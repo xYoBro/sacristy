@@ -120,4 +120,4 @@ you were unsure of or that I should check (quotes, facts, pronunciations).
 - Put `cartridge.json` in a new folder in `Cartridges/Sources`, and `scripts.txt` in a `Source` folder beside it. Open the Cartridges folder in Sacristan and pick it: it checks it again and lists anything that must be fixed.
   Page files go in `Source/pages`. From then on, fix and reshape it in Sacristan's director's view.
   To bring a whole new `scripts.txt` from the model into a cartridge you've already recorded, use
-  **The cartridge itself › Bring in a script** rather than copying the file over: it keeps the takes with their words.
+  **Director's view › Bring in a script** rather than copying the file over: it keeps the takes with their words.

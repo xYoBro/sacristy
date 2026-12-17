@@ -12,7 +12,7 @@ const HP_SCREEN = {
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The cartridge itself and Pictures, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "The cartridge itself, Pictures and Bring in a script. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [

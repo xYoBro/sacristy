@@ -2,7 +2,13 @@
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, busy: false, warn: [], bring: null };
+const dv = { bringPick: null, di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, busy: false, warn: [], bring: null };
+// Where the sheet is: one place at a time. dvGo opens one, from the rail, and closes whatever was open before.
+const DV_CLOSED = () => ({ cartSheet: false, pics: false, help: false, lib: null, bringSheet: false, edit: null, menu: false, ask: null, err: "" });
+function dvGo(o) { Object.assign(dv, DV_CLOSED(), o); if (o.pics && typeof PIC !== "undefined") PIC.edit = null; dvRender(false); window.scrollTo(0, 0); }
+const dvAdding = () => dv.ask && dv.ask.kind === "add";
+// What the sheet shows now, so the rail can light the row that opened it.
+const dvPlace = () => dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -135,7 +141,7 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false; dv.pics = false;
+  Object.assign(dv, DV_CLOSED());
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
@@ -144,7 +150,8 @@ async function openDirector(d) {
 }
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
-  dvState(); dvRail(); dv.help ? hpSheet() : dv.pics ? picSheet(dvPicCtx()) : dv.cartSheet ? dvCartSheet() : dvSheet();
+  dvState(); dvRail();
+  ({ help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
   if (keepScroll) window.scrollTo(0, y);
 }
 async function dvState() {
@@ -177,36 +184,46 @@ async function dvState() {
   st.append(dvEl("span", "ok", "✓ Checked, ready to record"));
 }
 function dvRail() {
-  const rail = $("dvRail"); rail.innerHTML = "";
-  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help && !dv.pics ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
-  rail.append(cr);
-  const pr = dvEl("div", "srow plain" + (dv.pics && !dv.help ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
-  pr.onclick = () => { dv.pics = true; dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; PIC.edit = null; dvRender(false); window.scrollTo(0, 0); };
-  rail.append(pr);
+  const rail = $("dvRail"), top = rail.scrollTop, at = dvPlace(); rail.innerHTML = "";
+  const row = (name, on, go) => { const r = dvEl("div", "srow plain" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", name)); r.onclick = go; return r; };
+  // the cartridge as a whole: its settings, its pictures, and the door for a script edited elsewhere
+  rail.append(row("The cartridge itself", at === "cart", () => dvGo({ cartSheet: true })),
+    row("Pictures", at === "pics", () => dvGo({ pics: true })),
+    row("Bring in a script", at === "bring", () => dvGo({ bringSheet: true })));
+  const adding = dvAdding() ? dv.ask : null, lit = (r) => { r.classList.add("on", "dv-new"); return r; };
+  const newRow = () => { const r = dvEl("div", "srow"); r.append(dvEl("i", "dot"), dvEl("span", "lab", "New"), dvEl("span", "th", `A new ${T.step}`)); return lit(r); };
   for (const g of DATA.stages) {
     const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
-      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && !dv.pics && d === dvDay() ? " on" : ""));
+      const r = dvEl("div", "srow" + (at === "step" && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.bring = null; dvGo({}); };
       box.append(r);
     }
-    const add = dvEl("a", "add", `+ Add a ${T.step}`);
-    add.onclick = () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === g.n).pop()) + 1, group: g });
-    box.append(add);
+    // adding here: the new step stands lit where it will go, and the sheet asks what kind it is
+    if (adding && adding.group.n === g.n) box.append(newRow());
+    else {
+      const add = dvEl("a", "add", `+ Add a ${T.step}`);
+      add.onclick = () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === g.n).pop()) + 1, group: g });
+      box.append(add);
+    }
     rail.append(box);
   }
-  const ng = dvEl("a", "add", `+ New ${T.group}`); ng.style.marginTop = "-8px";
-  ng.onclick = () => { const n = Math.max(...DATA.stages.map((s) => s.n)) + 1; dvAsk({ kind: "add", at: DAYS.length, group: { n, name: `New ${T.group}` } }); };
-  rail.append(ng);
+  if (adding && !DATA.stages.some((g) => g.n === adding.group.n)) {
+    const box = dvEl("div", "grp"); box.append(dvEl("h4", "dv-newg", `${W.group} ${adding.group.n} · ${adding.group.name || `A new ${T.group}`}`), newRow()); rail.append(box);
+  } else {
+    const ng = dvEl("a", "add", `+ New ${T.group}`); ng.style.marginTop = "-8px";
+    ng.onclick = () => { const n = Math.max(...DATA.stages.map((s) => s.n)) + 1; dvAsk({ kind: "add", at: DAYS.length, group: { n, name: "" }, fresh: true }); };
+    rail.append(ng);
+  }
+  // the library: pages the listener opens any time, on their own tab; each opens here
   if (DISC.library && DISC.library.length) {
     const lib = dvEl("div", "grp"); lib.style.marginTop = "26px"; lib.append(dvEl("h4", "", W.library));
-    for (const p of DISC.library) { const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", p.title)); lib.append(r); }
+    for (const p of DISC.library) lib.append(row(p.title, at === "lib" && dv.lib === p.id, () => dvGo({ lib: p.id })));
     rail.append(lib);
   }
   const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
-  hb.append(hpRow(dv.help, () => { dv.help = true; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
+  hb.append(hpRow(at === "help", () => dvGo({ help: true })));
   rail.append(hb);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
@@ -214,6 +231,8 @@ function dvRail() {
     const s = dvEl("span"); s.append(dvEl("i", "dot" + (c ? " d-" + c : "")), document.createTextNode(t)); lg.append(s);
   }
   rail.append(lg);
+  rail.scrollTop = top;
+  const on = rail.querySelector(".srow.on"); if (on && on.scrollIntoView && (on.offsetTop < rail.scrollTop || on.offsetTop > rail.scrollTop + rail.clientHeight - 40)) on.scrollIntoView({ block: "nearest" });
 }
 
 // The Pictures page (pictures-studio.js) for a course: one picture for each of its parts (a stage), shown on every
@@ -484,7 +503,81 @@ function dvShift(fromIdx) {
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
   return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
 }
-function dvAsk(a) { dv.ask = a; dv.help = false; dv.pics = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+// Move and remove ask in a box under the step's name, beside the menu that asked. Adding opens a page of its own,
+// with the new step lit in the rail where it will go.
+function dvAsk(a) {
+  if (a.kind === "add") return dvGo({ ask: a });
+  Object.assign(dv, { ask: a, help: false, pics: false, lib: null, bringSheet: false, cartSheet: false, menu: false, edit: null });
+  dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); });
+}
+// The page for a new step: where it goes, a name for a new group, and whether it's recorded or read.
+function dvAddSheet() {
+  const sh = $("dvSheet"), a = dv.ask, g = a.group, fresh = a.fresh; sh.innerHTML = "";
+  const prev = DAYS[a.at - 1], n = prev ? prev.n + 1 : 1;
+  sh.append(dvEl("div", "eyebrow", fresh ? `${W.group} ${g.n}, after ${W.group} ${g.n - 1}` : `${W.group} ${g.n}: ${g.name}`));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", fresh ? `A new ${T.group}` : `A new ${T.step}`)); sh.append(hr);
+  sh.append(dvEl("p", "meta", `It goes after ${prev ? `${prev.title}, ${prev.theme}` : "the start"}, as ${W.step} ${n}.` + (a.at < DAYS.length ? " " + dvShift(a.at) : "")));
+  const err = dvEl("div", "ederr hidden"), say = (t) => { err.textContent = t; err.classList.remove("hidden"); };
+  let name = null;
+  if (fresh) {
+    const s = dvSection(sh, "Its name", true), b = dvEl("div", "piece");
+    name = dvEl("input", "dv-input"); name.placeholder = `Like ${DATA.stages[0] ? DATA.stages[0].name : "Beginning"}`; name.value = g.name || "";
+    name.oninput = () => { g.name = name.value; err.classList.add("hidden"); const h = document.querySelector("#dvRail .dv-newg"); if (h) h.textContent = `${W.group} ${g.n} · ${name.value.trim() || `A new ${T.group}`}`; };
+    b.append(name); s.append(b); setTimeout(() => name.focus(), 0);
+  }
+  const s2 = dvSection(sh, fresh ? `Its first ${T.step}` : `What kind of ${T.step}`, true), rows = dvEl("div", "dv-kinds");
+  const kind = (title, says, primary, read) => {
+    const c = dvEl("button", "dv-kind" + (primary ? " primary" : "")); c.append(dvEl("span", "k", title), dvEl("span", "s", says));
+    c.onclick = async () => {
+      const gname = fresh ? (name.value || "").trim() : g.name;
+      if (!gname) { say(`Give the ${T.group} a name first.`); name.focus(); return; }
+      c.disabled = true;
+      const why = await dvApply((t, cart) => Director.insertDay(t, cart, a.at, Director.newDayLines(cart, { group: `${W.group} ${g.n}: ${gname}`, read, minutes: read ? 0 : 2 })));
+      if (why) { say(why); c.disabled = false; return; }
+      dv.di = a.at; dvGo({ edit: read ? "text" : "script" });
+    };
+    rows.append(c);
+  };
+  kind(`A ${T.step} to record`, "Parts you read aloud, with bells and silences between them.", true, false);
+  kind(`A ${T.step} to read`, "Words on the screen. The listener reads them and taps Done. Nothing to record.", false, true);
+  s2.append(rows, err);
+  const no = dvEl("button", "btn", "Cancel"); no.onclick = () => dvGo({}); const row = dvEl("div", "edrow"); row.append(no); sh.append(row);
+}
+/* ---------- a page of the library ---------- */
+// Read here as the phone shows it, with the steps that link to it. Its words live in the library file; to change
+// them, bring in an edited copy (Bring in a script).
+function dvLibBlock(box, b) {
+  // the page's own marks, as Verger reads them: **bold**, *italic*, a line break inside a block
+  const md = (t) => { const e = dvEl("span"); String(t).split("\n").forEach((ln, i) => { if (i) e.append(dvEl("br")); ln.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).forEach((x) => e.append(/^\*\*.+\*\*$/.test(x) ? dvEl("strong", "", x.slice(2, -2)) : /^\*.+\*$/.test(x) ? dvEl("em", "", x.slice(1, -1)) : document.createTextNode(x))); }); return e; };
+  const p = (cls, t) => { const e = dvEl("p", cls); e.append(md(t)); box.append(e); };
+  const list = (tag, items) => { const l = dvEl(tag); for (const x of items) { const li = dvEl("li"); li.append(md(x)); l.append(li); } box.append(l); };
+  if (b.t === "h") box.append(dvEl("h3", "", b.text));
+  else if (b.t === "prayer") p("prayer", b.text);
+  else if (b.t === "lead") p("lead", b.text);
+  else if (b.t === "note" || b.t === "source") p(b.t === "note" ? "lib-note" : "lib-source", b.text);
+  else if (b.t === "ul" || b.t === "ol") list(b.t, b.items || []);
+  else if (b.t === "facts") { const dl = dvEl("dl"); for (const [k, v] of b.items || []) { dl.append(dvEl("dt", "", k)); const dd = dvEl("dd"); dd.append(md(v)); dl.append(dd); } box.append(dl); }
+  else if (b.t === "link") { const to = String(b.to || "").replace(/^library:/, ""), pg = DISC.library.find((x) => x.id === to); const e = dvEl("p", "lib-link"); const a = dvEl("a", "mlink", `→ ${b.text}`); if (pg) a.onclick = () => dvGo({ lib: pg.id }); e.append(a); box.append(e); }
+  else if (b.t === "weekday") for (const set of b.sets || []) { box.append(dvEl("h3", "", `${set.title} · ${set.when || ""}`)); list("ol", set.items || []); }
+  else if (b.text) p("", b.text);
+  else if (b.items) list("ul", b.items.map((x) => (Array.isArray(x) ? x.join(": ") : String(x))));
+}
+function dvLibSheet() {
+  const L = W.library || "Library", sh = $("dvSheet"), pg = DISC.library.find((x) => x.id === dv.lib); sh.innerHTML = "";
+  if (!pg) { dv.lib = null; return dvSheet(); }
+  sh.append(dvEl("div", "eyebrow", L));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", pg.title)); sh.append(hr);
+  const links = DAYS.filter((d) => (d.guide || "").split("|").map((x) => x.trim().toLowerCase()).some((x) => x && (x === pg.id.toLowerCase() || x === pg.title.toLowerCase())));
+  const meta = dvEl("p", "meta"); meta.append(`A page on the ${L} tab, open any time, never locked. `);
+  if (links.length) { meta.append("Linked from "); links.forEach((d, i) => { const a = dvEl("a", "mlink", d.n === 0 ? d.theme : d.title); a.onclick = () => { dv.di = DAYS.indexOf(d); dvGo({}); }; meta.append(i ? ", " : "", a); }); meta.append("."); }
+  else meta.append(`No ${T.step} links to it yet.`);
+  sh.append(meta);
+  const s = dvSection(sh, "What the listener reads", true), box = dvEl("div", "piece read lib"); for (const b of pg.blocks || []) dvLibBlock(box, b); s.append(box);
+  const c = dvSection(sh, "To change it", false), t = dvEl("p", "muted");
+  t.append(`Its words are kept in ${CART.library || "the library file"}, with the other ${L.toLowerCase()} pages. Edit a copy of that file, then `);
+  const go = dvEl("a", "mlink", "bring it in"); go.onclick = () => dvGo({ bringSheet: true }); t.append(go, `. A ${T.step} links to it from Around it › ${L} to link.`);
+  c.append(t);
+}
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const go = async (make, after) => {
@@ -565,7 +658,6 @@ function dvCartSheet() {
       note: DAYS.some((d) => d.stage === g.n && state.manifests[d.id] && state.manifests[d.id].finished) ? `Its finished ${T.steps} need Finish again, for the new name in their MP3s. Nothing to record again.` : "",
       save: (v) => (v.trim() ? dvSave((t) => { let r = { text: t, follow: DAYS.map((_, i) => i) }; DAYS.forEach((d, i) => { if (d.stage === g.n && d.n !== 0) r = { text: Director.setHeading(r.text, i, { group: `${W.group} ${g.n}: ${v.trim()}` }).text, follow: r.follow }; }); return r; }) : "Give it a name.") }));
   }
-  dvBringSection(sh);
   const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
   s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
 }
@@ -589,7 +681,7 @@ async function dvBringRead(files) {
     } else if (/\.txt$/i.test(f.name)) over[cart.scripts] = f.text;
     else return { err: `${f.name} isn't a scripts.txt or a library file.` };
   }
-  if (!Object.keys(over).length) return { err: "Choose a scripts.txt." };
+  if (!Object.keys(over).length) return { err: "Choose a scripts.txt or a library file." };
   let res; try { res = await dvLoad(over); } catch (e) { return { err: e.message }; }
   if (res.check.err.length) return { err: res.check.err.join(" ") };
   const b = Director.bringIn(DAYS, res.data.days, await dvManifests());
@@ -634,17 +726,40 @@ function dvBringLines(b) {
   }
   return out;
 }
+// Its own page, near the top of the rail: the way in for a script (and the library) edited outside Sacristan.
+function dvBringSheet() {
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", "Bring in a script")); sh.append(hr);
+  sh.append(dvEl("p", "guide", "For a script edited outside Sacristan, by hand or by an LLM. You see what it changes first, and nothing is saved until Bring it in."));
+  dvBringSection(sh);
+}
 function dvBringSection(sh) {
-  const s = dvSection(sh, "Bring in a script", false, "A scripts.txt edited outside Sacristan");
   const b = dv.bring;
   if (!b) {
-    s.append(dvEl("p", "muted", `Replace scripts.txt with a copy edited somewhere else. Choose the library file with it to replace ${W.library ? `the ${W.library.toLowerCase()}` : "the library"} too. You see what changes before anything is saved, and recordings stay with their words.`));
-    const pick = dvEl("input"); pick.type = "file"; pick.multiple = true; pick.accept = ".txt,.json"; pick.className = "hidden";
-    pick.onchange = async () => { const fs = [...pick.files]; if (fs.length) await dvBringFiles(await Promise.all(fs.map(async (f) => ({ name: f.name, text: await f.text() })))); };
-    const go = dvEl("button", "btn", "Choose the file…"); go.onclick = () => pick.click();
-    const row = dvEl("div", "edrow"); row.append(go); s.append(pick, row);
+    // one slot for each file, each taking one file: the script, and the library's pages if the cartridge has them.
+    // A file chosen in the wrong slot goes where its kind belongs.
+    const got = dv.bringPick || (dv.bringPick = {}), L = (W.library || "library").toLowerCase();
+    const slots = [["script", "The script", "scripts.txt", ".txt", "Every step: its words, parts, bells and silences."]];
+    if (DISC.library) slots.push(["lib", `The ${L} pages`, (CART.library || "library.json").split("/").pop(), ".json", `Only if you changed the ${L} pages too.`]);
+    const s = dvSection(sh, slots.length > 1 ? "The files" : "The file", true), list = dvEl("div", "dv-slots");
+    for (const [key, name, file, ext, says] of slots) {
+      const card = dvEl("div", "dv-slot" + (got[key] ? " got" : "")), txt = dvEl("div", "t");
+      txt.append(dvEl("span", "k", name), dvEl("span", "s", got[key] ? `Chosen: ${got[key].name}` : `${file} · ${says}`));
+      const pick = dvEl("input"); pick.type = "file"; pick.accept = ext; pick.className = "hidden";
+      pick.onchange = async () => { const f = pick.files[0]; if (!f) return; const k = /\.json$/i.test(f.name) ? "lib" : /\.txt$/i.test(f.name) ? "script" : key; got[k] = { name: f.name, text: await f.text() }; dvRender(); };
+      const go = dvEl("button", "btn", got[key] ? "Change" : `Choose ${file}…`); go.onclick = () => pick.click();
+      card.append(txt, go, pick);
+      if (got[key]) { const x = dvEl("a", "mlink", "Remove"); x.onclick = () => { delete got[key]; dvRender(); }; card.append(x); }
+      list.append(card);
+    }
+    s.append(list);
+    const row = dvEl("div", "edrow"), see = dvEl("button", "btn primary", "See what it changes");
+    see.disabled = !Object.keys(got).length;
+    see.onclick = async () => { const fs = Object.values(got); dv.bringPick = null; await dvBringFiles(fs); };
+    row.append(see); s.append(row, dvEl("p", "muted", "Recordings stay with their words. The files in it now are kept in Source › Older versions."));
     return;
   }
+  const s = dvSection(sh, "What it changes", true);
   const box = dvEl("div", "askbox bringbox"), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const no = dvEl("button", "btn", b.err ? "Close" : "Cancel"); no.onclick = () => { dv.bring = null; dvRender(); };
   if (b.err) { box.append(dvEl("p", "", `That file can't come in: ${b.err}`)); row.append(no); box.append(row); s.append(box); return; }
