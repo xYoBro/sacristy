@@ -70,6 +70,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html guide.html sw.js *.png LICENSE README.md _site/
+          cp -r shots _site/
           mkdir _site/sacristan
           cp sacristan/index.html sacristan/sw.js sacristan/manifest.webmanifest _site/sacristan/
           cp -r sacristan/listen _site/sacristan/

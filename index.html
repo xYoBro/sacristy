@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sacristy</title>
-<meta name="description" content="Material meant to be gone through a step at a time, mostly recordings with their text, and two small apps: Sacristan to make it, Verger to play it.">
+<meta name="description" content="Material meant to be gone through a step at a time, and two small apps: Sacristan to make it by hand, Verger to play it.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#f5f1ea">
@@ -252,14 +252,50 @@
     .mac .body { grid-template-columns: 96px 1fr; } .mac .menu { left: 70px; width: 170px; }
   }
   @media (max-width: 420px) { .phone { width: 230px; height: 470px; } .drive { gap: 14px; } .bigfold { width: 110px; } .disk { width: 90px; } }
+
+  /* real screens */
+  .shot { display: block; max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,.10); background: #F5F1EA; }
+  .phone-shot { width: 260px; border-radius: 40px; border: 10px solid var(--frame); }
+  .key .tag { font-size: 11px; padding: 4px 9px; margin: 0 2px; vertical-align: 1px; }
+  code { font: 600 15px/1 ui-monospace, Menlo, monospace; color: var(--rubric); border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; background: var(--card); }
+  .faint { color: var(--ink3); font-size: 16px; }
+  .step.solo { grid-template-columns: minmax(0, 1fr); padding: 36px 0; }
+  .step.solo .note { position: static; } .step.solo .note p { max-width: 720px; }
+
+  /* the two folders */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; margin-top: 40px; }
+  .two section { border-top: 2px solid var(--rubric); padding-top: 20px; }
+  .two section + section { border-top-color: var(--line); }
+  .two h3 { font-size: 32px; margin: 8px 0 10px; }
+  .two p { margin: 0 0 10px; color: var(--ink2); max-width: 460px; }
+
+  /* the cartridge's page, piece by piece */
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; margin-top: 28px; }
+  .rows > div { border-bottom: 1px solid var(--line); padding: 24px 0; }
+  .rows h3 { font-size: 24px; } .rows p { margin: 0; color: var(--ink2); font-size: 17px; }
+
+  /* by hand, beside the LLM */
+  .hands { margin-top: 34px; border-top: 1px solid var(--line); }
+  .hrow { display: grid; grid-template-columns: 1fr 1.3fr 1.6fr; gap: 0 32px; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 16px; color: var(--ink2); }
+  .hrow > b { font: 400 21px/1.3 var(--serif); color: var(--ink); }
+  .hrow span b { color: var(--rubric); font-weight: 600; }
+  .hrow.hh { font: 600 12px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); padding: 12px 0; }
+  .hrow.hh span:nth-child(2) { color: var(--rubric); }
+  @media (max-width: 900px) {
+    .two, .rows { grid-template-columns: 1fr; } .two section + section { margin-top: 28px; }
+    .hrow { grid-template-columns: 1fr; gap: 6px; } .hrow.hh { display: none; }
+    .hrow span:nth-child(2)::before { content: "By hand: "; font-weight: 600; color: var(--rubric); }
+    .hrow span:nth-child(3)::before { content: "With an LLM: "; font-weight: 600; color: var(--ink3); }
+  }
 </style>
 </head>
 <body>
 <main>
   <header class="mast">
     <h1>Sacristy</h1>
-    <p class="lede">Material meant to be gone through a step at a time: mostly recordings with their text, sometimes pages or workouts. It's kept in one folder, with two small apps: one to make it, one to play it.</p>
-    <p class="key"><span class="r">Red</span> is what you do. Black is what it means.</p>
+    <p class="lede">Material meant to be gone through a step at a time: a course, a book read aloud, a year of readings, family recordings, a training program. Two small apps: one to make it, one to play it.</p>
+    <p class="key"><span class="r">Red</span> is what you do. Black is what it means. <span class="tag">Core</span> is the way through; <span class="tag opt">Optional</span> can be skipped.</p>
+    <p class="key">Everything here can be made by hand. Where an LLM can help, it's marked Optional, and the by-hand way is beside it.</p>
   </header>
 
   <nav class="apps" aria-label="The two apps">
@@ -273,17 +309,17 @@
     <a class="app" id="toSacristan" href="sacristan/">
       <p class="sc">The studio</p>
       <h2>Sacristan</h2>
-      <p>Read each step aloud, keep or redo each take, and finish it into a cartridge.</p>
-      <span class="where">In Chrome on a Mac, for whoever records</span>
+      <p>Write each step, read it aloud a part at a time, and finish it into a cartridge.</p>
+      <span class="where">In Chrome on a Mac, for whoever makes it</span>
       <span class="go">Open Sacristan →</span>
     </a>
   </nav>
-  <p class="hold">Everything you make is kept in one folder, <b>Cartridges</b>, in iCloud Drive. The apps keep nothing of yours.</p>
+  <p class="hold">A <b>cartridge</b> is one file, ending in .verger.zip, that holds a whole course or book. Listeners only ever need that file and Verger.</p>
 
   <!-- THE LOOP -->
   <section class="part" id="loop">
     <header><p class="sc">How it fits together</p><h2>Four steps, round and round</h2><span class="tag">Core</span>
-      <p>A cartridge is one file holding a whole course, book, year of readings or training program. It goes round this loop for as long as there's more to add.</p></header>
+      <p>A cartridge goes round this loop for as long as there's more to add.</p></header>
     <div class="loop">
       <svg viewBox="0 0 300 300" aria-hidden="true">
         <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 1 L9 5 L0 9 z"/></marker></defs>
@@ -297,29 +333,37 @@
         <g class="st"><circle cx="254" cy="150" r="20"/><text x="254" y="151">2</text></g>
         <g class="st"><circle cx="150" cy="254" r="20"/><text x="150" y="255">3</text></g>
         <g class="st"><circle cx="46" cy="150" r="20"/><text x="46" y="151">4</text></g>
-        <text class="mid" x="150" y="150">Cartridges</text>
+        <text class="mid" x="150" y="150">A cartridge</text>
         <text class="mid2" x="150" y="174">holds every step</text>
       </svg>
-      <div class="stn s1" data-n="1"><h3>Write</h3><p>The words for each step, and what each one is for.</p><span class="by">Sacristan's director's view</span></div>
+      <div class="stn s1" data-n="1"><h3>Write</h3><p>The words for each step, and what each one is for.</p><span class="by">Sacristan</span></div>
       <div class="stn s2" data-n="2"><h3>Read aloud</h3><p>One short part at a time. Keep it, or say it again.</p><span class="by">Sacristan</span></div>
       <div class="stn s3" data-n="3"><h3>Finish</h3><p>Cleaned, joined, leveled, and packed into the cartridge.</p><span class="by">Sacristan</span></div>
       <div class="stn s4" data-n="4"><h3>Listen</h3><p>A step at a time, each when it opens.</p><span class="by">Verger</span></div>
     </div>
     <p class="again">When there's more to say, write the next steps and go round again. Verger keeps each listener's place.</p>
+  </section>
 
-    <div class="parts">
-      <section><p class="sc">The studio</p><h3>Sacristan</h3>
-        <dl><dt>Where</dt><dd>xyobro.github.io/sacristy/sacristan, in Chrome</dd>
-          <dt>Updates</dt><dd>Itself. Open it and it's the newest.</dd>
-          <dt>Back up</dt><dd>Nothing. GitHub keeps it.</dd></dl></section>
-      <section><p class="sc">The player</p><h3>Verger</h3>
-        <dl><dt>Where</dt><dd>xyobro.github.io/verger, on each phone's Home Screen</dd>
-          <dt>Updates</dt><dd>Itself, whenever it opens with internet.</dd>
-          <dt>Back up</dt><dd>Nothing. GitHub keeps it.</dd></dl></section>
-      <section><p class="sc">Yours</p><h3>Cartridges</h3>
-        <dl><dt>Where</dt><dd>A folder in iCloud Drive</dd>
-          <dt>Holds</dt><dd>Each cartridge, and in Sources what it's made from and its plain MP3s.</dd>
-          <dt>Back up</dt><dd><span class="r">Copy the whole folder to a drive now and then.</span></dd></dl></section>
+  <!-- FOLDERS -->
+  <section class="part" id="folders">
+    <header><p class="sc">Where your work lives</p><h2>Two folders</h2><span class="tag">Core</span>
+      <p>Both sit side by side in iCloud Drive. Sacristan makes them with you the first time. The apps themselves keep nothing of yours.</p></header>
+    <div class="two">
+      <section><p class="sc">Yours alone</p><h3>Sacristy Studio</h3>
+        <p>Where you work. Every cartridge's scripts, recordings, pages and pictures, in <b>Sources</b>, and new recordings waiting in <b>Inbox</b>.</p>
+        <p class="faint">Don't share it. Nothing in it is meant for listeners.</p></section>
+      <section><p class="sc">The one you share</p><h3>Cartridges</h3>
+        <p>Only the finished cartridges and a short READ ME FIRST. Share it with family in iCloud, or AirDrop a cartridge from it.</p>
+        <p class="faint">Sacristan puts each finished cartridge here for you.</p></section>
+    </div>
+    <div class="step">
+      <div class="note"><div class="n">1</div>
+        <h3>Make them once</h3>
+        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Make Sacristy Studio</b>, then <b>Make Cartridges</b>.</p>
+        <p>In the window that opens: go to <b>iCloud Drive</b>, press <b>New Folder</b>, type the name, then <b>Open</b>. When Chrome asks whether Sacristan may save there, say yes.</p>
+        <p class="alt">Already had one Cartridges folder from before? Home shows <b>Move your working files</b>. One press moves Sources and Inbox into Sacristy Studio, checks every file arrived, and only then clears the old copies. The sharing on Cartridges doesn't change.</p>
+      </div>
+      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your two folders, with Make Sacristy Studio in red"></div>
     </div>
   </section>
 
@@ -328,13 +372,13 @@
     <header><p class="sc">Find your place</p><h2>When you want to…</h2></header>
     <ul class="moves">
       <li><a href="#play" data-dev="d-phone"><b>listen on a phone</b></a></li>
-      <li><a href="#record"><b>record</b></a></li>
+      <li><a href="#make"><b>make your first cartridge</b></a></li>
       <li><a href="#play" data-dev="d-mac"><b>listen on a Mac</b></a></li>
-      <li><a href="#old"><b>finish recordings made before Sacristan</b></a></li>
-      <li><a href="#inbox"><b>add new recordings, like family audio</b></a></li>
+      <li><a href="#change"><b>change a cartridge, or add pages</b></a></li>
       <li><a href="#play" data-dev="d-other"><b>play on any other player</b></a></li>
+      <li><a href="#have"><b>use recordings you already have</b></a></li>
       <li><a href="#backup"><b>keep a copy safe</b></a></li>
-      <li><a href="#reference" data-open><b>write something new, or change a cartridge</b></a></li>
+      <li><a href="#llm"><b>let an LLM help</b></a></li>
       <li><a href="#reference" data-open><b>fix something that went wrong</b></a></li>
     </ul>
   </section>
@@ -475,11 +519,11 @@
       <div class="step">
         <div class="note"><div class="n">1</div>
           <h3>Copy the MP3s</h3>
-          <p>In <b>Cartridges › Sources</b>, open the cartridge and find its folder ending in <b>- MP3s</b>. Copy that folder onto the player, a USB stick or a phone.</p>
+          <p>In <b>Sacristy Studio › Sources</b>, open the cartridge and find its folder ending in <b>- MP3s</b>. Copy that folder onto the player, a USB stick or a phone.</p>
           <p class="alt">The folders and files are numbered, so any player plays them in the right order. There is no daily lock here.</p>
         </div>
         <div class="pic"><div class="mac"><div class="top"><i></i><i></i><i></i><b>A Short Pause - MP3s</b></div>
-          <div class="body"><div class="side">iCloud Drive<br><span class="on">Cartridges</span></div>
+          <div class="body"><div class="side">iCloud Drive<br><span class="on">Sacristy Studio</span><br>Sources</div>
             <div class="list">
               <div class="row sel"><span class="fold"></span>A Short Pause</div>
               <div class="row" style="padding-left:40px"><span class="fold"></span>01 Beginning</div>
@@ -492,128 +536,202 @@
     </div>
   </section>
 
-  <!-- RECORD -->
-  <section class="part" id="record">
-    <header><p class="sc">When you want to record</p><h2>Record</h2><span class="tag">Core · in order</span><p>In Google Chrome on a Mac. Safari can't record.</p></header>
+
+  <!-- MAKE -->
+  <a id="record" aria-hidden="true"></a><section class="part" id="make">
+    <header><p class="sc">When you want to make one</p><h2>Your first cartridge</h2><span class="tag">Core · in order</span><p>In Google Chrome on a Mac, with a mic. Safari can't record. It takes about ten minutes to make a one-day cartridge and hear it on a phone.</p></header>
+
     <div class="step">
       <div class="note"><div class="n">1</div>
         <h3>Open Sacristan in Chrome</h3>
-        <a class="btn" data-to="sacristan" href="sacristan/">Open Sacristan</a>
-        <p>Or go to <span class="addr">xyobro.github.io/sacristy/sacristan</span> in Chrome.</p>
-        <p class="alt">To keep it in the Dock, click the install icon at the right end of Chrome's address bar. It updates itself. No internet? On a Mac with a copy of the Sacristy repo, open its <b>sacristan</b> › index.html with Chrome.</p>
+        <a class="btn" href="sacristan/" data-to="sacristan">Open Sacristan</a>
+        <p class="alt">Or go to xyobro.github.io/sacristy/sacristan in Chrome. To keep it in the Dock, click the install icon at the right end of the address bar. It updates itself.</p>
+        <p class="alt">Each time after the first, press <b>Open my folders</b>. Chrome remembers them.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="t" style="font-size:30px;margin-bottom:16px">Sacristan</div>
-        <span class="b p">Open Cartridges</span><span class="b">Start a new cartridge</span></div></div>
+      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen"></div>
     </div>
+
     <div class="step">
       <div class="note"><div class="n">2</div>
-        <h3>Press Continue</h3>
-        <p>It opens where you left off.</p>
-        <p class="alt">The first time, or if it can't find the folder, press <b>Open Cartridges</b> instead. Chrome then asks for the folder: step 3.</p>
+        <h3>Press + New cartridge</h3>
+        <p>Pick what it starts from. <b>Words you write, then read aloud</b> is the one for a course or a book you read to someone.</p>
+        <p>Give it a name, what each step is called (Day, Lesson, Chapter) and its pace. <b>One a day</b> keeps each step locked until the morning after the one before. Then press <b>Make it</b>.</p>
+        <p class="alt">The phone beside it shows roughly how it will look in Verger, and changes as you choose. All of it can be changed later.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="t" style="font-size:30px;margin-bottom:4px">Sacristan</div><div style="color:#8a8174;margin-bottom:16px">A Short Pause</div>
-        <span class="b p tap">Continue “A Short Pause”<span class="tapl">Click</span></span><span class="b">Open something else</span></div></div>
+      <div class="pic"><img class="shot" src="shots/new.png" alt="Start a new cartridge: four kinds to start from, the name and pace, and a phone preview"></div>
     </div>
+
     <div class="step">
       <div class="note"><div class="n">3</div>
-        <h3>If Chrome asks for a folder, pick Cartridges</h3>
-        <p>It says “Select where this site can save changes”.</p>
-        <p>Click <b>iCloud Drive</b> on the left, click <b>Cartridges</b> once, and press <b>Select</b>. Then press <b>Edit files</b>.</p>
-        <p class="alt">Chrome may start in Documents. Cartridges isn't there; it's in iCloud Drive. Chrome remembers it after this.</p>
+        <h3>Write the first day</h3>
+        <p>It opens on the cartridge's own page with Day 1 ready. Write <b>what it's for</b> in a sentence, then <b>what you read</b>, and press <b>Save</b>.</p>
+        <p>Each line you write is one part, recorded on its own. Two marks shape it:</p>
+        <p><code>* bell</code> rings a bell. <code>~ 0:05</code> leaves five seconds of quiet, and starts a new part.</p>
+        <p class="alt">The list on the left is the whole cartridge in the order the phone shows it. <b>+ Add a day</b> and <b>+ New section</b> are there too.</p>
       </div>
-      <div class="pic">
-        <div class="mac picker"><div class="top"><i></i><i></i><i></i><b>Select where this site can save changes</b></div>
-          <div class="body"><div class="side">Recents<br>Downloads<br>Documents<br><span class="on tap" style="border-radius:6px;padding:0 4px">iCloud Drive</span> <span class="tapl" style="position:static;display:inline-block">1</span></div>
-            <div class="list"><div class="row sel"><span class="fold"></span>Cartridges<span class="tapl">2</span></div><div class="row"><span class="fold"></span>Other folders</div></div></div>
-          <div class="foot"><span>Cancel</span><span class="sel tap">Select</span><span class="tapl" style="position:static">3</span></div>
-        </div>
-        <div class="ask"><b>Let this site edit files?</b>It will be able to edit files in Cartridges.<div class="bt"><span>Cancel</span><span class="p tap">Edit files</span><span class="tapl" style="position:static">4</span></div></div>
-      </div>
+      <div class="pic"><img class="shot" src="shots/day.png" alt="A day's page: what it's for, and what you read in three parts with silences between"></div>
     </div>
+
     <div class="step">
       <div class="note"><div class="n">4</div>
-        <h3>Check, then read</h3>
-        <p>Three quick checks: mic, level, 30 seconds of quiet room. Then read each part. Keep it, or redo it.</p>
+        <h3>Add a page, if it needs one</h3>
+        <p>Pages are for reading, not listening: how the course works, a prayer, a map, workout instructions. Under <b>The library</b>, press <b>+ Add a page</b>.</p>
+        <p>Build it from paragraphs, headings, prayers, lists and questions, and press <b>+ Add a picture</b> as often as you like. The phone beside it shows it as the listener will read it. Press <b>Save</b>.</p>
+        <p class="alt">A day can link to a page from its own page, under What they get with it. Pages on the Library tab are open any time, never locked.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="k">Step 3 of 3</div><div class="t">Room tone</div>
-        <p style="margin:0 0 14px;color:#8a8174">Thirty seconds of your room with nobody talking. Sit still and breathe quietly.</p><span class="b">Record 30 seconds</span></div></div>
+      <div class="pic"><img class="shot" src="shots/page.png" alt="The page editor: blocks on the left, the phone on the right"></div>
     </div>
+
     <div class="step">
       <div class="note"><div class="n">5</div>
-        <h3>Press Finish recorded days</h3>
-        <p>It cleans and joins the takes, makes the MP3s, and updates the cartridge and the plain MP3s.</p>
-        <p class="alt">To check them all on one page, open Sources › the cartridge's folder › Finished › <b>Quality report.html</b>.</p>
+        <h3>Set up the mic</h3>
+        <p>Press <b>Record Day 1</b>, at the top. Three quick checks: pick your mic, read one line for the level, and record 30 seconds of your quiet room.</p>
+        <p class="alt">The room's own quiet fills every silence, so the joins can't be heard. Back the same day? Reuse it.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="k">A Short Pause</div><div class="t">Days</div>
-        <div class="d">Day 1 · Arriving<span>Finished</span></div><div class="d">Day 2 · Breathing<span class="ok">Recorded</span></div><div class="d">Day 3 · Staying<span class="ok">Recorded</span></div>
-        <div style="margin-top:16px"><span class="b p tap">Finish recorded days<span class="tapl">Click</span></span></div></div></div>
+      <div class="pic"><img class="shot" src="shots/mic.png" alt="Set up the mic: step 1 of 3, pick the microphone"></div>
     </div>
-    <div class="step" id="old">
+
+    <div class="step">
       <div class="note"><div class="n">6</div>
-        <h3>Recordings you already made</h3>
-        <p>For a cartridge of recordings made before Sacristan, read along a plan: steps 1 and 2, but press <b>Open something else</b> and pick it. No mic needed.</p>
-        <p>Press <b>Finish and pack</b> and leave the Mac plugged in, with Chrome open. The first time takes a few hours. <b>Stop for now</b> keeps what's done.</p>
-        <p class="alt">It makes the cartridge at the top of Cartridges and the plain MP3s in its folder in Sources. Your recordings are only read. Open the quality report after; it lists anything worth a listen.</p>
+        <h3>Read, a part at a time</h3>
+        <p>Press <b>Space</b> and read the line on the screen. Press <b>Space</b> again to stop. It plays back.</p>
+        <p>Then <b>Keep</b> it and the next part comes up, or <b>Redo</b> it. That's all recording is: space bar, and next.</p>
+        <p class="alt">A note under the take says if it may be clipped, too quiet or cut off. Every take is kept until the day is finished.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="t" style="font-size:26px;margin-bottom:4px">A Year of Readings</div><div style="color:#8a8174;margin-bottom:14px">400 recordings on 365 days.</div>
-        <div class="d">0 of 400 recordings finished<span></span></div>
-        <div style="margin-top:16px"><span class="b p tap">Finish and pack<span class="tapl">Click</span></span></div></div></div>
+      <div class="pic"><img class="shot" src="shots/take.png" alt="Recording a part: the line to read, the take's waveform, Redo and Keep"></div>
     </div>
-    <div class="step" id="inbox">
+
+    <div class="step">
       <div class="note"><div class="n">7</div>
-        <h3>New recordings: put them in the Inbox</h3>
-        <p>Family audio, a game night, a talk: drag it into <b>Cartridges › Inbox</b>. A folder of them is filed together. From an iPhone's Voice Memos: <b>Share › Save to Files › Cartridges › Inbox</b>.</p>
-        <p>In Sacristan, press <b>Inbox</b>, then <b>File it…</b> beside each one. Pick its cartridge, or <b>A new cartridge…</b>. Its title and date come from its name. Then open the cartridge and press <b>Finish and pack</b>.</p>
-        <p class="alt">Each one is copied into the cartridge and checked, and only then moved to Inbox › Filed. Nothing is deleted. To change names, sections or the shelf afterwards, open the cartridge's <b>Director's view</b>.</p>
-        <p class="alt">To have a recording's words written down, press <b>Write down the words</b> in the Inbox. It is done on this computer; the first time, Chrome fetches the listener (up to 560 MB) and keeps it. The words are saved as a plain text file beside the recording and go with it when it is filed. Words typed by hand count the same, and filing never needs them.</p>
-        <p class="alt">To have an LLM sort them, use <b>Sort with an LLM</b> at the top of the Inbox: <b>Copy the prompt</b>, paste it into Claude or any LLM, and paste its whole answer back. Each recording then shows where it would go and its title. Nothing moves until you press <b>File them</b>. A recording that holds several things is split at its pauses into lossless pieces, checked against the original before anything is filed.</p>
-        <p class="alt">To shape a new cartridge, open it and press <b>Shape it with an LLM</b>: <b>Copy the prompt</b>, paste it into Claude or any LLM, and paste its whole answer back. You see its name, brief, path and shelf before anything is saved, and <b>Use it</b> saves them. Then the <b>Director's view</b> shows the next thing to do as a red line in its list, and you can change anything by hand. Its <b>Help</b> row, at the foot of the list, says how the screen works and answers the common questions.</p>
+        <h3>Press Finish it</h3>
+        <p>Sacristan cleans each take, joins them with your room's quiet, sets the level, and makes the MP3. Then it packs the cartridge into <b>Cartridges</b>.</p>
+        <p class="alt">After more days are recorded, press <b>Finish recorded days</b> on the cartridge's page. Its quality report lists anything worth a listen.</p>
       </div>
-      <div class="pic"><div class="sac"><div class="t" style="font-size:26px;margin-bottom:4px">Inbox</div><div style="color:#8a8174;margin-bottom:14px">2 recordings are waiting.</div>
-        <div class="d">First snow<span class="ok">December 10, 2026</span></div><div class="d">Christmas morning<span class="ok">December 25, 2025</span></div>
-        <div style="margin-top:16px"><span class="b p tap">File it…<span class="tapl">Click</span></span></div></div></div>
+      <div class="pic"><img class="shot" src="shots/done.png" alt="The cartridge is all recorded, with Finish it in red"></div>
+    </div>
+
+    <div class="step">
+      <div class="note"><div class="n">8</div>
+        <h3>Put it on a phone</h3>
+        <p>In Finder, open <b>iCloud Drive › Cartridges</b>. Right-click the cartridge, then <b>Share › AirDrop</b>, and pick the phone. On the phone, load it in Verger, as under <a href="#play">Play</a>.</p>
+        <p class="alt">A phone that shares the Cartridges folder already has it, in Files › iCloud Drive.</p>
+      </div>
+      <div class="pic"><img class="shot phone-shot" src="shots/phone-today.png" alt="Verger on a phone: Day 1, with the round play button"></div>
+    </div>
+    <p class="done">That's a cartridge. Write the next day, record it, Finish, and load it again. Each listener's place is kept.</p>
+  </section>
+
+  <!-- CHANGE -->
+  <section class="part" id="change">
+    <header><p class="sc">When you want to change one</p><h2>The cartridge's page</h2><span class="tag">Core</span>
+      <p>Open a cartridge from Sacristan's first screen. Its page is the whole cartridge, laid out as the phone shows it, and the bar at the top always says what to do next.</p></header>
+    <div class="rows">
+      <div><h3>The path</h3><p>Every step in order, grouped in sections. Click one to change what it's for, its words part by part, what comes with it, and its notes. A dot beside each says where it stands: not recorded, recorded, finished, or changed since.</p></div>
+      <div><h3>The library</h3><p>Pages open any time. Each one opens in the same editor, with pictures.</p></div>
+      <div><h3>How it's built, Name and pace, Pictures</h3><p>The cartridge as a whole: what it's called, how fast it opens, and a picture for each section or item.</p></div>
+      <div><h3>When you change words</h3><p>Only the parts you changed need recording again, and turn red. The old take is kept. A step you move takes its recordings with it. Nothing is deleted: removed steps go to Set aside.</p></div>
+      <div><h3>Update the cartridge</h3><p>When the bar says so, press it, then load the new file on each phone. Their place is kept.</p></div>
+      <div><h3>Help</h3><p>At the foot of the list: how the page works, and answers to common questions.</p></div>
     </div>
   </section>
 
-  <!-- BACK UP -->
+  <!-- HAVE -->
+  <a id="old" aria-hidden="true"></a><a id="inbox" aria-hidden="true"></a><section class="part" id="have">
+    <header><p class="sc">When the recordings already exist</p><h2>Recordings you already have</h2><span class="tag">Core · if you have them</span>
+      <p>Family audio, a game night, a talk, or a whole book you read aloud years ago. Nothing needs re-recording.</p></header>
+    <div class="step">
+      <div class="note"><div class="n">1</div>
+        <h3>Put them in the Inbox</h3>
+        <p>Drag them into <b>Sacristy Studio › Inbox</b>. From an iPhone's Voice Memos: <b>Share › Save to Files › Sacristy Studio › Inbox</b>. A folder dropped in stays together.</p>
+      </div>
+      <div class="pic"><img class="shot" src="shots/inbox.png" alt="The Inbox: recordings waiting, each with Hear it and File it"></div>
+    </div>
+    <div class="step solo">
+      <div class="note"><div class="n">2</div>
+        <h3>File each one by hand</h3>
+        <p>In Sacristan, press <b>Inbox</b>, then <b>File it…</b> beside a recording. Pick its cartridge, or <b>A new cartridge…</b>. Its title and date come from its name, and can be changed.</p>
+        <p>Then open the cartridge and press <b>Finish and pack</b>.</p>
+        <p class="alt">Each one is copied into the cartridge and checked, and only then moved to Inbox › Filed. Nothing is deleted.</p>
+      </div>
+    </div>
+    <div class="step solo">
+      <div class="note"><div class="n">3</div>
+        <h3>A book read chapter by chapter</h3>
+        <p>Press <b>+ New cartridge</b> and pick <b>A book you've already recorded</b>. Choose the folder of recordings, named by chapter (Genesis 1, Genesis 2). Sacristan sets out a first plan of a few chapters a day, to change on its own page.</p>
+        <p class="alt">The first Finish and pack of a big book takes a few hours. Leave the Mac plugged in with Chrome open. Stop for now keeps what's done.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LLM -->
+  <section class="part" id="llm">
+    <header><p class="sc">Help, if you want it</p><h2>An LLM can lend a hand</h2><span class="tag opt">Optional</span>
+      <p>An LLM can draft structure and suggest where things go. It never has to touch the material itself, and every step below has a by-hand way that does the same. You see every suggestion before anything is saved.</p></header>
+    <div class="hands">
+      <div class="hrow hh"><span></span><span>By hand</span><span>With an LLM</span></div>
+      <div class="hrow"><b>Write the steps</b><span>Write each day on the cartridge's page.</span><span>Draft a whole script elsewhere, then bring it in with <b>Bring in from outside</b>. You see each change before it's saved.</span></div>
+      <div class="hrow"><b>Sort the Inbox</b><span><b>File it…</b> beside each recording.</span><span><b>Sort with an LLM</b>: copy the prompt, paste its answer back. Nothing moves until you press File them.</span></div>
+      <div class="hrow"><b>Write down a recording's words</b><span>Type them into a .txt file with the recording's name.</span><span><b>Write down the words</b> uses a speech model on this Mac. Nothing is uploaded. Not an LLM, and never needed.</span></div>
+      <div class="hrow"><b>Shape a new cartridge</b><span>Its name, brief, path and shelf, on its own page.</span><span><b>Shape it with an LLM</b> proposes them; Use it saves them.</span></div>
+      <div class="hrow"><b>Pick pictures</b><span><b>Pictures › By hand</b>: one picture for each section or item.</span><span>An LLM suggests one public-domain picture for each, from one artist, for you to keep or change.</span></div>
+    </div>
+    <div class="step">
+      <div class="note">
+        <h3>Where the helpers sit</h3>
+        <p>On each screen the by-hand way comes first. The helpers sit below it, marked Optional, and their buttons aren't red.</p>
+        <p class="alt">Any LLM works: copy the prompt into it, paste its whole answer back. Sacristan checks every line.</p>
+      </div>
+      <div class="pic"><img class="shot" src="shots/helpers.png" alt="The Inbox's helpers, below the recordings, each marked Optional"></div>
+    </div>
+  </section>
+
+  <!-- BACKUP -->
   <section class="part" id="backup">
     <header><p class="sc">When you want to keep a copy safe</p><h2>Back up</h2><span class="tag">Once a year</span></header>
     <div class="step">
       <div class="note"><div class="n">1</div>
-        <h3>Copy the Cartridges folder to a drive</h3>
-        <p>Plug in a drive. Drag the whole <b>Cartridges</b> folder onto it. Do it once a year, or after recording a lot.</p>
-        <p class="alt">That folder is everything that's yours. The apps and this page are kept on GitHub, so nothing else needs backing up.</p>
+        <h3>Copy both folders to a drive</h3>
+        <p>Plug in a drive. Drag <b>Sacristy Studio</b> and <b>Cartridges</b> onto it. Do it once a year, or after recording a lot.</p>
+        <p class="alt">Sacristy Studio is the one that matters most: it holds every recording, and every cartridge can be made again from it. The apps and this page are kept on GitHub, so nothing else needs backing up.</p>
       </div>
-      <div class="pic"><div class="drive"><div class="bigfold">Cartridges</div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
+      <div class="pic"><div class="drive"><div><div class="bigfold">Sacristy Studio</div><div class="bigfold" style="margin-top:34px">Cartridges</div></div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
     </div>
   </section>
 
   <!-- REFERENCE -->
   <details class="ref" id="reference">
-    <summary><h2>Reference</h2><span class="tag opt">Optional</span><span class="why">Skip unless something goes wrong, or you're making something new.</span><span class="more"></span></summary>
+    <summary><h2>Reference</h2><span class="tag opt">Optional</span><span class="why">Skip unless something goes wrong, or you want to know how it's kept.</span><span class="more"></span></summary>
     <div class="refs">
       <section>
         <h3>What lives where</h3>
         <div class="tree">
-          <div><b>Cartridges</b><span>in iCloud Drive: everything that's yours</span></div>
-          <div class="i1"><b>READ ME FIRST</b><span>a short plain-text version of this page</span></div>
+          <div><b>Sacristy Studio</b><span>in iCloud Drive: yours alone</span></div>
+          <div class="i1"><b>READ ME FIRST</b><span>what this folder is</span></div>
+          <div class="i1"><b>Sources</b><span>each cartridge's folder: scripts, takes, pages, pictures, and its plain numbered MP3s</span></div>
+          <div class="i1"><b>Inbox</b><span>new recordings waiting; Filed keeps each original afterwards</span></div>
+          <div><b>Cartridges</b><span>in iCloud Drive: the one you share</span></div>
+          <div class="i1"><b>READ ME FIRST</b><span>how to listen, for whoever opens it</span></div>
           <div class="i1"><b>… .verger.zip</b><span>what Verger plays, one file each</span></div>
-          <div class="i1"><b>Inbox</b><span>new recordings, waiting to be filed, each with its words beside it if written down; Filed keeps each original afterwards</span></div>
-          <div class="i1"><b>Sources</b><span>what each cartridge is made from (scripts, takes, plans) and its plain numbered MP3s</span></div>
-          <div><b>Sacristy</b><span>on GitHub: Sacristan, Verger, this page, the guides and the Mac helpers. Nothing of yours.</span></div>
+          <div><b>Sacristy</b><span>on GitHub: Sacristan, Verger, this page. Nothing of yours.</span></div>
         </div>
       </section>
       <section>
         <h3>If something goes wrong</h3>
         <ul>
-          <li><b>Verger shows an old day:</b> load the cartridge again. Your place stays.</li>
+          <li><b>Verger shows an old day:</b> load the cartridge again. The place stays.</li>
           <li><b>Verger's address stops working:</b> on a Mac with a copy of the Sacristy repo, open its verger › index.html.</li>
-          <li><b>A cartridge or MP3 is wrong or missing:</b> in Sacristan, press Finish recorded days.</li>
+          <li><b>A cartridge or MP3 is wrong or missing:</b> on the cartridge's page, press Finish recorded days.</li>
           <li><b>The quality report says redo a part:</b> redo it, then Finish again.</li>
           <li><b>A sound under your voice:</b> Finish can't take that out. Redo the part.</li>
-          <li><b>A recording split between two days is cut in the wrong place:</b> the quality report says how to move it.</li>
           <li><b>The mic is silent:</b> pick your mic in Chrome's pop-up. A laptop's own mic is off with the lid closed.</li>
+          <li><b>Sacristan says a folder isn't your studio:</b> press Open my folders and pick Sacristy Studio, the one with Sources in it.</li>
+          <li><b>The move says some files are still in iCloud:</b> in Finder, right-click the folder and choose Download Now, then Check again.</li>
         </ul>
+      </section>
+      <section>
+        <h3>Play on any other player</h3>
+        <p>Every cartridge also has plain numbered MP3s, in <b>Sacristy Studio › Sources ›</b> the cartridge <b>› … - MP3s</b>. Copy that folder onto a car stick, an MP3 player or any phone. They play in order. There is no daily lock there.</p>
+        <p>A .verger.zip is an ordinary zip too: its audio folder holds the MP3s, and verger.json lists the order.</p>
       </section>
       <section>
         <h3>How recordings are kept</h3>
@@ -622,44 +740,33 @@
           <li><b>Other takes:</b> removed once that day is finished and its MP3 is checked.</li>
           <li><b>The MP3:</b> made from the kept takes, and can always be made again.</li>
           <li><b>Made by hand:</b> as you record, Sacristan keeps a signed record of each take, read live, and packs it in the cartridge. Anyone can read it at <a href="check/">How this was made</a>. It shows each recording came in live; it can't prove whose voice it is.</li>
+          <li><b>Older scripts:</b> each save keeps the earlier one in the cartridge's Source › Older versions.</li>
         </ul>
       </section>
       <section>
-        <h3>Something new to record</h3>
+        <h3>The format, written down</h3>
         <ul>
-          <li>Design its shape with <a href="https://github.com/xYoBro/verger/blob/main/DESIGN.md"><b>Design an experience</b></a>: pick a pattern, answer the brief, and let an LLM propose the design before anything is written.</li>
-          <li>Keep <a href="https://github.com/xYoBro/verger/blob/main/FORMAT.md"><b>Cartridge format</b></a> beside it: every field the design can use.</li>
-          <li>Draft it with <a href="https://github.com/xYoBro/sacristy/blob/main/cartridges/WRITE-WITH-AN-LLM.md"><b>Write a cartridge with an LLM</b></a>. Check every quotation word for word.</li>
-          <li>Or press <b>Start a new cartridge</b> on Sacristan's first screen: name it, and its first step opens ready to write.</li>
-          <li>Otherwise make its folder in Sources, then press Open Cartridges in Sacristan. It checks the new one and lists anything to fix.</li>
-        </ul>
-      </section>
-      <section>
-        <h3>Change a cartridge</h3>
-        <ul>
-          <li>In Sacristan, on Days, press <b>Director's view</b>. Every step is on the left; click one to see and edit what it's for, its recording part by part, what's around it, and your notes.</li>
-          <li>Every change is checked before it's saved. The earlier script is kept in the cartridge's Source › <b>Older versions</b>.</li>
-          <li>Change the words of a recorded part and only that part turns red: <b>Record it</b> takes you straight there. Its old take is kept.</li>
-          <li>Moving a step takes its recordings with it. Removing one moves them to takes › <b>Set aside</b>; nothing is deleted.</li>
-          <li>A script edited somewhere else (by hand, or by an LLM) comes in through <b>Bring in a script</b>, near the top of the list on the left of the Director's view. Sacristan shows step by step what it changes and which recorded parts it needs, and saves nothing until you press <b>Bring it in</b>. Recordings stay with their words.</li>
-          <li>A reading cartridge (a book or the Bible, read from recordings) starts from <b>Start a new cartridge</b> › Readings: choose the folder of recordings, named by chapter (“Genesis 1”), and Sacristan sets out a first plan from the names. It has its own <b>Director's view</b>, on its Finish and pack screen. There you change its <b>days</b> (each day's readings and question, new days at the end, its periods) and make the <b>lists</b> that open its shelf, like Wisdom or Parables. <b>Ask an LLM</b> there copies a prompt for questions, a new plan or a list; paste the answer back and every line is checked before it's saved. <b>Pictures</b>, beside it, has an LLM suggest one picture for each book by one artist (public domain only, from Wikimedia Commons), for you to keep or change before they're fetched; <b>By hand</b> there shows how without an LLM. Courses, recordings cartridges and workouts have the same <b>Pictures</b> page in their own Director's view (on a workouts screen, its <b>Pictures</b> button): one picture for each stage, shelf item or workout. Everything is checked against the recordings as you type, and a change that would leave something unplayable isn't saved.</li>
-          <li>When the top says <b>Update the cartridge</b>, press it so the phones get the change.</li>
+          <li><a href="https://github.com/xYoBro/verger/blob/main/FORMAT.md"><b>Cartridge format</b></a>: every field a cartridge can use, for making one by hand.</li>
+          <li><a href="https://github.com/xYoBro/verger/blob/main/DESIGN.md"><b>Design an experience</b></a>: patterns and a brief for shaping a new kind of cartridge.</li>
+          <li><a href="https://github.com/xYoBro/sacristy/blob/main/cartridges/WRITE-WITH-AN-LLM.md"><b>Write a cartridge with an LLM</b></a>: optional. Check every quotation word for word.</li>
         </ul>
       </section>
       <section>
         <h3>Built to last</h3>
         <p>Plain files: web pages, text, FLAC, MP3 and zips in a written-down format. No accounts, nothing that expires. GitHub serves Sacristan's and Verger's web addresses and keeps their code. A copy of the Sacristy repo on a Mac opens both with no internet.</p>
+        <p>The format is written down in <a href="cartridges/README.md">Cartridge format</a>, for anyone who wants to make one another way.</p>
       </section>
       <section>
         <h3>Updates</h3>
-        <p>Sacristan updates itself: open it from its web address and it's the newest. The only file it keeps up to date in your Cartridges folder is READ ME FIRST. Recordings, sources and cartridges are never touched.</p>
+        <p>Sacristan and Verger update themselves: open them from their web address and they're the newest. The only files Sacristan keeps up to date in your folders are the two READ ME FIRST files. Recordings, sources and cartridges are never touched.</p>
       </section>
     </div>
   </details>
 
+
   <footer>
     <span>Made by xYoBro and Claude. Free to use and change, under the <a href="LICENSE">MIT license</a>. <a href="https://github.com/xYoBro/sacristy">The code</a>.</span>
-    <span>Updated 14 December 2026. Kept current whenever the system changes.</span>
+    <span>Updated 17 December 2026. Kept current whenever the system changes.</span>
   </footer>
 </main>
 <script>

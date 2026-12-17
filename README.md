@@ -150,6 +150,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | Folder | Holds |
 |---|---|
 | `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
+| `shots/` | The pictures the front page shows, taken from the real apps |
 | `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
 | `check/` | How this was made, built (`index.html`, never edit it by hand): reads a cartridge's Made by hand record |
 | `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` sends you to the front page |
