@@ -221,7 +221,7 @@
   .refs p, .refs li { color: var(--ink2); font-size: 16px; }
   .refs ul { padding-left: 18px; margin: 8px 0 0; } .refs li { margin: 7px 0; }
   .refs li b { color: var(--ink); }
-  .tree div { padding: 4px 0; font-size: 16px; } .tree .i1 { padding-left: 22px; }
+  .tree div { padding: 4px 0; font-size: 16px; } .tree .i1 { padding-left: 22px; } .tree .i2 { padding-left: 44px; }
   .tree b { color: var(--ink); } .tree span { color: var(--ink3); font-size: 14px; margin-left: 8px; }
   strong { font-weight: 600; color: var(--ink); }
   footer { color: var(--ink3); font-size: 14px; padding-top: 40px; display: flex; gap: 8px 28px; flex-wrap: wrap; justify-content: space-between; }
@@ -347,9 +347,9 @@
   <!-- FOLDERS -->
   <section class="part" id="folders">
     <header><p class="sc">Where your work lives</p><h2>Two folders</h2><span class="tag">Core</span>
-      <p>Both sit side by side in iCloud Drive. Sacristan makes them with you the first time. The apps themselves keep nothing of yours.</p></header>
+      <p>Both sit side by side in one folder, Sacristy. Sacristan makes all three with one press the first time. The apps themselves keep nothing of yours.</p></header>
     <div class="two">
-      <section><p class="sc">Yours alone</p><h3>Sacristy Studio</h3>
+      <section><p class="sc">Yours alone</p><h3>Studio</h3>
         <p>Where you work. Every cartridge's scripts, recordings, pages and pictures, in <b>Sources</b>, and new recordings waiting in <b>Inbox</b>.</p>
         <p class="faint">Don't share it. Nothing in it is meant for listeners.</p></section>
       <section><p class="sc">The one you share</p><h3>Cartridges</h3>
@@ -359,11 +359,11 @@
     <div class="step">
       <div class="note"><div class="n">1</div>
         <h3>Make them once</h3>
-        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Make Sacristy Studio</b>, then <b>Make Cartridges</b>.</p>
-        <p>In the window that opens: go to <b>iCloud Drive</b>, press <b>New Folder</b>, type the name, then <b>Open</b>. When Chrome asks whether Sacristan may save there, say yes.</p>
-        <p class="alt">Already had one Cartridges folder from before? Home shows <b>Move your working files</b>. One press moves Sources and Inbox into Sacristy Studio, checks every file arrived, and only then clears the old copies. The sharing on Cartridges doesn't change.</p>
+        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Choose where</b>, pick a place and press <b>Open</b>. Sacristan makes <b>Sacristy</b> there, with Studio and Cartridges inside. When Chrome asks whether Sacristan may save there, say yes.</p>
+        <p>iCloud Drive is a good place: your iPhone can reach it there. You can rename the folders afterwards; Sacristan knows each by what's inside.</p>
+        <p class="alt">Already had one Cartridges folder from before? Home shows <b>Move your working files</b>. Make an empty folder next to Cartridges, with any name, and pick it. One press then moves Sources and Inbox into it, checks every file arrived, and only then clears the old copies. The sharing on Cartridges doesn't change.</p>
       </div>
-      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your two folders, with Make Sacristy Studio in red"></div>
+      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your folders, with Choose where in red"></div>
     </div>
   </section>
 
@@ -519,11 +519,11 @@
       <div class="step">
         <div class="note"><div class="n">1</div>
           <h3>Copy the MP3s</h3>
-          <p>In <b>Sacristy Studio › Sources</b>, open the cartridge and find its folder ending in <b>- MP3s</b>. Copy that folder onto the player, a USB stick or a phone.</p>
+          <p>In <b>Studio › Sources</b>, open the cartridge and find its folder ending in <b>- MP3s</b>. Copy that folder onto the player, a USB stick or a phone.</p>
           <p class="alt">The folders and files are numbered, so any player plays them in the right order. There is no daily lock here.</p>
         </div>
         <div class="pic"><div class="mac"><div class="top"><i></i><i></i><i></i><b>A Short Pause - MP3s</b></div>
-          <div class="body"><div class="side">iCloud Drive<br><span class="on">Sacristy Studio</span><br>Sources</div>
+          <div class="body"><div class="side">Sacristy<br><span class="on">Studio</span><br>Sources</div>
             <div class="list">
               <div class="row sel"><span class="fold"></span>A Short Pause</div>
               <div class="row" style="padding-left:40px"><span class="fold"></span>01 Beginning</div>
@@ -642,7 +642,7 @@
     <div class="step">
       <div class="note"><div class="n">1</div>
         <h3>Put them in the Inbox</h3>
-        <p>Drag them into <b>Sacristy Studio › Inbox</b>. From an iPhone's Voice Memos: <b>Share › Save to Files › Sacristy Studio › Inbox</b>. A folder dropped in stays together.</p>
+        <p>Drag them into <b>Studio › Inbox</b>. From an iPhone's Voice Memos: <b>Share › Save to Files › Sacristy › Studio › Inbox</b>. A folder dropped in stays together.</p>
       </div>
       <div class="pic"><img class="shot" src="shots/inbox.png" alt="The Inbox: recordings waiting, each with Hear it and File it"></div>
     </div>
@@ -691,7 +691,7 @@
       <p>As you record, Sacristan keeps a signed record of how each recording came to be, and packs it in the cartridge. Nothing about recording changes: you still press the space bar.</p></header>
     <div class="rows">
       <div><h3>What it writes</h3><p>One line for each thing that happened: each take as it's saved, read live through your mic, each take set aside, the room's quiet, and what Finish did. Each line is signed and tied to the one before, so a changed line shows.</p></div>
-      <div><h3>Where it goes</h3><p>Into <b>Sacristy Studio › Sources</b> as you work, and into every cartridge you pack, in a small <b>Made by hand</b> folder. Verger plays the cartridge exactly as before.</p></div>
+      <div><h3>Where it goes</h3><p>Into <b>Studio › Sources</b> as you work, and into every cartridge you pack, in a small <b>Made by hand</b> folder. Verger plays the cartridge exactly as before.</p></div>
       <div><h3>How anyone checks it</h3><p>Open <a href="check/"><b>How this was made</b></a> and pick a cartridge. It checks every line and every recording on that computer, and says which recordings the record covers. Nothing is uploaded.</p></div>
       <div><h3>What it shows, and what it can't</h3><p>It shows each recording came in live, at the times written, with nothing changed after but Finish's cleaning. It can't prove whose voice it is: a computer could play a made-up voice into a mic.</p></div>
     </div>
@@ -702,11 +702,11 @@
     <header><p class="sc">When you want to keep a copy safe</p><h2>Back up</h2><span class="tag">Once a year</span></header>
     <div class="step">
       <div class="note"><div class="n">1</div>
-        <h3>Copy both folders to a drive</h3>
-        <p>Plug in a drive. Drag <b>Sacristy Studio</b> and <b>Cartridges</b> onto it. Do it once a year, or after recording a lot.</p>
-        <p class="alt">Sacristy Studio is the one that matters most: it holds every recording, and every cartridge can be made again from it. The apps and this page are kept on GitHub, so nothing else needs backing up.</p>
+        <h3>Copy Sacristy to a drive</h3>
+        <p>Plug in a drive. Drag the <b>Sacristy</b> folder onto it: Studio and Cartridges go together. Do it once a year, or after recording a lot.</p>
+        <p class="alt">Studio is the one that matters most: it holds every recording, and every cartridge can be made again from it. The apps and this page are kept on GitHub, so nothing else needs backing up.</p>
       </div>
-      <div class="pic"><div class="drive"><div><div class="bigfold">Sacristy Studio</div><div class="bigfold" style="margin-top:34px">Cartridges</div></div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
+      <div class="pic"><div class="drive"><div><div class="bigfold">Sacristy</div><div class="bigfold" style="margin-top:34px;opacity:.6">Studio, Cartridges</div></div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
     </div>
   </section>
 
@@ -717,14 +717,15 @@
       <section>
         <h3>What lives where</h3>
         <div class="tree">
-          <div><b>Sacristy Studio</b><span>in iCloud Drive: yours alone</span></div>
-          <div class="i1"><b>READ ME FIRST</b><span>what this folder is</span></div>
-          <div class="i1"><b>Sources</b><span>each cartridge's folder: scripts, takes, pages, pictures, and its plain numbered MP3s</span></div>
-          <div class="i1"><b>Inbox</b><span>new recordings waiting; Filed keeps each original afterwards</span></div>
-          <div><b>Cartridges</b><span>in iCloud Drive: the one you share</span></div>
-          <div class="i1"><b>READ ME FIRST</b><span>how to listen, for whoever opens it</span></div>
-          <div class="i1"><b>… .verger.zip</b><span>what Verger plays, one file each</span></div>
-          <div><b>Sacristy</b><span>on GitHub: Sacristan, Verger, this page. Nothing of yours.</span></div>
+          <div><b>Sacristy</b><span>wherever you chose, often iCloud Drive: holds the two</span></div>
+          <div class="i1"><b>Studio</b><span>yours alone</span></div>
+          <div class="i2"><b>READ ME FIRST</b><span>what this folder is</span></div>
+          <div class="i2"><b>Sources</b><span>each cartridge's folder: scripts, takes, pages, pictures, and its plain numbered MP3s</span></div>
+          <div class="i2"><b>Inbox</b><span>new recordings waiting; Filed keeps each original afterwards</span></div>
+          <div class="i1"><b>Cartridges</b><span>the one you share</span></div>
+          <div class="i2"><b>READ ME FIRST</b><span>how to listen, for whoever opens it</span></div>
+          <div class="i2"><b>… .verger.zip</b><span>what Verger plays, one file each</span></div>
+          <div><b>The apps</b><span>on GitHub: Sacristan, Verger, this page. Nothing of yours.</span></div>
         </div>
       </section>
       <section>
@@ -736,13 +737,14 @@
           <li><b>The quality report says redo a part:</b> redo it, then Finish again.</li>
           <li><b>A sound under your voice:</b> Finish can't take that out. Redo the part.</li>
           <li><b>The mic is silent:</b> pick your mic in Chrome's pop-up. A laptop's own mic is off with the lid closed.</li>
-          <li><b>Sacristan says a folder isn't your studio:</b> press Open my folders and pick Sacristy Studio, the one with Sources in it.</li>
+          <li><b>Sacristan says a folder isn't your studio:</b> press Open my folders and pick your studio folder, the one with Sources in it.</li>
+          <li><b>Sacristan can't find a folder you moved or renamed:</b> press Open my folders and pick it in its new place.</li>
           <li><b>The move says some files are still in iCloud:</b> in Finder, right-click the folder and choose Download Now, then Check again.</li>
         </ul>
       </section>
       <section>
         <h3>Play on any other player</h3>
-        <p>Every cartridge also has plain numbered MP3s, in <b>Sacristy Studio › Sources ›</b> the cartridge <b>› … - MP3s</b>. Copy that folder onto a car stick, an MP3 player or any phone. They play in order. There is no daily lock there.</p>
+        <p>Every cartridge also has plain numbered MP3s, in <b>Studio › Sources ›</b> the cartridge <b>› … - MP3s</b>. Copy that folder onto a car stick, an MP3 player or any phone. They play in order. There is no daily lock there.</p>
         <p>A .verger.zip is an ordinary zip too: its audio folder holds the MP3s, and verger.json lists the order.</p>
       </section>
       <section>

@@ -1,4 +1,4 @@
-/* ---------- READ ME FIRST.txt, the one plain file at the top of Cartridges (and of Sacristy Studio, its own) ----------
+/* ---------- READ ME FIRST.txt, the one plain file at the top of Cartridges (and of the studio folder, its own) ----------
    When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
    anyone who finds the folder, years from now and with no apps, can tell what is in it. It writes that one file only
    when it has changed, and nothing else: the Cartridges folder holds the cartridges and their sources, never app code.

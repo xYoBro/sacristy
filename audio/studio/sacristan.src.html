@@ -562,7 +562,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <button id="inboxBtn" class="btn">Inbox</button>
     <a class="skip hidden" id="otherLib" style="margin:0 0 0 auto">Open another folder</a>
   </div>
-  <p class="small faint hm-note">Open your folders, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in Sacristy Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+  <p class="small faint hm-note">Open your folders, then pick a cartridge. Its page shows how it's built and what to do next. Your work is saved as you go in your studio folder, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
 
   <section class="rite">
     <header><p class="sc r">Each time, before you read</p><span>Core</span></header>
@@ -750,7 +750,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">New recordings go in <span class="libname">Sacristy Studio</span> › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
+  <p class="small faint" style="margin-top:18px">New recordings go in <span class="libname">Studio</span> › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
 </div>
 
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
@@ -792,7 +792,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     </details>
   </div>
   </div>
-  <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Sacristy Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Sacristy Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+  <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
 </div>
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
@@ -1297,7 +1297,7 @@ async function openCartridge(h) {
   if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
   return true;
 }
-// The folder the reader picked: the studio (Sacristy Studio, or before the split Cartridges with Sources in it),
+// The folder the reader picked: the studio (Studio, or before the split Cartridges with Sources in it),
 // Cartridges itself (then the studio Sacristan already knows opens), or one cartridge folder on its own.
 // Resolves to the cartridge to open, or shows a choice when the library holds several.
 async function openPicked(picked) {
@@ -1308,9 +1308,9 @@ async function openPicked(picked) {
     if (await fdLooksLikeOut(picked)) {
       const known = await kv.get("lib").catch(() => null);
       if (known && await fdIsStudio(known) && await fdOk(known, true) && !(await fdOutWhy(picked, known))) { await kv.set("out", picked); return openPicked(known); }
-      return say(`“${picked.name}” is the folder you share, with the finished cartridges. Open ${FD.studio}, where your work is kept.`);
+      return say(`“${picked.name}” is the folder you share, with the finished cartridges. Open your studio folder, where your work is kept.`);
     }
-    return say(`“${picked.name}” isn't your studio folder. Open ${FD.studio}, the folder with Sources in it (before the move, that's ${FD.out}).`);
+    return say(`“${picked.name}” isn't your studio folder. Open your studio folder, the one with Sources in it (before the move, that's ${FD.out}).`);
   }
   if (await oldLayout(picked)) return say(`“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`);
   await fdUseLib(picked, true);
@@ -1367,7 +1367,7 @@ async function boot() {
       } catch (e) {
         // the folder was renamed or moved: ask for it once more
         $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders";
-        toast(`Couldn't find your ${FD.studio} folder. Press Open my folders and pick it again.`);
+        toast(`Couldn't open ${lib.name}. If you moved or renamed it, press Open my folders and pick it in its new place.`);
       }
       finally { state.busy = false; }
     };
@@ -2043,7 +2043,7 @@ th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
 // The same MP3s as plain numbered folders, for any player, now or in fifty years: sorted by name, they play in order.
-// Sacristy Studio › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
+// Studio › Sources › <cartridge> › <title> - MP3s › 01 <group> › 001 <step>.mp3, with the MP3s' own tags.
 const plainMP3s = (title) => `${plainName(title)} - MP3s`;   // the plain copy's folder, beside the cartridge's takes
 const plainName = (x) => String(x).replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
 function plainPath(sid) {

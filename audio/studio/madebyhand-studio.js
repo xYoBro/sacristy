@@ -1,7 +1,7 @@
 /* Made by hand, in the studio: Sacristan keeps the record (madebyhand.js) as it records, finishes and packs.
    It never stands in the way: every line is written in the background, one at a time, and if this browser
    can't sign (no Web Crypto) or the folder can't be written, the recording goes on exactly as before.
-   The record lives beside the takes: Sacristy Studio › Sources › <cartridge> › Made by hand › log.jsonl.
+   The record lives beside the takes: Studio › Sources › <cartridge> › Made by hand › log.jsonl.
    A cartridge with no record (nothing recorded in Sacristan since the record began) packs exactly as before. */
 const MBH = (() => {
   "use strict";

@@ -299,13 +299,13 @@ $("whShape").onclick = () => { if (!WH.running) { whv.place = "shape"; openWhole
 $("whInbox").onclick = () => { if (!WH.running) { WH.back = "whole"; openInbox(); } };
 
 /* ---------- the Inbox: Cartridges › Inbox, at the top, beside READ ME FIRST ---------- */
-// The studio folder (Sacristy Studio, or before the move Cartridges), asked for once if Sacristan doesn't know it yet.
+// The studio folder (Studio, or before the move Cartridges), asked for once if Sacristan doesn't know it yet.
 async function whLib() {
   let lib = state.lib || await kv.get("lib").catch(() => null);
   try { if (lib && (await lib.queryPermission({ mode: "readwrite" })) !== "granted" && (await lib.requestPermission({ mode: "readwrite" })) !== "granted") lib = null; } catch (e) { lib = null; }
   if (!lib || !(await hasDir(lib, "Sources"))) {
     try { lib = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
-    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick ${FD.studio}, the one with Sources in it. New here? Make your two folders on Home first.`); return null; }
+    if (!(await hasDir(lib, "Sources"))) { toast(`“${lib.name}” isn't your studio folder. Pick your studio folder, the one with Sources in it. New here? Press Choose where on Home first.`); return null; }
     if (await oldLayout(lib)) { toast(`“${lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.`); return null; }
   }
   await fdUseLib(lib, true);

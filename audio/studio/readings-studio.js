@@ -2,7 +2,7 @@
    No mic, no takes. One button: every recording is finished once (the same cleanup as a recorded day, tuned for a
    reading: Finish.chapter), written as a plain MP3, then the cartridge is packed for Verger. It can stop and carry on:
    Finished/finished.json remembers what is done, and a recording is done again only if its file changed.
-   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Sacristy Studio › Sources › <cartridge> › <title> - MP3s,
+   The reader's recordings are only ever read. What Sacristan writes: the finished MP3s (Studio › Sources › <cartridge> › <title> - MP3s,
    whether the library or the cartridge folder alone was opened), Finished/finished.json, Finished/Quality report.html,
    and the packed cartridge (at the top of Cartridges). */
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };

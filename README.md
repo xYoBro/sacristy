@@ -102,7 +102,7 @@ As you record, Sacristan keeps a signed record of how each recording came to be,
 see it was read aloud by a person, not made up by a machine. Nothing about recording changes: you still press the
 space bar, and the record is written in the background.
 
-**What it writes.** One plain text file per cartridge, `Sacristy Studio › Sources › <cartridge> › Made by hand ›
+**What it writes.** One plain text file per cartridge, `Studio › Sources › <cartridge> › Made by hand ›
 log.jsonl`, one line per thing that happened: the room tone at the start of a sitting, each take as it's saved
 (when it started and stopped, the input's name, the words it reads and a print of its sound), each take set aside,
 each step started over, what Finish did to make the MP3, and each packing. Every line carries the SHA-256 of the

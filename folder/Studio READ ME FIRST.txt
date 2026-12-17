@@ -16,8 +16,8 @@ What is here:
   - A .txt file with the same name as a recording holds its words. It goes wherever the recording goes.
 
 New recordings go in Inbox:
-  - Mac: drag them into Sacristy Studio > Inbox. A folder of them is filed together.
-  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Sacristy Studio > Inbox.
+  - Mac: drag them into the Inbox in this folder. A folder of them is filed together.
+  - iPhone (Voice Memos): Share > Save to Files, then find this folder and its Inbox.
 
 To record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and
 pick this folder. How everything works: xyobro.github.io/sacristy.

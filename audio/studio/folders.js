@@ -1,12 +1,14 @@
-/* ---------- Two folders: Cartridges to share, Sacristy Studio to work in ----------
+/* ---------- Two folders: Cartridges to share, the studio to work in ----------
    Cartridges is the folder the family has: READ ME FIRST.txt and the .verger.zip files, nothing else.
-   Sacristy Studio is the maker's own: Sources (every cartridge's working files) and Inbox (new recordings).
+   The studio is the maker's own: Sources (every cartridge's working files) and Inbox (new recordings).
+   Someone new presses once: Sacristan makes a Sacristy folder holding Studio and Cartridges, side by side.
+   Any name works after that: every message uses the folders' own names.
    Before the two were split, Cartridges held both. Sacristan still opens it that way (state.out is then the same
    folder) and offers, on Home, to move the working files out. Files move only on that one press: each is copied,
    read back and compared byte for byte, and the old copies are cleared only once every one has arrived.
    The studio folder is known by the first line of its READ ME FIRST.txt (folder/Studio READ ME FIRST.txt). */
 const STUDIO_README = /*STUDIO_README_TEXT*/null;
-const FD_MARK = "SACRISTY STUDIO", FD = { studio: "Sacristy Studio", out: "Cartridges" };
+const FD_MARK = "SACRISTY STUDIO", FD = { home: "Sacristy", studio: "Studio", out: "Cartridges" };
 state.out = null;   // where finished cartridges go: Cartridges, or before the split the same folder as state.lib
 
 const fdEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -57,7 +59,7 @@ async function fdOutWhy(h, studio) {
   return "";
 }
 async function fdStudioWhy(h, out) {
-  if (out && await fdSame(h, out)) return `That's ${out.name}. ${FD.studio} is a folder of its own: make a new one beside it.`;
+  if (out && await fdSame(h, out)) return `That's ${out.name}. The studio is a folder of its own: make a new one beside it.`;
   if (await fdIsStudio(h)) return "";   // the studio already: fine to choose again
   if (await hasDir(h, "Sources")) return `“${h.name}” already holds Sources, so it's a ${FD.out} folder from before. Open it with Open my folders, then move its working files from Home.`;
   for await (const [n] of h.entries()) if (!n.startsWith(".")) return `“${h.name}” already has things in it. Make a new, empty folder for the studio.`;
@@ -79,7 +81,7 @@ async function fdPickStudio(out) {
   return h;
 }
 
-/* ---------- the move: Sources and Inbox, from Cartridges to Sacristy Studio ---------- */
+/* ---------- the move: Sources and Inbox, from Cartridges to the studio ---------- */
 // Every file and folder under Sources and Inbox. A file still only in iCloud (.name.icloud) can't be read yet.
 async function fdSurvey(from) {
   const files = [], dirs = [], away = []; let bytes = 0;
@@ -138,13 +140,15 @@ async function fdMove(from, to, progress = () => {}) {
 const fdSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
 /* ---------- Home: the folders card (new here, or the one-time move) ---------- */
-const FD_HOW = "In the window that opens: go to iCloud Drive, press New Folder, type the name, then Open. When Chrome asks whether Sacristan may save there, say yes.";
+// How to make a folder in Chrome's window, said for wherever the other folder is.
+const fdHow = (near) => `In the window that opens, go to the folder that holds ${near}, press New Folder, name it, then press Open. When Chrome asks whether Sacristan may save there, say yes.`;
 async function fdHome() {
   const box = $("fdBox"); if (!box) return;
   box.replaceChildren(); box.classList.add("hidden");
   const lib = state.lib || await kv.get("lib").catch(() => null);
   if (!lib) return fdNewCard(box);
-  if (!(await fdOk(lib, false))) return;   // Chrome asks again on Open my folders
+  // Chrome asks again for the folder each time Sacristan opens. A move still to do is shown anyway, one press from going on.
+  if (!(await fdOk(lib, false))) { if (await kv.get("moveDue").catch(() => null) || !(await kv.get("out").catch(() => null))) fdAskCard(box, lib); return; }
   if (await fdIsStudio(lib)) { if (!(state.out || await fdSetOut(lib, false)) && !(await kv.get("out").catch(() => null))) fdOutCard(box, lib); return; }
   if (await hasDir(lib, "Sources")) fdMoveCard(box, lib);
 }
@@ -158,48 +162,75 @@ function fdStep(list, n, name, what) {
   body.append(b, fdEl("p", "", what)); li.append(num, body); list.append(li);
   return body;
 }
-// New on this Mac: make the two folders, one press each, then open the studio.
+// New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
-  const sec = fdCard(box, "Start here: your two folders", "Core");
-  sec.append(fdEl("p", "fd-lead", "Sacristan keeps your work in two folders, side by side in iCloud Drive. Make them once, here."));
+  const sec = fdCard(box, "Start here: your folders", "Core");
+  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Choose where it goes, and Sacristan makes all three.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
-  const s1 = fdStep(ol, 1, FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
-  const s2 = fdStep(ol, 2, FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
-  const b1 = fdEl("button", "btn primary", `Make ${FD.studio}`), b2 = fdEl("button", "btn", `Make ${FD.out}`); b2.disabled = true;
-  s1.append(b1); s2.append(b2);
-  sec.append(fdEl("p", "small faint fd-how", FD_HOW), fdEl("p", "small faint", "Already have your folders? Press Open my folders above."));
-  let studio = null;
-  b1.onclick = async () => {
-    const h = await fdPickStudio(null); if (!h) return;
-    studio = h; await fdUseLib(h, false);
-    b1.replaceWith(fdEl("p", "fd-done", `Made: ${h.name}`)); b2.disabled = false; b2.classList.add("primary");
-  };
-  b2.onclick = async () => {
-    if (!studio) return;
-    const h = await fdPickOut(); if (!h) return;
-    b2.replaceWith(fdEl("p", "fd-done", `Made: ${h.name}`));
+  fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
+  fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
+  const b = fdEl("button", "btn primary", "Choose where"); sec.append(b);
+  sec.append(fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
+    fdEl("p", "small faint", "Already have your folders? Press Open my folders above."));
+  b.onclick = async () => {
+    let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
+    const made = await fdMakeHome(picked); if (!made) return;
+    b.replaceWith(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
     toast("Your folders are ready. Start with + New cartridge.");
     setTimeout(() => fdHome(), 1200);
   };
 }
+const fdEmpty = async (h, keep = []) => { for await (const [n] of h.entries()) if (!n.startsWith(".") && !keep.includes(n)) return false; return true; };
+// The picked folder becomes Sacristy if it's empty; otherwise Sacristy is made inside it. Then Studio and Cartridges.
+async function fdMakeHome(picked) {
+  const no = (msg) => { toast(msg); return null; };
+  try {
+    if (await fdIsStudio(picked) || await hasDir(picked, "Sources")) return no(`“${picked.name}” is already a studio folder. Press Open my folders and pick it.`);
+    if (await fdLooksLikeOut(picked)) return no(`“${picked.name}” is a ${FD.out} folder. Pick the folder it's in, or an empty one.`);
+    const home = (await fdEmpty(picked)) ? picked : await picked.getDirectoryHandle(FD.home, { create: true });
+    if (!(await fdEmpty(home, [FD.studio, FD.out]))) return no(`“${picked.name}” already has a ${FD.home} folder with other things in it. Pick an empty folder instead.`);
+    const studio = await home.getDirectoryHandle(FD.studio, { create: true });
+    if (!(await fdIsStudio(studio)) && !(await fdEmpty(studio))) return no(`“${home.name} › ${studio.name}” already has things in it. Pick an empty folder instead.`);
+    const out = await home.getDirectoryHandle(FD.out, { create: true });
+    const why = await fdOutWhy(out, studio); if (why) return no(why);
+    await studio.getDirectoryHandle("Sources", { create: true }); await whInboxDir(studio);
+    if (!(await fdIsStudio(studio))) await fdWrite(studio, "READ ME FIRST.txt", STUDIO_README);
+    await fdUseLib(studio, false);
+    state.out = out; await kv.set("out", out);
+    await refreshReadme(out, true).catch(() => {});
+    return { home, studio, out };
+  } catch (e) { return no(`Couldn't make the folders there: ${e.message || e}. Pick another place.`); }
+}
 // The studio is known, the Cartridges folder isn't yet.
 function fdOutCard(box, lib) {
   const sec = fdCard(box, `One more: your ${FD.out} folder`, "Core");
-  sec.append(fdEl("p", "fd-lead", `Finished cartridges go to ${FD.out}, the folder you share with family. Make it beside ${lib.name}, or pick it if you have it.`));
-  const b = fdEl("button", "btn primary", `Choose ${FD.out}`); sec.append(b, fdEl("p", "small faint fd-how", FD_HOW));
+  sec.append(fdEl("p", "fd-lead", `Finished cartridges go to a ${FD.out} folder, the one you share with family. Make it next to ${lib.name}, not inside it, or pick it if you have one.`));
+  const b = fdEl("button", "btn primary", `Choose ${FD.out}`); sec.append(b, fdEl("p", "small faint fd-how", fdHow(lib.name)));
   b.onclick = async () => { if (await fdPickOut()) { toast(`${FD.out} is set. Finished cartridges go there.`); fdHome(); } };
 }
 // Before the split: one folder holds everything. The move, explained, then one press.
+// The folder is known but Chrome hasn't let Sacristan back in since it opened: one press asks, then the right card shows.
+function fdAskCard(box, lib) {
+  const sec = fdCard(box, "Your folders: one step left", "Core");
+  sec.append(fdEl("p", "fd-lead", `Chrome asks again each time Sacristan opens. Let it back into ${lib.name} to see what's left to set up.`));
+  const b = fdEl("button", "btn primary", `Open ${lib.name}`); sec.append(b);
+  b.onclick = async () => {
+    let ok = false; try { ok = await fdOk(lib, true) && (await hasDir(lib, "Sources") || await fdIsStudio(lib)); } catch (e) {}
+    if (!ok) { toast(`Couldn't open ${lib.name}. If you moved or renamed it, press Open my folders and pick it in its new place.`); return; }
+    await fdUseLib(lib, false); fdHome();
+  };
+}
 function fdMoveCard(box, from) {
   const sec = fdCard(box, "Move your working files out of " + from.name, "One time");
-  sec.append(fdEl("p", "fd-lead", `${from.name} holds your working files, Sources and Inbox, beside the cartridges your family sees. Move them to a folder of their own, ${FD.studio}, that only you have. The cartridges and READ ME FIRST stay where they are, and its sharing doesn't change.`));
+  sec.append(fdEl("p", "fd-lead", `${from.name} holds your working files, Sources and Inbox, beside the cartridges your family sees. Move them into a studio folder of their own, that only you have. The cartridges and READ ME FIRST stay where they are, and its sharing doesn't change.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
-  const s1 = fdStep(ol, 1, `Make ${FD.studio}`, "A new, empty folder beside " + from.name + ", not inside it. " + FD_HOW);
+  const s1 = fdStep(ol, 1, "Choose a studio folder", `A new, empty folder next to ${from.name}, not inside it. Any name works: ${FD.studio} is a good one. ` + fdHow(from.name));
   const s2 = fdStep(ol, 2, "Move the files", "Each file is copied, read back and compared. Only when every one has arrived are the old copies cleared.");
-  const b1 = fdEl("button", "btn primary", `Make ${FD.studio}`), out = fdEl("div", "fd-out"); s1.append(b1); s2.append(out);
+  const b1 = fdEl("button", "btn primary", "Choose the studio folder"), out = fdEl("div", "fd-out"); s1.append(b1); s2.append(out);
+  kv.set("moveDue", from.name).catch(() => {});
   b1.onclick = async () => {
     const to = await fdPickStudio(from); if (!to) return;
-    b1.replaceWith(fdEl("p", "fd-done", `Made: ${to.name}`));
+    b1.replaceWith(fdEl("p", "fd-done", `Studio folder: ${to.name}`));
     await fdReady(out, from, to);
   };
 }
@@ -228,7 +259,7 @@ async function fdReady(out, from, to) {
       out.replaceChildren(fdEl("p", "result bad", `${fmtN(r.bad.length)} ${r.bad.length === 1 ? "file" : "files"} didn't arrive, so nothing was cleared from ${from.name}: ${r.bad.slice(0, 3).join("; ")}${r.bad.length > 3 ? "…" : ""}. Your files are all still there. Press Try the move again; files that arrived are left as they are.`), again);
       again.onclick = () => fdReady(out, from, to); return;
     }
-    await kv.set("lib", to); await kv.set("out", from); state.lib = to; state.out = from;
+    await kv.set("lib", to); await kv.set("out", from); await kv.set("moveDue", null); state.lib = to; state.out = from;
     await refreshReadme(from, true).catch(() => {});
     const open = fdEl("button", "btn primary", `Open ${to.name}`);
     out.replaceChildren(fdEl("p", "result good", r.left.length
