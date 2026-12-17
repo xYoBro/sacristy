@@ -238,6 +238,17 @@ title, readings, a tab between), the earlier file in Source › Older versions. 
 its books and days, so a chapter heard anywhere is ticked everywhere; a divided chapter plays the pieces it covers.
 Until a listener has played anything from the shelf, Verger opens it on **Start here**: the first entry of the
 first list, so put the best way in at the top.
+
+**Pictures** (optional). A reading cartridge can carry one picture for each book and one for itself, all by one artist
+so they look like one set. In the Director's view press **Pictures**: write the artist (for the Bible, Gustave Doré's
+engravings) and **Copy the prompt** for an LLM, which suggests one public-domain picture from Wikimedia Commons for each
+book, with a reason. Paste its whole answer back and press **Use these**; each book shows as a card to keep or
+**Change** (paste another Commons page, or choose a picture from this Mac). **By hand**, at the bottom, walks through it
+without an LLM. **Get the pictures** fetches only pictures marked public domain or CC0, and turns anything else away
+with the reason. They're kept in `Source/pictures.tsv` (book, title, file, why, artist, year, licence, source, focus)
+and `Source/Pictures/`; pack the cartridge again to put them in it. On the phone a book's picture shows at the top of
+its page, in the player's circle and on the lock screen; a book without one uses the cartridge's. A cartridge without
+pictures looks exactly as before. Only reading cartridges have Pictures for now.
 With lists, the shelf stands behind two doors, **Selections** (the lists) and **Every book** (the books in order),
 each list or group of books folded to one row. A chapter recorded in pieces counts as one chapter there.
 To change them, open the director's view › **The cartridge itself** › **The Books tab**: which door comes first, each

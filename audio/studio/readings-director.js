@@ -22,7 +22,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -81,6 +81,13 @@ async function rdvState() {
   st.append(b);
 }
 
+// The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
+function rdvPicCtx() {
+  return { title: RD.cart.title, unit: "book", units: "books",
+    names: () => RD.r.books.filter((b) => RD.r.recordings.some((x) => x.b === b)).map((b) => b.name),
+    render: () => rdvRender(), saved: (t) => { RD.text.pictures = t; }, busy: (on) => { rdv.busy = on; } };
+}
+
 /* ---------- the rail: every list ---------- */
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
@@ -113,6 +120,8 @@ function rdvRail() {
   const it = dvEl("div", "grp"); it.style.marginTop = "26px";
   const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
   cr.onclick = go("cart", () => {}); it.append(cr);
+  const pr = dvEl("div", "srow plain" + (rdv.view === "pics" ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  pr.onclick = go("pics", () => { PIC.edit = null; }); it.append(pr);
   const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
   lr.onclick = go("llm", () => {}); it.append(lr);
   it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);

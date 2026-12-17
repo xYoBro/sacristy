@@ -303,6 +303,21 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .muted{color:var(--soft)}
 #director .rbox .edlabel small,#director .piece .edlabel small{display:block;font-size:12px;margin-top:3px}
 #director .rbox select.dv-input{margin-top:4px}
+#director .pic-ask .dv-input{margin:0 0 4px}#director #picPrompt,#director #picAnswer{font:13px/1.5 ui-monospace,Menlo,monospace}
+#director .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+#director .pic-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+#director .pic-card.none{border-style:dashed}
+#director .pic-img{height:170px;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px;text-align:center;padding:0}
+#director .pic-img img{width:100%;height:100%;object-fit:cover;display:block}
+#director .pic-img.gone{color:var(--bad)}
+#director .pic-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+#director .pic-for{font-weight:600;font-size:15px}#director .pic-title{font-size:13px;color:var(--soft)}
+#director .pic-why{font:italic 14px/1.4 var(--serif);color:var(--ink);margin-top:2px}
+#director .pic-st{font-size:12px;color:var(--faint);margin-top:auto;padding-top:6px}#director .pic-st .ok{color:var(--good)}#director .pic-st .bad{color:var(--bad)}
+#director .pic-acts{display:flex;gap:14px;font-size:13px}#director .pic-acts .e{cursor:pointer;color:var(--accent);text-decoration:none}
+#director .pic-ed{grid-column:1/-1;margin:0 12px 12px}#director .pic-ed .dv-input{margin:0 0 4px;width:100%}
+#director .pic-ed .edrow{flex-wrap:wrap}#director .pic-focus{display:block;max-width:100%;max-height:360px;cursor:crosshair;border-radius:6px;margin-top:4px}
+#director .pic-go{margin-top:20px;gap:10px}#director .pic-hand{margin:0;padding-left:20px;color:var(--soft);line-height:1.6}
 #director .whv-recs{margin-top:4px}#director .whv-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg)}
 #director .whv-rec{display:block;font-size:14px;padding:3px 0;color:var(--ink)}#director .whv-recs .dv-input{margin-bottom:6px}
 #director .r .v b{font-weight:600}
@@ -3601,6 +3616,215 @@ const Readings = (() => {
 })();
 if (typeof module !== "undefined") module.exports = Readings;
 
+// Pictures: one picture for each book (or section, or day) of a cartridge, all by one artist, and one for the
+// cartridge itself. Verger shows the one now playing inside the player's ring and on the lock screen, and a book's
+// picture at the top of its page (verger/FORMAT.md, Pictures).
+// A cartridge keeps its choices in Source/pictures.tsv, one row a picture:
+//   for       what it's for: a book's name as the shelf shows it, a group's or a day's title, or "Cartridge"
+//   picture   the picture's own name, like "The Creation of Light"
+//   file      where it comes from: a Wikimedia Commons file name (File:… or a link to its page), or a picture
+//             file in Source/Pictures chosen by hand
+//   why       one line on why this picture fits
+//   artist, year, licence, source   filled in when the picture is fetched (or by hand)
+//   focus     where to centre the square crop, as "x% y%" (left out: the middle, a little above centre)
+// The fetched pictures are kept in Source/Pictures as <id>.jpg and <id>-square.jpg; packing adds them as
+// pictures/<id>.jpg. Only a picture whose licence says public domain (or CC0) is fetched from Commons.
+// No browser APIs here, so it runs in Node too (test/pictures.test.js).
+const Pictures = (() => {
+  const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus"];
+  const HEAD = "# One picture for each book, all by one artist. The Pictures page in the director's view keeps this file.\n" +
+    "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\n";
+  const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
+  const COVER = /^(the )?cartridge$|^cover$/;
+  const isCover = (f) => COVER.test(norm(f));
+  const slug = (s) => norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "picture";
+  const idOf = (row) => (isCover(row.for) ? "cartridge" : slug(row.for));
+  // A Commons file name from whatever was pasted: "File:Name.jpg", "Name.jpg", a link to its page or to the file itself.
+  function commonsName(x) {
+    let s = String(x || "").trim().replace(/^<|>$/g, "");
+    if (!s) return "";
+    const m = s.match(/commons\.(?:m\.)?wikimedia\.org\/wiki\/(?:File|Image):([^?#]+)/i) || s.match(/upload\.wikimedia\.org\/.+\/(?:\d+px-)?([^/?#]+\.(?:jpe?g|png|tiff?|gif|webp))$/i);
+    if (m) { try { s = decodeURIComponent(m[1]); } catch (e) { s = m[1]; } }
+    else if (/^https?:/i.test(s)) return "";
+    s = s.replace(/^(?:File|Image)\s*:\s*/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+    return /\.(jpe?g|png|tiff?|gif|webp)$/i.test(s) ? s : "";
+  }
+  const isOwn = (file) => /^Source\/Pictures\//.test(String(file || "")) || /^own:/i.test(String(file || ""));
+  // Licences a fetched picture may carry. Anything else (CC BY, CC BY-SA, "fair use"…) is turned away, because it
+  // either isn't free to use or asks for a credit Verger can't promise to show.
+  const FREE = /^(public domain|pd(\b|-)|cc0|cc-zero|public domain mark|pdm|no restrictions)/i;
+  const freeLicence = (s) => FREE.test(String(s || "").trim());
+  const focusOf = (s) => { const m = String(s || "").match(/^\s*(\d{1,3})\s*%?\s+(\d{1,3})\s*%?\s*$/); return m && +m[1] <= 100 && +m[2] <= 100 ? [+m[1], +m[2]] : null; };
+
+  /* ---------- the file ---------- */
+  function parse(text) {
+    const rows = [], problems = [];
+    for (const raw of String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n")) {
+      if (!raw.trim() || raw.startsWith("#")) continue;
+      const c = raw.split("\t").map((x) => x.trim());
+      const row = {}; COLS.forEach((k, i) => (row[k] = c[i] || ""));
+      if (norm(row.for) === "for" && norm(row.picture) === "picture") continue;   // a header line without its #
+      if (!row.for) { problems.push(`A row has no “for”: ${raw.slice(0, 60)}`); continue; }
+      rows.push(row);
+    }
+    const seen = new Map();
+    for (const r of rows) { const id = idOf(r); if (seen.has(id)) problems.push(`“${r.for}” has two pictures; only the first is used.`); else seen.set(id, r); }
+    return { rows: rows.filter((r, i) => rows.findIndex((x) => idOf(x) === idOf(r)) === i), problems };
+  }
+  const text = (rows) => HEAD + rows.map((r) => COLS.map((k) => String(r[k] == null ? "" : r[k]).replace(/[\t\n\r]+/g, " ").trim()).join("\t").replace(/\t+$/, "")).join("\n") + (rows.length ? "\n" : "");
+
+  /* ---------- what a cartridge can have pictures for ---------- */
+  // The names a picture can be for, in the shelf's order: { name, kind: "item"|"group"|"step", door }.
+  function targets(man) {
+    const out = [], seen = new Set();
+    const add = (name, kind, door) => { const k = norm(name); if (!name || seen.has(k)) return; seen.add(k); out.push({ name, kind, door }); };
+    const c = man.collection;
+    if (c) {
+      const books = (c.sections || []).filter((s) => s.door === "books"), rest = (c.sections || []).filter((s) => s.door !== "books");
+      for (const s of [...books, ...rest]) for (const it of s.items || []) add(it.title, "item", s.door);
+    }
+    for (const g of man.groups || []) add(g.title, "group");
+    for (const s of man.steps || []) add(s.title || s.label, "step");
+    return out;
+  }
+
+  // Put the pictures into a manifest (verger.json). have(id) says whether Source/Pictures holds that picture's files.
+  // A picture for a book also goes on each of its chapters, so a day of the year shows the book being read.
+  function attach(man, rows, have = () => true) {
+    const pics = [], problems = [], byName = new Map();
+    const c = man.collection, items = [];
+    if (c) {   // books first, so a chapter takes its book's picture before a list's
+      const books = (c.sections || []).filter((s) => s.door === "books"), rest = (c.sections || []).filter((s) => s.door !== "books");
+      for (const s of [...books, ...rest]) for (const it of s.items || []) items.push(it);
+    }
+    for (const it of items) if (!byName.has(norm(it.title))) byName.set(norm(it.title), { kind: "item", o: it });
+    for (const g of man.groups || []) if (!byName.has(norm(g.title))) byName.set(norm(g.title), { kind: "group", o: g });
+    for (const s of man.steps || []) { for (const k of [s.title, s.label]) if (k && !byName.has(norm(k))) byName.set(norm(k), { kind: "step", o: s }); }
+    const trackById = new Map((man.tracks || []).map((t) => [t.id, t]));
+    for (const r of rows) {
+      const id = idOf(r);
+      if (!have(id)) continue;
+      const cover = isCover(r.for), hit = cover ? null : byName.get(norm(r.for));
+      if (!cover && !hit) { problems.push(`Nothing in the cartridge is called “${r.for}”, so its picture is left out.`); continue; }
+      const p = { id, src: `pictures/${id}.jpg`, square: `pictures/${id}-square.jpg`, title: r.picture || undefined, artist: r.artist || undefined,
+        year: r.year || undefined, alt: r.picture ? `${r.picture}${r.artist ? `, by ${r.artist}` : ""}` : undefined, focus: focusOf(r.focus) || undefined,
+        source: r.source || (isOwn(r.file) ? "Chosen by hand" : undefined), licence: r.licence || undefined };
+      pics.push(p);
+      if (cover) { man.cover = id; continue; }
+      hit.o.picture = id;
+      if (hit.kind === "item") for (const t of hit.o.tracks || []) { const tr = trackById.get(t); if (tr && !tr.picture) tr.picture = id; }
+    }
+    if (pics.length) man.pictures = JSON.parse(JSON.stringify(pics));
+    return { manifest: man, problems, count: pics.length };
+  }
+
+  /* ---------- asking an LLM ---------- */
+  // opts: { title, names: [book names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  function prompt(opts) {
+    const only = opts.only && opts.only.length ? opts.only : null, names = only || opts.names;
+    const artist = (opts.artist || "").trim();
+    const kept = (opts.rows || []).filter((r) => commonsName(r.file) && !(only || []).some((n) => norm(n) === norm(r.for)));
+    const lines = [
+      `I'm making “${opts.title}”, a set of recordings my children will listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays and larger at the top of its page. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
+      "",
+      artist ? `Use only works by ${artist}, from one series if you can, so every picture matches.` : "Choose one artist (or one series of engravings or paintings) for the whole set and keep to it, so every picture matches. Name the artist in every row.",
+      "Rules:",
+      "- Only pictures that are truly in the public domain (the artist died more than 100 years ago, or the file is marked CC0), and only files on Wikimedia Commons.",
+      "- Give each file name exactly as Wikimedia Commons spells it, with its ending (.jpg, .png, .tif). Don't guess at a name: if you aren't sure one exists, choose another you are sure of.",
+      "- Choose the scene that best carries the heart of each one (what it is about, not only its most famous story), and avoid gore or frightening scenes.",
+      "- No picture twice." + (kept.length ? " These are already used, so don't use them again: " + kept.map((r) => r.file).join("; ") + "." : ""),
+      "- One line of why for each: what the picture shows and why it fits, in plain words.",
+      ...(opts.want ? ["", `Also: ${opts.want}`] : []),
+      "",
+      "Answer with only these lines, one a row, the parts separated by tabs:",
+      "for\tpicture\tfile\twhy\tartist\tyear",
+      "Write “for” exactly as listed below. The picture is the work's own title, the file is the Commons file name, the year is when it was made.",
+      ...(only ? [] : ["Add one more row whose “for” is Cartridge: the one picture for the whole set, shown as its cover."]),
+      "",
+      `${only ? "Choose a picture for" : "The " + (opts.units || "books") + ", in order"}:`,
+      ...names.map((n) => n),
+    ];
+    return lines.join("\n");
+  }
+
+  // The LLM's answer, however it came back (tabs, pipes, a markdown table, inside a code block). names: what it may
+  // be for. Returns { rows, problems, summary }.
+  function readAnswer(raw, names = [], opts = {}) {
+    const problems = [], rows = [];
+    const want = new Map(names.map((n) => [norm(n), n]));
+    for (let l of String(raw || "").replace(/\r\n?/g, "\n").split("\n")) {
+      l = l.trim();
+      if (!l || /^```/.test(l) || /^\|?\s*:?-{3,}/.test(l)) continue;
+      let c = l.includes("\t") ? l.split("\t") : l.includes("|") ? l.replace(/^\||\|$/g, "").split("|") : null;
+      if (!c || c.length < 3) continue;
+      c = c.map((x) => x.trim().replace(/^\*\*|\*\*$/g, "").replace(/^`|`$/g, "").trim());
+      if (norm(c[0]) === "for") continue;
+      const f = c[0], cover = isCover(f), known = want.get(norm(f));
+      if (!cover && !known) { problems.push(`“${f}” isn't one of the names asked for.`); continue; }
+      const file = commonsName(c[2]);
+      if (!file) { problems.push(`${f}: “${c[2]}” isn't a Wikimedia Commons file name.`); continue; }
+      rows.push({ for: cover ? "Cartridge" : known, picture: c[1] || "", file: `File:${file}`, why: c[3] || "", artist: c[4] || "", year: (c[5] || "").replace(/[^\d–-]/g, "") });
+    }
+    const files = new Map();
+    for (const r of rows) { const k = norm(r.file); if (files.has(k)) problems.push(`${r.for} uses the same picture as ${files.get(k)}.`); else files.set(k, r.for); }
+    const got = new Set(rows.map((r) => norm(r.for)));
+    const missing = names.filter((n) => !got.has(norm(n)));
+    const artists = new Set(rows.map((r) => norm(r.artist)).filter(Boolean));
+    if (artists.size > 1 && !opts.mixed) problems.push(`The pictures are by ${artists.size} artists (${[...artists].join(", ")}); ask for one artist throughout.`);
+    if (!rows.length && !problems.length) problems.push("No rows could be read. Paste the LLM's whole answer.");
+    const summary = rows.length ? `${rows.length} picture${rows.length > 1 ? "s" : ""}${missing.length ? `; none yet for ${missing.length <= 4 ? missing.join(", ") : missing.length + " more"}` : ""}.` : "";
+    return { rows, problems, missing, summary };
+  }
+
+  // Rows from an answer laid over the rows kept: the answer's rows replace those for the same thing; fetched
+  // details (licence, source) of a row stay only if its file stayed the same.
+  function merge(kept, fresh) {
+    const out = kept.slice(), at = new Map(out.map((r, i) => [idOf(r), i]));
+    for (const r of fresh) {
+      const i = at.get(idOf(r));
+      if (i == null) { at.set(idOf(r), out.length); out.push(r); continue; }
+      const old = out[i];
+      out[i] = norm(old.file) === norm(r.file) ? Object.assign({}, old, { why: r.why || old.why, picture: r.picture || old.picture }) : Object.assign({}, r, { focus: "" });
+    }
+    return out;
+  }
+  // Rows in the order of names, the cover first, anything else after.
+  function order(rows, names) {
+    const pos = new Map(names.map((n, i) => [norm(n), i + 1]));
+    return rows.slice().sort((a, b) => (isCover(a.for) ? 0 : pos.get(norm(a.for)) || 1e6) - (isCover(b.for) ? 0 : pos.get(norm(b.for)) || 1e6));
+  }
+
+  /* ---------- Wikimedia Commons ---------- */
+  // One request for up to 40 files: its thumbnail address at width w, its licence, artist, date and page.
+  const API = "https://commons.wikimedia.org/w/api.php";
+  function infoUrl(files, w = 1280) {
+    const titles = files.map((f) => "File:" + commonsName(f)).join("|");
+    return `${API}?action=query&format=json&formatversion=2&origin=*&prop=imageinfo&iiprop=url|extmetadata|size&iiextmetadatafilter=LicenseShortName|Artist|DateTimeOriginal|ObjectName|Copyrighted&iiurlwidth=${w}&titles=${encodeURIComponent(titles)}`;
+  }
+  const strip = (h) => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+  // The API's answer → Map(Commons name → { thumb, page, licence, free, artist, year, missing })
+  function readInfo(json) {
+    const out = new Map(), q = (json && json.query) || {}, alias = new Map();
+    for (const n of q.normalized || []) alias.set(n.to, n.from);
+    for (const p of q.pages || []) {
+      const name = String(p.title || "").replace(/^File:/, ""), from = alias.get(p.title);
+      const key = from ? commonsName(from) : name;
+      if (p.missing || !p.imageinfo || !p.imageinfo.length) { out.set(key, { missing: true }); continue; }
+      const ii = p.imageinfo[0], md = ii.extmetadata || {}, v = (k) => strip(md[k] && md[k].value);
+      const licence = v("LicenseShortName"), year = (v("DateTimeOriginal").match(/\b(1\d{3}|20\d{2})\b/) || [])[1] || "";
+      out.set(key, { thumb: ii.thumburl || ii.url, page: ii.descriptionurl || `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name.replace(/ /g, "_"))}`,
+        licence, free: freeLicence(licence) && v("Copyrighted").toLowerCase() !== "true", artist: v("Artist").replace(/\s*\(.*$/, ""), year, width: ii.width, height: ii.height });
+    }
+    return out;
+  }
+  // A small picture straight from Commons, for looking before anything is fetched (an <img>, no permission needed).
+  const preview = (file, w = 330) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}?width=${w}`;
+  const pageOf = (file) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}`;
+
+  return { COLS, HEAD, parse, text, slug, idOf, isCover, commonsName, isOwn, freeLicence, focusOf, targets, attach, prompt, readAnswer, merge, order, infoUrl, readInfo, preview, pageOf };
+})();
+if (typeof module !== "undefined") module.exports = Pictures;
+
 </script>
 <script>
 /* ---------- the one cartridge file: cartridge.json, version 2 ----------
@@ -6380,7 +6604,8 @@ const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s 
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
 // What the cartridge is made from besides the recordings: a change here means it should be packed again.
-const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : [])]));
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
+  ...(RD.text.pictures && RD.text.pictures.trim() ? [RD.text.pictures, [...PIC.have].sort().join(",")] : [])]));   // its pictures, once it has any
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
@@ -6399,6 +6624,7 @@ async function rdList(h, base) {   // every audio file under the recordings fold
 // Called by openCartridge when cartridge.json has a "readings" section.
 async function openReadings(h, cj) {
   if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "BIB".`), { cartridge: true });
+  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.answer = ""; PIC.artist = ""; for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();   // another cartridge's pictures
   RD.cart = Object.assign({ pace: "daily", words: { step: "Day", steps: "Days", group: "Period", groups: "Periods" }, kbps: 64 }, cj);
   state.root = h; state.readings = true;
   DATA = { title: cj.title }; CART = RD.cart; W = Object.assign({ step: "Day", steps: "Days", group: "Period", groups: "Periods" }, cj.words); T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
@@ -6412,7 +6638,9 @@ async function openReadings(h, cj) {
 async function rdResolve() {
   const R = RD.cart.readings;
   RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
-    lists: await rdText(rdListsPath()).catch(() => "") };   // optional: lists that open the shelf (the director's view keeps them)
+    lists: await rdText(rdListsPath()).catch(() => ""),   // optional: lists that open the shelf (the director's view keeps them)
+    pictures: await rdText(PIC.path).catch(() => "") };   // optional: a picture for each book (pictures-studio.js)
+  await picLoad();
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
@@ -6617,6 +6845,7 @@ async function rdPack(say) {
   DISC_TIDIED = [];
   const done = rdDone(), man = Readings.manifest(RD.cart, RD.r, done);
   man.version = new Date().toISOString().slice(0, 10);
+  const pics = await picPack(man);   // its pictures, if it has any: in verger.json, and their files after the recordings
   const home = await rdOut(), byId = {};
   for (const rec of RD.r.recordings) if (rdIsDone(rec)) for (const p of RD.log.recordings[rec.key].pieces) byId[p.id] = p;
   // the year as playlists beside the book folders, for a plain player
@@ -6644,12 +6873,13 @@ async function rdPack(say) {
       await add(t.src, data, data.length, crc, 0);
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(man.tracks.length)}`, i / man.tracks.length);
     }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, RD.cart, DISC_NAME); } catch (e) {}
   RD.packed = rdMadeOf(); try { await kv.set(`rdpacked:${state.root.name}`, RD.packed); } catch (e) {}
-  return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off };
+  return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off, pictures: (man.pictures || []).length, pictureNotes: pics.problems };
 }
 
 /* ---------- one page to check instead of listening to 89 hours ---------- */
@@ -6765,7 +6995,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport();
     const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.`, failed ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {
@@ -6802,7 +7032,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -6861,6 +7091,13 @@ async function rdvState() {
   st.append(b);
 }
 
+// The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
+function rdvPicCtx() {
+  return { title: RD.cart.title, unit: "book", units: "books",
+    names: () => RD.r.books.filter((b) => RD.r.recordings.some((x) => x.b === b)).map((b) => b.name),
+    render: () => rdvRender(), saved: (t) => { RD.text.pictures = t; }, busy: (on) => { rdv.busy = on; } };
+}
+
 /* ---------- the rail: every list ---------- */
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
@@ -6893,6 +7130,8 @@ function rdvRail() {
   const it = dvEl("div", "grp"); it.style.marginTop = "26px";
   const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
   cr.onclick = go("cart", () => {}); it.append(cr);
+  const pr = dvEl("div", "srow plain" + (rdv.view === "pics" ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  pr.onclick = go("pics", () => { PIC.edit = null; }); it.append(pr);
   const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
   lr.onclick = go("llm", () => {}); it.append(lr);
   it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);
@@ -7351,6 +7590,325 @@ function rdvLlmSheet() {
   };
   row.append(use); box2.append(ans, chk, err, row);
   paintPrompt(); paintCheck();
+}
+
+/* ---------- Pictures: one picture for each book, by one artist, chosen with an LLM or by hand (pictures.js) ----------
+   A page of the director's view. An LLM suggests a picture for each book with a line on why; each shows here straight
+   from Wikimedia Commons, to keep or change one by one. Get the pictures fetches each (public domain only), evens out
+   its tone so the set looks like one, and keeps it in Source › Pictures with a square copy for the player's ring.
+   Packing puts them in the cartridge (picPack). Source/pictures.tsv holds the choices; the earlier file is kept in
+   Source › Older versions. Nothing here touches a recording. */
+const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", rows: [], problems: [], have: new Set(), urls: new Map(),
+  artist: "", want: "", answer: "", edit: null, busy: false, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
+const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
+
+async function picLoad() {
+  PIC.text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => "");
+  const p = Pictures.parse(PIC.text); PIC.rows = p.rows; PIC.problems = p.problems;
+  PIC.have = new Set();
+  try { for await (const [name] of (await dir(PIC.dir, false)).entries()) PIC.have.add(name); } catch (e) {}
+  const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
+  PIC.loaded = true;
+}
+const picHas = (id) => PIC.have.has(`${id}.jpg`) && PIC.have.has(`${id}-square.jpg`);
+async function picSave(rows) {
+  const next = Pictures.text(Pictures.order(rows, PIC.ctx ? PIC.ctx.names() : []));
+  if (next === PIC.text) return;
+  if (PIC.text.trim()) await writeFile(`Source/Older versions/pictures ${dvStamp()}.tsv`, PIC.text);
+  await writeFile(PIC.path, next);
+  PIC.text = next; const p = Pictures.parse(next); PIC.rows = p.rows; PIC.problems = p.problems;
+  if (PIC.ctx && PIC.ctx.saved) PIC.ctx.saved(next);
+}
+async function picUrl(name) {   // a fetched picture, shown from its own file
+  if (PIC.urls.has(name)) return PIC.urls.get(name);
+  const u = URL.createObjectURL(new Blob([await readFile(`${PIC.dir}/${name}`)], { type: "image/jpeg" }));
+  PIC.urls.set(name, u); return u;
+}
+function picForget(id) { for (const n of [`${id}.jpg`, `${id}-square.jpg`]) { const u = PIC.urls.get(n); if (u) URL.revokeObjectURL(u); PIC.urls.delete(n); } }
+
+/* ---------- making a picture: one size, one tone ---------- */
+const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The picture couldn't be made."))), "image/jpeg", q));
+// A picture's bytes → { full, square } as JPEGs: at most 1400 px on its long side, and a 640 px square around focus.
+// A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
+async function picMake(blob, focus) {
+  let bmp;
+  try { bmp = await createImageBitmap(blob); } catch (e) { throw new Error("That file isn't a picture this browser can open (a .jpg or .png works)."); }
+  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const im = g.getImageData(0, 0, w, h), d = im.data;
+  let sat = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4 * 31) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); sat += mx ? (mx - mn) / mx : 0; n++; }
+  const mono = sat / Math.max(1, n) < 0.14;
+  if (mono) {
+    const hist = new Uint32Array(256), L = new Uint8Array(w * h);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; L[j] = l; hist[l]++; }
+    const at = (f) => { let s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= f * w * h) return v; } return 255; };
+    const lo = at(0.004), hi = Math.max(lo + 16, at(0.996)), { ink, paper } = PIC_TONE;
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const v = Math.min(1, Math.max(0, (L[j] - lo) / (hi - lo)));
+      d[i] = ink[0] + v * (paper[0] - ink[0]); d[i + 1] = ink[1] + v * (paper[1] - ink[1]); d[i + 2] = ink[2] + v * (paper[2] - ink[2]);
+    }
+    g.putImageData(im, 0, 0);
+  }
+  const full = await picBlob(c, 0.84);
+  const [fx, fy] = focus || [50, 35], side = Math.min(w, h);
+  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
+  const s = document.createElement("canvas"); s.width = s.height = Math.min(640, side);
+  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  return { full, square: await picBlob(s, 0.86), mono, width: w, height: h };
+}
+async function picKeep(id, made) {
+  await writeFile(`${PIC.dir}/${id}.jpg`, made.full); await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square);
+  PIC.have.add(`${id}.jpg`); PIC.have.add(`${id}-square.jpg`); picForget(id);
+}
+
+/* ---------- fetching from Wikimedia Commons, politely: one file at a time ---------- */
+let picWait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function picGet(url, kind) {   // fetch with a pause and a few tries when Commons asks to slow down
+  for (let tries = 0; ; tries++) {
+    let r;
+    try { r = await fetch(url, { mode: "cors", credentials: "omit" }); }
+    catch (e) { if (tries < 2) { await picWait(3000); continue; } throw new Error("Wikimedia Commons couldn't be reached. Check the internet connection and press Get the pictures again."); }
+    if (r.ok) return kind === "json" ? r.json() : r.blob();
+    if ((r.status === 429 || r.status >= 500) && tries < 3) { await picWait(20000 * (tries + 1)); continue; }
+    if (r.status === 429) throw Object.assign(new Error("Wikimedia Commons asks to slow down. Everything fetched so far is kept: press Get the pictures again in a few minutes."), { slow: true });
+    throw Object.assign(new Error(`Wikimedia Commons answered ${r.status}.`), { status: r.status });
+  }
+}
+// Every row with a Commons file and no picture yet (or all of them, again): look up its licence, fetch it, make it.
+async function picFetch(say, again = false) {
+  const todo = PIC.rows.filter((r) => Pictures.commonsName(r.file) && (again || !picHas(Pictures.idOf(r))));
+  const rows = PIC.rows.map((r) => Object.assign({}, r)), byId = new Map(rows.map((r) => [Pictures.idOf(r), r]));
+  const out = { got: 0, turned: [], missing: [], failed: [] };
+  const info = new Map();
+  for (let i = 0; i < todo.length; i += 40) {
+    say(`Looking up ${todo.length} picture${todo.length > 1 ? "s" : ""} on Wikimedia Commons…`);
+    const part = todo.slice(i, i + 40);
+    for (const [k, v] of Pictures.readInfo(await picGet(Pictures.infoUrl(part.map((r) => r.file)), "json"))) info.set(k, v);
+    if (i + 40 < todo.length) await picWait(1500);
+  }
+  try {
+    for (const [n, r0] of todo.entries()) {
+      if (PIC.stop) break;
+      const r = byId.get(Pictures.idOf(r0)), name = Pictures.commonsName(r.file), it = info.get(name);
+      say(`Fetching ${n + 1} of ${todo.length}: ${r.for}`, n / todo.length);
+      if (!it || it.missing) { r.licence = ""; r.source = ""; out.missing.push(r.for); continue; }
+      r.source = it.page; r.licence = it.licence;
+      if (!r.artist && it.artist) r.artist = it.artist;
+      if (!r.year && it.year) r.year = it.year;
+      if (!it.free) { out.turned.push(`${r.for} (${it.licence || "no licence given"})`); continue; }
+      let blob;
+      try { blob = await picGet(it.thumb, "blob"); }
+      catch (e) { if (e.slow) throw e; if (/\/1280px-/.test(it.thumb)) { try { blob = await picGet(it.thumb.replace("/1280px-", "/960px-"), "blob"); } catch (e2) { if (e2.slow) throw e2; } } }
+      if (!blob) { out.failed.push(r.for); continue; }
+      await picKeep(Pictures.idOf(r), await picMake(blob, Pictures.focusOf(r.focus)));
+      out.got++;
+      await picWait(900);
+    }
+  } finally { await picSave(rows); }
+  return out;
+}
+
+/* ---------- the pack: what goes in the cartridge ---------- */
+// The manifest gets its pictures; returns the files to add: [{ src, data }] and anything worth saying.
+async function picPack(man) {
+  if (!PIC.loaded) await picLoad();
+  if (!PIC.rows.length) return { files: [], problems: [] };
+  const a = Pictures.attach(man, PIC.rows, picHas), files = [];
+  for (const p of man.pictures || []) for (const [src, name] of [[p.src, `${p.id}.jpg`], [p.square, `${p.id}-square.jpg`]])
+    files.push({ src, data: await readFile(`${PIC.dir}/${name}`) });
+  return { files, problems: a.problems };
+}
+
+/* ---------- the page ---------- */
+function picSheet(ctx) {
+  PIC.ctx = ctx;
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(e.message || String(e))); return; }
+  const names = ctx.names(), rows = Pictures.order(PIC.rows, names), have = rows.filter((r) => picHas(Pictures.idOf(r))).length;
+  const cover = rows.find((r) => Pictures.isCover(r.for)), books = rows.filter((r) => !Pictures.isCover(r.for));
+  sh.append(dvEl("div", "eyebrow", "Pictures"));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", `A picture for each ${ctx.unit}`)); sh.append(hr);
+  sh.append(dvEl("p", "meta", rows.length
+    ? `${books.length} of ${names.length} ${ctx.units} have a picture${cover ? ", and the cartridge has its own" : ""}. ${have === rows.length ? "All are fetched." : `${have} fetched, ${rows.length - have} still to fetch.`}`
+    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays, and at the top of its page. Without pictures the cartridge looks just as it does now.`));
+
+  // 1. Ask an LLM
+  const s1 = dvSection(sh, "Ask an LLM", true, "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask"); s1.append(b1);
+  const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like Gustave Doré's Bible engravings (1866)";
+  const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
+  const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
+  const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
+  const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "picCopy";
+  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
+  const paintPrompt = () => { pre.value = Pictures.prompt(opts()); };
+  artist.oninput = () => { PIC.artist = artist.value; paintPrompt(); };
+  want.oninput = () => { PIC.want = want.value; paintPrompt(); };
+  copy.onclick = () => picCopy(pre.value, det, pre);
+  const crow = dvEl("div", "edrow"); crow.append(copy);
+  b1.append(dvEl("div", "k", "Which artist"), artist, dvEl("div", "k", "What you want"), want, crow, det);
+  const ans = dvEl("textarea"); ans.id = "picAnswer"; ans.rows = 6; ans.value = PIC.answer; ans.placeholder = "Paste the LLM's whole answer here.";
+  const chk = dvEl("div", "rdv-says"); chk.id = "picCheck";
+  const use = dvEl("button", "btn primary", "Use these"); use.id = "picUse";
+  const urow = dvEl("div", "edrow"); urow.append(use);
+  const paintCheck = () => {
+    if (!PIC.answer.trim()) { chk.textContent = ""; chk.className = "rdv-says"; use.disabled = true; return null; }
+    const a = Pictures.readAnswer(PIC.answer, names);
+    const bad = a.problems.length && !a.rows.length;
+    chk.textContent = (a.summary ? a.summary + " " : "") + (a.problems.length ? a.problems.slice(0, 4).join(" ") + (a.problems.length > 4 ? ` And ${a.problems.length - 4} more.` : "") : "Each shows below to keep or change before anything is fetched.");
+    chk.className = "rdv-says " + (bad ? "rdv-bad" : a.problems.length ? "rdv-warn" : "rdv-ok"); use.disabled = !a.rows.length; return a;
+  };
+  ans.oninput = () => { PIC.answer = ans.value; paintCheck(); };
+  use.onclick = async () => {
+    const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
+    PIC.busy = true; use.disabled = true;
+    try { await picSave(Pictures.merge(PIC.rows, a.rows)); PIC.answer = ""; PIC.line = ""; }
+    catch (e) { toast(`Couldn't save: ${e.message || e}`); }
+    finally { PIC.busy = false; }
+    ctx.render();
+  };
+  b1.append(dvEl("div", "k", "Its answer"), ans, chk, urow);
+  paintPrompt(); paintCheck();
+
+  // 2. The pictures, one card each
+  const s2 = dvSection(sh, "The pictures", true, "Keep each, or change it"), grid = dvEl("div", "pic-grid"); grid.id = "picGrid"; s2.append(grid);
+  const list = [...(cover ? [cover] : [{ for: "Cartridge", picture: "", file: "", why: "" }]), ...names.map((n) => books.find((r) => Pictures.slug(r.for) === Pictures.slug(n)) || { for: n, picture: "", file: "", why: "" }),
+    ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
+  for (const r of list) grid.append(picCard(r, ctx, opts));
+  const go = dvEl("div", "row pic-go"), get = dvEl("button", "btn primary", have && have === rows.length ? "Fetch them all again" : "Get the pictures"); get.id = "picGet";
+  const stop = dvEl("button", "btn hidden", "Stop"); stop.id = "picStop";
+  const line = dvEl("div", "rdv-says" + (PIC.lineCls ? " rdv-" + PIC.lineCls : ""), PIC.line); line.id = "picLine";
+  get.disabled = !rows.some((r) => Pictures.commonsName(r.file)) || PIC.busy;
+  get.onclick = () => picRun(ctx, get, stop, line, have && have === rows.length);
+  stop.onclick = () => { PIC.stop = true; stop.disabled = true; };
+  go.append(get, stop); s2.append(go, line);
+  s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
+
+  // 3. By hand (optional)
+  const s3 = dvSection(sh, "By hand", false, "Without an LLM");
+  const ol = dvEl("ol", "small pic-hand");
+  for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
+    "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
+    "Copy the page's address. Here, press Change on the book, paste it, and press Save.",
+    "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
+    "When every book has one, press Get the pictures, then pack the cartridge again."]) ol.append(dvEl("li", "", t));
+  s3.append(ol);
+}
+
+function picCopy(text, det, pre) {
+  navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into Claude or any LLM, then paste its answer here."),
+    () => { if (det) det.open = true; if (pre) { pre.focus(); pre.select(); } toast("Press ⌘C to copy the prompt, then paste it into an LLM."); });
+}
+
+function picCard(r, ctx, opts) {
+  const id = Pictures.idOf(r), name = Pictures.commonsName(r.file), own = Pictures.isOwn(r.file), got = picHas(id), cover = Pictures.isCover(r.for);
+  const card = dvEl("div", "pic-card" + (got ? " got" : "") + (!r.file ? " none" : "")); card.dataset.for = r.for;
+  const fig = dvEl("div", "pic-img");
+  if (got) { const img = dvEl("img"); img.alt = r.picture || r.for; picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {}); fig.append(img); }
+  else if (name) { const img = dvEl("img"); img.alt = r.picture || r.for; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = Pictures.preview(name); img.onerror = () => { fig.classList.add("gone"); fig.textContent = "Not found on Commons"; }; fig.append(img); }
+  else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
+  card.append(fig);
+  const body = dvEl("div", "pic-body");
+  body.append(dvEl("div", "pic-for", cover ? "The cartridge" : r.for));
+  if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
+  if (r.why) body.append(dvEl("div", "pic-why", r.why));
+  const st = dvEl("div", "pic-st");
+  if (got) st.append(dvEl("span", "ok", `✓ Fetched${r.licence ? ` · ${r.licence}` : ""}`));
+  else if (r.licence && !Pictures.freeLicence(r.licence)) st.append(dvEl("span", "bad", `Not free to use (${r.licence}): change it`));
+  else if (r.file && r.source === "" && r.licence === "" && PIC.lastMissing && PIC.lastMissing.includes(r.for)) st.append(dvEl("span", "bad", "Not found on Commons: change it"));
+  else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
+  body.append(st);
+  const acts = dvEl("div", "pic-acts");
+  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  acts.append(ch);
+  if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+  else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
+  body.append(acts);
+  card.append(body);
+  if (PIC.edit === id) card.append(picEditor(r, ctx, opts));
+  return card;
+}
+
+function picEditor(r, ctx, opts) {
+  const id = Pictures.idOf(r), box = dvEl("div", "rbox editing pic-ed");
+  const file = dvEl("input", "dv-input"); file.value = Pictures.isOwn(r.file) ? "" : r.file.replace(/^File:/, ""); file.placeholder = "A Wikimedia Commons file name, or the link to its page";
+  const why = dvEl("input", "dv-input"); why.value = r.why; why.placeholder = "Why it fits (one line)";
+  const title = dvEl("input", "dv-input"); title.value = r.picture; title.placeholder = "The picture's own name";
+  const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden");
+  const paint = () => { const n = Pictures.commonsName(file.value); chk.textContent = !file.value.trim() ? "" : n ? `Commons file: ${n}` : "That isn't a Commons file name or link (it ends in .jpg, .png or .tif)."; chk.className = "rdv-says" + (file.value.trim() && !n ? " rdv-bad" : ""); };
+  file.oninput = paint;
+  const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  ok.onclick = async () => {
+    const n = Pictures.commonsName(file.value);
+    if (!n) { err.textContent = "Paste a Wikimedia Commons file name or link first, or choose a picture from this Mac."; err.classList.remove("hidden"); return; }
+    const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
+    const same = Pictures.commonsName(r.file) === n;
+    next.push(Object.assign({}, same ? r : { for: r.for, artist: "", year: "", licence: "", source: "", focus: "" }, { for: r.for, file: `File:${n}`, why: why.value.trim(), picture: title.value.trim() }));
+    if (!same) { picForget(id); PIC.have.delete(`${id}.jpg`); PIC.have.delete(`${id}-square.jpg`); }
+    await picSave(next); PIC.edit = null; ctx.render();
+  };
+  no.onclick = () => { PIC.edit = null; ctx.render(); };
+  const ask = dvEl("button", "btn", "Ask an LLM for another");
+  ask.onclick = () => picCopy(Pictures.prompt(opts([Pictures.isCover(r.for) ? "Cartridge" : r.for])) + (r.file ? `\n\nNot this one: ${r.file}` : ""));
+  const pick = dvEl("input"); pick.type = "file"; pick.accept = "image/*"; pick.className = "hidden";
+  const mine = dvEl("button", "btn", "Choose a picture from this Mac");
+  mine.onclick = () => pick.click();
+  pick.onchange = async () => {
+    const f = pick.files && pick.files[0]; if (!f) return;
+    try {
+      const made = await picMake(f, Pictures.focusOf(r.focus));
+      await picKeep(id, made);
+      const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
+      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", focus: r.focus || "" });
+      await picSave(next); PIC.edit = null; ctx.render();
+    } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+  };
+  row.append(ok, no);
+  const more = dvEl("div", "edrow"); more.append(ask, mine, pick);
+  box.append(dvEl("div", "k", "Where it comes from"), file, chk, dvEl("div", "k", "Its name"), title, dvEl("div", "k", "Why it fits"), why, err, row, more);
+  if (picHas(id)) {   // where the square crop sits: click the picture
+    const img = dvEl("img", "pic-focus"); img.alt = "Click where the circle's centre should be";
+    picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {});
+    img.onclick = async (e) => {
+      const b = img.getBoundingClientRect(), fx = Math.round(((e.clientX - b.left) / b.width) * 100), fy = Math.round(((e.clientY - b.top) / b.height) * 100);
+      try {
+        const made = await picMake(new Blob([await readFile(`${PIC.dir}/${id}.jpg`)], { type: "image/jpeg" }), [fx, fy]);
+        await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square); picForget(id);
+        await picSave(PIC.rows.map((x) => (Pictures.idOf(x) === id ? Object.assign({}, x, { focus: `${fx}% ${fy}%` }) : x)));
+        toast("The circle now centres there."); ctx.render();
+      } catch (e2) { toast(e2.message || String(e2)); }
+    };
+    box.append(dvEl("div", "k", "The circle: click where its centre goes"), img);
+  }
+  return box;
+}
+
+async function picRemove(r, ctx) {
+  const id = Pictures.idOf(r);
+  await picSave(PIC.rows.filter((x) => Pictures.idOf(x) !== id));
+  picForget(id); ctx.render();   // its files stay in Source › Pictures, unused, until a picture for it is fetched again
+}
+
+async function picRun(ctx, get, stop, line, again) {
+  if (PIC.busy) return;
+  PIC.busy = true; PIC.stop = false; get.classList.add("hidden"); stop.classList.remove("hidden"); stop.disabled = false;
+  if (ctx.busy) ctx.busy(true);
+  const say = (t) => { line.textContent = t; line.className = "rdv-says"; };
+  try {
+    const out = await picFetch(say, again);
+    PIC.lastMissing = out.missing;
+    const bits = [`${out.got} picture${out.got === 1 ? "" : "s"} fetched.`];
+    if (out.turned.length) bits.push(`Not free to use, so left out: ${out.turned.join(", ")}. Change ${out.turned.length > 1 ? "those" : "it"}.`);
+    if (out.missing.length) bits.push(`Not found on Commons: ${out.missing.join(", ")}. Change ${out.missing.length > 1 ? "those" : "it"}.`);
+    if (out.failed.length) bits.push(`Couldn't be fetched just now: ${out.failed.join(", ")}. Press Get the pictures again.`);
+    if (PIC.stop) bits.push("Stopped; press Get the pictures to carry on.");
+    else if (!out.turned.length && !out.missing.length && !out.failed.length) bits.push("Pack the cartridge again to put them in it.");
+    PIC.line = bits.join(" "); PIC.lineCls = out.turned.length || out.missing.length || out.failed.length ? "warn" : "ok";
+  } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
+  finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
+  ctx.render();
 }
 
 /* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
@@ -8621,7 +9179,7 @@ const HP_SCREEN = {
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself and Ask an LLM. A dot shows whether each one plays."],
+    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself, Pictures and Ask an LLM. A dot shows whether each one plays."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
 };
@@ -8657,6 +9215,9 @@ const HP_FAQ = [
   ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
+  ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "readings"],
+  ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any book and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "readings"],
+  ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, a book's picture shows on its page, in the player's circle and on the phone's lock screen.", "readings"],
   ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
   ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
 ];

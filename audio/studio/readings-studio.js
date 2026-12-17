@@ -12,7 +12,8 @@ const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s 
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
 // What the cartridge is made from besides the recordings: a change here means it should be packed again.
-const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : [])]));
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
+  ...(RD.text.pictures && RD.text.pictures.trim() ? [RD.text.pictures, [...PIC.have].sort().join(",")] : [])]));   // its pictures, once it has any
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
@@ -31,6 +32,7 @@ async function rdList(h, base) {   // every audio file under the recordings fold
 // Called by openCartridge when cartridge.json has a "readings" section.
 async function openReadings(h, cj) {
   if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "BIB".`), { cartridge: true });
+  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.answer = ""; PIC.artist = ""; for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();   // another cartridge's pictures
   RD.cart = Object.assign({ pace: "daily", words: { step: "Day", steps: "Days", group: "Period", groups: "Periods" }, kbps: 64 }, cj);
   state.root = h; state.readings = true;
   DATA = { title: cj.title }; CART = RD.cart; W = Object.assign({ step: "Day", steps: "Days", group: "Period", groups: "Periods" }, cj.words); T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
@@ -44,7 +46,9 @@ async function openReadings(h, cj) {
 async function rdResolve() {
   const R = RD.cart.readings;
   RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
-    lists: await rdText(rdListsPath()).catch(() => "") };   // optional: lists that open the shelf (the director's view keeps them)
+    lists: await rdText(rdListsPath()).catch(() => ""),   // optional: lists that open the shelf (the director's view keeps them)
+    pictures: await rdText(PIC.path).catch(() => "") };   // optional: a picture for each book (pictures-studio.js)
+  await picLoad();
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
   RD.files = await rdList(recDir, R.recordings);
@@ -249,6 +253,7 @@ async function rdPack(say) {
   DISC_TIDIED = [];
   const done = rdDone(), man = Readings.manifest(RD.cart, RD.r, done);
   man.version = new Date().toISOString().slice(0, 10);
+  const pics = await picPack(man);   // its pictures, if it has any: in verger.json, and their files after the recordings
   const home = await rdOut(), byId = {};
   for (const rec of RD.r.recordings) if (rdIsDone(rec)) for (const p of RD.log.recordings[rec.key].pieces) byId[p.id] = p;
   // the year as playlists beside the book folders, for a plain player
@@ -276,12 +281,13 @@ async function rdPack(say) {
       await add(t.src, data, data.length, crc, 0);
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(man.tracks.length)}`, i / man.tracks.length);
     }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, RD.cart, DISC_NAME); } catch (e) {}
   RD.packed = rdMadeOf(); try { await kv.set(`rdpacked:${state.root.name}`, RD.packed); } catch (e) {}
-  return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off };
+  return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off, pictures: (man.pictures || []).length, pictureNotes: pics.problems };
 }
 
 /* ---------- one page to check instead of listening to 89 hours ---------- */
@@ -397,7 +403,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport();
     const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.`, failed ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {

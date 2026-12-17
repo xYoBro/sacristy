@@ -1,0 +1,318 @@
+/* ---------- Pictures: one picture for each book, by one artist, chosen with an LLM or by hand (pictures.js) ----------
+   A page of the director's view. An LLM suggests a picture for each book with a line on why; each shows here straight
+   from Wikimedia Commons, to keep or change one by one. Get the pictures fetches each (public domain only), evens out
+   its tone so the set looks like one, and keeps it in Source › Pictures with a square copy for the player's ring.
+   Packing puts them in the cartridge (picPack). Source/pictures.tsv holds the choices; the earlier file is kept in
+   Source › Older versions. Nothing here touches a recording. */
+const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", rows: [], problems: [], have: new Set(), urls: new Map(),
+  artist: "", want: "", answer: "", edit: null, busy: false, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
+const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
+
+async function picLoad() {
+  PIC.text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => "");
+  const p = Pictures.parse(PIC.text); PIC.rows = p.rows; PIC.problems = p.problems;
+  PIC.have = new Set();
+  try { for await (const [name] of (await dir(PIC.dir, false)).entries()) PIC.have.add(name); } catch (e) {}
+  const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
+  PIC.loaded = true;
+}
+const picHas = (id) => PIC.have.has(`${id}.jpg`) && PIC.have.has(`${id}-square.jpg`);
+async function picSave(rows) {
+  const next = Pictures.text(Pictures.order(rows, PIC.ctx ? PIC.ctx.names() : []));
+  if (next === PIC.text) return;
+  if (PIC.text.trim()) await writeFile(`Source/Older versions/pictures ${dvStamp()}.tsv`, PIC.text);
+  await writeFile(PIC.path, next);
+  PIC.text = next; const p = Pictures.parse(next); PIC.rows = p.rows; PIC.problems = p.problems;
+  if (PIC.ctx && PIC.ctx.saved) PIC.ctx.saved(next);
+}
+async function picUrl(name) {   // a fetched picture, shown from its own file
+  if (PIC.urls.has(name)) return PIC.urls.get(name);
+  const u = URL.createObjectURL(new Blob([await readFile(`${PIC.dir}/${name}`)], { type: "image/jpeg" }));
+  PIC.urls.set(name, u); return u;
+}
+function picForget(id) { for (const n of [`${id}.jpg`, `${id}-square.jpg`]) { const u = PIC.urls.get(n); if (u) URL.revokeObjectURL(u); PIC.urls.delete(n); } }
+
+/* ---------- making a picture: one size, one tone ---------- */
+const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The picture couldn't be made."))), "image/jpeg", q));
+// A picture's bytes → { full, square } as JPEGs: at most 1400 px on its long side, and a 640 px square around focus.
+// A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
+async function picMake(blob, focus) {
+  let bmp;
+  try { bmp = await createImageBitmap(blob); } catch (e) { throw new Error("That file isn't a picture this browser can open (a .jpg or .png works)."); }
+  const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const im = g.getImageData(0, 0, w, h), d = im.data;
+  let sat = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4 * 31) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); sat += mx ? (mx - mn) / mx : 0; n++; }
+  const mono = sat / Math.max(1, n) < 0.14;
+  if (mono) {
+    const hist = new Uint32Array(256), L = new Uint8Array(w * h);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; L[j] = l; hist[l]++; }
+    const at = (f) => { let s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= f * w * h) return v; } return 255; };
+    const lo = at(0.004), hi = Math.max(lo + 16, at(0.996)), { ink, paper } = PIC_TONE;
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const v = Math.min(1, Math.max(0, (L[j] - lo) / (hi - lo)));
+      d[i] = ink[0] + v * (paper[0] - ink[0]); d[i + 1] = ink[1] + v * (paper[1] - ink[1]); d[i + 2] = ink[2] + v * (paper[2] - ink[2]);
+    }
+    g.putImageData(im, 0, 0);
+  }
+  const full = await picBlob(c, 0.84);
+  const [fx, fy] = focus || [50, 35], side = Math.min(w, h);
+  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
+  const s = document.createElement("canvas"); s.width = s.height = Math.min(640, side);
+  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  return { full, square: await picBlob(s, 0.86), mono, width: w, height: h };
+}
+async function picKeep(id, made) {
+  await writeFile(`${PIC.dir}/${id}.jpg`, made.full); await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square);
+  PIC.have.add(`${id}.jpg`); PIC.have.add(`${id}-square.jpg`); picForget(id);
+}
+
+/* ---------- fetching from Wikimedia Commons, politely: one file at a time ---------- */
+let picWait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function picGet(url, kind) {   // fetch with a pause and a few tries when Commons asks to slow down
+  for (let tries = 0; ; tries++) {
+    let r;
+    try { r = await fetch(url, { mode: "cors", credentials: "omit" }); }
+    catch (e) { if (tries < 2) { await picWait(3000); continue; } throw new Error("Wikimedia Commons couldn't be reached. Check the internet connection and press Get the pictures again."); }
+    if (r.ok) return kind === "json" ? r.json() : r.blob();
+    if ((r.status === 429 || r.status >= 500) && tries < 3) { await picWait(20000 * (tries + 1)); continue; }
+    if (r.status === 429) throw Object.assign(new Error("Wikimedia Commons asks to slow down. Everything fetched so far is kept: press Get the pictures again in a few minutes."), { slow: true });
+    throw Object.assign(new Error(`Wikimedia Commons answered ${r.status}.`), { status: r.status });
+  }
+}
+// Every row with a Commons file and no picture yet (or all of them, again): look up its licence, fetch it, make it.
+async function picFetch(say, again = false) {
+  const todo = PIC.rows.filter((r) => Pictures.commonsName(r.file) && (again || !picHas(Pictures.idOf(r))));
+  const rows = PIC.rows.map((r) => Object.assign({}, r)), byId = new Map(rows.map((r) => [Pictures.idOf(r), r]));
+  const out = { got: 0, turned: [], missing: [], failed: [] };
+  const info = new Map();
+  for (let i = 0; i < todo.length; i += 40) {
+    say(`Looking up ${todo.length} picture${todo.length > 1 ? "s" : ""} on Wikimedia Commons…`);
+    const part = todo.slice(i, i + 40);
+    for (const [k, v] of Pictures.readInfo(await picGet(Pictures.infoUrl(part.map((r) => r.file)), "json"))) info.set(k, v);
+    if (i + 40 < todo.length) await picWait(1500);
+  }
+  try {
+    for (const [n, r0] of todo.entries()) {
+      if (PIC.stop) break;
+      const r = byId.get(Pictures.idOf(r0)), name = Pictures.commonsName(r.file), it = info.get(name);
+      say(`Fetching ${n + 1} of ${todo.length}: ${r.for}`, n / todo.length);
+      if (!it || it.missing) { r.licence = ""; r.source = ""; out.missing.push(r.for); continue; }
+      r.source = it.page; r.licence = it.licence;
+      if (!r.artist && it.artist) r.artist = it.artist;
+      if (!r.year && it.year) r.year = it.year;
+      if (!it.free) { out.turned.push(`${r.for} (${it.licence || "no licence given"})`); continue; }
+      let blob;
+      try { blob = await picGet(it.thumb, "blob"); }
+      catch (e) { if (e.slow) throw e; if (/\/1280px-/.test(it.thumb)) { try { blob = await picGet(it.thumb.replace("/1280px-", "/960px-"), "blob"); } catch (e2) { if (e2.slow) throw e2; } } }
+      if (!blob) { out.failed.push(r.for); continue; }
+      await picKeep(Pictures.idOf(r), await picMake(blob, Pictures.focusOf(r.focus)));
+      out.got++;
+      await picWait(900);
+    }
+  } finally { await picSave(rows); }
+  return out;
+}
+
+/* ---------- the pack: what goes in the cartridge ---------- */
+// The manifest gets its pictures; returns the files to add: [{ src, data }] and anything worth saying.
+async function picPack(man) {
+  if (!PIC.loaded) await picLoad();
+  if (!PIC.rows.length) return { files: [], problems: [] };
+  const a = Pictures.attach(man, PIC.rows, picHas), files = [];
+  for (const p of man.pictures || []) for (const [src, name] of [[p.src, `${p.id}.jpg`], [p.square, `${p.id}-square.jpg`]])
+    files.push({ src, data: await readFile(`${PIC.dir}/${name}`) });
+  return { files, problems: a.problems };
+}
+
+/* ---------- the page ---------- */
+function picSheet(ctx) {
+  PIC.ctx = ctx;
+  const sh = $("dvSheet"); sh.innerHTML = "";
+  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(e.message || String(e))); return; }
+  const names = ctx.names(), rows = Pictures.order(PIC.rows, names), have = rows.filter((r) => picHas(Pictures.idOf(r))).length;
+  const cover = rows.find((r) => Pictures.isCover(r.for)), books = rows.filter((r) => !Pictures.isCover(r.for));
+  sh.append(dvEl("div", "eyebrow", "Pictures"));
+  const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", `A picture for each ${ctx.unit}`)); sh.append(hr);
+  sh.append(dvEl("p", "meta", rows.length
+    ? `${books.length} of ${names.length} ${ctx.units} have a picture${cover ? ", and the cartridge has its own" : ""}. ${have === rows.length ? "All are fetched." : `${have} fetched, ${rows.length - have} still to fetch.`}`
+    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays, and at the top of its page. Without pictures the cartridge looks just as it does now.`));
+
+  // 1. Ask an LLM
+  const s1 = dvSection(sh, "Ask an LLM", true, "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask"); s1.append(b1);
+  const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like Gustave Doré's Bible engravings (1866)";
+  const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
+  const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
+  const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
+  const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "picCopy";
+  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
+  const paintPrompt = () => { pre.value = Pictures.prompt(opts()); };
+  artist.oninput = () => { PIC.artist = artist.value; paintPrompt(); };
+  want.oninput = () => { PIC.want = want.value; paintPrompt(); };
+  copy.onclick = () => picCopy(pre.value, det, pre);
+  const crow = dvEl("div", "edrow"); crow.append(copy);
+  b1.append(dvEl("div", "k", "Which artist"), artist, dvEl("div", "k", "What you want"), want, crow, det);
+  const ans = dvEl("textarea"); ans.id = "picAnswer"; ans.rows = 6; ans.value = PIC.answer; ans.placeholder = "Paste the LLM's whole answer here.";
+  const chk = dvEl("div", "rdv-says"); chk.id = "picCheck";
+  const use = dvEl("button", "btn primary", "Use these"); use.id = "picUse";
+  const urow = dvEl("div", "edrow"); urow.append(use);
+  const paintCheck = () => {
+    if (!PIC.answer.trim()) { chk.textContent = ""; chk.className = "rdv-says"; use.disabled = true; return null; }
+    const a = Pictures.readAnswer(PIC.answer, names);
+    const bad = a.problems.length && !a.rows.length;
+    chk.textContent = (a.summary ? a.summary + " " : "") + (a.problems.length ? a.problems.slice(0, 4).join(" ") + (a.problems.length > 4 ? ` And ${a.problems.length - 4} more.` : "") : "Each shows below to keep or change before anything is fetched.");
+    chk.className = "rdv-says " + (bad ? "rdv-bad" : a.problems.length ? "rdv-warn" : "rdv-ok"); use.disabled = !a.rows.length; return a;
+  };
+  ans.oninput = () => { PIC.answer = ans.value; paintCheck(); };
+  use.onclick = async () => {
+    const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
+    PIC.busy = true; use.disabled = true;
+    try { await picSave(Pictures.merge(PIC.rows, a.rows)); PIC.answer = ""; PIC.line = ""; }
+    catch (e) { toast(`Couldn't save: ${e.message || e}`); }
+    finally { PIC.busy = false; }
+    ctx.render();
+  };
+  b1.append(dvEl("div", "k", "Its answer"), ans, chk, urow);
+  paintPrompt(); paintCheck();
+
+  // 2. The pictures, one card each
+  const s2 = dvSection(sh, "The pictures", true, "Keep each, or change it"), grid = dvEl("div", "pic-grid"); grid.id = "picGrid"; s2.append(grid);
+  const list = [...(cover ? [cover] : [{ for: "Cartridge", picture: "", file: "", why: "" }]), ...names.map((n) => books.find((r) => Pictures.slug(r.for) === Pictures.slug(n)) || { for: n, picture: "", file: "", why: "" }),
+    ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
+  for (const r of list) grid.append(picCard(r, ctx, opts));
+  const go = dvEl("div", "row pic-go"), get = dvEl("button", "btn primary", have && have === rows.length ? "Fetch them all again" : "Get the pictures"); get.id = "picGet";
+  const stop = dvEl("button", "btn hidden", "Stop"); stop.id = "picStop";
+  const line = dvEl("div", "rdv-says" + (PIC.lineCls ? " rdv-" + PIC.lineCls : ""), PIC.line); line.id = "picLine";
+  get.disabled = !rows.some((r) => Pictures.commonsName(r.file)) || PIC.busy;
+  get.onclick = () => picRun(ctx, get, stop, line, have && have === rows.length);
+  stop.onclick = () => { PIC.stop = true; stop.disabled = true; };
+  go.append(get, stop); s2.append(go, line);
+  s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
+
+  // 3. By hand (optional)
+  const s3 = dvSection(sh, "By hand", false, "Without an LLM");
+  const ol = dvEl("ol", "small pic-hand");
+  for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
+    "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
+    "Copy the page's address. Here, press Change on the book, paste it, and press Save.",
+    "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
+    "When every book has one, press Get the pictures, then pack the cartridge again."]) ol.append(dvEl("li", "", t));
+  s3.append(ol);
+}
+
+function picCopy(text, det, pre) {
+  navigator.clipboard.writeText(text).then(() => toast("Copied. Paste it into Claude or any LLM, then paste its answer here."),
+    () => { if (det) det.open = true; if (pre) { pre.focus(); pre.select(); } toast("Press ⌘C to copy the prompt, then paste it into an LLM."); });
+}
+
+function picCard(r, ctx, opts) {
+  const id = Pictures.idOf(r), name = Pictures.commonsName(r.file), own = Pictures.isOwn(r.file), got = picHas(id), cover = Pictures.isCover(r.for);
+  const card = dvEl("div", "pic-card" + (got ? " got" : "") + (!r.file ? " none" : "")); card.dataset.for = r.for;
+  const fig = dvEl("div", "pic-img");
+  if (got) { const img = dvEl("img"); img.alt = r.picture || r.for; picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {}); fig.append(img); }
+  else if (name) { const img = dvEl("img"); img.alt = r.picture || r.for; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = Pictures.preview(name); img.onerror = () => { fig.classList.add("gone"); fig.textContent = "Not found on Commons"; }; fig.append(img); }
+  else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
+  card.append(fig);
+  const body = dvEl("div", "pic-body");
+  body.append(dvEl("div", "pic-for", cover ? "The cartridge" : r.for));
+  if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
+  if (r.why) body.append(dvEl("div", "pic-why", r.why));
+  const st = dvEl("div", "pic-st");
+  if (got) st.append(dvEl("span", "ok", `✓ Fetched${r.licence ? ` · ${r.licence}` : ""}`));
+  else if (r.licence && !Pictures.freeLicence(r.licence)) st.append(dvEl("span", "bad", `Not free to use (${r.licence}): change it`));
+  else if (r.file && r.source === "" && r.licence === "" && PIC.lastMissing && PIC.lastMissing.includes(r.for)) st.append(dvEl("span", "bad", "Not found on Commons: change it"));
+  else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
+  body.append(st);
+  const acts = dvEl("div", "pic-acts");
+  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  acts.append(ch);
+  if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+  else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
+  body.append(acts);
+  card.append(body);
+  if (PIC.edit === id) card.append(picEditor(r, ctx, opts));
+  return card;
+}
+
+function picEditor(r, ctx, opts) {
+  const id = Pictures.idOf(r), box = dvEl("div", "rbox editing pic-ed");
+  const file = dvEl("input", "dv-input"); file.value = Pictures.isOwn(r.file) ? "" : r.file.replace(/^File:/, ""); file.placeholder = "A Wikimedia Commons file name, or the link to its page";
+  const why = dvEl("input", "dv-input"); why.value = r.why; why.placeholder = "Why it fits (one line)";
+  const title = dvEl("input", "dv-input"); title.value = r.picture; title.placeholder = "The picture's own name";
+  const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden");
+  const paint = () => { const n = Pictures.commonsName(file.value); chk.textContent = !file.value.trim() ? "" : n ? `Commons file: ${n}` : "That isn't a Commons file name or link (it ends in .jpg, .png or .tif)."; chk.className = "rdv-says" + (file.value.trim() && !n ? " rdv-bad" : ""); };
+  file.oninput = paint;
+  const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  ok.onclick = async () => {
+    const n = Pictures.commonsName(file.value);
+    if (!n) { err.textContent = "Paste a Wikimedia Commons file name or link first, or choose a picture from this Mac."; err.classList.remove("hidden"); return; }
+    const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
+    const same = Pictures.commonsName(r.file) === n;
+    next.push(Object.assign({}, same ? r : { for: r.for, artist: "", year: "", licence: "", source: "", focus: "" }, { for: r.for, file: `File:${n}`, why: why.value.trim(), picture: title.value.trim() }));
+    if (!same) { picForget(id); PIC.have.delete(`${id}.jpg`); PIC.have.delete(`${id}-square.jpg`); }
+    await picSave(next); PIC.edit = null; ctx.render();
+  };
+  no.onclick = () => { PIC.edit = null; ctx.render(); };
+  const ask = dvEl("button", "btn", "Ask an LLM for another");
+  ask.onclick = () => picCopy(Pictures.prompt(opts([Pictures.isCover(r.for) ? "Cartridge" : r.for])) + (r.file ? `\n\nNot this one: ${r.file}` : ""));
+  const pick = dvEl("input"); pick.type = "file"; pick.accept = "image/*"; pick.className = "hidden";
+  const mine = dvEl("button", "btn", "Choose a picture from this Mac");
+  mine.onclick = () => pick.click();
+  pick.onchange = async () => {
+    const f = pick.files && pick.files[0]; if (!f) return;
+    try {
+      const made = await picMake(f, Pictures.focusOf(r.focus));
+      await picKeep(id, made);
+      const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
+      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", focus: r.focus || "" });
+      await picSave(next); PIC.edit = null; ctx.render();
+    } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+  };
+  row.append(ok, no);
+  const more = dvEl("div", "edrow"); more.append(ask, mine, pick);
+  box.append(dvEl("div", "k", "Where it comes from"), file, chk, dvEl("div", "k", "Its name"), title, dvEl("div", "k", "Why it fits"), why, err, row, more);
+  if (picHas(id)) {   // where the square crop sits: click the picture
+    const img = dvEl("img", "pic-focus"); img.alt = "Click where the circle's centre should be";
+    picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {});
+    img.onclick = async (e) => {
+      const b = img.getBoundingClientRect(), fx = Math.round(((e.clientX - b.left) / b.width) * 100), fy = Math.round(((e.clientY - b.top) / b.height) * 100);
+      try {
+        const made = await picMake(new Blob([await readFile(`${PIC.dir}/${id}.jpg`)], { type: "image/jpeg" }), [fx, fy]);
+        await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square); picForget(id);
+        await picSave(PIC.rows.map((x) => (Pictures.idOf(x) === id ? Object.assign({}, x, { focus: `${fx}% ${fy}%` }) : x)));
+        toast("The circle now centres there."); ctx.render();
+      } catch (e2) { toast(e2.message || String(e2)); }
+    };
+    box.append(dvEl("div", "k", "The circle: click where its centre goes"), img);
+  }
+  return box;
+}
+
+async function picRemove(r, ctx) {
+  const id = Pictures.idOf(r);
+  await picSave(PIC.rows.filter((x) => Pictures.idOf(x) !== id));
+  picForget(id); ctx.render();   // its files stay in Source › Pictures, unused, until a picture for it is fetched again
+}
+
+async function picRun(ctx, get, stop, line, again) {
+  if (PIC.busy) return;
+  PIC.busy = true; PIC.stop = false; get.classList.add("hidden"); stop.classList.remove("hidden"); stop.disabled = false;
+  if (ctx.busy) ctx.busy(true);
+  const say = (t) => { line.textContent = t; line.className = "rdv-says"; };
+  try {
+    const out = await picFetch(say, again);
+    PIC.lastMissing = out.missing;
+    const bits = [`${out.got} picture${out.got === 1 ? "" : "s"} fetched.`];
+    if (out.turned.length) bits.push(`Not free to use, so left out: ${out.turned.join(", ")}. Change ${out.turned.length > 1 ? "those" : "it"}.`);
+    if (out.missing.length) bits.push(`Not found on Commons: ${out.missing.join(", ")}. Change ${out.missing.length > 1 ? "those" : "it"}.`);
+    if (out.failed.length) bits.push(`Couldn't be fetched just now: ${out.failed.join(", ")}. Press Get the pictures again.`);
+    if (PIC.stop) bits.push("Stopped; press Get the pictures to carry on.");
+    else if (!out.turned.length && !out.missing.length && !out.failed.length) bits.push("Pack the cartridge again to put them in it.");
+    PIC.line = bits.join(" "); PIC.lineCls = out.turned.length || out.missing.length || out.failed.length ? "warn" : "ok";
+  } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
+  finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
+  ctx.render();
+}
