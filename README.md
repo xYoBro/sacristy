@@ -96,6 +96,43 @@ Sacristan refuses a folder still in the older layout (with app folders in it) an
 `tools/Tidy Cartridges.command` once, which moves files without deleting any and checks the count and size before
 and after.
 
+## Made by hand: the record of how recordings were made
+
+As you record, Sacristan keeps a signed record of how each recording came to be, so anyone who gets a cartridge can
+see it was read aloud by a person, not made up by a machine. Nothing about recording changes: you still press the
+space bar, and the record is written in the background.
+
+**What it writes.** One plain text file per cartridge, `Sacristy Studio › Sources › <cartridge> › Made by hand ›
+log.jsonl`, one line per thing that happened: the room tone at the start of a sitting, each take as it's saved
+(when it started and stopped, the input's name, the words it reads and a print of its sound), each take set aside,
+each step started over, what Finish did to make the MP3, and each packing. Every line carries the SHA-256 of the
+line before it and an ECDSA P-256 signature from a key made once in Sacristan's browser, which can't be copied out.
+Change, add or drop one line and the record no longer checks out.
+
+**What travels.** When a cartridge is packed, its `.verger.zip` gets a `Made by hand/` folder: `log.jsonl`,
+`key.txt` (the studio key's public half and its number) and `How this was made.txt` (the same in plain words).
+A few kilobytes. Verger stores them with the rest and plays the cartridge exactly as before.
+
+**Checking it.** [How this was made](https://xyobro.github.io/sacristy/check/) (`check/index.html`, built from
+`audio/studio/check.src.html` by `audio/studio/build_check.py`) reads a cartridge in the browser, checks every
+line, hashes every recording and says which ones the record covers. Nothing leaves the computer.
+
+**What it shows, and what it doesn't.** A record that checks out shows each recording came in live through the
+named input, at the times written, with nothing changed afterwards but Finish's cleaning. It can't prove whose
+voice it is, or what was in front of the input: a computer can play a made-up voice into an input. A key proves
+only "the same studio"; to tie it to a person, the maker shares the key's number (it is in
+`key.txt`), if they choose. A new browser or computer makes a new key, and the record says so with a new key line.
+
+**What it doesn't cover.** Only recordings made in Sacristan since the record began. A cartridge with no record
+(older takes, or recordings brought in from elsewhere) packs exactly as before, with no `Made by hand/` folder; a
+recording finished from takes made before the record began is listed as such.
+
+**Built to grow.** Each line also says what Content Credentials (C2PA) call it (`c2pa.created` with
+`digitalCapture` for a take, `c2pa.edited` for Finish, `c2pa.published` for packing), so the record can be carried
+into signed C2PA manifests inside the MP3s later, or tied to a person through a public key. Code:
+`audio/studio/madebyhand.js` (the record, pure) and `madebyhand-studio.js` (keeping it as you record). A new Finish
+version needs its plain-words line in `RECIPE`; `test/madebyhand.test.js` checks it.
+
 ## How a change reaches you
 
 1. A change is pushed to `main` (or, each morning, a newer Verger is found).
@@ -114,6 +151,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 |---|---|
 | `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
 | `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
+| `check/` | How this was made, built (`index.html`, never edit it by hand): reads a cartridge's Made by hand record |
 | `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` sends you to the front page |
 | `audio/studio/` | Sacristan's source: the page (`sacristan.src.html`), the cartridge reader, Finish, the readings studio, the director's view, and the tests |
 | `audio/pipeline/` | The same finishing in Python, for batch rebuilds, checked against the page |
@@ -129,6 +167,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
     git clone --recurse-submodules https://github.com/xYoBro/sacristy.git
     npm install jsdom fake-indexeddb
     python3 audio/studio/build.py        # writes sacristan/index.html; commit it with the change that caused it
+    python3 audio/studio/build_check.py  # writes check/index.html, the same way
     tools/test.sh                        # every check; GREEN or RED at the end
 
 The tests run on public fixtures in `audio/studio/test/fixtures/`: a long daily course with its words scrambled,

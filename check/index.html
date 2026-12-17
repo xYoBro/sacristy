@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How this was made · Sacristy</title>
+<meta name="description" content="Read the record a cartridge carries of how its recordings were made. Nothing leaves your computer.">
+<link rel="icon" href="../icon-192.png">
+<meta name="theme-color" content="#f5f1ea">
+<style>
+  /* Set like the Sacristy front page: red is what you do, black is what it means; core first, reference folded. */
+  :root {
+    --bg: #F5F1EA; --ink: #1C1916; --ink2: #4F4943; --ink3: #8C847A; --line: rgba(28,25,22,.14);
+    --rubric: #8A2B22; --rubric-ink: #FBF7F2; --wash: rgba(138,43,34,.07); --card: #FFFCF7; --good: #2F5D3A;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "New York", ui-serif, Georgia, serif;
+    --sans: -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12100E; --ink: #EDE7DD; --ink2: #B9AFA2; --ink3: #7E766C; --line: rgba(237,231,221,.14);
+      --rubric: #E08A74; --rubric-ink: #1A1412; --wash: rgba(224,138,116,.09); --card: #1B1916; --good: #8FC39B; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  main { max-width: 760px; margin: 0 auto; padding: 72px 32px 96px; }
+  a { color: var(--rubric); }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
+  h1 { font-size: 56px; line-height: 1.02; letter-spacing: -.01em; }
+  h2 { font-size: 34px; line-height: 1.12; }
+  .kicker { font: 600 13px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--rubric); margin: 0 0 18px; }
+  .lede { font-family: var(--serif); font-size: 22px; line-height: 1.45; color: var(--ink2); margin: 22px 0 34px; }
+  .pick { display: block; border: 1.5px dashed var(--line); border-radius: 14px; padding: 34px 28px; text-align: center; background: var(--card); cursor: pointer; }
+  .pick.over { border-color: var(--rubric); background: var(--wash); }
+  .btn { display: inline-block; background: var(--rubric); color: var(--rubric-ink); font: 600 17px/1 var(--sans); padding: 15px 24px; border-radius: 999px; }
+  .pick small { display: block; margin-top: 14px; color: var(--ink3); font-size: 15px; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #busy { color: var(--ink3); margin: 22px 0 0; min-height: 1.5em; }
+  #out { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 40px; }
+  #out[hidden] { display: none; }
+  .mark { font: 600 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 12px; color: var(--ink3); }
+  .mark.good { color: var(--good); } .mark.bad { color: var(--rubric); }
+  #why { margin: 14px 0 0; color: var(--ink2); }
+  #facts { list-style: none; padding: 0; margin: 28px 0 0; }
+  #facts li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  #facts li:first-child { border-top: 1px solid var(--line); }
+  .keybox { margin: 30px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .keybox b { font: 600 22px/1.3 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; display: block; margin: 6px 0; }
+  .keybox p { margin: 0; color: var(--ink2); font-size: 16px; }
+  details { margin: 26px 0 0; border-top: 1px solid var(--line); padding-top: 16px; }
+  summary { cursor: pointer; font-family: var(--serif); font-size: 21px; }
+  summary small { font-family: var(--sans); font-size: 13px; color: var(--ink3); letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; }
+  pre { white-space: pre-wrap; font: 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink2); background: var(--card); border-radius: 10px; padding: 18px 20px; }
+  details p { color: var(--ink2); }
+  footer { margin-top: 64px; color: var(--ink3); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Sacristy</p>
+  <h1>How this was made</h1>
+  <p class="lede">A cartridge made in Sacristan can carry a record of how its recordings came to be: every take read aloud live, written down and signed the moment it was made. Choose a cartridge to read its record.</p>
+
+  <label class="pick" id="pick">
+    <span class="btn">Choose a cartridge</span>
+    <small>Its name ends in .verger.zip. You can also drop it here. Nothing leaves this computer.</small>
+    <input type="file" id="file" accept=".zip,application/zip">
+  </label>
+  <p id="busy" aria-live="polite"></p>
+
+  <section id="out" hidden aria-live="polite">
+    <p class="mark" id="mark"></p>
+    <h2 id="verdict"></h2>
+    <p id="why"></p>
+    <ul id="facts"></ul>
+    <div class="keybox" id="keybox" hidden>
+      <p>Signed with the studio key</p>
+      <b id="keyid"></b>
+      <p>Ask the maker for their key's number. If it matches, the record came from their studio.</p>
+    </div>
+    <details id="plain" hidden><summary>The record in plain words <small>Optional</small></summary><pre id="sum"></pre></details>
+  </section>
+
+  <details><summary>What this shows, and what it doesn't <small>Optional</small></summary>
+    <p>Sacristan writes one line for each thing that happens as a cartridge is made: the room's quiet at the start of a sitting, each take as it's read, each take set aside, the cleaning Finish does, and the packing. Every line holds the one before it, and every line is signed with a key that lives only in the maker's browser. Change, add or take out one line and the record no longer checks out.</p>
+    <p>So a record that checks out shows each recording came in live, in real time, through the input it names, at the times written, and that nothing changed it afterwards but the cleaning listed.</p>
+    <p>It can't show whose voice it is, or what was in front of the input: a computer can play a made-up voice into an input as well as a person can speak into one. No tool can prove a voice is human yet. This is a start, and it can grow as better ways come along.</p>
+    <p>The record follows the same ideas as Content Credentials (C2PA), the standard newsrooms and camera makers use, and each line says what that standard calls it, so it can be carried there later.</p>
+  </details>
+
+  <footer>Part of <a href="../">Sacristy</a>. This page reads the cartridge in your browser and sends nothing anywhere.</footer>
+</main>
+<script>
+/* Made by hand: a signed record, kept as each recording is made, of how a cartridge's recordings came to be.
+   This file is pure (no page, no folder): it makes and checks the record's lines and writes its plain summary.
+   Sacristan keeps the record (madebyhand-studio.js); the checker page (check/index.html) reads it.
+
+   The record is one plain text file, Made by hand/log.jsonl, one line per thing that happened, oldest first.
+   Each line is a JSON object, and it ends with two fields that tie it down:
+     "prev"  the SHA-256 of the whole line before it ("" on the first), so no line can be added, dropped or
+             moved without the chain breaking;
+     "sig"   an ECDSA P-256 / SHA-256 signature, base64url, over the line's own text up to ,"sig": with } put back.
+   The studio's key is made once in the browser and can't be copied out of it. A "key" line carries its public
+   half, signed by itself; every later line names it in "by".
+
+   What a line says (what):
+     key         a studio key starts signing here
+     room tone   the room's quiet, recorded live at the start of a sitting
+     recorded    one take, recorded live through the mic: when it started and stopped, its length, the mic,
+                 the words it reads (their SHA-256) and the sound itself (see soundPrint)
+     set aside   a take put aside to read again (only its number; the sound is never logged)
+     started over  every take of a step set aside at once
+     finished    Finish made a step's MP3: the recipe, what it took out, the takes and room tone that went in
+                 (their sound prints) and the MP3 that came out (its SHA-256)
+     packed      a cartridge was packed: every audio file in it and its SHA-256
+   Each line also says, in "action" and "source", what Content Credentials (C2PA) call the same thing, so the
+   record can be carried into that standard later without being redone.
+
+   What it shows: each recording came in live through the named input in Sacristan, at the times written,
+   and nothing changed it afterwards but the cleaning that is listed. What it can't show: whose voice it is,
+   or what was in front of the input (a computer can play a made-up voice into one).
+   And a key proves only "the same studio": to tie a studio to a person, the maker shares the key's number. */
+const MadeByHand = (() => {
+  "use strict";
+  const DIR = "Made by hand", LOG = "log.jsonl", KEY = "key.txt", SUMMARY = "How this was made.txt";
+  const CURVE = { name: "ECDSA", namedCurve: "P-256" }, SIGN = { name: "ECDSA", hash: "SHA-256" };
+  const C2PA = {   // what the C2PA standard calls each line's kind (c2pa.org, actions and digital source types)
+    "room tone": ["c2pa.created", "digitalCapture"], recorded: ["c2pa.created", "digitalCapture"],
+    finished: ["c2pa.edited", null], packed: ["c2pa.published", null],
+  };
+  // What each version of Finish does, in plain words. A new Finish version needs its line here (test/madebyhand.test.js).
+  const RECIPE = {
+    3: ["rumble below 70 Hz filtered out", "the key's click trimmed from each take's start", "harsh s sounds softened",
+      "taps and stray sounds in the pauses taken out", "the pauses joined with the room's own quiet",
+      "leveled to -18 LUFS, with peaks kept under -3 dB", "saved as an MP3"],
+  };
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const subtle = () => (globalThis.crypto && globalThis.crypto.subtle) || null;
+  const can = () => !!subtle();
+  const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+  const b64u = (b) => { let s = ""; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = (s) => { const t = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); const o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; };
+  const bytes = (d) => (typeof d === "string" ? enc.encode(d) : d instanceof Uint8Array ? d : new Uint8Array(d));
+  async function sha256(data) { return hex(await subtle().digest("SHA-256", bytes(data))); }
+
+  /* A recording's sound print: the SHA-256 of its samples as 24-bit whole numbers, little-endian, channel after
+     channel. It's taken from the file as Sacristan reads it back, so a take kept as WAV or later as FLAC has the
+     same print: the print is of the sound, not of the file around it. */
+  async function soundPrint(samples) {
+    const chans = Array.isArray(samples) ? samples : [samples];
+    const n = chans.reduce((a, c) => a + c.length, 0), out = new Uint8Array(n * 3);
+    let k = 0;
+    for (const c of chans) for (let i = 0; i < c.length; i++) {
+      let v = c instanceof Int32Array ? c[i] : Math.round(Math.max(-1, Math.min(1, c[i])) * 8388607);
+      if (v < 0) v += 16777216;
+      out[k++] = v & 255; out[k++] = (v >> 8) & 255; out[k++] = (v >> 16) & 255;
+    }
+    return sha256(out);
+  }
+
+  /* ---------- keys ---------- */
+  const pubJwk = (j) => ({ kty: "EC", crv: "P-256", x: j.x, y: j.y });
+  async function keyId(jwk) { return (await sha256(`P-256:${jwk.x}:${jwk.y}`)).slice(0, 16); }
+  const showId = (id) => String(id || "").toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");   // "3F2A 91C0 7B11 04DE"
+  // A new studio key: the private half can't be copied out (extractable: false); the public half is plain.
+  async function newKey() {
+    const pair = await subtle().generateKey(CURVE, false, ["sign", "verify"]);
+    const jwk = pubJwk(await subtle().exportKey("jwk", pair.publicKey));
+    return { privateKey: pair.privateKey, jwk, id: await keyId(jwk), made: new Date().toISOString() };
+  }
+  const importPub = (jwk) => subtle().importKey("jwk", pubJwk(jwk), CURVE, false, ["verify"]);
+
+  /* ---------- lines ---------- */
+  const SIG_RX = /^(.*),"sig":"([A-Za-z0-9_-]+)"\}$/;
+  // The next line after prevLine ("" at the start): body is {what, ...}; n, at, action, source, by and prev are added.
+  async function makeLine(body, prevLine, key, n, at = new Date().toISOString()) {
+    const [action, source] = C2PA[body.what] || [];
+    const obj = Object.assign({ n, at }, body);
+    if (action && !obj.action) obj.action = action;
+    if (source && !obj.source) obj.source = source;
+    obj.by = key.id; obj.prev = prevLine ? await sha256(prevLine) : "";
+    const text = JSON.stringify(obj);
+    const sig = await subtle().sign(SIGN, key.privateKey, enc.encode(text));
+    return text.slice(0, -1) + `,"sig":"${b64u(sig)}"}`;
+  }
+  const keyBody = (key) => ({ what: "key", key: key.jwk, made: key.made });
+  const linesOf = (text) => String(text || "").split("\n").filter((l) => l.trim());
+
+  /* Check a whole record: every line signed by a key it introduced, every line chained to the one before.
+     Returns { ok, entries, keys: [ids], problems: [plain sentences] }. */
+  async function verify(text) {
+    const lines = linesOf(text), entries = [], problems = [], keys = new Map();
+    let prev = "";
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i], at = `Line ${i + 1}`;
+      let e; try { e = JSON.parse(line); } catch (err) { problems.push(`${at} isn't readable.`); break; }
+      const m = SIG_RX.exec(line);
+      if (!m) { problems.push(`${at} has no signature.`); break; }
+      if (e.n !== i + 1) problems.push(`${at} is numbered ${e.n}: a line is missing or out of order.`);
+      if (e.prev !== (prev ? await sha256(prev) : "")) problems.push(`${at} doesn't follow the line before it: something was added, taken out or changed.`);
+      let pub = null;
+      if (e.what === "key") {
+        if (!e.key || e.by !== await keyId(e.key)) problems.push(`${at} brings in a key that doesn't match its number.`);
+        else { try { pub = await importPub(e.key); keys.set(e.by, pub); } catch (err) { problems.push(`${at} brings in a key that can't be read.`); } }
+      } else pub = keys.get(e.by) || null;
+      if (!pub) { if (e.what !== "key") problems.push(`${at} is signed by a key the record never brought in.`); }
+      else {
+        let good = false;
+        try { good = await subtle().verify(SIGN, pub, unb64u(m[2]), enc.encode(m[1] + "}")); } catch (err) {}
+        if (!good) problems.push(`${at}'s signature doesn't match: the line was changed after it was signed.`);
+      }
+      entries.push(e); prev = line;
+    }
+    return { ok: !problems.length && entries.length > 0, entries, keys: [...keys.keys()], problems };
+  }
+
+  /* ---------- what a cartridge's files say ---------- */
+  // Match each packed audio file to the record. files: [{ name, sha256 }] (as hashed from the cartridge itself).
+  function account(entries, files) {
+    const recorded = new Map(), finished = new Map();
+    for (const e of entries) {
+      if ((e.what === "recorded" || e.what === "room tone") && e.sound) recorded.set(e.sound, e);
+      if (e.what === "finished" && e.mp3 && e.mp3.sha256) finished.set(e.mp3.sha256, e);
+    }
+    const out = { made: [], before: [], unknown: [] };   // made here from logged takes; made here from older takes; not made here
+    for (const f of files) {
+      const fin = finished.get(f.sha256);
+      if (!fin) { out.unknown.push(f.name); continue; }
+      const all = (fin.from || []).every((x) => recorded.has(x.sound));
+      (all ? out.made : out.before).push(f.name);
+    }
+    return out;
+  }
+
+  const day = (iso) => { try { return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return String(iso).slice(0, 10); } };
+  const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+  /* The plain-words summary that goes in the cartridge beside the record. files: the cartridge's audio, hashed. */
+  function summary(entries, title, files, checker) {
+    const takes = entries.filter((e) => e.what === "recorded"), aside = entries.filter((e) => e.what === "set aside").length;
+    const over = entries.filter((e) => e.what === "started over").length;
+    const keys = [...new Set(entries.filter((e) => e.what === "key").map((e) => e.by))];
+    const parts = new Set(takes.map((t) => `${t.step}|${t.part}`)), steps = new Set(takes.map((t) => t.step));
+    const mics = [...new Set(takes.map((t) => t.mic).filter(Boolean))];
+    const secs = takes.reduce((a, t) => a + (t.seconds || 0), 0);
+    const finishes = entries.filter((e) => e.what === "finished"), versions = [...new Set(finishes.map((e) => e.recipe))];
+    const acc = account(entries, files || []);
+    const L = [`How this was made`, title ? String(title) : "", ""];
+    L.push(`Sacristan kept this record as each recording was made, and signed every line of it with this studio's key:`);
+    L.push(`${keys.map(showId).join(", then ") || "(none)"}.`, "");
+    if (takes.length) {
+      const first = takes[0].started || takes[0].at, last = takes[takes.length - 1].started || takes[takes.length - 1].at, mins = Math.round(secs / 60);
+      L.push(`- ${plural(takes.length, "take was", "takes were")} read aloud live through ${mics.length ? (mics.length === 1 ? `a microphone (${mics[0]})` : `microphones (${mics.join(", ")})`) : "a microphone"}, ` +
+        `${plural(parts.size, "part", "parts")} of ${plural(steps.size, "step", "steps")}, ${day(first) === day(last) ? `on ${day(first)}` : `from ${day(first)} to ${day(last)}`}. ` +
+        (mins < 1 ? `Under a minute of reading in all.` : `About ${plural(mins, "minute", "minutes")} of reading in all.`));
+    }
+    if (aside || over) L.push(`- ${aside ? `${plural(aside, "take was", "takes were")} set aside and read again` : ""}${aside && over ? ", and " : ""}${over ? `${plural(over, "step was", "steps were")} started over from the beginning` : ""}.`);
+    if (finishes.length) {
+      const v = versions.map((r) => { const n = +String(r).replace(/\D/g, ""); return RECIPE[n] ? RECIPE[n].join(", ") : r; });
+      L.push(`- Finish cleaned each recording, the same way every time: ${v.join("; or, in older ones, ")}. Nothing else was changed. ` +
+        `Anyone with the takes can run Finish again and hear the same sound.`);
+    }
+    if (files && files.length) {
+      L.push(`- This cartridge holds ${plural(files.length, "recording", "recordings")}: ${acc.made.length.toLocaleString("en-US")} made in this record from start to end` +
+        `${acc.before.length ? `, ${acc.before.length.toLocaleString("en-US")} finished here from takes made before the record began` : ""}` +
+        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"}` : ""}.`);
+    }
+    L.push("", "What this shows, and what it doesn't", "");
+    L.push(`It shows that each recording came in live, in real time, through the input named above, at the times written, and that nothing changed it afterwards but the cleaning listed above. ` +
+      `The takes themselves stay with the maker; each one's sound print is in the record, so they can be matched if anyone asks.`, "");
+    L.push(`It can't show what was in front of the input. A computer can play a made-up voice into an input as well as a person can speak into one, so the input's name is worth a look: a microphone's name is what you'd expect.`, "");
+    L.push(`It can't prove whose voice it is. No tool can do that yet. The key proves only that every line came from the same studio: to know whose studio it is, ask the maker for their key's number and compare it with the one above.`, "");
+    if (checker) L.push(`To check this cartridge yourself, open ${checker} and choose the cartridge's .verger.zip file. Nothing leaves your computer.`, "");
+    L.push(`The record itself is log.jsonl, beside this file: one line per take, in plain text. key.txt holds the studio's public key.`);
+    return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
+  function keyText(entries) {
+    const keys = entries.filter((e) => e.what === "key");
+    return keys.map((e) => `Studio key ${showId(e.by)}\nMade ${day(e.made || e.at)}\nPublic key (JWK): ${JSON.stringify(e.key)}\n`).join("\n") ||
+      "No studio key yet.\n";
+  }
+
+  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, keyText, dec };
+})();
+if (typeof module !== "undefined") module.exports = MadeByHand;
+
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const AUDIO = /\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i;
+
+// The cartridge's table of contents: name → { method, csize, lho }. Same reading as Verger's.
+async function readZip(file) {
+  const size = file.size, tailLen = Math.min(size, 65557);
+  const tail = new DataView(await file.slice(size - tailLen).arrayBuffer());
+  let eocd = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("That file isn't a cartridge.");
+  const n = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOff = tail.getUint32(eocd + 16, true);
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder(), out = {};
+  for (let i = 0, p = 0; i < n; i++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error("That cartridge is damaged.");
+    const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true);
+    const nlen = cd.getUint16(p + 28, true), elen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true), lho = cd.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
+    if (!name.endsWith("/")) out[name] = { method, csize, lho };
+    p += 46 + nlen + elen + clen;
+  }
+  return out;
+}
+async function entryBytes(file, e) {
+  const lh = new DataView(await file.slice(e.lho, e.lho + 30).arrayBuffer());
+  const start = e.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), raw = file.slice(start, start + e.csize);
+  if (e.method === 0) return new Uint8Array(await raw.arrayBuffer());
+  if (e.method === 8) return new Uint8Array(await new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  throw new Error("That cartridge uses a kind of compression this page can't read.");
+}
+const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+// Read a cartridge and say what its record shows. Returns what it found, and shows it on the page.
+async function checkCartridge(file) {
+  const M = MadeByHand, res = { state: "none", facts: [], keys: [], summary: "" };
+  if (!M.can()) { res.state = "cant"; return show(res); }
+  const ents = await readZip(file);
+  if (!ents["verger.json"]) throw new Error("That file isn't a cartridge.");
+  let title = "";
+  try { title = JSON.parse(new TextDecoder().decode(await entryBytes(file, ents["verger.json"]))).title || ""; } catch (e) {}
+  res.title = title;
+  const logE = ents[`${M.DIR}/${M.LOG}`];
+  if (!logE) return show(res);
+  const chk = await M.verify(new TextDecoder().decode(await entryBytes(file, logE)));
+  res.keys = chk.keys;
+  if (!chk.ok) { res.state = "changed"; res.facts = chk.problems.slice(0, 8); if (chk.problems.length > 8) res.facts.push(`And ${chk.problems.length - 8} more.`); return show(res); }
+  // Hash every recording in the cartridge, as it is now, and match each one to the record.
+  const names = Object.keys(ents).filter((n) => AUDIO.test(n) && !n.startsWith(M.DIR + "/") && !n.startsWith("__MACOSX/")).sort(), files = [];
+  for (const [i, name] of names.entries()) {
+    $("busy").textContent = `Reading recording ${i + 1} of ${names.length}…`;
+    files.push({ name, sha256: await M.sha256(await entryBytes(file, ents[name])) });
+  }
+  const acc = M.account(chk.entries, files), takes = chk.entries.filter((e) => e.what === "recorded");
+  const mics = [...new Set(takes.map((t) => t.mic).filter(Boolean))];
+  res.counts = { recordings: files.length, made: acc.made.length, before: acc.before.length, unknown: acc.unknown.length, takes: takes.length };
+  res.state = !files.length ? "empty" : acc.made.length === files.length ? "all" : "some";
+  if (takes.length) res.facts.push(`${plural(takes.length, "take was", "takes were")} read aloud live${mics.length ? `, through ${mics.join(", ")}` : ""}.`);
+  if (acc.made.length) res.facts.push(`${plural(acc.made.length, "recording was", "recordings were")} made from those takes, start to end, with nothing changed but Finish's cleaning.`);
+  if (acc.before.length) res.facts.push(`${plural(acc.before.length, "recording was", "recordings were")} finished here from takes made before the record began, so the record can't speak for how ${acc.before.length === 1 ? "that one was" : "those were"} read.`);
+  if (acc.unknown.length) res.facts.push(`${plural(acc.unknown.length, "recording isn't", "recordings aren't")} in the record: not made in Sacristan, or changed after it was packed.`);
+  res.summary = M.summary(chk.entries, title, files, null);
+  return show(res);
+}
+
+function show(res) {
+  const t = res.title ? `“${res.title}”` : "This cartridge";
+  const W = {
+    cant: ["", "This browser can't check records", "Open this page in a recent Chrome, Safari, Edge or Firefox."],
+    none: ["No record", "There's no record of how it was made", `${t} doesn't carry a Made by hand record. That doesn't mean a machine made it: it may have been packed before the record began, or made somewhere else.`],
+    changed: ["Changed", "The record has been changed", `${t} carries a record, but it doesn't check out. Something in it was added, taken out or changed after it was signed:`],
+    empty: ["Checks out", "The record checks out", `${t} carries a signed record, and no recordings to match it to.`],
+    all: ["Checks out", "Every recording was read live", `${t} carries a signed record, and every recording in it was made in Sacristan from takes read live.`],
+    some: ["Checks out, in part", `The record covers ${res.counts ? `${res.counts.made} of ${plural(res.counts.recordings, "recording", "recordings")}` : "some recordings"}`, `${t} carries a signed record that checks out. Here's what it says:`],
+  }[res.state];
+  $("mark").textContent = W[0]; $("mark").className = "mark " + (res.state === "all" || res.state === "empty" ? "good" : res.state === "changed" ? "bad" : "");
+  $("verdict").textContent = W[1]; $("why").textContent = W[2];
+  $("facts").replaceChildren(...res.facts.map((f) => Object.assign(document.createElement("li"), { textContent: f })));
+  $("keybox").hidden = !res.keys.length || res.state === "changed";
+  $("keyid").textContent = res.keys.map(MadeByHand.showId).join(", then ");
+  $("plain").hidden = !res.summary; $("sum").textContent = res.summary;
+  $("out").hidden = false; $("busy").textContent = "";
+  return res;
+}
+
+async function take(file) {
+  if (!file) return;
+  $("out").hidden = true; $("busy").textContent = "Reading the cartridge…";
+  try { await checkCartridge(file); }
+  catch (e) { $("busy").textContent = (e && e.message) || "Couldn't read that file."; }
+}
+$("file").addEventListener("change", (e) => take(e.target.files[0]));
+const pick = $("pick");
+for (const ev of ["dragenter", "dragover"]) pick.addEventListener(ev, (e) => { e.preventDefault(); pick.classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) pick.addEventListener(ev, () => pick.classList.remove("over"));
+pick.addEventListener("drop", (e) => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>

@@ -7,6 +7,9 @@ What is here:
   - Sources holds one folder for each cartridge: its cartridge.json, its scripts or plan, its
     pages and pictures, the takes you kept, the finished MP3s, and "<title> - MP3s", the same
     recordings as plain numbered MP3 files that any player plays in order.
+  - "Made by hand", inside a cartridge's folder, is Sacristan's signed record of how its recordings
+    were made, written as you record. It goes into the cartridge when you pack, so anyone can see
+    the recordings were read aloud live. Leave it as is.
   - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,
     checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is
     split, a stretch that went in no cartridge is kept in Inbox > Left out.

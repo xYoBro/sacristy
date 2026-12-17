@@ -1574,7 +1574,7 @@ async function roomTone() {
   await new Promise((r) => setTimeout(r, 1500));
   eng.start(); const t0 = Date.now();
   await new Promise((res) => { const iv = setInterval(() => { const left = 30 - Math.floor((Date.now() - t0) / 1000); $("roomCount").textContent = left > 0 ? `${left} seconds. Stay still.` : ""; if (left <= 0) { clearInterval(iv); res(); } }, 200); });
-  const s = eng.stop();
+  const s = eng.stop(), roomStopped = new Date().toISOString();
   $("roomBtn").disabled = false; $("roomBtn").textContent = "Record it again";
   const roomBuf = eng.buffer(s, eng.sr);
   $("roomPlay").classList.remove("hidden");
@@ -1589,6 +1589,7 @@ async function roomTone() {
     check: levelSamples ? { peakDb: +levelSamples.peakDb.toFixed(1), speechDb: +levelSamples.speechDb.toFixed(1) } : null,
     noiseFloorDb: +floor.toFixed(1), browser: navigator.userAgent };
   await writeFile(`takes/_sessions/${id}/roomtone.wav`, Lib.encodeWav(s, eng.sr, 24));
+  MBH.roomTone(state.root, { path: `takes/_sessions/${id}/roomtone.wav`, session: id, started: new Date(t0).toISOString(), stopped: roomStopped, mic: eng.deviceLabel });
   await writeJSON(`takes/_sessions/${id}/session.json`, state.session);
   const idx = (await readJSON("takes/_sessions/index.json", [])).filter((x) => x.id !== id);
   idx.push({ id, at: state.session.startedAt, mic: eng.deviceLabel, speechDb: state.session.check && state.session.check.speechDb, noiseFloorDb: state.session.noiseFloorDb });
@@ -1745,7 +1746,7 @@ async function startOver() {
     e.keep = null;
   }
   m.finishedAt = null; (m.restarts = m.restarts || []).push(now);
-  await saveManifest(d);
+  await saveManifest(d); MBH.startedOver(state.root, d.id);
   state.partIdx = 0; renderPart();
   const st = $("status"); st.className = "status"; st.innerHTML = "";
   st.append(`${d.title} starts fresh. The old takes stay until you finish it again. `);
@@ -1765,9 +1766,9 @@ async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = 
 async function toggleRecord() {
   if (state.busy) return;
   if (!eng.recording && state.review) return redo();
-  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
+  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
   state.busy = true;
-  const samples = eng.stop(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
+  const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
   const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
   const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
   const n = (e.takes.reduce((a, t) => Math.max(a, t.n), 0)) + 1;
@@ -1781,6 +1782,9 @@ async function toggleRecord() {
   e.keep = file; m.scriptVersion = d.version;
   if (m.finishedAt) { m.finishedAt = null; }
   await writeJSON(manPath(d), m);
+  // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
+  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
+    mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
   // judge the take
   const notes = []; let cls = "good";
   if (a.speechS < 0.5) { notes.push("I barely heard anything. Was the mic muted?"); cls = "bad"; }
@@ -1848,6 +1852,7 @@ async function redo() {
   state.busy = true; closeReview();
   const m = state.manifests[r.d.id], e = m.parts[r.p.id];
   const t = e.takes.find((x) => x.file === r.file); if (t) t.dropped = new Date().toISOString();   // set aside, not deleted
+  if (t) MBH.setAside(state.root, r.d.id, r.p.id, t.n);
   e.keep = r.undo.keep; m.finishedAt = r.undo.finishedAt;
   await saveManifest(r.d);
   renderTakes(); renderDotsOnly(); renderOver();
@@ -1926,7 +1931,7 @@ function progressTo(text, frac) {
 }
 async function finishDay(d, say) {
   const m = await loadManifest(d);
-  const get = async (path) => Lib.decodeAudio(await readFile(path));
+  const get = MBH.watch(async (path) => Lib.decodeAudio(await readFile(path)));   // prints each take and room tone it reads
   const steps = partsOf(d).length * 2 + 4; let k = 0;
   const { buf, qc } = await Finish.master(d, m, get, CFG, (msg) => say(msg, ++k / steps * 0.7));
   say("Making the MP3", 0.72);
@@ -1945,6 +1950,7 @@ async function finishDay(d, say) {
   const stage = d.folder.split("/")[0], sdir = await dir(`Finished/${stage}`);
   for await (const [name] of sdir.entries()) if (name.startsWith(d.id + "_") && name !== d.name + ".mp3") { try { await sdir.removeEntry(name); } catch (e) {} }
   await writeFile(`Finished/${stage}/${d.name}.mp3`, mp3);
+  await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
   m.finishedAt = new Date().toISOString(); m.finished = (m.finished || 0) + 1;
   m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
     sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size,
@@ -1981,6 +1987,7 @@ async function buildDisc(say) {
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     const ids = DISC.steps.map((s) => s.id); let i = 0;
     const plain = state.lib ? await plainCopy() : null;
+    const kept = await MBH.has(state.root), printed = [];   // a cartridge with a made-by-hand record carries it (madebyhand-studio.js)
     for (const sid of ids) {
       const d = DAYS.find((x) => x.id === sid); if (!d) continue;
       let data = null;
@@ -1988,6 +1995,7 @@ async function buildDisc(say) {
       if (!data) continue;
       say && say(`Packing the cartridge for Verger`, 0.93 + 0.06 * (++i / ids.length));
       await add(`audio/${sid}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      if (kept) printed.push({ name: `audio/${sid}.mp3`, sha256: await MadeByHand.sha256(data) });
       if (plain) await plain.put(sid, data);
     }
     // pictures in a step's own pages and in library pages (Source/pages), stored as they are
@@ -1997,6 +2005,7 @@ async function buildDisc(say) {
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     if (plain) await plain.done();
+    if (kept) await MBH.pack(state.root, DATA.title, printed, add);
     try { await writeReport(); } catch (e) {}
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
@@ -2146,6 +2155,7 @@ $("pp").onclick = playPause;
 /*READINGS_STUDIO*/
 /*PICTURES_STUDIO*/
 /*WORKOUTS_STUDIO*/
+/*MADEBYHAND*/
 /*DIRECTOR*/
 /*WHOLE_STUDIO*/
 /*README*/

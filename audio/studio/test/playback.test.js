@@ -64,6 +64,7 @@ const realNow = Date.now(); let warp = 1;
 const downloads = [];
 const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://studio.local/", beforeParse(w) {
   w.showDirectoryPicker = async () => pickFolder;
+  Object.defineProperty(w.crypto, "subtle", { value: require("crypto").webcrypto.subtle, configurable: true });   // signing for the Made by hand record
   w.AudioContext = FakeCtx; w.OfflineAudioContext = FakeCtx; w.Blob = Blob; w.TextEncoder = TextEncoder; w.TextDecoder = TextDecoder;
   w.navigator.mediaDevices = { getUserMedia: async (c) => { const id = c.audio.deviceId ? c.audio.deviceId.exact : "default"; gumCalls.push(id);
       if (gumFail) { const e = new Error(gumFail.msg); e.name = gumFail.name; gumFail = null; throw e; }
@@ -305,7 +306,31 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
       S(`state.manifests["${id}"].qc.finishVersion = Finish.VERSION`); await S("openLibrary()");
     }
     const mq = man().qc; ok(mq && Math.abs(mq.loudnessLUFS + 18) < 0.6 && mq.truePeakDb <= -3, `finished day leveled: ${mq && mq.loudnessLUFS} LUFS, peak ${mq && mq.truePeakDb} dB`);
-    ok(names.join() === "verger.json,audio/" + day.id + ".mp3", "the packed cartridge holds verger.json and the day: " + names.join());
+    const HAND = ["Made by hand/log.jsonl", "Made by hand/key.txt", "Made by hand/How this was made.txt"];
+    ok(names.join() === ["verger.json", "audio/" + day.id + ".mp3", ...HAND].join(), "the packed cartridge holds verger.json, the day and its Made by hand record: " + names.join());
+    { // Made by hand: the record of how the day was made travels in the cartridge, signed, and checks out on its own
+      const MadeByHand = require("../madebyhand.js"), crypt = require("crypto");
+      const entry = (want) => { let jo = 0; while (v.getUint32(jo, true) === 0x04034b50) { const sz = v.getUint32(jo + 18, true), nl = v.getUint16(jo + 26, true);
+        if (new TextDecoder().decode(z.subarray(jo + 30, jo + 30 + nl)) === want) return z.subarray(jo + 30 + nl, jo + 30 + nl + sz); jo += 30 + nl + sz; } return null; };
+      const logText = new TextDecoder().decode(entry(HAND[0]));
+      const chk = await MadeByHand.verify(logText), kinds = chk.entries.map((e) => e.what);
+      ok(chk.ok && chk.keys.length === 1, "the record checks out, one studio key: " + (chk.problems.join("; ") || chk.keys.join()));
+      ok(kinds[0] === "key" && kinds.includes("room tone") && kinds.filter((k) => k === "recorded").length >= parts.length && kinds.includes("finished") && kinds[kinds.length - 1] === "packed",
+        "the record has the key, room tone, every take, Finish and the packing: " + [...new Set(kinds)].join(", "));
+      const takesIn = chk.entries.filter((e) => e.what === "recorded");
+      ok(takesIn.every((e) => e.started && e.stopped && e.started <= e.stopped && /^[0-9a-f]{64}$/.test(e.sound) && /^[0-9a-f]{64}$/.test(e.words) && e.mic), "each take has when, the mic, its words and its sound print");
+      const mp3Hash = crypt.createHash("sha256").update(entry("audio/" + day.id + ".mp3")).digest("hex");
+      const packed = chk.entries[chk.entries.length - 1], fin = chk.entries.filter((e) => e.what === "finished").pop();
+      ok(packed.files.length === 1 && packed.files[0].sha256 === mp3Hash && fin.mp3.sha256 === mp3Hash, "the packed MP3 is the one Finish made, by its print");
+      const acc = MadeByHand.account(chk.entries, [{ name: "audio/" + day.id + ".mp3", sha256: mp3Hash }]);
+      ok(acc.unknown.length === 0 && acc.made.length + acc.before.length === 1, "the day is accounted for: " + JSON.stringify(acc));
+      const tampered = logText.replace(/"mic":"[^"]*"/, '"mic":"Something else"');
+      ok(!(await MadeByHand.verify(tampered)).ok, "a changed line in the record is caught");
+      const sum = new TextDecoder().decode(entry(HAND[2])), keyTxt = new TextDecoder().decode(entry(HAND[1]));
+      const narrator = JSON.parse(fs.readFileSync(cartDir + "/cartridge.json", "utf8")).narrator;
+      ok(/can't prove whose voice/i.test(sum) && (!narrator || !sum.includes(narrator)) && !/"d"\s*:/.test(keyTxt) && keyTxt.includes(MadeByHand.showId(chk.keys[0])), "the summary says what it shows and doesn't, names no one, and the key file is the public half");
+      ok(all["Made by hand/log.jsonl"] && new TextDecoder().decode(all["Made by hand/log.jsonl"].data) === logText, "the record also stays in the cartridge's own folder in the studio");
+    }
     if (mq.redo.length) ok(doc.querySelectorAll("#redoList button").length === mq.redo.length && /Redo part/.test($("redoList").textContent), "redo flags shown with a button each: " + $("redoList").textContent);
     const h1 = doc.querySelector(".stage h3"); ok(/1 of 11/.test(h1.textContent), "stage 1 line: " + h1.textContent);
     ok($("packAll").classList.contains("hidden"), "Finish button hidden with nothing to finish");

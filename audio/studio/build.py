@@ -26,7 +26,7 @@ src = read('sacristan.src.html')
 # The one plain file Sacristan keeps at the top of the Cartridges folder (readme.js).
 README_TEXT = open(os.path.join(REPO, 'folder', 'READ ME FIRST.txt'), encoding='utf-8').read()
 STUDIO_README_TEXT = open(os.path.join(REPO, 'folder', 'Studio READ ME FIRST.txt'), encoding='utf-8').read()
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'MEDIA', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO', 'NAV', 'PICTURES', 'PICTURES_STUDIO'):
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'MEDIA', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO', 'NAV', 'PICTURES', 'PICTURES_STUDIO', 'MADEBYHAND'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
@@ -43,6 +43,7 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
           .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js'))   # its screen, the Inbox, its outline
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('director-help.js') + read('outline.js') + read('phone.js') + read('page-editor.js'))   # Help, the same on every kind
+          .replace('/*MADEBYHAND*/', read('madebyhand.js') + read('madebyhand-studio.js'))   # the signed record of how each recording was made
           .replace('/*NAV*/', read('nav.js'))   # getting around: the bar on every screen, and the browser's Back
           .replace('/*README*/', (read('readme.js') + read('folders.js')).replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/')).replace('/*STUDIO_README_TEXT*/null', json.dumps(STUDIO_README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)

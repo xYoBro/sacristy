@@ -31,6 +31,8 @@ cp "$S/lib.js" "$T/lib.js"
 SACRISTY_LAME_STUB=1 python3 "$S/build.py" "$O/S.html" > "$O/build.txt" 2>&1 || { echo "FAIL build"; cat "$O/build.txt"; exit 1; }
 python3 "$S/build.py" "$O/real.html" > /dev/null 2>&1 || { echo "FAIL build (with the real encoder)"; exit 1; }
 cmp -s "$O/real.html" sacristan/index.html || { echo "FAIL sacristan/index.html is out of date: run python3 audio/studio/build.py and commit it"; fail=$((fail + 1)); }
+python3 "$S/build_check.py" "$O/check.html" > /dev/null 2>&1 || { echo "FAIL build (the checker page)"; exit 1; }
+cmp -s "$O/check.html" check/index.html || { echo "FAIL check/index.html is out of date: run python3 audio/studio/build_check.py and commit it"; fail=$((fail + 1)); }
 
 cd "$T"
 run playback node playback.test.js "$O/S.html" new "$O/pb.json"
@@ -44,8 +46,9 @@ run nav node nav.test.js "$O/S.html"
 run listen-studio node listen-studio.test.js "$O/S.html"
 run sort-studio node sort-studio.test.js "$O/S.html"
 run folders node folders.test.js "$O/S.html"
+run check node check.test.js "$O/check.html"
 run readings node readings.test.js
-for t in stray trim chapter workouts whole sort shape media long pictures; do run "$t" node "$t.test.js"; done
+for t in stray trim chapter workouts whole sort shape media long pictures madebyhand; do run "$t" node "$t.test.js"; done
 cd "$R/verger"
 for t in check liftoscript pages; do run "verger-$t" node "test/$t.test.js"; done
 for t in shelf tracks keepup doors replay shelfalone; do run "verger-$t" node "test/$t.test.js" index.html; done

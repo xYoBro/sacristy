@@ -6245,7 +6245,7 @@ async function roomTone() {
   await new Promise((r) => setTimeout(r, 1500));
   eng.start(); const t0 = Date.now();
   await new Promise((res) => { const iv = setInterval(() => { const left = 30 - Math.floor((Date.now() - t0) / 1000); $("roomCount").textContent = left > 0 ? `${left} seconds. Stay still.` : ""; if (left <= 0) { clearInterval(iv); res(); } }, 200); });
-  const s = eng.stop();
+  const s = eng.stop(), roomStopped = new Date().toISOString();
   $("roomBtn").disabled = false; $("roomBtn").textContent = "Record it again";
   const roomBuf = eng.buffer(s, eng.sr);
   $("roomPlay").classList.remove("hidden");
@@ -6260,6 +6260,7 @@ async function roomTone() {
     check: levelSamples ? { peakDb: +levelSamples.peakDb.toFixed(1), speechDb: +levelSamples.speechDb.toFixed(1) } : null,
     noiseFloorDb: +floor.toFixed(1), browser: navigator.userAgent };
   await writeFile(`takes/_sessions/${id}/roomtone.wav`, Lib.encodeWav(s, eng.sr, 24));
+  MBH.roomTone(state.root, { path: `takes/_sessions/${id}/roomtone.wav`, session: id, started: new Date(t0).toISOString(), stopped: roomStopped, mic: eng.deviceLabel });
   await writeJSON(`takes/_sessions/${id}/session.json`, state.session);
   const idx = (await readJSON("takes/_sessions/index.json", [])).filter((x) => x.id !== id);
   idx.push({ id, at: state.session.startedAt, mic: eng.deviceLabel, speechDb: state.session.check && state.session.check.speechDb, noiseFloorDb: state.session.noiseFloorDb });
@@ -6416,7 +6417,7 @@ async function startOver() {
     e.keep = null;
   }
   m.finishedAt = null; (m.restarts = m.restarts || []).push(now);
-  await saveManifest(d);
+  await saveManifest(d); MBH.startedOver(state.root, d.id);
   state.partIdx = 0; renderPart();
   const st = $("status"); st.className = "status"; st.innerHTML = "";
   st.append(`${d.title} starts fresh. The old takes stay until you finish it again. `);
@@ -6436,9 +6437,9 @@ async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = 
 async function toggleRecord() {
   if (state.busy) return;
   if (!eng.recording && state.review) return redo();
-  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
+  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
   state.busy = true;
-  const samples = eng.stop(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
+  const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
   const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
   const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
   const n = (e.takes.reduce((a, t) => Math.max(a, t.n), 0)) + 1;
@@ -6452,6 +6453,9 @@ async function toggleRecord() {
   e.keep = file; m.scriptVersion = d.version;
   if (m.finishedAt) { m.finishedAt = null; }
   await writeJSON(manPath(d), m);
+  // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
+  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
+    mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
   // judge the take
   const notes = []; let cls = "good";
   if (a.speechS < 0.5) { notes.push("I barely heard anything. Was the mic muted?"); cls = "bad"; }
@@ -6519,6 +6523,7 @@ async function redo() {
   state.busy = true; closeReview();
   const m = state.manifests[r.d.id], e = m.parts[r.p.id];
   const t = e.takes.find((x) => x.file === r.file); if (t) t.dropped = new Date().toISOString();   // set aside, not deleted
+  if (t) MBH.setAside(state.root, r.d.id, r.p.id, t.n);
   e.keep = r.undo.keep; m.finishedAt = r.undo.finishedAt;
   await saveManifest(r.d);
   renderTakes(); renderDotsOnly(); renderOver();
@@ -6597,7 +6602,7 @@ function progressTo(text, frac) {
 }
 async function finishDay(d, say) {
   const m = await loadManifest(d);
-  const get = async (path) => Lib.decodeAudio(await readFile(path));
+  const get = MBH.watch(async (path) => Lib.decodeAudio(await readFile(path)));   // prints each take and room tone it reads
   const steps = partsOf(d).length * 2 + 4; let k = 0;
   const { buf, qc } = await Finish.master(d, m, get, CFG, (msg) => say(msg, ++k / steps * 0.7));
   say("Making the MP3", 0.72);
@@ -6616,6 +6621,7 @@ async function finishDay(d, say) {
   const stage = d.folder.split("/")[0], sdir = await dir(`Finished/${stage}`);
   for await (const [name] of sdir.entries()) if (name.startsWith(d.id + "_") && name !== d.name + ".mp3") { try { await sdir.removeEntry(name); } catch (e) {} }
   await writeFile(`Finished/${stage}/${d.name}.mp3`, mp3);
+  await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
   m.finishedAt = new Date().toISOString(); m.finished = (m.finished || 0) + 1;
   m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
     sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size,
@@ -6652,6 +6658,7 @@ async function buildDisc(say) {
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     const ids = DISC.steps.map((s) => s.id); let i = 0;
     const plain = state.lib ? await plainCopy() : null;
+    const kept = await MBH.has(state.root), printed = [];   // a cartridge with a made-by-hand record carries it (madebyhand-studio.js)
     for (const sid of ids) {
       const d = DAYS.find((x) => x.id === sid); if (!d) continue;
       let data = null;
@@ -6659,6 +6666,7 @@ async function buildDisc(say) {
       if (!data) continue;
       say && say(`Packing the cartridge for Verger`, 0.93 + 0.06 * (++i / ids.length));
       await add(`audio/${sid}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      if (kept) printed.push({ name: `audio/${sid}.mp3`, sha256: await MadeByHand.sha256(data) });
       if (plain) await plain.put(sid, data);
     }
     // pictures in a step's own pages and in library pages (Source/pages), stored as they are
@@ -6668,6 +6676,7 @@ async function buildDisc(say) {
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     if (plain) await plain.done();
+    if (kept) await MBH.pack(state.root, DATA.title, printed, add);
     try { await writeReport(); } catch (e) {}
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
@@ -8357,6 +8366,311 @@ async function wkPack() {
   } catch (e) { wkSay(e.message || String(e), "bad"); }
   $("wkPack").disabled = false;
 }
+
+/* Made by hand: a signed record, kept as each recording is made, of how a cartridge's recordings came to be.
+   This file is pure (no page, no folder): it makes and checks the record's lines and writes its plain summary.
+   Sacristan keeps the record (madebyhand-studio.js); the checker page (check/index.html) reads it.
+
+   The record is one plain text file, Made by hand/log.jsonl, one line per thing that happened, oldest first.
+   Each line is a JSON object, and it ends with two fields that tie it down:
+     "prev"  the SHA-256 of the whole line before it ("" on the first), so no line can be added, dropped or
+             moved without the chain breaking;
+     "sig"   an ECDSA P-256 / SHA-256 signature, base64url, over the line's own text up to ,"sig": with } put back.
+   The studio's key is made once in the browser and can't be copied out of it. A "key" line carries its public
+   half, signed by itself; every later line names it in "by".
+
+   What a line says (what):
+     key         a studio key starts signing here
+     room tone   the room's quiet, recorded live at the start of a sitting
+     recorded    one take, recorded live through the mic: when it started and stopped, its length, the mic,
+                 the words it reads (their SHA-256) and the sound itself (see soundPrint)
+     set aside   a take put aside to read again (only its number; the sound is never logged)
+     started over  every take of a step set aside at once
+     finished    Finish made a step's MP3: the recipe, what it took out, the takes and room tone that went in
+                 (their sound prints) and the MP3 that came out (its SHA-256)
+     packed      a cartridge was packed: every audio file in it and its SHA-256
+   Each line also says, in "action" and "source", what Content Credentials (C2PA) call the same thing, so the
+   record can be carried into that standard later without being redone.
+
+   What it shows: each recording came in live through the named input in Sacristan, at the times written,
+   and nothing changed it afterwards but the cleaning that is listed. What it can't show: whose voice it is,
+   or what was in front of the input (a computer can play a made-up voice into one).
+   And a key proves only "the same studio": to tie a studio to a person, the maker shares the key's number. */
+const MadeByHand = (() => {
+  "use strict";
+  const DIR = "Made by hand", LOG = "log.jsonl", KEY = "key.txt", SUMMARY = "How this was made.txt";
+  const CURVE = { name: "ECDSA", namedCurve: "P-256" }, SIGN = { name: "ECDSA", hash: "SHA-256" };
+  const C2PA = {   // what the C2PA standard calls each line's kind (c2pa.org, actions and digital source types)
+    "room tone": ["c2pa.created", "digitalCapture"], recorded: ["c2pa.created", "digitalCapture"],
+    finished: ["c2pa.edited", null], packed: ["c2pa.published", null],
+  };
+  // What each version of Finish does, in plain words. A new Finish version needs its line here (test/madebyhand.test.js).
+  const RECIPE = {
+    3: ["rumble below 70 Hz filtered out", "the key's click trimmed from each take's start", "harsh s sounds softened",
+      "taps and stray sounds in the pauses taken out", "the pauses joined with the room's own quiet",
+      "leveled to -18 LUFS, with peaks kept under -3 dB", "saved as an MP3"],
+  };
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const subtle = () => (globalThis.crypto && globalThis.crypto.subtle) || null;
+  const can = () => !!subtle();
+  const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+  const b64u = (b) => { let s = ""; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = (s) => { const t = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); const o = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i); return o; };
+  const bytes = (d) => (typeof d === "string" ? enc.encode(d) : d instanceof Uint8Array ? d : new Uint8Array(d));
+  async function sha256(data) { return hex(await subtle().digest("SHA-256", bytes(data))); }
+
+  /* A recording's sound print: the SHA-256 of its samples as 24-bit whole numbers, little-endian, channel after
+     channel. It's taken from the file as Sacristan reads it back, so a take kept as WAV or later as FLAC has the
+     same print: the print is of the sound, not of the file around it. */
+  async function soundPrint(samples) {
+    const chans = Array.isArray(samples) ? samples : [samples];
+    const n = chans.reduce((a, c) => a + c.length, 0), out = new Uint8Array(n * 3);
+    let k = 0;
+    for (const c of chans) for (let i = 0; i < c.length; i++) {
+      let v = c instanceof Int32Array ? c[i] : Math.round(Math.max(-1, Math.min(1, c[i])) * 8388607);
+      if (v < 0) v += 16777216;
+      out[k++] = v & 255; out[k++] = (v >> 8) & 255; out[k++] = (v >> 16) & 255;
+    }
+    return sha256(out);
+  }
+
+  /* ---------- keys ---------- */
+  const pubJwk = (j) => ({ kty: "EC", crv: "P-256", x: j.x, y: j.y });
+  async function keyId(jwk) { return (await sha256(`P-256:${jwk.x}:${jwk.y}`)).slice(0, 16); }
+  const showId = (id) => String(id || "").toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");   // "3F2A 91C0 7B11 04DE"
+  // A new studio key: the private half can't be copied out (extractable: false); the public half is plain.
+  async function newKey() {
+    const pair = await subtle().generateKey(CURVE, false, ["sign", "verify"]);
+    const jwk = pubJwk(await subtle().exportKey("jwk", pair.publicKey));
+    return { privateKey: pair.privateKey, jwk, id: await keyId(jwk), made: new Date().toISOString() };
+  }
+  const importPub = (jwk) => subtle().importKey("jwk", pubJwk(jwk), CURVE, false, ["verify"]);
+
+  /* ---------- lines ---------- */
+  const SIG_RX = /^(.*),"sig":"([A-Za-z0-9_-]+)"\}$/;
+  // The next line after prevLine ("" at the start): body is {what, ...}; n, at, action, source, by and prev are added.
+  async function makeLine(body, prevLine, key, n, at = new Date().toISOString()) {
+    const [action, source] = C2PA[body.what] || [];
+    const obj = Object.assign({ n, at }, body);
+    if (action && !obj.action) obj.action = action;
+    if (source && !obj.source) obj.source = source;
+    obj.by = key.id; obj.prev = prevLine ? await sha256(prevLine) : "";
+    const text = JSON.stringify(obj);
+    const sig = await subtle().sign(SIGN, key.privateKey, enc.encode(text));
+    return text.slice(0, -1) + `,"sig":"${b64u(sig)}"}`;
+  }
+  const keyBody = (key) => ({ what: "key", key: key.jwk, made: key.made });
+  const linesOf = (text) => String(text || "").split("\n").filter((l) => l.trim());
+
+  /* Check a whole record: every line signed by a key it introduced, every line chained to the one before.
+     Returns { ok, entries, keys: [ids], problems: [plain sentences] }. */
+  async function verify(text) {
+    const lines = linesOf(text), entries = [], problems = [], keys = new Map();
+    let prev = "";
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i], at = `Line ${i + 1}`;
+      let e; try { e = JSON.parse(line); } catch (err) { problems.push(`${at} isn't readable.`); break; }
+      const m = SIG_RX.exec(line);
+      if (!m) { problems.push(`${at} has no signature.`); break; }
+      if (e.n !== i + 1) problems.push(`${at} is numbered ${e.n}: a line is missing or out of order.`);
+      if (e.prev !== (prev ? await sha256(prev) : "")) problems.push(`${at} doesn't follow the line before it: something was added, taken out or changed.`);
+      let pub = null;
+      if (e.what === "key") {
+        if (!e.key || e.by !== await keyId(e.key)) problems.push(`${at} brings in a key that doesn't match its number.`);
+        else { try { pub = await importPub(e.key); keys.set(e.by, pub); } catch (err) { problems.push(`${at} brings in a key that can't be read.`); } }
+      } else pub = keys.get(e.by) || null;
+      if (!pub) { if (e.what !== "key") problems.push(`${at} is signed by a key the record never brought in.`); }
+      else {
+        let good = false;
+        try { good = await subtle().verify(SIGN, pub, unb64u(m[2]), enc.encode(m[1] + "}")); } catch (err) {}
+        if (!good) problems.push(`${at}'s signature doesn't match: the line was changed after it was signed.`);
+      }
+      entries.push(e); prev = line;
+    }
+    return { ok: !problems.length && entries.length > 0, entries, keys: [...keys.keys()], problems };
+  }
+
+  /* ---------- what a cartridge's files say ---------- */
+  // Match each packed audio file to the record. files: [{ name, sha256 }] (as hashed from the cartridge itself).
+  function account(entries, files) {
+    const recorded = new Map(), finished = new Map();
+    for (const e of entries) {
+      if ((e.what === "recorded" || e.what === "room tone") && e.sound) recorded.set(e.sound, e);
+      if (e.what === "finished" && e.mp3 && e.mp3.sha256) finished.set(e.mp3.sha256, e);
+    }
+    const out = { made: [], before: [], unknown: [] };   // made here from logged takes; made here from older takes; not made here
+    for (const f of files) {
+      const fin = finished.get(f.sha256);
+      if (!fin) { out.unknown.push(f.name); continue; }
+      const all = (fin.from || []).every((x) => recorded.has(x.sound));
+      (all ? out.made : out.before).push(f.name);
+    }
+    return out;
+  }
+
+  const day = (iso) => { try { return new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return String(iso).slice(0, 10); } };
+  const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+  /* The plain-words summary that goes in the cartridge beside the record. files: the cartridge's audio, hashed. */
+  function summary(entries, title, files, checker) {
+    const takes = entries.filter((e) => e.what === "recorded"), aside = entries.filter((e) => e.what === "set aside").length;
+    const over = entries.filter((e) => e.what === "started over").length;
+    const keys = [...new Set(entries.filter((e) => e.what === "key").map((e) => e.by))];
+    const parts = new Set(takes.map((t) => `${t.step}|${t.part}`)), steps = new Set(takes.map((t) => t.step));
+    const mics = [...new Set(takes.map((t) => t.mic).filter(Boolean))];
+    const secs = takes.reduce((a, t) => a + (t.seconds || 0), 0);
+    const finishes = entries.filter((e) => e.what === "finished"), versions = [...new Set(finishes.map((e) => e.recipe))];
+    const acc = account(entries, files || []);
+    const L = [`How this was made`, title ? String(title) : "", ""];
+    L.push(`Sacristan kept this record as each recording was made, and signed every line of it with this studio's key:`);
+    L.push(`${keys.map(showId).join(", then ") || "(none)"}.`, "");
+    if (takes.length) {
+      const first = takes[0].started || takes[0].at, last = takes[takes.length - 1].started || takes[takes.length - 1].at, mins = Math.round(secs / 60);
+      L.push(`- ${plural(takes.length, "take was", "takes were")} read aloud live through ${mics.length ? (mics.length === 1 ? `a microphone (${mics[0]})` : `microphones (${mics.join(", ")})`) : "a microphone"}, ` +
+        `${plural(parts.size, "part", "parts")} of ${plural(steps.size, "step", "steps")}, ${day(first) === day(last) ? `on ${day(first)}` : `from ${day(first)} to ${day(last)}`}. ` +
+        (mins < 1 ? `Under a minute of reading in all.` : `About ${plural(mins, "minute", "minutes")} of reading in all.`));
+    }
+    if (aside || over) L.push(`- ${aside ? `${plural(aside, "take was", "takes were")} set aside and read again` : ""}${aside && over ? ", and " : ""}${over ? `${plural(over, "step was", "steps were")} started over from the beginning` : ""}.`);
+    if (finishes.length) {
+      const v = versions.map((r) => { const n = +String(r).replace(/\D/g, ""); return RECIPE[n] ? RECIPE[n].join(", ") : r; });
+      L.push(`- Finish cleaned each recording, the same way every time: ${v.join("; or, in older ones, ")}. Nothing else was changed. ` +
+        `Anyone with the takes can run Finish again and hear the same sound.`);
+    }
+    if (files && files.length) {
+      L.push(`- This cartridge holds ${plural(files.length, "recording", "recordings")}: ${acc.made.length.toLocaleString("en-US")} made in this record from start to end` +
+        `${acc.before.length ? `, ${acc.before.length.toLocaleString("en-US")} finished here from takes made before the record began` : ""}` +
+        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"}` : ""}.`);
+    }
+    L.push("", "What this shows, and what it doesn't", "");
+    L.push(`It shows that each recording came in live, in real time, through the input named above, at the times written, and that nothing changed it afterwards but the cleaning listed above. ` +
+      `The takes themselves stay with the maker; each one's sound print is in the record, so they can be matched if anyone asks.`, "");
+    L.push(`It can't show what was in front of the input. A computer can play a made-up voice into an input as well as a person can speak into one, so the input's name is worth a look: a microphone's name is what you'd expect.`, "");
+    L.push(`It can't prove whose voice it is. No tool can do that yet. The key proves only that every line came from the same studio: to know whose studio it is, ask the maker for their key's number and compare it with the one above.`, "");
+    if (checker) L.push(`To check this cartridge yourself, open ${checker} and choose the cartridge's .verger.zip file. Nothing leaves your computer.`, "");
+    L.push(`The record itself is log.jsonl, beside this file: one line per take, in plain text. key.txt holds the studio's public key.`);
+    return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
+  function keyText(entries) {
+    const keys = entries.filter((e) => e.what === "key");
+    return keys.map((e) => `Studio key ${showId(e.by)}\nMade ${day(e.made || e.at)}\nPublic key (JWK): ${JSON.stringify(e.key)}\n`).join("\n") ||
+      "No studio key yet.\n";
+  }
+
+  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, keyText, dec };
+})();
+if (typeof module !== "undefined") module.exports = MadeByHand;
+/* Made by hand, in the studio: Sacristan keeps the record (madebyhand.js) as it records, finishes and packs.
+   It never stands in the way: every line is written in the background, one at a time, and if this browser
+   can't sign (no Web Crypto) or the folder can't be written, the recording goes on exactly as before.
+   The record lives beside the takes: Sacristy Studio › Sources › <cartridge> › Made by hand › log.jsonl.
+   A cartridge with no record (nothing recorded in Sacristan since the record began) packs exactly as before. */
+const MBH = (() => {
+  "use strict";
+  const KV = "made-by-hand key", M = MadeByHand;
+  const CHECKER = "https://xyobro.github.io/sacristy/check/";
+  let keyP = null, queue = Promise.resolve();
+  // The studio's key: made once, kept by this browser. The private half can't leave it.
+  function key() {
+    if (!M.can()) return Promise.resolve(null);
+    if (!keyP) keyP = (async () => {
+      const k = await kv.get(KV);
+      if (k && k.privateKey && k.jwk && k.id) return k;
+      const n = await M.newKey(); await kv.set(KV, n); return n;
+    })().catch(() => (keyP = null));
+    return keyP;
+  }
+  async function folderOf(root, create) { return root.getDirectoryHandle(M.DIR, { create }); }
+  async function readLog(root) {
+    try { const f = await (await (await folderOf(root, false)).getFileHandle(M.LOG)).getFile(); return M.dec.decode(await f.arrayBuffer()); } catch (e) { return null; }
+  }
+  async function writeText(dirH, name, text) {
+    const w = await (await dirH.getFileHandle(name, { create: true })).createWritable();
+    await w.write(text); await w.close();   // Chrome writes beside the file and swaps it in on close: a stop halfway leaves the old one
+  }
+  // Add lines to a cartridge's record. root: the cartridge's folder (taken when the thing happened, not later).
+  // Only a live recording starts a record (begin); anything else is added only to a record that's already there.
+  async function append(root, bodies, begin) {
+    const k = await key(); if (!k || !root) return;
+    const old = await readLog(root); if (old === null && !begin) return;
+    const text = old || "", lines = M.linesOf(text);
+    let last = lines[lines.length - 1] || "";
+    const mine = lines.some((l) => l.includes(`"what":"key"`) && l.includes(`"by":"${k.id}"`));
+    for (const b of mine ? bodies : [M.keyBody(k), ...bodies]) { last = await M.makeLine(b, last, k, lines.length + 1); lines.push(last); }
+    await writeText(await folderOf(root, true), M.LOG, lines.join("\n") + "\n");
+  }
+  // One thing at a time, in the order they happened, in the background; a failure is noted and passed over.
+  function later(fn) {
+    const job = queue.then(fn).catch((e) => { try { console.warn("Made by hand: couldn't add to the record", e); } catch (e2) {} });
+    queue = job;
+    return job;
+  }
+  const note = (root, ...bodies) => (M.can() && root ? later(() => append(root, bodies)) : Promise.resolve());
+  // A recording's sound print, read back from its file as Finish will read it.
+  async function printOf(root, path) {
+    const parts = path.split("/"), name = parts.pop();
+    let d = root; for (const p of parts) d = await d.getDirectoryHandle(p);
+    const u8 = new Uint8Array(await (await (await d.getFileHandle(name)).getFile()).arrayBuffer());
+    const w = Lib.decodeAudio(u8);
+    return { sound: await M.soundPrint(w.samples), seconds: +(w.samples.length / w.sr).toFixed(2), rate: w.sr };
+  }
+
+  /* ---------- the moments ---------- */
+  // One take, just saved: when it started and stopped, the mic, the words it reads and its sound.
+  function recorded(root, info) {
+    if (!M.can() || !root) return Promise.resolve();
+    return later(async () => {
+      const p = await printOf(root, info.path);
+      const words = info.words ? await M.sha256(info.words) : null;
+      await append(root, [{ what: "recorded", step: info.step, part: info.part, take: info.take, file: info.path,
+        started: info.started, stopped: info.stopped, seconds: p.seconds, rate: p.rate, mic: info.mic || null, session: info.session || null,
+        script: info.script || null, words, sound: p.sound }], true);
+    });
+  }
+  function roomTone(root, info) {
+    if (!M.can() || !root) return Promise.resolve();
+    return later(async () => {
+      const p = await printOf(root, info.path);
+      await append(root, [{ what: "room tone", session: info.session, file: info.path, started: info.started, stopped: info.stopped,
+        seconds: p.seconds, rate: p.rate, mic: info.mic || null, sound: p.sound }], true);
+    });
+  }
+  const setAside = (root, step, part, take) => note(root, { what: "set aside", step, part, take });
+  const startedOver = (root, step) => note(root, { what: "started over", step });
+  // What Finish reads: hand it this get() in place of its own, and every take and room tone it uses is printed.
+  function watch(get) {
+    const seen = new Map();
+    const g = async (path) => { const w = await get(path); if (M.can() && !seen.has(path)) { try { seen.set(path, await M.soundPrint(w.samples)); } catch (e) {} } return w; };
+    g.seen = seen;
+    return g;
+  }
+  async function finished(root, info) {
+    if (!M.can() || !root) return;
+    try {
+      const data = new Uint8Array(await info.mp3.arrayBuffer());
+      await note(root, { what: "finished", step: info.step, recipe: `Finish ${info.version}`, does: M.RECIPE[info.version] || null,
+        removed: (info.removed || []).length ? info.removed : undefined,
+        from: [...info.seen].map(([file, sound]) => ({ file, sound })), mp3: { file: info.path, sha256: await M.sha256(data), bytes: data.length } });
+    } catch (e) {}
+  }
+  // Does this cartridge keep a record? Only then does packing do anything new.
+  async function has(root) { if (!M.can() || !root) return false; await queue; return !!(await readLog(root)); }
+  /* Packing: note what went in, then put the record, the key and the summary in the cartridge's "Made by hand" folder.
+     files: [{ name, sha256 }] for every audio file packed. add(name, data, size, crc, method) is the packer's own. */
+  async function pack(root, title, files, add) {
+    if (!(await has(root))) return false;
+    await note(root, { what: "packed", cartridge: title, files });
+    const text = await readLog(root); if (!text) return false;
+    const entries = M.linesOf(text).map((l) => { try { return JSON.parse(l); } catch (e) { return {}; } });
+    const put = async (name, s) => { const u = new TextEncoder().encode(s); await add(`${M.DIR}/${name}`, u, u.length, Finish.crcEnd(Finish.crc32(u)), 0); };
+    await put(M.LOG, text);
+    await put(M.KEY, M.keyText(entries));
+    await put(M.SUMMARY, M.summary(entries, title, files, CHECKER));
+    try { await writeText(await folderOf(root, true), M.SUMMARY, M.summary(entries, title, files, CHECKER)); } catch (e) {}
+    return true;
+  }
+  const idle = () => queue;
+  return { key, note, recorded, roomTone, setAside, startedOver, watch, finished, has, pack, idle, CHECKER };
+})();
 
 // The director's view: changes to a cartridge's scripts.txt, made one line at a time.
 // Every change edits only the lines it is about, so the rest of the file stays byte for byte as it was,
@@ -11937,7 +12251,7 @@ async function refreshReadme(lib, always = false, text = README) {
    folder) and offers, on Home, to move the working files out. Files move only on that one press: each is copied,
    read back and compared byte for byte, and the old copies are cleared only once every one has arrived.
    The studio folder is known by the first line of its READ ME FIRST.txt (folder/Studio READ ME FIRST.txt). */
-const STUDIO_README = "SACRISTY STUDIO\n\nYour working files for Sacristan, the studio. This folder is yours alone: don't share it.\nThe finished cartridges go to your other folder, Cartridges, the one you share.\n\nWhat is here:\n  - Sources holds one folder for each cartridge: its cartridge.json, its scripts or plan, its\n    pages and pictures, the takes you kept, the finished MP3s, and \"<title> - MP3s\", the same\n    recordings as plain numbered MP3 files that any player plays in order.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is\n    split, a stretch that went in no cartridge is kept in Inbox > Left out.\n  - A .txt file with the same name as a recording holds its words. It goes wherever the recording goes.\n\nNew recordings go in Inbox:\n  - Mac: drag them into Sacristy Studio > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Sacristy Studio > Inbox.\n\nTo record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and\npick this folder. How everything works: xyobro.github.io/sacristy.\n\nTo keep it safe: copy this folder and Cartridges to a drive now and then. Together they are\neverything that's yours.\n\n(Sacristan reads the first line of this file to know this is the studio folder. Leave it as is.)\n";
+const STUDIO_README = "SACRISTY STUDIO\n\nYour working files for Sacristan, the studio. This folder is yours alone: don't share it.\nThe finished cartridges go to your other folder, Cartridges, the one you share.\n\nWhat is here:\n  - Sources holds one folder for each cartridge: its cartridge.json, its scripts or plan, its\n    pages and pictures, the takes you kept, the finished MP3s, and \"<title> - MP3s\", the same\n    recordings as plain numbered MP3 files that any player plays in order.\n  - \"Made by hand\", inside a cartridge's folder, is Sacristan's signed record of how its recordings\n    were made, written as you record. It goes into the cartridge when you pack, so anyone can see\n    the recordings were read aloud live. Leave it as is.\n  - Inbox is where new recordings go. Sacristan files them: each one is copied into its cartridge,\n    checked, and only then moved to Inbox > Filed. Nothing is ever deleted. When a recording is\n    split, a stretch that went in no cartridge is kept in Inbox > Left out.\n  - A .txt file with the same name as a recording holds its words. It goes wherever the recording goes.\n\nNew recordings go in Inbox:\n  - Mac: drag them into Sacristy Studio > Inbox. A folder of them is filed together.\n  - iPhone (Voice Memos): Share > Save to Files > iCloud Drive > Sacristy Studio > Inbox.\n\nTo record or build: open Sacristan (xyobro.github.io/sacristy/sacristan) in Google Chrome and\npick this folder. How everything works: xyobro.github.io/sacristy.\n\nTo keep it safe: copy this folder and Cartridges to a drive now and then. Together they are\neverything that's yours.\n\n(Sacristan reads the first line of this file to know this is the studio folder. Leave it as is.)\n";
 const FD_MARK = "SACRISTY STUDIO", FD = { studio: "Sacristy Studio", out: "Cartridges" };
 state.out = null;   // where finished cartridges go: Cartridges, or before the split the same folder as state.lib
 
