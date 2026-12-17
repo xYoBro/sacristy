@@ -248,7 +248,12 @@ without an LLM. **Get the pictures** fetches only pictures marked public domain 
 with the reason. They're kept in `Source/pictures.tsv` (book, title, file, why, artist, year, licence, source, focus)
 and `Source/Pictures/`; pack the cartridge again to put them in it. On the phone a book's picture shows at the top of
 its page, in the player's circle and on the lock screen; a book without one uses the cartridge's. A cartridge without
-pictures looks exactly as before. Only reading cartridges have Pictures for now.
+pictures looks exactly as before.
+
+Every kind of cartridge has the same **Pictures** page, in the same place in its Director's view (for workouts, the
+**Pictures** button on its screen): a course gets one picture for each stage, shown in the circle while each of its
+days plays; a recordings cartridge one for each item on its shelf (or each step, with no shelf); a workouts cartridge
+one for each workout, shown on every session of it. Each kind's prompt says what the pictures are for.
 With lists, the shelf stands behind two doors, **Selections** (the lists) and **Every book** (the books in order),
 each list or group of books folded to one row. A chapter recorded in pieces counts as one chapter there.
 To change them, open the director's view › **The cartridge itself** › **The Books tab**: which door comes first, each

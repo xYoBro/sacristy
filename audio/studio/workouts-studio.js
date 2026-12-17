@@ -31,7 +31,7 @@ async function showWorkouts() {
   $("wkTitle").textContent = WK.cart.title;
   $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
   $("wkPack").disabled = true;
-  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit;
+  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
   try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
@@ -80,11 +80,37 @@ async function wkSave() {
   toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
 }
 
-// One zip: verger.json and the pictures its pages show.
+/* ---------- Pictures: one for each workout, shown on every day that does it, and one for the cartridge ----------
+   The same page as every other cartridge's (pictures-studio.js), on the director's screen with a short list beside it. */
+function wkPicCtx() {
+  return { title: WK.cart.title, unit: "workout", units: "workouts", what: "a training program", page: false,
+    cover: "The cartridge's own picture shows wherever a workout has none.",
+    names: () => (WK.r ? Pictures.names(WK.r.manifest, { steps: true }) : []), render: () => wkPicRender(), saved: () => {}, busy: () => {} };
+}
+async function wkPictures() {
+  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(e.message || String(e), "bad"); return; } }
+  if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
+  PIC.edit = null; show("director"); wkPicRender(); window.scrollTo(0, 0);
+}
+function wkPicRender() {
+  const st = $("dvState"); st.innerHTML = "";
+  st.append(dvEl("span", "", "Pack for Verger to put the pictures in the cartridge"));
+  const b = dvEl("button", "btn primary", "Pack for Verger");
+  b.onclick = async () => { if (PIC.busy) return; await showWorkouts(); wkPack(); };
+  st.append(b);
+  const rail = $("dvRail"); rail.innerHTML = "";
+  const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
+  const back = dvEl("div", "srow plain"); back.append(dvEl("i"), dvEl("span", "th", "The workouts")); back.onclick = () => navCart();
+  const here = dvEl("div", "srow plain on"); here.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  box.append(back, here); rail.append(box);
+  picSheet(wkPicCtx());
+}
+
+// One zip: verger.json and the pictures its pages show, then the cartridge's own pictures (pictures-studio.js).
 async function wkPack() {
   $("wkPack").disabled = true; wkSay("Packing…");
   try {
-    const r = await wkBuild(), man = r.manifest;
+    const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
     const fin = state.lib || await dir("Finished");
     const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
     let off = 0;
@@ -100,12 +126,13 @@ async function wkPack() {
         let data; try { data = await readFile("Source/" + src); } catch (e) { missing.push(src); continue; }
         await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
       }
+      for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
       for (const part of Finish.zipCentral(entries, off)) await w.write(part);
       await w.close();
     } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
     try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
     const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
-    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}.` +
+    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
   } catch (e) { wkSay(e.message || String(e), "bad"); }

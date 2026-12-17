@@ -657,6 +657,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <div class="row" style="margin-top:18px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+      <button class="btn" id="wkPics">Pictures</button>
     </div>
   </div>
   <div id="wkEdit" class="hidden">
@@ -1103,6 +1104,7 @@ async function openCartridge(h) {
   if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false; state.whole = false;
+  picReset();   // another cartridge's pictures (pictures-studio.js)
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
   // training days made from a lifting program: no recordings, see workouts-studio.js
@@ -1766,6 +1768,7 @@ async function buildDisc(say) {
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+  let pics = { files: [] };
   try {
     // Each finished step carries its recording's facts (built once, by Finish), so a player can show the right thing at the right time.
     const steps = [];
@@ -1775,7 +1778,8 @@ async function buildDisc(say) {
       const r = m && m.finished && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
       steps.push(r ? Object.assign({}, st, { recording: r }) : st);
     }
-    const man = Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps });
+    const man = JSON.parse(JSON.stringify(Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps })));
+    pics = await picPack(man);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
     const json = new TextEncoder().encode(JSON.stringify(man));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
@@ -1796,14 +1800,15 @@ async function buildDisc(say) {
     const media = new Set();
     for (const st of DISC.steps) for (const p of st.panels || []) for (const b of p.blocks || []) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     if (plain) await plain.done();
     try { await writeReport(); } catch (e) {}
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, { title: DATA.title, code: CART.code }, DISC_NAME); } catch (e) {}
-  try { await kv.set(`packed:${state.root.name}`, Cartridge.sha1(JSON.stringify(DISC))); } catch (e) {}   // the director's view says when it's out of date
-  return entries.length - 1;
+  try { await kv.set(`packed:${state.root.name}`, dvSig()); } catch (e) {}   // the director's view says when it's out of date
+  return entries.length - 1 - pics.files.length;
 }
 // One page to check instead of listening to everything: Finished › Quality report.html, rewritten at every Pack.
 async function writeReport() {

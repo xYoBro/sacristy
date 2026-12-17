@@ -7,12 +7,12 @@
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "The five places every cartridge has, then Shape it with an LLM and Help. A small red line under a place says what to do next."],
+    ["On the left", "The five places every cartridge has, then Shape it with an LLM, Pictures and Help. A small red line under a place says what to do next."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The cartridge itself, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "The cartridge itself and Pictures, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
@@ -53,9 +53,10 @@ const HP_FAQ = [
   ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
-  ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "readings"],
-  ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any book and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "readings"],
-  ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, a book's picture shows on its page, in the player's circle and on the phone's lock screen.", "readings"],
+  ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
+  ["What gets a picture?", "Each book of a Bible, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
+  ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any one and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "whole scripts readings"],
+  ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, the picture of what's playing shows in the player's circle and on the phone's lock screen, and a book's or shelf item's picture shows at the top of its page.", "whole scripts readings"],
   ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
   ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
 ];

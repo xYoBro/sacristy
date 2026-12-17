@@ -285,6 +285,31 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await until(() => S("state.screen") === "whole", "back");
   ok($("whTitle").textContent === "Our Home" && $("whGo").textContent === "Pack again", "back on its screen with the new name");
 
+  // Pictures: one for each item on the shelf, shown on its page and in the player
+  $("whDirector").click(); await until(() => S("state.screen") === "director", "director again");
+  const prow = [...doc.querySelectorAll("#dvRail .srow")].find((r) => r.textContent === "Pictures");
+  ok(!!prow, "the rail has a Pictures row");
+  prow.click(); await until(() => !!$("picCopy"), "the Pictures page");
+  const names = S("Pictures.names(WH.cart)");
+  ok(names.length === 3 && doc.querySelectorAll("#dvSheet .pic-card").length === 4 && /top of its page/.test($("dvSheet").textContent), "a card for the cartridge and each shelf item: " + names.join(", "));
+  const pid = S("Pictures.idOf({ for: " + JSON.stringify(names[0]) + " })");
+  await S(`writeFile("Source/pictures.tsv", Pictures.HEAD + ${JSON.stringify(names[0] + "\tWinter Landscape\tFile:Winter.jpg\tSnow.\tA. Painter\t1880\tPublic domain\thttps://commons.wikimedia.org/wiki/File:Winter.jpg\n")})`);
+  await S(`writeFile("Source/Pictures/${pid}.jpg", new Uint8Array([1, 2, 3]))`); await S(`writeFile("Source/Pictures/${pid}-square.jpg", new Uint8Array([4, 5]))`);
+  S("picReset()");
+  ok(!(await S("whUpToDate(WH.cart)")), "a new picture means the cartridge needs packing again");
+  doc.querySelector("#director .trail a.up").click(); await until(() => S("state.screen") === "whole", "back again");
+  await until(() => !$("whGo").disabled, "ready to pack"); await sleep(50);
+  $("whGo").click(); await until(() => !S("WH.running") && !$("whRes").classList.contains("hidden"), "pack with pictures");
+  ok(/with 1 picture/.test($("whLine").textContent), "the screen says the picture is in: " + $("whLine").textContent);
+  const za = walk(library), zn = Object.keys(za).filter((k) => /^[^/]+\.verger\.zip$/.test(k) && /Home/.test(k)).sort((a, b) => za[b].data.length - za[a].data.length)[0];
+  const zp = unzip(za["Our Home.verger.zip"] ? za["Our Home.verger.zip"].data : za[zn].data), mp = JSON.parse(new TextDecoder().decode(zp["verger.json"].data));
+  const item = mp.collection.sections.flatMap((x) => x.items).find((i) => i.title === names[0]);
+  ok(item && item.picture === pid && zp[`pictures/${pid}.jpg`] && zp[`pictures/${pid}-square.jpg`], "the item carries its picture, and the zip the files");
+  ok(!VC.check(mp, new Set(Object.keys(zp))).errors.length, "and Verger's own check still takes it");
+  ok(!JSON.stringify(JSON.parse(txt(home, "cartridge.json"))).includes(`"picture"`), "cartridge.json itself is left as it was");
+  ok(await S("whUpToDate(WH.cart)"), "and once packed it counts as up to date");
+  await S(`writeFile("Source/pictures.tsv", "")`); S("picReset()");
+
   // the old three still open on their own screens, their files untouched
   S(`show("home")`);
   $("startBtn").click(); await until(() => !$("cartPick").classList.contains("hidden"), "choice 2");

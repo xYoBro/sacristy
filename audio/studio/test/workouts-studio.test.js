@@ -62,6 +62,24 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   ok(man.steps.length === 4 && "pages/box.png" in z, "the zip holds the days and the page's picture: " + Object.keys(z).join(", "));
   const vchk = path.join(process.env.VERGER || path.join(__dirname, "../../../../verger"), "tools/check.js");
   if (fs.existsSync(vchk)) { const c = require(vchk).check(man, new Set(Object.keys(z))); ok(c.errors.length === 0, "the packed zip passes Verger's cartridge check" + (c.errors.length ? ": " + c.errors.join(" | ") : "")); }
+  // Pictures: one for each workout, shown on every session of it
+  ok(!Object.keys(z).some((k) => k.startsWith("pictures/")), "with no pictures chosen, the workouts pack as before");
+  $("wkPics").click(); await until(() => S("state.screen") === "director" && !!$("picCopy"), "the Pictures page");
+  const units = S("Pictures.names(WK.r.manifest, { steps: true })");
+  ok(units.length > 0 && units.length < man.steps.length && w.document.querySelectorAll("#dvSheet .pic-card").length === units.length + 1 && /A picture for each workout/.test($("dvSheet").textContent), "a card for the cartridge and each workout, not each session: " + units.join(", "));
+  ok(/The workouts/.test($("dvRail").textContent) && /Pack for Verger/.test($("dvState").textContent), "the rail leads back to the workouts, and the top bar packs");
+  const pid = S("Pictures.idOf({ for: " + JSON.stringify(units[0]) + " })");
+  await S(`writeFile("Source/pictures.tsv", Pictures.HEAD + ${JSON.stringify(units[0] + "\tThe Smith\tFile:Smith.jpg\tStrength.\tA. Painter\t1880\tPublic domain\thttps://commons.wikimedia.org/wiki/File:Smith.jpg\n")})`);
+  await S(`writeFile("Source/Pictures/${pid}.jpg", new Uint8Array([1, 2, 3]))`); await S(`writeFile("Source/Pictures/${pid}-square.jpg", new Uint8Array([4, 5]))`);
+  S("picReset()");
+  [...$("dvState").querySelectorAll("button")].find((b) => /Pack for Verger/.test(b.textContent)).click();
+  await until(() => S("state.screen") === "workouts" && /Packed/.test($("wkRes").textContent) && /picture/.test($("wkRes").textContent), "packed with pictures");
+  const zp = unzip(library.e.get("Example Workouts.verger.zip").data), mp = JSON.parse(new TextDecoder().decode(zp["verger.json"]));
+  const same = mp.steps.filter((x) => (x.title || x.label) === units[0]);
+  ok(same.length > 1 && same.every((x) => x.picture === pid) && mp.steps.filter((x) => (x.title || x.label) !== units[0]).every((x) => !x.picture), "every session of that workout carries its picture, and the others none");
+  ok(`pictures/${pid}.jpg` in zp && `pictures/${pid}-square.jpg` in zp && !S("WK.r.manifest.steps.some((x) => x.picture)"), "the zip carries the picture, and the program itself is left as it was");
+  if (fs.existsSync(vchk)) { const c = require(vchk).check(mp, new Set(Object.keys(zp))); ok(c.errors.length === 0, "and it still passes Verger's cartridge check" + (c.errors.length ? ": " + c.errors.join(" | ") : "")); }
+  await S(`writeFile("Source/pictures.tsv", "")`); S("picReset()");
   // edit by hand: the program
   $("wkOpenEdit").click();
   await until(() => !$("wkEdit").classList.contains("hidden"), "editor");

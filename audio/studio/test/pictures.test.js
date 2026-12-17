@@ -61,4 +61,24 @@ if (typeof check.check === "function") {
   ok(res && !(res.errors || []).some((e) => /picture/i.test(e)), `Verger's check finds nothing wrong: ${res && (res.errors || []).filter((e) => /picture/i.test(e)).join(" | ")}`);
 } else console.log("SKIP Verger's check isn't callable from here");
 
+// every other kind of cartridge: a course's stages, a workout on every day it's done, a made cartridge's parts and shelf
+const course = { verger: 1, id: "c", title: "A Course", groups: [{ id: "1", title: "Arriving" }, { id: "2", title: "Staying" }],
+  steps: [{ id: "c-1", label: "Day 1", title: "Day 1", group: "1" }, { id: "c-2", label: "Day 2", title: "Day 2", group: "2" }] };
+ok(P.names(course).join() === "Arriving,Staying", "a course's pictures are for its stages: " + P.names(course));
+const cm = P.attach(JSON.parse(JSON.stringify(course)), [{ for: "Cartridge", file: "File:a.jpg" }, { for: "Staying", file: "File:b.jpg" }]).manifest;
+ok(cm.cover === "cartridge" && cm.groups[1].picture === "staying" && !cm.groups[0].picture && !cm.steps.some((x) => x.picture), "a stage's picture goes on its stage, so every day in it shows it");
+const lift = { verger: 1, id: "w", title: "Lift", groups: [{ id: "w1", title: "Week 1" }, { id: "w2", title: "Week 2" }],
+  steps: [{ id: "a", label: "Day 1", title: "Push", group: "w1" }, { id: "b", label: "Day 2", title: "Pull", group: "w1" }, { id: "c", label: "Day 3", title: "Push", group: "w2" }] };
+ok(P.names(lift, { steps: true }).join() === "Push,Pull", "a workout cartridge's pictures are for each workout, once: " + P.names(lift, { steps: true }));
+const lm = P.attach(JSON.parse(JSON.stringify(lift)), [{ for: "Push", file: "File:p.jpg" }]).manifest;
+ok(lm.steps[0].picture === "push" && lm.steps[2].picture === "push" && !lm.steps[1].picture, "a workout's picture goes on every day that does it");
+const made = { verger: 1, id: "h", title: "Home", groups: [], steps: [], collection: { sections: [{ title: "2024", items: [{ id: "i1", title: "Christmas morning", tracks: ["t1"] }] }] }, tracks: [{ id: "t1", src: "audio/t1.mp3", title: "x" }] };
+ok(P.names(made).join() === "Christmas morning", "a shelf's pictures are for its items");
+const mm = P.attach(JSON.parse(JSON.stringify(made)), [{ for: "Christmas morning", file: "File:c.jpg" }]).manifest;
+ok(mm.collection.sections[0].items[0].picture === "christmas-morning" && mm.tracks[0].picture === "christmas-morning", "an item's picture goes on it and its recording");
+ok(P.names({ steps: [{ title: "One" }, { title: "Two" }] }).join() === "One,Two", "with no parts and no shelf, each step");
+const gp = P.prompt({ title: "A Course", unit: "stage", units: "stages", what: "a course of recordings", page: false, names: ["Arriving", "Staying"] });
+ok(/a course of recordings to listen to/.test(gp) && /one stage at a time/.test(gp) && !/top of its page/.test(gp) && /The stages, in order:\nArriving\nStaying$/.test(gp), "the prompt speaks of stages, and of no page when there is none");
+ok(!/my children/.test(gp) && !/my children/.test(pr), "the prompt says nothing about who made the cartridge");
+
 if (fail) { console.log(`${fail} failed`); process.exit(1); }

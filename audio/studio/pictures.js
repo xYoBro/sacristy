@@ -14,7 +14,7 @@
 // No browser APIs here, so it runs in Node too (test/pictures.test.js).
 const Pictures = (() => {
   const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus"];
-  const HEAD = "# One picture for each book, all by one artist. The Pictures page in the director's view keeps this file.\n" +
+  const HEAD = "# One picture for each part of the cartridge, all by one artist. The Pictures page in the director's view keeps this file.\n" +
     "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\n";
   const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   const COVER = /^(the )?cartridge$|^cover$/;
@@ -70,6 +70,21 @@ const Pictures = (() => {
     return out;
   }
 
+  // What a cartridge's pictures are for, one name each, in order: its groups (a course's stages, a cartridge's parts)
+  // and its shelf's items; with neither, its steps. steps: true asks for the steps' names alone, each name once (a
+  // workout cartridge: one picture for each workout, shown on every day that does it).
+  function names(man, opts = {}) {
+    const out = [], add = (n) => { if (n && !out.some((x) => norm(x) === norm(n))) out.push(n); };
+    if (!opts.steps) {
+      for (const g of man.groups || []) add(g.title);
+      const c = man.collection;
+      if (c) { const secs = c.sections || []; for (const s of [...secs.filter((x) => x.door === "books"), ...secs.filter((x) => x.door !== "books")]) for (const it of s.items || []) add(it.title); }
+      if (out.length) return out;
+    }
+    for (const s of man.steps || []) add(s.title || s.label);
+    return out;
+  }
+
   // Put the pictures into a manifest (verger.json). have(id) says whether Source/Pictures holds that picture's files.
   // A picture for a book also goes on each of its chapters, so a day of the year shows the book being read.
   function attach(man, rows, have = () => true) {
@@ -81,7 +96,12 @@ const Pictures = (() => {
     }
     for (const it of items) if (!byName.has(norm(it.title))) byName.set(norm(it.title), { kind: "item", o: it });
     for (const g of man.groups || []) if (!byName.has(norm(g.title))) byName.set(norm(g.title), { kind: "group", o: g });
-    for (const s of man.steps || []) { for (const k of [s.title, s.label]) if (k && !byName.has(norm(k))) byName.set(norm(k), { kind: "step", o: s }); }
+    // a name that several steps share (a workout's "Push" in every week) gives each of them the picture
+    for (const s of man.steps || []) for (const k of [s.title, s.label]) {
+      if (!k) continue;
+      const at = byName.get(norm(k));
+      if (!at) byName.set(norm(k), { kind: "step", o: s, all: [s] }); else if (at.kind === "step" && !at.all.includes(s)) at.all.push(s);
+    }
     const trackById = new Map((man.tracks || []).map((t) => [t.id, t]));
     for (const r of rows) {
       const id = idOf(r);
@@ -93,7 +113,7 @@ const Pictures = (() => {
         source: r.source || (isOwn(r.file) ? "Chosen by hand" : undefined), licence: r.licence || undefined };
       pics.push(p);
       if (cover) { man.cover = id; continue; }
-      hit.o.picture = id;
+      for (const o of hit.all || [hit.o]) o.picture = id;
       if (hit.kind === "item") for (const t of hit.o.tracks || []) { const tr = trackById.get(t); if (tr && !tr.picture) tr.picture = id; }
     }
     if (pics.length) man.pictures = JSON.parse(JSON.stringify(pics));
@@ -101,13 +121,14 @@ const Pictures = (() => {
   }
 
   /* ---------- asking an LLM ---------- */
-  // opts: { title, names: [book names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  // opts: { title, unit, units, what, page, names: [names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  // what: what the cartridge is ("a set of recordings"); page: false when nothing it names has a page of its own.
   function prompt(opts) {
     const only = opts.only && opts.only.length ? opts.only : null, names = only || opts.names;
     const artist = (opts.artist || "").trim();
     const kept = (opts.rows || []).filter((r) => commonsName(r.file) && !(only || []).some((n) => norm(n) === norm(r.for)));
     const lines = [
-      `I'm making “${opts.title}”, a set of recordings my children will listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays and larger at the top of its page. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
+      `I'm making “${opts.title}”, ${opts.what || "a set of recordings"} to listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays${opts.page === false ? "" : " and larger at the top of its page"}. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
       "",
       artist ? `Use only works by ${artist}, from one series if you can, so every picture matches.` : "Choose one artist (or one series of engravings or paintings) for the whole set and keep to it, so every picture matches. Name the artist in every row.",
       "Rules:",
@@ -203,6 +224,6 @@ const Pictures = (() => {
   const preview = (file, w = 330) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}?width=${w}`;
   const pageOf = (file) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}`;
 
-  return { COLS, HEAD, parse, text, slug, idOf, isCover, commonsName, isOwn, freeLicence, focusOf, targets, attach, prompt, readAnswer, merge, order, infoUrl, readInfo, preview, pageOf };
+  return { COLS, HEAD, parse, text, slug, idOf, isCover, commonsName, isOwn, freeLicence, focusOf, targets, names, attach, prompt, readAnswer, merge, order, infoUrl, readInfo, preview, pageOf };
 })();
 if (typeof module !== "undefined") module.exports = Pictures;

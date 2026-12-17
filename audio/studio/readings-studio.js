@@ -32,7 +32,6 @@ async function rdList(h, base) {   // every audio file under the recordings fold
 // Called by openCartridge when cartridge.json has a "readings" section.
 async function openReadings(h, cj) {
   if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "BIB".`), { cartridge: true });
-  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.answer = ""; PIC.artist = ""; for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();   // another cartridge's pictures
   RD.cart = Object.assign({ pace: "daily", words: { step: "Day", steps: "Days", group: "Period", groups: "Periods" }, kbps: 64 }, cj);
   state.root = h; state.readings = true;
   DATA = { title: cj.title }; CART = RD.cart; W = Object.assign({ step: "Day", steps: "Days", group: "Period", groups: "Periods" }, cj.words); T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));

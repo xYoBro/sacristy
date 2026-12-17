@@ -2,7 +2,7 @@
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, busy: false, warn: [], bring: null };
+const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, busy: false, warn: [], bring: null };
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -125,7 +125,8 @@ function dvDot(d) {
   return "";
 }
 async function dvPackedSig() { return kv.get(`packed:${state.root.name}`).catch(() => null); }
-const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
+// What's in the cartridge: its steps and, once it has any, its pictures (with none, the mark is exactly as before).
+const dvSig = () => Cartridge.sha1(JSON.stringify(DISC) + picSig());
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
@@ -134,15 +135,16 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false;
+  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false; dv.pics = false;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
+  if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
 }
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
-  dvState(); dvRail(); dv.help ? hpSheet() : dv.cartSheet ? dvCartSheet() : dvSheet();
+  dvState(); dvRail(); dv.help ? hpSheet() : dv.pics ? picSheet(dvPicCtx()) : dv.cartSheet ? dvCartSheet() : dvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 async function dvState() {
@@ -176,15 +178,18 @@ async function dvState() {
 }
 function dvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
+  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help && !dv.pics ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
   rail.append(cr);
+  const pr = dvEl("div", "srow plain" + (dv.pics && !dv.help ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  pr.onclick = () => { dv.pics = true; dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; PIC.edit = null; dvRender(false); window.scrollTo(0, 0); };
+  rail.append(pr);
   for (const g of DATA.stages) {
     const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
-      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && d === dvDay() ? " on" : ""));
+      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && !dv.pics && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
       box.append(r);
     }
     const add = dvEl("a", "add", `+ Add a ${T.step}`);
@@ -201,7 +206,7 @@ function dvRail() {
     rail.append(lib);
   }
   const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
-  hb.append(hpRow(dv.help, () => { dv.help = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
+  hb.append(hpRow(dv.help, () => { dv.help = true; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
   rail.append(hb);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
@@ -209,6 +214,14 @@ function dvRail() {
     const s = dvEl("span"); s.append(dvEl("i", "dot" + (c ? " d-" + c : "")), document.createTextNode(t)); lg.append(s);
   }
   rail.append(lg);
+}
+
+// The Pictures page (pictures-studio.js) for a course: one picture for each of its parts (a stage), shown on every
+// step in it, and one for the cartridge.
+function dvPicCtx() {
+  return { title: DATA.title, unit: T.group, units: T.groups, what: "a course of recordings", page: false,
+    cover: `The cartridge's own picture shows on the first page and wherever a ${T.group} has none.`,
+    names: () => Pictures.names(DISC), render: () => dvRender(), saved: () => {}, busy: (on) => { dv.busy = on; } };
 }
 
 /* ---------- small pieces of the sheet ---------- */
@@ -471,7 +484,7 @@ function dvShift(fromIdx) {
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
   return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
 }
-function dvAsk(a) { dv.ask = a; dv.help = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+function dvAsk(a) { dv.ask = a; dv.help = false; dv.pics = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const go = async (make, after) => {

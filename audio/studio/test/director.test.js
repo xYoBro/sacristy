@@ -265,6 +265,26 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(zs.includes("pages/chair.png") && zs.includes("verger.json"), "the packed cartridge carries the page's picture");
   ok(S("DISC.seek") === "nowhere", "and the cartridge tells Verger it's heard straight through");
 
+  // Pictures on a course: one for each week, shown in the circle while each of its days plays
+  ok(!zs.includes("pictures/"), "with no pictures chosen, the course packs as before");
+  const prow = [...doc.querySelectorAll("#dvRail .srow")].find((r) => r.textContent === "Pictures");
+  ok(!!prow, "the course's rail has a Pictures row");
+  click(prow); await until(() => !!$("picCopy"), "the Pictures page");
+  const weeks = S("DISC.groups.map((g) => g.title)");
+  ok(weeks.length >= 1 && doc.querySelectorAll("#dvSheet .pic-card").length === weeks.length + 1 && /A picture for each week/i.test($("dvSheet").textContent) && !/top of its page/.test($("dvSheet").textContent), "a card for the cartridge and each week, and no page picture promised: " + weeks.join(", "));
+  const sig0 = S("dvSig()");
+  const pid = S("Pictures.idOf({ for: " + JSON.stringify(weeks[0]) + " })");
+  await put("Source/pictures.tsv", S("Pictures.HEAD") + `${weeks[0]}\tStill Water\tFile:Still.jpg\tQuiet.\tA. Painter\t1880\tPublic domain\thttps://commons.wikimedia.org/wiki/File:Still.jpg\n`);
+  await put(`Source/Pictures/${pid}.jpg`, new Uint8Array([1, 2, 3])); await put(`Source/Pictures/${pid}-square.jpg`, new Uint8Array([4, 5]));
+  S("picReset(); dv.pics = true; dvRender()"); await until(() => doc.querySelector("#dvSheet .pic-card") && /1 of/.test($("dvSheet").textContent), "pictures read");
+  await sleep(30);
+  ok(S("dvSig()") !== sig0, "a new picture means the cartridge needs updating");
+  await S("buildDisc()");
+  const zp = walk(library)["A Short Pause.verger.zip"], zps = Buffer.from(zp.data).toString("latin1");
+  ok(zps.includes(`pictures/${pid}.jpg`) && zps.includes(`pictures/${pid}-square.jpg`), "the packed course carries the week's picture and its square");
+  ok(S("DISC.groups[0].picture") === undefined && S("DISC.steps.every((s) => !s.picture)"), "packing leaves the course's own data as it was");
+  await put("Source/pictures.tsv", ""); S("picReset(); dv.pics = false; dvRender()"); await sleep(30);
+
   // remove the day to read; remove the recorded Day 3: its takes are set aside
   S(`dv.di = 3; dvAsk({ kind: "remove", di: 3 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
   ok(S("DAYS.length") === 3, "a day can be removed");

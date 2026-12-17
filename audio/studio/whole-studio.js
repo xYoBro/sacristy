@@ -114,11 +114,15 @@ async function whOne(w, r, say) {
     qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
 }
 const whSave = () => writeJSON("Finished/finished.json", WH.log);
-const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })));
+// What's in the cartridge, as a mark: its manifest and, once it has any, its pictures (with none, exactly as before).
+// The manifest is marked before the pictures go into it, so whUpToDate can make the same mark from a fresh one.
+const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })) + picSig());
 async function whPack(say) {
   DISC_TIDIED = [];
   const done = whDone(), { manifest: m, left } = Whole.manifest(WH.cart, done);
   if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
+  await picSigNow(); const made = whMadeOf(m);
+  const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(plainMP3s(WH.cart.title));
   const fin = state.lib || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
@@ -140,17 +144,19 @@ async function whPack(say) {
       await add(t.src, data, data.length, crc, 0);
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
     }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, WH.cart, DISC_NAME); } catch (e) {}
-  try { await kv.set(`whpacked:${state.root.name}`, whMadeOf(m)); } catch (e) {}
-  return { tracks: m.tracks.length, bytes: off, left, steps: m.steps.length, items: m.collection ? m.collection.sections.reduce((a, s) => a + s.items.length, 0) : 0 };
+  try { await kv.set(`whpacked:${state.root.name}`, made); } catch (e) {}
+  return { tracks: m.tracks.length, bytes: off, left, steps: m.steps.length, items: m.collection ? m.collection.sections.reduce((a, s) => a + s.items.length, 0) : 0, pictures: (m.pictures || []).length };
 }
 // Is what's in the cartridge on the phone the same as what it would be now?
 async function whUpToDate() {
   if (!WH.log) return false;
   const { manifest: m } = Whole.manifest(WH.cart, whDone());
+  await picSigNow();
   return m.tracks.length > 0 && (await kv.get(`whpacked:${state.root.name}`).catch(() => null)) === whMadeOf(m);
 }
 
@@ -253,7 +259,7 @@ async function whStart() {
     const out = await whPack((msg) => whPaint(msg));
     await whReport();
     const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
+    whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}${out.pictures ? `, with ${out.pictures} ${out.pictures === 1 ? "picture" : "pictures"}` : ""}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
     const waits = out.left.length ? ` ${out.left.length === 1 ? `${out.left[0]} waits` : `${out.left.length} ${T.steps} wait`} for ${out.left.length === 1 ? "its" : "their"} recordings.` : "";
     whResult(`${WH.cart.title} is ready: ${where}. AirDrop it to a phone, then Load a cartridge in Verger.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${waits}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""}`, failed ? "warn" : "good");
     $("whReport").classList.remove("hidden");

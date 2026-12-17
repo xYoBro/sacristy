@@ -23,7 +23,7 @@ const NAV_WAY = {
   setup: () => [[navTitle(), navCart], ["Set up the mic"]],
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   done: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
-  director: () => [[navTitle(), navCart], ["Director's view"]],
+  director: () => [[navTitle(), navCart], [state.workouts ? "Pictures" : "Director's view"]],   // a workout cartridge's only page there is Pictures
   inbox: () => (navFromCart() ? [[navTitle(), navCart], ["Inbox"]] : [["Inbox"]]),
   newcart: () => (WH.afterNew === "inbox" ? [...NAV_WAY.inbox().slice(0, -1), ["Inbox", navInbox], ["Start a new cartridge"]] : [["Start a new cartridge"]]),
 };
@@ -34,6 +34,7 @@ function navBusy() {
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
+  if (typeof PIC !== "undefined" && PIC.busy) return "Still fetching the pictures. Press Stop first; the ones fetched stay.";
   if (dv.busy || whv.busy || rdv.busy) return "Still saving the last change. One moment.";
   if (state.busy) return "Sacristan is still working on this. Wait for it to finish.";
   return "";

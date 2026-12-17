@@ -657,6 +657,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
     <div class="row" style="margin-top:18px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+      <button class="btn" id="wkPics">Pictures</button>
     </div>
   </div>
   <div id="wkEdit" class="hidden">
@@ -3632,7 +3633,7 @@ if (typeof module !== "undefined") module.exports = Readings;
 // No browser APIs here, so it runs in Node too (test/pictures.test.js).
 const Pictures = (() => {
   const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus"];
-  const HEAD = "# One picture for each book, all by one artist. The Pictures page in the director's view keeps this file.\n" +
+  const HEAD = "# One picture for each part of the cartridge, all by one artist. The Pictures page in the director's view keeps this file.\n" +
     "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\n";
   const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   const COVER = /^(the )?cartridge$|^cover$/;
@@ -3688,6 +3689,21 @@ const Pictures = (() => {
     return out;
   }
 
+  // What a cartridge's pictures are for, one name each, in order: its groups (a course's stages, a cartridge's parts)
+  // and its shelf's items; with neither, its steps. steps: true asks for the steps' names alone, each name once (a
+  // workout cartridge: one picture for each workout, shown on every day that does it).
+  function names(man, opts = {}) {
+    const out = [], add = (n) => { if (n && !out.some((x) => norm(x) === norm(n))) out.push(n); };
+    if (!opts.steps) {
+      for (const g of man.groups || []) add(g.title);
+      const c = man.collection;
+      if (c) { const secs = c.sections || []; for (const s of [...secs.filter((x) => x.door === "books"), ...secs.filter((x) => x.door !== "books")]) for (const it of s.items || []) add(it.title); }
+      if (out.length) return out;
+    }
+    for (const s of man.steps || []) add(s.title || s.label);
+    return out;
+  }
+
   // Put the pictures into a manifest (verger.json). have(id) says whether Source/Pictures holds that picture's files.
   // A picture for a book also goes on each of its chapters, so a day of the year shows the book being read.
   function attach(man, rows, have = () => true) {
@@ -3699,7 +3715,12 @@ const Pictures = (() => {
     }
     for (const it of items) if (!byName.has(norm(it.title))) byName.set(norm(it.title), { kind: "item", o: it });
     for (const g of man.groups || []) if (!byName.has(norm(g.title))) byName.set(norm(g.title), { kind: "group", o: g });
-    for (const s of man.steps || []) { for (const k of [s.title, s.label]) if (k && !byName.has(norm(k))) byName.set(norm(k), { kind: "step", o: s }); }
+    // a name that several steps share (a workout's "Push" in every week) gives each of them the picture
+    for (const s of man.steps || []) for (const k of [s.title, s.label]) {
+      if (!k) continue;
+      const at = byName.get(norm(k));
+      if (!at) byName.set(norm(k), { kind: "step", o: s, all: [s] }); else if (at.kind === "step" && !at.all.includes(s)) at.all.push(s);
+    }
     const trackById = new Map((man.tracks || []).map((t) => [t.id, t]));
     for (const r of rows) {
       const id = idOf(r);
@@ -3711,7 +3732,7 @@ const Pictures = (() => {
         source: r.source || (isOwn(r.file) ? "Chosen by hand" : undefined), licence: r.licence || undefined };
       pics.push(p);
       if (cover) { man.cover = id; continue; }
-      hit.o.picture = id;
+      for (const o of hit.all || [hit.o]) o.picture = id;
       if (hit.kind === "item") for (const t of hit.o.tracks || []) { const tr = trackById.get(t); if (tr && !tr.picture) tr.picture = id; }
     }
     if (pics.length) man.pictures = JSON.parse(JSON.stringify(pics));
@@ -3719,13 +3740,14 @@ const Pictures = (() => {
   }
 
   /* ---------- asking an LLM ---------- */
-  // opts: { title, names: [book names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  // opts: { title, unit, units, what, page, names: [names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  // what: what the cartridge is ("a set of recordings"); page: false when nothing it names has a page of its own.
   function prompt(opts) {
     const only = opts.only && opts.only.length ? opts.only : null, names = only || opts.names;
     const artist = (opts.artist || "").trim();
     const kept = (opts.rows || []).filter((r) => commonsName(r.file) && !(only || []).some((n) => norm(n) === norm(r.for)));
     const lines = [
-      `I'm making “${opts.title}”, a set of recordings my children will listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays and larger at the top of its page. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
+      `I'm making “${opts.title}”, ${opts.what || "a set of recordings"} to listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays${opts.page === false ? "" : " and larger at the top of its page"}. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
       "",
       artist ? `Use only works by ${artist}, from one series if you can, so every picture matches.` : "Choose one artist (or one series of engravings or paintings) for the whole set and keep to it, so every picture matches. Name the artist in every row.",
       "Rules:",
@@ -3821,7 +3843,7 @@ const Pictures = (() => {
   const preview = (file, w = 330) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}?width=${w}`;
   const pageOf = (file) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(commonsName(file).replace(/ /g, "_"))}`;
 
-  return { COLS, HEAD, parse, text, slug, idOf, isCover, commonsName, isOwn, freeLicence, focusOf, targets, attach, prompt, readAnswer, merge, order, infoUrl, readInfo, preview, pageOf };
+  return { COLS, HEAD, parse, text, slug, idOf, isCover, commonsName, isOwn, freeLicence, focusOf, targets, names, attach, prompt, readAnswer, merge, order, infoUrl, readInfo, preview, pageOf };
 })();
 if (typeof module !== "undefined") module.exports = Pictures;
 
@@ -5752,6 +5774,7 @@ async function openCartridge(h) {
   if (state.lib) refreshReadme(state.lib).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
   state.readings = false; state.workouts = false; state.whole = false;
+  picReset();   // another cartridge's pictures (pictures-studio.js)
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
   // training days made from a lifting program: no recordings, see workouts-studio.js
@@ -6415,6 +6438,7 @@ async function buildDisc(say) {
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
+  let pics = { files: [] };
   try {
     // Each finished step carries its recording's facts (built once, by Finish), so a player can show the right thing at the right time.
     const steps = [];
@@ -6424,7 +6448,8 @@ async function buildDisc(say) {
       const r = m && m.finished && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
       steps.push(r ? Object.assign({}, st, { recording: r }) : st);
     }
-    const man = Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps });
+    const man = JSON.parse(JSON.stringify(Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps })));
+    pics = await picPack(man);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
     const json = new TextEncoder().encode(JSON.stringify(man));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
@@ -6445,14 +6470,15 @@ async function buildDisc(say) {
     const media = new Set();
     for (const st of DISC.steps) for (const p of st.panels || []) for (const b of p.blocks || []) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     if (plain) await plain.done();
     try { await writeReport(); } catch (e) {}
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, { title: DATA.title, code: CART.code }, DISC_NAME); } catch (e) {}
-  try { await kv.set(`packed:${state.root.name}`, Cartridge.sha1(JSON.stringify(DISC))); } catch (e) {}   // the director's view says when it's out of date
-  return entries.length - 1;
+  try { await kv.set(`packed:${state.root.name}`, dvSig()); } catch (e) {}   // the director's view says when it's out of date
+  return entries.length - 1 - pics.files.length;
 }
 // One page to check instead of listening to everything: Finished › Quality report.html, rewritten at every Pack.
 async function writeReport() {
@@ -6624,7 +6650,6 @@ async function rdList(h, base) {   // every audio file under the recordings fold
 // Called by openCartridge when cartridge.json has a "readings" section.
 async function openReadings(h, cj) {
   if (!cj.code || !/^[A-Z0-9]{2,6}$/.test(cj.code)) throw Object.assign(new Error(`“${h.name}” › cartridge.json needs a short code, like "BIB".`), { cartridge: true });
-  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.answer = ""; PIC.artist = ""; for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();   // another cartridge's pictures
   RD.cart = Object.assign({ pace: "daily", words: { step: "Day", steps: "Days", group: "Period", groups: "Periods" }, kbps: 64 }, cj);
   state.root = h; state.readings = true;
   DATA = { title: cj.title }; CART = RD.cart; W = Object.assign({ step: "Day", steps: "Days", group: "Period", groups: "Periods" }, cj.words); T = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.toLowerCase()]));
@@ -7610,6 +7635,15 @@ async function picLoad() {
   const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
   PIC.loaded = true;
 }
+// Another cartridge is opening: forget this one's pictures (openCartridge).
+function picReset() {
+  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.lineCls = ""; PIC.answer = ""; PIC.artist = ""; PIC.want = ""; PIC.rows = []; PIC.text = ""; PIC.have = new Set(); PIC.ctx = null;
+  for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();
+}
+// What the pictures add to a cartridge's "is the phone's copy up to date" mark: nothing at all while it has none, so a
+// cartridge without pictures is marked exactly as before.
+const picSig = () => (PIC.text.trim() ? PIC.text + [...PIC.have].sort().join(",") : "");
+async function picSigNow() { if (!PIC.loaded) { try { await picLoad(); } catch (e) {} } return picSig(); }
 const picHas = (id) => PIC.have.has(`${id}.jpg`) && PIC.have.has(`${id}-square.jpg`);
 async function picSave(rows) {
   const next = Pictures.text(Pictures.order(rows, PIC.ctx ? PIC.ctx.names() : []));
@@ -7732,7 +7766,7 @@ function picSheet(ctx) {
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", `A picture for each ${ctx.unit}`)); sh.append(hr);
   sh.append(dvEl("p", "meta", rows.length
     ? `${books.length} of ${names.length} ${ctx.units} have a picture${cover ? ", and the cartridge has its own" : ""}. ${have === rows.length ? "All are fetched." : `${have} fetched, ${rows.length - have} still to fetch.`}`
-    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays, and at the top of its page. Without pictures the cartridge looks just as it does now.`));
+    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays${ctx.page === false ? "" : ", and at the top of its page"}.${ctx.cover ? " " + ctx.cover : ""} Without pictures the cartridge looks just as it does now.`));
 
   // 1. Ask an LLM
   const s1 = dvSection(sh, "Ask an LLM", true, "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask"); s1.append(b1);
@@ -7741,7 +7775,7 @@ function picSheet(ctx) {
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
   const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
   const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "picCopy";
-  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
+  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
   const paintPrompt = () => { pre.value = Pictures.prompt(opts()); };
   artist.oninput = () => { PIC.artist = artist.value; paintPrompt(); };
   want.oninput = () => { PIC.want = want.value; paintPrompt(); };
@@ -7790,9 +7824,9 @@ function picSheet(ctx) {
   const ol = dvEl("ol", "small pic-hand");
   for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
     "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
-    "Copy the page's address. Here, press Change on the book, paste it, and press Save.",
+    `Copy the page's address. Here, press Change on the ${ctx.unit}, paste it, and press Save.`,
     "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
-    "When every book has one, press Get the pictures, then pack the cartridge again."]) ol.append(dvEl("li", "", t));
+    `When every ${ctx.unit} has one, press Get the pictures, then pack the cartridge again.`]) ol.append(dvEl("li", "", t));
   s3.append(ol);
 }
 
@@ -7944,7 +7978,7 @@ async function showWorkouts() {
   $("wkTitle").textContent = WK.cart.title;
   $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
   $("wkPack").disabled = true;
-  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit;
+  $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
   try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; return; }
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
@@ -7993,11 +8027,37 @@ async function wkSave() {
   toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
 }
 
-// One zip: verger.json and the pictures its pages show.
+/* ---------- Pictures: one for each workout, shown on every day that does it, and one for the cartridge ----------
+   The same page as every other cartridge's (pictures-studio.js), on the director's screen with a short list beside it. */
+function wkPicCtx() {
+  return { title: WK.cart.title, unit: "workout", units: "workouts", what: "a training program", page: false,
+    cover: "The cartridge's own picture shows wherever a workout has none.",
+    names: () => (WK.r ? Pictures.names(WK.r.manifest, { steps: true }) : []), render: () => wkPicRender(), saved: () => {}, busy: () => {} };
+}
+async function wkPictures() {
+  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(e.message || String(e), "bad"); return; } }
+  if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
+  PIC.edit = null; show("director"); wkPicRender(); window.scrollTo(0, 0);
+}
+function wkPicRender() {
+  const st = $("dvState"); st.innerHTML = "";
+  st.append(dvEl("span", "", "Pack for Verger to put the pictures in the cartridge"));
+  const b = dvEl("button", "btn primary", "Pack for Verger");
+  b.onclick = async () => { if (PIC.busy) return; await showWorkouts(); wkPack(); };
+  st.append(b);
+  const rail = $("dvRail"); rail.innerHTML = "";
+  const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
+  const back = dvEl("div", "srow plain"); back.append(dvEl("i"), dvEl("span", "th", "The workouts")); back.onclick = () => navCart();
+  const here = dvEl("div", "srow plain on"); here.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  box.append(back, here); rail.append(box);
+  picSheet(wkPicCtx());
+}
+
+// One zip: verger.json and the pictures its pages show, then the cartridge's own pictures (pictures-studio.js).
 async function wkPack() {
   $("wkPack").disabled = true; wkSay("Packing…");
   try {
-    const r = await wkBuild(), man = r.manifest;
+    const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
     const fin = state.lib || await dir("Finished");
     const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
     let off = 0;
@@ -8013,12 +8073,13 @@ async function wkPack() {
         let data; try { data = await readFile("Source/" + src); } catch (e) { missing.push(src); continue; }
         await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
       }
+      for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
       for (const part of Finish.zipCentral(entries, off)) await w.write(part);
       await w.close();
     } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
     try { DISC_TIDIED = await tidyCartridges(fin, WK.cart, DISC_NAME); } catch (e) {}
     const where = state.lib ? "your Cartridges folder" : "the cartridge's Finished folder";
-    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}.` +
+    wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
   } catch (e) { wkSay(e.message || String(e), "bad"); }
@@ -8343,7 +8404,7 @@ if (typeof module !== "undefined") module.exports = Director;
 // Everything here only adds to Sacristan. Recording, Finish and the Bible screen are untouched: the view changes
 // scripts.txt (a line at a time, Director in director.js), keeps the earlier file in Source › Older versions,
 // and carries recordings along when steps move. Nothing here deletes a recording.
-const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, busy: false, warn: [], bring: null };
+const dv = { di: 0, edit: null, menu: false, ask: null, err: "", cartSheet: false, pics: false, busy: false, warn: [], bring: null };
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
@@ -8466,7 +8527,8 @@ function dvDot(d) {
   return "";
 }
 async function dvPackedSig() { return kv.get(`packed:${state.root.name}`).catch(() => null); }
-const dvSig = () => Cartridge.sha1(JSON.stringify(DISC));
+// What's in the cartridge: its steps and, once it has any, its pictures (with none, the mark is exactly as before).
+const dvSig = () => Cartridge.sha1(JSON.stringify(DISC) + picSig());
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
@@ -8475,15 +8537,16 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false;
+  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false; dv.pics = false;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
+  if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
 }
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
-  dvState(); dvRail(); dv.help ? hpSheet() : dv.cartSheet ? dvCartSheet() : dvSheet();
+  dvState(); dvRail(); dv.help ? hpSheet() : dv.pics ? picSheet(dvPicCtx()) : dv.cartSheet ? dvCartSheet() : dvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 async function dvState() {
@@ -8517,15 +8580,18 @@ async function dvState() {
 }
 function dvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
+  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help && !dv.pics ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
   rail.append(cr);
+  const pr = dvEl("div", "srow plain" + (dv.pics && !dv.help ? " on" : "")); pr.append(dvEl("i"), dvEl("span", "th", "Pictures"));
+  pr.onclick = () => { dv.pics = true; dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; PIC.edit = null; dvRender(false); window.scrollTo(0, 0); };
+  rail.append(pr);
   for (const g of DATA.stages) {
     const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
-      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && d === dvDay() ? " on" : ""));
+      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && !dv.pics && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
       box.append(r);
     }
     const add = dvEl("a", "add", `+ Add a ${T.step}`);
@@ -8542,7 +8608,7 @@ function dvRail() {
     rail.append(lib);
   }
   const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
-  hb.append(hpRow(dv.help, () => { dv.help = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
+  hb.append(hpRow(dv.help, () => { dv.help = true; dv.pics = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
   rail.append(hb);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
@@ -8550,6 +8616,14 @@ function dvRail() {
     const s = dvEl("span"); s.append(dvEl("i", "dot" + (c ? " d-" + c : "")), document.createTextNode(t)); lg.append(s);
   }
   rail.append(lg);
+}
+
+// The Pictures page (pictures-studio.js) for a course: one picture for each of its parts (a stage), shown on every
+// step in it, and one for the cartridge.
+function dvPicCtx() {
+  return { title: DATA.title, unit: T.group, units: T.groups, what: "a course of recordings", page: false,
+    cover: `The cartridge's own picture shows on the first page and wherever a ${T.group} has none.`,
+    names: () => Pictures.names(DISC), render: () => dvRender(), saved: () => {}, busy: (on) => { dv.busy = on; } };
 }
 
 /* ---------- small pieces of the sheet ---------- */
@@ -8812,7 +8886,7 @@ function dvShift(fromIdx) {
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
   return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
 }
-function dvAsk(a) { dv.ask = a; dv.help = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+function dvAsk(a) { dv.ask = a; dv.help = false; dv.pics = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const go = async (make, after) => {
@@ -9169,12 +9243,12 @@ $("newBtn").onclick = async () => {
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "The five places every cartridge has, then Shape it with an LLM and Help. A small red line under a place says what to do next."],
+    ["On the left", "The five places every cartridge has, then Shape it with an LLM, Pictures and Help. A small red line under a place says what to do next."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "The cartridge itself, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "The cartridge itself and Pictures, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
@@ -9215,9 +9289,10 @@ const HP_FAQ = [
   ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
-  ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "readings"],
-  ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any book and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "readings"],
-  ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, a book's picture shows on its page, in the player's circle and on the phone's lock screen.", "readings"],
+  ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
+  ["What gets a picture?", "Each book of a Bible, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
+  ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any one and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "whole scripts readings"],
+  ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, the picture of what's playing shows in the player's circle and on the phone's lock screen, and a book's or shelf item's picture shows at the top of its page.", "whole scripts readings"],
   ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
   ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
 ];
@@ -9411,11 +9486,15 @@ async function whOne(w, r, say) {
     qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
 }
 const whSave = () => writeJSON("Finished/finished.json", WH.log);
-const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })));
+// What's in the cartridge, as a mark: its manifest and, once it has any, its pictures (with none, exactly as before).
+// The manifest is marked before the pictures go into it, so whUpToDate can make the same mark from a fresh one.
+const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { version: "" })) + picSig());
 async function whPack(say) {
   DISC_TIDIED = [];
   const done = whDone(), { manifest: m, left } = Whole.manifest(WH.cart, done);
   if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
+  await picSigNow(); const made = whMadeOf(m);
+  const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(plainMP3s(WH.cart.title));
   const fin = state.lib || await dir("Finished");
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
@@ -9437,17 +9516,19 @@ async function whPack(say) {
       await add(t.src, data, data.length, crc, 0);
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
     }
+    for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, WH.cart, DISC_NAME); } catch (e) {}
-  try { await kv.set(`whpacked:${state.root.name}`, whMadeOf(m)); } catch (e) {}
-  return { tracks: m.tracks.length, bytes: off, left, steps: m.steps.length, items: m.collection ? m.collection.sections.reduce((a, s) => a + s.items.length, 0) : 0 };
+  try { await kv.set(`whpacked:${state.root.name}`, made); } catch (e) {}
+  return { tracks: m.tracks.length, bytes: off, left, steps: m.steps.length, items: m.collection ? m.collection.sections.reduce((a, s) => a + s.items.length, 0) : 0, pictures: (m.pictures || []).length };
 }
 // Is what's in the cartridge on the phone the same as what it would be now?
 async function whUpToDate() {
   if (!WH.log) return false;
   const { manifest: m } = Whole.manifest(WH.cart, whDone());
+  await picSigNow();
   return m.tracks.length > 0 && (await kv.get(`whpacked:${state.root.name}`).catch(() => null)) === whMadeOf(m);
 }
 
@@ -9550,7 +9631,7 @@ async function whStart() {
     const out = await whPack((msg) => whPaint(msg));
     await whReport();
     const where = state.lib ? `Cartridges › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
+    whPaint(`Packed: ${fmtN(out.tracks)} ${out.tracks === 1 ? "recording" : "recordings"}${out.pictures ? `, with ${out.pictures} ${out.pictures === 1 ? "picture" : "pictures"}` : ""}, ${(out.bytes / 1e6).toFixed(out.bytes < 1e7 ? 1 : 0)} MB.`);
     const waits = out.left.length ? ` ${out.left.length === 1 ? `${out.left[0]} waits` : `${out.left.length} ${T.steps} wait`} for ${out.left.length === 1 ? "its" : "their"} recordings.` : "";
     whResult(`${WH.cart.title} is ready: ${where}. AirDrop it to a phone, then Load a cartridge in Verger.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${waits}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""}`, failed ? "warn" : "good");
     $("whReport").classList.remove("hidden");
@@ -9985,6 +10066,8 @@ function whvRail() {
   const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
   mark(sr, "shape");
   sr.onclick = () => shOpen(); box.append(sr);
+  const pr = dvEl("div", "srow plain" + (whv.place === "pics" ? " on" : "")); pr.append(dvEl("i", ""), dvEl("span", "th", "Pictures"));
+  pr.onclick = () => { whv.place = "pics"; whv.edit = null; whv.ask = null; PIC.edit = null; whvRender(false); window.scrollTo(0, 0); }; box.append(pr);
   box.append(hpRow(whv.place === "help", () => whvHelp()));
   rail.append(box);
 }
@@ -10000,10 +10083,22 @@ function whvSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
   if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
+  if (whv.place === "pics") { picSheet(whvPicCtx()); return; }
   const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
   sh.append(dvEl("h1", "", name));
   whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+}
+
+// The Pictures page (pictures-studio.js): one picture for each part of the path and each item on the shelf (or, with
+// neither, each step), and one for the cartridge. Its names are the cartridge's own, so a picture follows its title.
+function whvPicCtx() {
+  const c = WH.cart, parts = (c.groups || []).length, items = whvSecs().some((s) => (s.items || []).length);
+  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {});
+  const [unit, units] = parts && items ? ["part", "parts"] : parts ? [w.group.toLowerCase(), w.groups.toLowerCase()] : items ? ["recording", "recordings"] : [w.step.toLowerCase(), w.steps.toLowerCase()];
+  return { title: c.title, unit, units, what: "a set of recordings", page: items,
+    cover: "The cartridge's own picture shows wherever nothing has one of its own.",
+    names: () => Pictures.names(WH.cart), render: () => whvRender(), saved: () => {}, busy: (on) => { whv.busy = on; } };
 }
 
 /* ---------- small editors ---------- */
@@ -11032,7 +11127,7 @@ const NAV_WAY = {
   setup: () => [[navTitle(), navCart], ["Set up the mic"]],
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   done: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
-  director: () => [[navTitle(), navCart], ["Director's view"]],
+  director: () => [[navTitle(), navCart], [state.workouts ? "Pictures" : "Director's view"]],   // a workout cartridge's only page there is Pictures
   inbox: () => (navFromCart() ? [[navTitle(), navCart], ["Inbox"]] : [["Inbox"]]),
   newcart: () => (WH.afterNew === "inbox" ? [...NAV_WAY.inbox().slice(0, -1), ["Inbox", navInbox], ["Start a new cartridge"]] : [["Start a new cartridge"]]),
 };
@@ -11043,6 +11138,7 @@ function navBusy() {
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
+  if (typeof PIC !== "undefined" && PIC.busy) return "Still fetching the pictures. Press Stop first; the ones fetched stay.";
   if (dv.busy || whv.busy || rdv.busy) return "Still saving the last change. One moment.";
   if (state.busy) return "Sacristan is still working on this. Wait for it to finish.";
   return "";

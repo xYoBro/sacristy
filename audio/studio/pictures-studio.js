@@ -16,6 +16,15 @@ async function picLoad() {
   const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
   PIC.loaded = true;
 }
+// Another cartridge is opening: forget this one's pictures (openCartridge).
+function picReset() {
+  PIC.loaded = false; PIC.edit = null; PIC.line = ""; PIC.lineCls = ""; PIC.answer = ""; PIC.artist = ""; PIC.want = ""; PIC.rows = []; PIC.text = ""; PIC.have = new Set(); PIC.ctx = null;
+  for (const u of PIC.urls.values()) URL.revokeObjectURL(u); PIC.urls.clear();
+}
+// What the pictures add to a cartridge's "is the phone's copy up to date" mark: nothing at all while it has none, so a
+// cartridge without pictures is marked exactly as before.
+const picSig = () => (PIC.text.trim() ? PIC.text + [...PIC.have].sort().join(",") : "");
+async function picSigNow() { if (!PIC.loaded) { try { await picLoad(); } catch (e) {} } return picSig(); }
 const picHas = (id) => PIC.have.has(`${id}.jpg`) && PIC.have.has(`${id}-square.jpg`);
 async function picSave(rows) {
   const next = Pictures.text(Pictures.order(rows, PIC.ctx ? PIC.ctx.names() : []));
@@ -138,7 +147,7 @@ function picSheet(ctx) {
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", `A picture for each ${ctx.unit}`)); sh.append(hr);
   sh.append(dvEl("p", "meta", rows.length
     ? `${books.length} of ${names.length} ${ctx.units} have a picture${cover ? ", and the cartridge has its own" : ""}. ${have === rows.length ? "All are fetched." : `${have} fetched, ${rows.length - have} still to fetch.`}`
-    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays, and at the top of its page. Without pictures the cartridge looks just as it does now.`));
+    : `None yet. Each ${ctx.unit} can have one picture, all by one artist: it shows inside the player's circle and on the lock screen while it plays${ctx.page === false ? "" : ", and at the top of its page"}.${ctx.cover ? " " + ctx.cover : ""} Without pictures the cartridge looks just as it does now.`));
 
   // 1. Ask an LLM
   const s1 = dvSection(sh, "Ask an LLM", true, "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask"); s1.append(b1);
@@ -147,7 +156,7 @@ function picSheet(ctx) {
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
   const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
   const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "picCopy";
-  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
+  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
   const paintPrompt = () => { pre.value = Pictures.prompt(opts()); };
   artist.oninput = () => { PIC.artist = artist.value; paintPrompt(); };
   want.oninput = () => { PIC.want = want.value; paintPrompt(); };
@@ -196,9 +205,9 @@ function picSheet(ctx) {
   const ol = dvEl("ol", "small pic-hand");
   for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
     "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
-    "Copy the page's address. Here, press Change on the book, paste it, and press Save.",
+    `Copy the page's address. Here, press Change on the ${ctx.unit}, paste it, and press Save.`,
     "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
-    "When every book has one, press Get the pictures, then pack the cartridge again."]) ol.append(dvEl("li", "", t));
+    `When every ${ctx.unit} has one, press Get the pictures, then pack the cartridge again.`]) ol.append(dvEl("li", "", t));
   s3.append(ol);
 }
 

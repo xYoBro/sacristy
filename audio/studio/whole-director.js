@@ -79,6 +79,8 @@ function whvRail() {
   const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
   mark(sr, "shape");
   sr.onclick = () => shOpen(); box.append(sr);
+  const pr = dvEl("div", "srow plain" + (whv.place === "pics" ? " on" : "")); pr.append(dvEl("i", ""), dvEl("span", "th", "Pictures"));
+  pr.onclick = () => { whv.place = "pics"; whv.edit = null; whv.ask = null; PIC.edit = null; whvRender(false); window.scrollTo(0, 0); }; box.append(pr);
   box.append(hpRow(whv.place === "help", () => whvHelp()));
   rail.append(box);
 }
@@ -94,10 +96,22 @@ function whvSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
   if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
+  if (whv.place === "pics") { picSheet(whvPicCtx()); return; }
   const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
   sh.append(dvEl("h1", "", name));
   whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
+}
+
+// The Pictures page (pictures-studio.js): one picture for each part of the path and each item on the shelf (or, with
+// neither, each step), and one for the cartridge. Its names are the cartridge's own, so a picture follows its title.
+function whvPicCtx() {
+  const c = WH.cart, parts = (c.groups || []).length, items = whvSecs().some((s) => (s.items || []).length);
+  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {});
+  const [unit, units] = parts && items ? ["part", "parts"] : parts ? [w.group.toLowerCase(), w.groups.toLowerCase()] : items ? ["recording", "recordings"] : [w.step.toLowerCase(), w.steps.toLowerCase()];
+  return { title: c.title, unit, units, what: "a set of recordings", page: items,
+    cover: "The cartridge's own picture shows wherever nothing has one of its own.",
+    names: () => Pictures.names(WH.cart), render: () => whvRender(), saved: () => {}, busy: (on) => { whv.busy = on; } };
 }
 
 /* ---------- small editors ---------- */
