@@ -402,12 +402,13 @@ this shape, the same lines it uses to show the cartridge now:
 
 Steps and items keep their ids when their recordings (or else their titles) match; a path or shelf the answer
 leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Shelf, Check, Finish
-and pack) sits at the top of the director's view. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
+and pack) is on the director's view's Help page, and its next step shows as a red Next line in the list. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
 tests `shape.test.js` and `whole-studio.test.js`.
 
 The cartridge's own screen has **Finish and pack** (each recording once, the same cleanup as a reading), the
 Inbox, and the **director's view**: the same five places for every such cartridge, What it is, The path, The shelf,
-The library, Recordings, each with + Add. Every change is checked before it's saved.
+The library, Recordings, each with + Add, then Shape it with an LLM and Help. Each place says one guide line, and
+the rest is on Help (`director-help.js`). Every change is checked before it's saved.
 
 Code: `audio/studio/whole.js` (the file, pure), `whole-studio.js` (the screen, the Inbox, filing),
 `whole-director.js` (the five places). Tests: `node audio/studio/test/whole.test.js` and

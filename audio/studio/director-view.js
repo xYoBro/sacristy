@@ -134,7 +134,7 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;
+  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
   $("dvTitle").textContent = DATA.title;
@@ -143,7 +143,7 @@ async function openDirector(d) {
 }
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
-  dvState(); dvRail(); dv.cartSheet ? dvCartSheet() : dvSheet();
+  dvState(); dvRail(); dv.help ? hpSheet() : dv.cartSheet ? dvCartSheet() : dvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 async function dvState() {
@@ -177,15 +177,15 @@ async function dvState() {
 }
 function dvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const cr = dvEl("div", "srow plain" + (dv.cartSheet ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = () => { dv.cartSheet = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
+  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
   rail.append(cr);
   for (const g of DATA.stages) {
     const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
-      const r = dvEl("div", "srow" + (!dv.cartSheet && d === dvDay() ? " on" : ""));
+      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
       box.append(r);
     }
     const add = dvEl("a", "add", `+ Add a ${T.step}`);
@@ -201,6 +201,9 @@ function dvRail() {
     for (const p of DISC.library) { const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", p.title)); lib.append(r); }
     rail.append(lib);
   }
+  const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
+  hb.append(hpRow(dv.help, () => { dv.help = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
+  rail.append(hb);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
     if (c === "read" && !DAYS.some((d) => !d.parts)) continue;
@@ -469,7 +472,7 @@ function dvShift(fromIdx) {
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
   return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
 }
-function dvAsk(a) { dv.ask = a; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+function dvAsk(a) { dv.ask = a; dv.help = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const go = async (make, after) => {

@@ -39,7 +39,7 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
           .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
           .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js'))   # its screen, the Inbox, its outline
-          .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js'))
+          .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('director-help.js'))   # Help, the same on every kind
           .replace('/*README*/', read('readme.js').replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)
 print('wrote', out_path, len(out))

@@ -311,6 +311,33 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .sh-out{margin-top:12px}
 #director .sh-how{margin-top:32px}
 #director details textarea{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+/* one guide line per place, the rail's Next line, and Help (director-help.js) */
+#director .guide{font-size:15px;color:var(--soft);margin:10px 0 0;line-height:1.6;max-width:640px}
+#director .guide .mlink{white-space:nowrap;font-weight:600}
+#director .srow .next{grid-column:3;font-size:12px;color:var(--accent);margin-top:-5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#director .srow.plain .next{grid-column:2}
+#director .tag.start{margin-left:10px;vertical-align:2px}
+#director .whv-newsec{margin-top:16px}
+#director .hp-lead{font-size:14px;color:var(--soft);margin:0 0 12px;line-height:1.6}
+#director .sh-list>.hp-lead{margin-top:12px}
+#director .hp-guide{font-size:15px;line-height:1.5}
+#director .hp-facts{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--soft);line-height:1.6}
+#director .sh-list .rows .r{grid-template-columns:36px minmax(0,1fr)}
+#director .sh-list .sh-step{color:var(--ink);font-weight:600}
+#director .sh-list .sh-step.done{color:var(--soft);font-weight:400}
+#director .r.hp-lit{box-shadow:inset 3px 0 0 var(--accent)}
+#director details.opt{margin-top:42px}
+#director details.opt>summary{padding:14px 0;gap:10px;align-items:center}
+#director details.opt>summary .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
+#director details.opt>p{font-size:15px;line-height:1.6;margin:0 0 14px;max-width:640px}
+#director .hp-q{border-top:1px solid var(--line);padding:12px 0}
+#director .hp-q>summary{cursor:pointer;font-size:15px;color:var(--ink);list-style:none}
+#director .hp-q>summary::-webkit-details-marker{display:none}
+#director .hp-q>summary::before{content:"+";display:inline-block;width:18px;color:var(--accent);font-weight:600}
+#director .hp-q[open]>summary::before{content:"−"}
+#director .hp-q>p{margin:8px 0 2px 18px;font-size:15px;color:var(--soft);line-height:1.6;max-width:620px}
+#director .hp-here{animation:hpflash 1.8s ease-out}
+@keyframes hpflash{from{background:var(--wash)}to{background:transparent}}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}

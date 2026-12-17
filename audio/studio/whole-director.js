@@ -1,8 +1,11 @@
 /* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
    What it is · The path · The shelf · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
    checked before it's saved (Whole.check: a change that would stop the cartridge being packed isn't saved), and keeps
-   the earlier file in Source › Older versions. A filed recording is never changed or removed here. */
-const whv = { place: "what", edit: null, ask: null, back: "", busy: false };
+   the earlier file in Source › Older versions. A filed recording is never changed or removed here.
+   Each zone has one job: the top bar says where the phones stand, the rail is the map (with one red Next line), and
+   the sheet shows one place: its name, one guide line, its parts. Everything else lives on the Help page
+   (director-help.js). */
+const whv = { place: "what", edit: null, ask: null, back: "", busy: false, anchor: "" };
 const whvCopy = () => JSON.parse(JSON.stringify(WH.cart));
 const whvRec = (id) => (WH.cart.recordings || []).find((r) => r.id === id);
 const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []);
@@ -51,34 +54,54 @@ async function whvState() {
   st.append(b);
 }
 
-/* ---------- the rail: the five places, always in this order ---------- */
+/* ---------- the rail: the five places, always in this order, then Shape and Help ---------- */
+// Where the maker's checklist says to go next, as one short red line under that row of the rail. Checking and
+// packing are the top bar's, so they get no line here.
+function whvNext() {
+  const c = WH.cart, L = Shape.checklist(c, false), lit = L.find((x) => x.lit);
+  if (!lit) return null;
+  const items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0);
+  if (lit.key === "brief") return { at: "what", text: "Next: the brief" };
+  if (lit.key === "path" && !(c.steps || []).length && !items) return { at: "shape", text: "Next: a first shape" };
+  if (lit.key === "path" || lit.key === "around") return { at: "path", text: `Next: ${lit.note || "the path"}` };
+  if (lit.key === "shelf") return (c.recordings || []).length ? { at: "recordings", text: `Next: ${lit.note}` } : { at: "recordings", text: "Next: file recordings" };
+  return null;
+}
 function whvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0);
+  const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0), next = whvNext();
   const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
+  const mark = (r, key) => { if (next && next.at === key) r.append(dvEl("span", "next", next.text)); };
   const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
   for (const [key, name] of Whole.PLACES) {
     const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
     r.append(dvEl("i", "dot" + (key === "what" ? "" : count[key] ? " d-fin" : "")), dvEl("span", "lab", key === "what" ? "" : String(count[key])), dvEl("span", "th", name));
+    mark(r, key);
     r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
     box.append(r);
   }
   const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
+  mark(sr, "shape");
   sr.onclick = () => shOpen(); box.append(sr);
+  box.append(hpRow(whv.place === "help", () => whvHelp()));
   rail.append(box);
-  const tip = dvEl("p", "legend"); tip.textContent = "Every cartridge has the same five places. Fill in the ones it needs; an empty one stays off the phone.";
-  rail.append(tip);
+}
+// Help, at the part about anchor (a place's key, "shape", "order" or "faq").
+function whvHelp(anchor) { whv.place = "help"; whv.anchor = anchor ? "hp-" + anchor : ""; whv.edit = null; whv.ask = null; whvRender(false); if (!anchor) window.scrollTo(0, 0); }
+// The one guide line under a place's name: what it's for, and where to read more.
+function whvGuide(sh, text, anchor) {
+  const p = dvEl("p", "guide", text + " ");
+  p.append(whvLink("More in Help", () => whvHelp(anchor)));
+  sh.append(p);
 }
 function whvSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  if (whv.place === "shape") { sh.append(dvEl("div", "eyebrow", WH.cart.title), dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
-  const [, name, what, ex] = Whole.PLACES.find((p) => p[0] === whv.place);
-  sh.append(dvEl("div", "eyebrow", WH.cart.title));
+  if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
+  if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
+  const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
   sh.append(dvEl("h1", "", name));
-  sh.append(dvEl("p", "meta", what));
-  if (ex) sh.append(dvEl("p", "sh-ex", `Like: ${ex}`));
+  whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
-  shChecklist(sh);
 }
 
 /* ---------- small editors ---------- */
@@ -168,7 +191,7 @@ const WHV_PACE = [["free", "Any pace: every one is open"], ["daily", "One a day:
 const WHV_SEEK = [["anywhere", "Anywhere: drag and skip on the path and the shelf"], ["shelf", "Only on the shelf: the path is heard straight through"], ["nowhere", "Nowhere: everything is heard straight through"]];
 function whvWhat(sh) {
   const c = WH.cart, b = c.brief || {}, w = c.words || {};
-  const s1 = dvSection(sh, "On the phone", true, "What the listener sees"), r1 = dvRows(s1);
+  const s1 = dvSection(sh, "On the phone", true), r1 = dvRows(s1);
   whvRow(r1, "title", "Name", c.title, (box) => whvForm(box, [{ key: "v", label: "Its name, on the phone and on the cartridge's file", value: c.title }], (v) => {
     const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
   whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => whvForm(box, [{ key: "v", label: "Which shelf it sits on in Verger's Cartridges list", kind: "select", value: c.shelf || "", options: Whole.SHELVES.map((s) => [s, s]).concat([["", "None"]]) }], (v) => {
@@ -195,13 +218,13 @@ function whvWhat(sh) {
     { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's Advent." },
     { key: "x", label: "A line under it", value: (c.end && c.end.text) || "", placeholder: `Every ${T.step} is still here.` },
   ], (v) => { const n = whvCopy(); n.end = { title: Whole.clean(v.t), text: Whole.clean(v.x) }; return whvSave(n); }));
-  const s2 = dvSection(sh, "The brief", false, "For you only, never on a phone"), r2 = dvRows(s2);
+  const s2 = dvSection(sh, "The brief", true), r2 = dvRows(s2);
   const brief = (key, label, tip, ph) => whvRow(r2, "brief-" + key, label, b[key] || "", (box) => whvForm(box, [{ key: "v", label: tip, value: b[key] || "", placeholder: ph }], (v) => {
     const n = whvCopy(); n.brief = Object.assign({ for: "", why: "", way: "" }, n.brief, { [key]: Whole.clean(v.v) }); return whvSave(n); }));
   brief("for", "For", "Who listens to it", "The kids");
   brief("why", "Why", "Why they'd open it", "To hear our family as it was, year by year");
   brief("way", "Way through", "How they go through it", "An open shelf, any order");
-  const s3 = dvSection(sh, "On the files", false, "Written into each MP3"), r3 = dvRows(s3);
+  const s3 = dvSection(sh, "In each MP3", false), r3 = dvRows(s3);
   whvRow(r3, "narr", "Recorded by", c.narrator || "", (box) => whvForm(box, [{ key: "v", label: "Written into each MP3 as its artist", value: c.narrator || "" }], (v) => {
     const n = whvCopy(); n.narrator = Whole.clean(v.v); return whvSave(n); }));
   const code = dvEl("div", "r"); code.append(dvEl("div", "k", "Short code"), dvEl("div", "v", `${c.code} · id ${c.id}`)); r3.append(code);
@@ -210,11 +233,7 @@ function whvWhat(sh) {
 /* ---------- The path: parts, then steps ---------- */
 function whvPath(sh) {
   const c = WH.cart, steps = c.steps || [], groups = c.groups || [];
-  if (!steps.length && whv.edit !== "new-step" && whv.edit !== "new-group") {
-    const p = dvEl("p", "meta", `No ${T.steps} yet, so the cartridge is a shelf alone. Add a ${T.step} to give it a way through, in order or one a day: each plays one or more recordings, or has a Done button.`);
-    sh.append(p);
-  }
-  const sec = dvSection(sh, `${W.steps || "Steps"}`, true, `In this order. Each plays its recordings, or shows Done`);
+  const sec = dvSection(sh, `${W.steps || "Steps"}`, true);
   const rows = dvRows(sec);
   const gname = (id) => (groups.find((g) => g.id === id) || {}).title;
   steps.forEach((s, k) => {
@@ -236,10 +255,10 @@ function whvPath(sh) {
     rows.append(r);
   });
   if (whv.edit === "new-step") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvStepForm(b, null, steps.length); rows.append(r); }
-  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet.`)); rows.append(r); }
+  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet, so it's a shelf alone.`)); rows.append(r); }
   if (whv.edit !== "new-step") whvAdd(sec, `+ Add a ${T.step}`, "new-step");
   // parts of the path
-  const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false, `The path in ${T.groups || Whole.plural(T.group || "part")}, like weeks`), r2 = dvRows(s2);
+  const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false), r2 = dvRows(s2);
   groups.forEach((g, k) => {
     whvRow(r2, g.id, `${W.group} ${k + 1}`, `${g.title} · ${steps.filter((s) => s.group === g.id).length} ${T.steps}`, (box) => whvForm(box, [{ key: "v", label: "Its title", value: g.title }], (v) => {
       const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups[k].title = t; return whvSave(n); },
@@ -247,7 +266,7 @@ function whvPath(sh) {
   });
   if (whv.edit === "new-group") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); r2.append(r);
     whvForm(b, [{ key: "v", label: `A new ${T.group}: its title`, value: "", placeholder: "Advent" }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups = (n.groups || []).concat({ id: Whole.newId(n, "g"), title: t }); return whvSave(n); }); }
-  else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `None. Without ${T.groups || "parts"}, the path is one line.`)); r2.append(r); }
+  else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "None.")); r2.append(r); }
   if (whv.edit !== "new-group") whvAdd(s2, `+ Add a ${T.group}`, "new-group");
 }
 function whvStepForm(box, s, k) {
@@ -322,8 +341,7 @@ function whvStepPageForm(box, k, i) {
 /* ---------- The shelf: sections and items ---------- */
 function whvShelf(sh) {
   const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
-  const lead = dvEl("p", "meta", first ? `Start here: ${first.items[0].title}, the first item of the first section. Move another to the top to change it.` : `Nothing on the shelf yet. Filing a recording from the Inbox puts it here, in its year.`);
-  sh.append(lead);
+  if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing on the shelf yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
   secs.forEach((s, k) => {
     const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
     sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
@@ -343,6 +361,7 @@ function whvShelf(sh) {
       const v = dvEl("div", "v"); r.append(v);
       if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
       v.append(dvEl("b", "", it.title));
+      if (first && it === first.items[0]) v.append(dvEl("span", "tag core start", "Start here"));
       v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays off the shelf.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
       const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
       rows.append(r);
@@ -350,8 +369,7 @@ function whvShelf(sh) {
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
     else whvAdd(sec, "+ Add an item", "new-item-" + k);
   });
-  const ns = dvSection(sh, "A new section", false, "Like a year, a campaign or a person");
-  ns.querySelector(".tag").remove();
+  const ns = dvEl("div", "whv-newsec"); sh.append(ns);
   if (whv.edit === "new-sec") { const b = dvEl("div", "piece"); ns.append(b);
     whvForm(b, [{ key: "v", label: "Its heading", value: "", placeholder: "2027" }], (v) => {
       const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x) => x.title === t)) return `There's already a section called ${t}.`;
@@ -359,7 +377,7 @@ function whvShelf(sh) {
   else whvAdd(ns, "+ Add a section", "new-sec");
   // doors: two or more ways into a big shelf
   const doors = (c.collection && c.collection.doors) || [];
-  const ds = dvSection(sh, "Doors", false, "Two or more ways into a big shelf"), dr = dvRows(ds);
+  const ds = dvSection(sh, "Doors", false), dr = dvRows(ds);
   whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
     { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Christmases | Christmas | Christmases\nEvery year | year | years" },
     ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),
@@ -400,7 +418,7 @@ function whvItemForm(box, k, j) {
 /* ---------- The library ---------- */
 function whvLibrary(sh) {
   const c = WH.cart, lib = c.library || [];
-  const sec = dvSection(sh, "Pages", false, "On their own tab, in this order"), rows = dvRows(sec);
+  const sec = dvSection(sh, "Pages", false), rows = dvRows(sec);
   lib.forEach((p, k) => {
     const r = dvEl("div", "r"); r.append(dvEl("div", "k", String(k + 1)));
     const v = dvEl("div", "v"); r.append(v);
@@ -410,7 +428,7 @@ function whvLibrary(sh) {
     rows.append(r);
   });
   if (whv.edit === "new-page") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvPageForm(b, -1); rows.append(r); }
-  else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet. A page is something to come back to: a prayer, the rules of a game, a how-to.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
+  else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
 }
 function whvPageForm(box, k) {
   const c = WH.cart, p = k >= 0 ? c.library[k] : null, text = p ? Whole.blocksText(p.blocks) : "";
@@ -437,7 +455,7 @@ function whvPageForm(box, k) {
 /* ---------- Recordings: every one filed, and where each is heard ---------- */
 function whvRecordings(sh) {
   const c = WH.cart, recs = c.recordings || [];
-  const sec = dvSection(sh, "Filed", true, "Copied in from the Inbox, never changed"), rows = dvRows(sec);
+  const sec = dvSection(sh, "Filed", true), rows = dvRows(sec);
   if (!recs.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing filed yet.")); rows.append(r); }
   for (const r0 of recs) {
     const r = dvEl("div", "r"); r.append(dvEl("div", "k", r0.date ? whWhen(r0.date) : "No date"));

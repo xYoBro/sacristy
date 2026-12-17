@@ -66,9 +66,14 @@ to `Inbox/Left out/`, the original to `Inbox/Filed/`. When the first answer only
 things, its row has **Copy its whole words**, a second prompt with all of them. The answer's shape is in
 `audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
 
-**Shaping with an LLM.** A cartridge made from recordings opens its director's view on the **maker's checklist**:
-Brief › Path › Around each step › Shelf › Check › Finish and pack, with one line lit, the next thing to do and an
-example. **Shape it with an LLM** (on the cartridge's screen, or in the director's view) copies one prompt: how a
+**Help, and the maker's checklist.** Every director's view ends its left-hand list with **Help**: how the screen
+works (top bar, list, page), what each place holds, and the common questions, folded and marked Optional. Each place
+itself says one guide line, ending in **More in Help**, then its parts marked Core or Optional. For a cartridge made
+from recordings, Help also holds the **maker's checklist** (Brief › Path › Around each step › Shelf › Check › Finish
+and pack, one line lit), and the lit step shows as one small red **Next** line under its place in the list. Code:
+`audio/studio/director-help.js`.
+
+**Shaping with an LLM.** **Shape it with an LLM** (on the cartridge's screen, or in the director's view) copies one prompt: how a
 cartridge works and its usual patterns, the cartridge as it stands, and each recording by id with its date, length
 and opening words. Paste the whole answer back and Sacristan checks every line and lists what changes before
 anything is saved; **Use it** saves it, with the earlier file kept. The answer can set the name, shelf and brief, the

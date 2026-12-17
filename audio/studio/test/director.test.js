@@ -175,6 +175,10 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
   ok(/1 day to finish/.test($("dvState").textContent) && byText("#dvState button", /Finish them/), "the top says what's left to do: " + $("dvState").textContent);
+  // Help, at the foot of the list: how this screen works and the questions, the days unchanged
+  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Help")); await sleep(20);
+  ok(doc.querySelector("#dvSheet h1").textContent === "Help" && byText("#dvSheet .sl .name", /The screen/) && doc.querySelectorAll("#dvSheet .hp-q").length >= 4 && !byText("#dvSheet .hp-q summary", /join this cartridge/), "Help says how this screen works, with the questions that fit it");
+  ok(doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3 && !doc.querySelector("#dvRail .srow:not(.plain).on"), "the days stay listed, none lit while Help is open");
 
   // Day 2, part 2: new words
   click([...doc.querySelectorAll("#dvRail .srow:not(.plain)")][2]); await sleep(20);

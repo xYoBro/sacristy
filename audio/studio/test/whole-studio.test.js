@@ -217,13 +217,32 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(/2026-12-10/.test($("dvSheet").textContent) && /First snow/.test($("dvSheet").textContent) && /Carols/.test($("dvSheet").textContent), "Recordings lists every one with its date");
   [...doc.querySelectorAll("#dvRail .srow")][2].click();
   ok(/Christmas 2025/.test($("dvSheet").textContent) && /Morning/.test($("dvSheet").textContent), "The shelf shows its sections and items");
+  ok(doc.querySelectorAll("#dvSheet .tag.start").length === 1 && doc.querySelector("#dvSheet .tag.start").closest(".v").querySelector("b").textContent === S("WH.cart.collection.sections.find((x) => x.items.length).items[0].title"), "Start here is a small tag on the first item of the first section");
   [...doc.querySelectorAll("#dvRail .srow")][1].click();
   ok(/shelf alone/.test($("dvSheet").textContent), "an empty path says the cartridge is a shelf alone");
   const tc = JSON.parse(txt(home, "cartridge.json")); tc.title = "";
   ok(S(`Whole.check(${JSON.stringify(tc)}).errors.length`) > 0, "a change that would break it is refused by the check");
-  // the maker's checklist and Shape it with an LLM
-  ok(doc.querySelectorAll(".sh-list .sh-step").length === 6, "the maker's checklist shows its six lines");
+  // one voice per place: its name, one guide line with More in Help, its parts; nothing else strewn about
+  ok(doc.querySelectorAll("#dvSheet .guide").length === 1 && /More in Help/.test(doc.querySelector("#dvSheet .guide").textContent), "a place says one guide line, ending in More in Help");
+  ok(!doc.querySelector("#dvSheet .eyebrow") && !doc.querySelector("#dvSheet .sl .why") && !doc.querySelector("#dvSheet .sh-list") && !doc.querySelector("#dvRail .legend"), "no eyebrow, no side notes, no checklist on the page, no tip under the list");
+  const litKey = S("(Shape.checklist(WH.cart, false).find((x) => x.lit) || {}).key"), nexts = [...doc.querySelectorAll("#dvRail .next")];
+  ok(nexts.length === (["brief", "path", "around", "shelf"].includes(litKey) ? 1 : 0) && nexts.every((n) => /^Next: /.test(n.textContent)), `the list shows the next step as one red line (${litKey}: ${nexts.map((n) => n.closest(".srow").querySelector(".th").textContent + " › " + n.textContent).join("") || "none, the top bar has it"})`);
+  // Help: one page, reachable from every place, core first, the rest folded
+  const helpRow = [...doc.querySelectorAll("#dvRail .srow")].pop();
+  ok(helpRow.querySelector(".th").textContent === "Help", "Help is the last row of the list");
+  helpRow.click(); await sleep(30);
+  ok(doc.querySelector("#dvSheet h1").textContent === "Help" && helpRow.isConnected === false && [...doc.querySelectorAll("#dvRail .srow")].pop().classList.contains("on"), "Help opens on the right, its row lit");
+  const helpNames = [...doc.querySelectorAll("#dvSheet .sl .name")].map((x) => x.textContent).join("|");
+  ok(helpNames === "The screen|The order to make it in|The five places" && doc.querySelectorAll("#dvSheet .sl .tag.core").length === 3, "Help's core parts, in order: " + helpNames);
+  ok(doc.querySelectorAll(".sh-list .sh-step").length === 6, "the maker's checklist, on Help, shows its six lines");
   ok(doc.querySelectorAll(".sh-list .sh-step.lit").length === 1, "one line lit at a time: " + (doc.querySelector(".sh-step.lit") || {}).textContent);
+  ok([...doc.querySelectorAll("#dvSheet details.opt > summary .name")].map((x) => x.textContent).join("|") === "Shaping with an LLM|Questions" && [...doc.querySelectorAll("#dvSheet details.opt")].every((d) => !d.open && /Optional/.test(d.querySelector("summary").textContent)), "shaping and the questions are folded, marked Optional");
+  ok(doc.querySelectorAll("#dvSheet .hp-q").length >= 8 && [...doc.querySelectorAll("#dvSheet .hp-q summary")].some((x) => /join this cartridge/.test(x.textContent)), "the questions: " + doc.querySelectorAll("#dvSheet .hp-q").length);
+  [...doc.querySelectorAll("#dvRail .srow")][1].click();
+  [...doc.querySelectorAll("#dvSheet .guide a")][0].click(); await sleep(30);
+  ok(doc.querySelector("#dvSheet h1").textContent === "Help" && doc.getElementById("hp-path").classList.contains("hp-here"), "More in Help opens Help at that place");
+  [...doc.querySelectorAll("#dvRail .srow")][1].click();
+  // Shape it with an LLM
   doc.querySelector("#dvRail .srow.plain").click();
   await until(() => doc.querySelector(".sh-answer"), "shape panel");
   btn($("dvSheet"), "Copy the prompt").click();

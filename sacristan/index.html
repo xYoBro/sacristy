@@ -311,6 +311,33 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .sh-out{margin-top:12px}
 #director .sh-how{margin-top:32px}
 #director details textarea{margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+/* one guide line per place, the rail's Next line, and Help (director-help.js) */
+#director .guide{font-size:15px;color:var(--soft);margin:10px 0 0;line-height:1.6;max-width:640px}
+#director .guide .mlink{white-space:nowrap;font-weight:600}
+#director .srow .next{grid-column:3;font-size:12px;color:var(--accent);margin-top:-5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#director .srow.plain .next{grid-column:2}
+#director .tag.start{margin-left:10px;vertical-align:2px}
+#director .whv-newsec{margin-top:16px}
+#director .hp-lead{font-size:14px;color:var(--soft);margin:0 0 12px;line-height:1.6}
+#director .sh-list>.hp-lead{margin-top:12px}
+#director .hp-guide{font-size:15px;line-height:1.5}
+#director .hp-facts{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--soft);line-height:1.6}
+#director .sh-list .rows .r{grid-template-columns:36px minmax(0,1fr)}
+#director .sh-list .sh-step{color:var(--ink);font-weight:600}
+#director .sh-list .sh-step.done{color:var(--soft);font-weight:400}
+#director .r.hp-lit{box-shadow:inset 3px 0 0 var(--accent)}
+#director details.opt{margin-top:42px}
+#director details.opt>summary{padding:14px 0;gap:10px;align-items:center}
+#director details.opt>summary .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
+#director details.opt>p{font-size:15px;line-height:1.6;margin:0 0 14px;max-width:640px}
+#director .hp-q{border-top:1px solid var(--line);padding:12px 0}
+#director .hp-q>summary{cursor:pointer;font-size:15px;color:var(--ink);list-style:none}
+#director .hp-q>summary::-webkit-details-marker{display:none}
+#director .hp-q>summary::before{content:"+";display:inline-block;width:18px;color:var(--accent);font-weight:600}
+#director .hp-q[open]>summary::before{content:"−"}
+#director .hp-q>p{margin:8px 0 2px 18px;font-size:15px;color:var(--soft);line-height:1.6;max-width:620px}
+#director .hp-here{animation:hpflash 1.8s ease-out}
+@keyframes hpflash{from{background:var(--wash)}to{background:transparent}}
 /* the Inbox */
 #inbox .ib-batch{margin:22px 0 0}
 #inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
@@ -3799,13 +3826,13 @@ const Whole = (() => {
   }
 
   /* ---------- for the outline: which places hold what, and the words the cartridge uses ---------- */
-  // [key, name, what it's for, one example]
+  // [key, name, its one guide line: what the place is for, with an example woven in]
   const PLACES = [
-    ["what", "What it is", "Its name, who it's for, the shelf it sits on, its pace and the words it uses.", "Game nights, on the Stories shelf, for the kids and friends, any pace."],
-    ["path", "The path", "Steps in order, one at a time, in parts if you like. Leave it empty for a shelf alone.", "Bug Hunt › Session 1: Arrival, with an aim and a question afterwards."],
-    ["shelf", "The shelf", "Sections and items that play any time, never locked.", "2026 › First snow, Carols at Grandma's."],
-    ["library", "The library", "Pages to come back to, like a prayer or a how-to.", "Grace before meals, with First letters to learn it by heart."],
-    ["recordings", "Recordings", "Every recording in the cartridge, and where each is heard.", ""],
+    ["what", "What it is", "Its name and how it opens on the phone, and a brief for you that sorting goes by."],
+    ["path", "The path", "Steps heard in order, at any pace or one a day, like Session 1: Arrival. Leave it empty for a shelf alone."],
+    ["shelf", "The shelf", "Sections and items that play any time, never locked, like 2026 › First snow."],
+    ["library", "The library", "Pages to come back to on their own tab, like the grace before meals."],
+    ["recordings", "Recordings", "Every recording filed into this cartridge, and where each is heard."],
   ];
   return { VERSION, SHELVES, DATE, is, blank, newId, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
 })();
@@ -6762,7 +6789,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -6854,7 +6881,8 @@ function rdvRail() {
   const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
   cr.onclick = go("cart", () => {}); it.append(cr);
   const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
-  lr.onclick = go("llm", () => {}); it.append(lr); rail.append(it);
+  lr.onclick = go("llm", () => {}); it.append(lr);
+  it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);
@@ -7876,7 +7904,7 @@ async function openDirector(d) {
   if (state.workouts) return;
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
-  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false;
+  dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
   $("dvTitle").textContent = DATA.title;
@@ -7885,7 +7913,7 @@ async function openDirector(d) {
 }
 async function dvRender(keepScroll = true) {
   const y = window.scrollY;
-  dvState(); dvRail(); dv.cartSheet ? dvCartSheet() : dvSheet();
+  dvState(); dvRail(); dv.help ? hpSheet() : dv.cartSheet ? dvCartSheet() : dvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 async function dvState() {
@@ -7919,15 +7947,15 @@ async function dvState() {
 }
 function dvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const cr = dvEl("div", "srow plain" + (dv.cartSheet ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
-  cr.onclick = () => { dv.cartSheet = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
+  const cr = dvEl("div", "srow plain" + (dv.cartSheet && !dv.help ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
+  cr.onclick = () => { dv.cartSheet = true; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); };
   rail.append(cr);
   for (const g of DATA.stages) {
     const box = dvEl("div", "grp"); box.append(dvEl("h4", "", `${W.group} ${g.n} · ${g.name}`));
     for (const d of DAYS.filter((x) => x.stage === g.n)) {
-      const r = dvEl("div", "srow" + (!dv.cartSheet && d === dvDay() ? " on" : ""));
+      const r = dvEl("div", "srow" + (!dv.cartSheet && !dv.help && d === dvDay() ? " on" : ""));
       r.append(dvEl("i", "dot" + (dvDot(d) ? " d-" + dvDot(d) : "")), dvEl("span", "lab", d.n === 0 ? "Intro" : d.title), dvEl("span", "th", d.theme));
-      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
+      r.onclick = () => { dv.di = DAYS.indexOf(d); dv.cartSheet = false; dv.help = false; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.bring = null; dvRender(false); window.scrollTo(0, 0); };
       box.append(r);
     }
     const add = dvEl("a", "add", `+ Add a ${T.step}`);
@@ -7943,6 +7971,9 @@ function dvRail() {
     for (const p of DISC.library) { const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", p.title)); lib.append(r); }
     rail.append(lib);
   }
+  const hb = dvEl("div", "grp"); hb.style.marginTop = "26px";
+  hb.append(hpRow(dv.help, () => { dv.help = true; dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dvRender(false); window.scrollTo(0, 0); }));
+  rail.append(hb);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Finished"], ["rec", "Recorded"], ["again", "Finish again"], ["half", "Partly recorded"], ["", "Not recorded"], ["redo", "Record again"], ["read", "To read"]]) {
     if (c === "read" && !DAYS.some((d) => !d.parts)) continue;
@@ -8211,7 +8242,7 @@ function dvShift(fromIdx) {
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
   return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
 }
-function dvAsk(a) { dv.ask = a; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
+function dvAsk(a) { dv.ask = a; dv.help = false; dv.menu = false; dv.edit = null; if (a.kind === "add") { dv.cartSheet = false; } dvRender().then(() => { const b = document.querySelector("#dvSheet .askbox"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "center", behavior: "smooth" }); }); }
 function dvAskBox() {
   const a = dv.ask, box = dvEl("div", "askbox"), d = dvDay(), row = dvEl("div", "edrow"), err = dvEl("div", "ederr hidden");
   const go = async (make, after) => {
@@ -8561,6 +8592,133 @@ $("newBtn").onclick = async () => {
   state.lib = lib; await kv.set("lib", lib);
   WH.afterNew = null; openNewCartridge();
 };
+/* ---------- Help, in the director's view: one page for how the screen works, and answers ----------
+   Every director's view (a one-file cartridge's five places, a script cartridge's days, a reading cartridge's
+   plan) has a Help row at the foot of its left-hand list. The places themselves say one line each; the rest lives
+   here. Core parts first; shaping with an LLM and the questions are folded, marked Optional. */
+
+// The screen, the same three zones on every kind. [label, what it holds]
+const HP_SCREEN = {
+  whole: [
+    ["At the top", "Whether the phones have your latest changes, and the one button that moves the cartridge on."],
+    ["On the left", "The five places every cartridge has, then Shape it with an LLM and Help. A small red line under a place says what to do next."],
+    ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
+  ],
+  scripts: [
+    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["On the left", "The cartridge itself, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
+  ],
+  readings: [
+    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself and Ask an LLM. A dot shows whether each one plays."],
+    ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
+  ],
+};
+
+// The five places of a one-file cartridge: what each holds beyond its one line. [key, facts]
+const HP_PLACES = {
+  what: ["The brief is for you only, never on a phone. Sorting goes by it, so later recordings land in the right cartridge.",
+    "Words it uses: what the phone calls a step, a part, the shelf's tab and the library's tab.",
+    "In each MP3 (Optional): who recorded it and the cartridge's short code."],
+  path: ["Each step plays one or more recordings, or shows a Done button.",
+    "Around a step: an aim, words to read, pages, questions afterwards and, one a day, a line to sit with.",
+    "Parts (Optional) group the steps, like weeks. Without them, the path is one line."],
+  shelf: ["Start here is the first item of the first section. Move another to the top to change it.",
+    "A recording filed from the Inbox lands here, in a section for its year.",
+    "Doors (Optional): two or more ways into a big shelf, like Christmases and Every year."],
+  library: ["A page can show First letters, a switch for learning a prayer by heart.",
+    "A step on the path can point to a library page."],
+  recordings: ["Copied in from the Inbox, and never changed or removed here.",
+    "A recording on neither the path nor the shelf isn't packed. Put it on the shelf places it in its year."],
+};
+
+// Answers. [question, answer, kinds it applies to]
+const HP_FAQ = [
+  ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
+  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
+  ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
+  ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
+  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
+  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
+  ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
+  ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
+  ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
+];
+
+const hpKind = () => (state.whole ? "whole" : state.readings ? "readings" : "scripts");
+// A folded part, marked Optional: details > summary with its name, the tag and Show/Hide.
+function hpFold(sh, name, id) {
+  const d = dvEl("details", "opt hp-fold"); if (id) d.id = id;
+  const s = dvEl("summary"); s.append(dvEl("span", "name", name), dvEl("span", "tag", "Optional"), dvEl("span", "more"));
+  d.append(s); sh.append(d); return d;
+}
+
+// The Help page, written into the sheet. anchor: an id on the page to open and scroll to ("place-shelf", "shaping").
+function hpSheet(anchor) {
+  const sh = $("dvSheet"), kind = hpKind(); sh.innerHTML = "";
+  sh.append(dvEl("h1", "", "Help"));
+  sh.append(dvEl("p", "guide", kind === "whole" ? "How this screen works, the order to make a cartridge in, what each place holds, and answers to common questions." : "How this screen works, and answers to common questions."));
+  const screen = dvSection(sh, "The screen", true), sr = dvRows(screen);
+  for (const [k, v] of HP_SCREEN[kind]) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); sr.append(r); }
+  if (kind === "whole") {
+    const ord = dvSection(sh, "The order to make it in", true); ord.id = "hp-order";
+    hpChecklist(ord);
+    const pl = dvSection(sh, "The five places", true);
+    pl.append(dvEl("p", "hp-lead", "Fill in the places a cartridge needs. An empty place stays off the phone."));
+    const pr = dvRows(pl);
+    for (const [key, name, guide] of Whole.PLACES) {
+      const r = dvEl("div", "r"); r.id = "hp-" + key;
+      const v = dvEl("div", "v"); v.append(dvEl("div", "hp-guide", guide));
+      const ul = dvEl("ul", "hp-facts"); for (const f of HP_PLACES[key]) ul.append(dvEl("li", "", f)); v.append(ul);
+      r.append(dvEl("div", "k"), v); r.firstChild.append(whvLink(name, () => shGo(key)));
+      pr.append(r);
+    }
+    const sp = hpFold(sh, "Shaping with an LLM", "hp-shape");
+    sp.append(dvEl("p", "", "Shape it with an LLM writes a prompt that holds how Verger works, the cartridge as it is now and each recording's opening words. Paste it into Claude or any LLM, then paste its whole answer back. You see every change before anything is saved."),
+      dvEl("p", "", "The answer sets out the whole path and the whole shelf. A step or item that plays the same recordings as before, or has the same title, keeps its place on the phones. What the answer leaves out around a step (an aim, a page, questions) stays as you wrote it, and so does a brief you've already written and any library page it doesn't name."));
+  }
+  const q = hpFold(sh, "Questions", "hp-faq");
+  for (const [ask, ans, kinds] of HP_FAQ) {
+    if (!kinds.split(" ").includes(kind)) continue;
+    const d = dvEl("details", "hp-q"); d.append(dvEl("summary", "", ask), dvEl("p", "", ans)); q.append(d);
+  }
+  if (anchor) { const el = document.getElementById(anchor); if (el) { if (el.tagName === "DETAILS") el.open = true; el.classList.add("hp-here"); if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: "start" }), 0); } }
+}
+
+// The maker's checklist, on the Help page: six lines in order, one lit, its next step one press away (Shape.checklist).
+async function hpChecklist(box) {
+  const list = dvEl("div", "sh-list"); box.append(list);
+  const paint = (packed) => {
+    list.innerHTML = "";
+    const L = Shape.checklist(WH.cart, packed), lit = L.find((x) => x.lit), rows = dvEl("div", "rows");
+    L.forEach((x, k) => {
+      const r = dvEl("div", "r" + (x.lit ? " hp-lit" : ""));
+      r.append(dvEl("div", "k", x.done ? "✓" : String(k + 1)));
+      const v = dvEl("div", "v"), a = dvEl("a", "sh-step" + (x.done ? " done" : "") + (x.lit ? " lit" : ""), x.label);
+      a.onclick = () => (x.place ? shGo(x.place) : shPack());
+      v.append(a, dvEl("div", "rdv-says", x.says + (x.note && !x.done ? ` Now: ${x.note}.` : "")));
+      r.append(v); rows.append(r);
+    });
+    list.append(rows);
+    if (!lit) { list.append(dvEl("p", "hp-lead", "Made and packed. Change anything, then press Update the cartridge at the top.")); return; }
+    const row = dvEl("div", "edrow"), go = (t, fn, cls = "btn") => { const b = dvEl("button", cls, t); b.onclick = fn; row.append(b); };
+    const fresh = !(WH.cart.steps || []).length && !L[0].done;
+    if (lit.key === "pack") go("Update the cartridge", shPack, "btn primary");
+    else if (lit.key === "brief" || fresh) { go("Shape it with an LLM", shOpen, "btn primary"); go(lit.key === "brief" ? "Write the brief yourself" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place, lit.key === "brief" ? "brief-for" : null)); }
+    else go(lit.key === "check" ? "See what to fix" : lit.key === "shelf" && lit.place === "recordings" ? "Give each a place" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place), "btn primary");
+    list.append(row);
+  };
+  paint(false);
+  try { const p = await whUpToDate(); if (p && list.isConnected) paint(true); } catch (e) {}
+}
+
+// The Help row, the same at the foot of every director's view list.
+function hpRow(on, open) {
+  const r = dvEl("div", "srow plain hp-row" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", "Help"));
+  r.onclick = open; return r;
+}
 
 /* ---------- a cartridge held in one file (cartridge.json version 2, whole.js): its screen, the Inbox, filing ----------
    Recordings already made (family audio, game nights, talks) come in through the Inbox at the top of Cartridges, are
@@ -9179,8 +9337,11 @@ async function makeNewRecordings(say) {
 /* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
    What it is · The path · The shelf · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
    checked before it's saved (Whole.check: a change that would stop the cartridge being packed isn't saved), and keeps
-   the earlier file in Source › Older versions. A filed recording is never changed or removed here. */
-const whv = { place: "what", edit: null, ask: null, back: "", busy: false };
+   the earlier file in Source › Older versions. A filed recording is never changed or removed here.
+   Each zone has one job: the top bar says where the phones stand, the rail is the map (with one red Next line), and
+   the sheet shows one place: its name, one guide line, its parts. Everything else lives on the Help page
+   (director-help.js). */
+const whv = { place: "what", edit: null, ask: null, back: "", busy: false, anchor: "" };
 const whvCopy = () => JSON.parse(JSON.stringify(WH.cart));
 const whvRec = (id) => (WH.cart.recordings || []).find((r) => r.id === id);
 const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []);
@@ -9229,34 +9390,54 @@ async function whvState() {
   st.append(b);
 }
 
-/* ---------- the rail: the five places, always in this order ---------- */
+/* ---------- the rail: the five places, always in this order, then Shape and Help ---------- */
+// Where the maker's checklist says to go next, as one short red line under that row of the rail. Checking and
+// packing are the top bar's, so they get no line here.
+function whvNext() {
+  const c = WH.cart, L = Shape.checklist(c, false), lit = L.find((x) => x.lit);
+  if (!lit) return null;
+  const items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0);
+  if (lit.key === "brief") return { at: "what", text: "Next: the brief" };
+  if (lit.key === "path" && !(c.steps || []).length && !items) return { at: "shape", text: "Next: a first shape" };
+  if (lit.key === "path" || lit.key === "around") return { at: "path", text: `Next: ${lit.note || "the path"}` };
+  if (lit.key === "shelf") return (c.recordings || []).length ? { at: "recordings", text: `Next: ${lit.note}` } : { at: "recordings", text: "Next: file recordings" };
+  return null;
+}
 function whvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
-  const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0);
+  const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0), next = whvNext();
   const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
+  const mark = (r, key) => { if (next && next.at === key) r.append(dvEl("span", "next", next.text)); };
   const box = dvEl("div", "grp"); box.style.marginTop = "0"; box.append(dvEl("h4", "", "The cartridge"));
   for (const [key, name] of Whole.PLACES) {
     const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
     r.append(dvEl("i", "dot" + (key === "what" ? "" : count[key] ? " d-fin" : "")), dvEl("span", "lab", key === "what" ? "" : String(count[key])), dvEl("span", "th", name));
+    mark(r, key);
     r.onclick = () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
     box.append(r);
   }
   const sr = dvEl("div", "srow plain" + (whv.place === "shape" ? " on" : "")); sr.append(dvEl("i", ""), dvEl("span", "th", "Shape it with an LLM"));
+  mark(sr, "shape");
   sr.onclick = () => shOpen(); box.append(sr);
+  box.append(hpRow(whv.place === "help", () => whvHelp()));
   rail.append(box);
-  const tip = dvEl("p", "legend"); tip.textContent = "Every cartridge has the same five places. Fill in the ones it needs; an empty one stays off the phone.";
-  rail.append(tip);
+}
+// Help, at the part about anchor (a place's key, "shape", "order" or "faq").
+function whvHelp(anchor) { whv.place = "help"; whv.anchor = anchor ? "hp-" + anchor : ""; whv.edit = null; whv.ask = null; whvRender(false); if (!anchor) window.scrollTo(0, 0); }
+// The one guide line under a place's name: what it's for, and where to read more.
+function whvGuide(sh, text, anchor) {
+  const p = dvEl("p", "guide", text + " ");
+  p.append(whvLink("More in Help", () => whvHelp(anchor)));
+  sh.append(p);
 }
 function whvSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
-  if (whv.place === "shape") { sh.append(dvEl("div", "eyebrow", WH.cart.title), dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
-  const [, name, what, ex] = Whole.PLACES.find((p) => p[0] === whv.place);
-  sh.append(dvEl("div", "eyebrow", WH.cart.title));
+  if (whv.place === "help") { const a = whv.anchor; whv.anchor = ""; hpSheet(a); return; }
+  if (whv.place === "shape") { sh.append(dvEl("h1", "", "Shape it with an LLM")); whvShape(sh); return; }
+  const [, name, guide] = Whole.PLACES.find((p) => p[0] === whv.place);
   sh.append(dvEl("h1", "", name));
-  sh.append(dvEl("p", "meta", what));
-  if (ex) sh.append(dvEl("p", "sh-ex", `Like: ${ex}`));
+  whvGuide(sh, guide, whv.place);
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
-  shChecklist(sh);
 }
 
 /* ---------- small editors ---------- */
@@ -9346,7 +9527,7 @@ const WHV_PACE = [["free", "Any pace: every one is open"], ["daily", "One a day:
 const WHV_SEEK = [["anywhere", "Anywhere: drag and skip on the path and the shelf"], ["shelf", "Only on the shelf: the path is heard straight through"], ["nowhere", "Nowhere: everything is heard straight through"]];
 function whvWhat(sh) {
   const c = WH.cart, b = c.brief || {}, w = c.words || {};
-  const s1 = dvSection(sh, "On the phone", true, "What the listener sees"), r1 = dvRows(s1);
+  const s1 = dvSection(sh, "On the phone", true), r1 = dvRows(s1);
   whvRow(r1, "title", "Name", c.title, (box) => whvForm(box, [{ key: "v", label: "Its name, on the phone and on the cartridge's file", value: c.title }], (v) => {
     const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
   whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => whvForm(box, [{ key: "v", label: "Which shelf it sits on in Verger's Cartridges list", kind: "select", value: c.shelf || "", options: Whole.SHELVES.map((s) => [s, s]).concat([["", "None"]]) }], (v) => {
@@ -9373,13 +9554,13 @@ function whvWhat(sh) {
     { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's Advent." },
     { key: "x", label: "A line under it", value: (c.end && c.end.text) || "", placeholder: `Every ${T.step} is still here.` },
   ], (v) => { const n = whvCopy(); n.end = { title: Whole.clean(v.t), text: Whole.clean(v.x) }; return whvSave(n); }));
-  const s2 = dvSection(sh, "The brief", false, "For you only, never on a phone"), r2 = dvRows(s2);
+  const s2 = dvSection(sh, "The brief", true), r2 = dvRows(s2);
   const brief = (key, label, tip, ph) => whvRow(r2, "brief-" + key, label, b[key] || "", (box) => whvForm(box, [{ key: "v", label: tip, value: b[key] || "", placeholder: ph }], (v) => {
     const n = whvCopy(); n.brief = Object.assign({ for: "", why: "", way: "" }, n.brief, { [key]: Whole.clean(v.v) }); return whvSave(n); }));
   brief("for", "For", "Who listens to it", "The kids");
   brief("why", "Why", "Why they'd open it", "To hear our family as it was, year by year");
   brief("way", "Way through", "How they go through it", "An open shelf, any order");
-  const s3 = dvSection(sh, "On the files", false, "Written into each MP3"), r3 = dvRows(s3);
+  const s3 = dvSection(sh, "In each MP3", false), r3 = dvRows(s3);
   whvRow(r3, "narr", "Recorded by", c.narrator || "", (box) => whvForm(box, [{ key: "v", label: "Written into each MP3 as its artist", value: c.narrator || "" }], (v) => {
     const n = whvCopy(); n.narrator = Whole.clean(v.v); return whvSave(n); }));
   const code = dvEl("div", "r"); code.append(dvEl("div", "k", "Short code"), dvEl("div", "v", `${c.code} · id ${c.id}`)); r3.append(code);
@@ -9388,11 +9569,7 @@ function whvWhat(sh) {
 /* ---------- The path: parts, then steps ---------- */
 function whvPath(sh) {
   const c = WH.cart, steps = c.steps || [], groups = c.groups || [];
-  if (!steps.length && whv.edit !== "new-step" && whv.edit !== "new-group") {
-    const p = dvEl("p", "meta", `No ${T.steps} yet, so the cartridge is a shelf alone. Add a ${T.step} to give it a way through, in order or one a day: each plays one or more recordings, or has a Done button.`);
-    sh.append(p);
-  }
-  const sec = dvSection(sh, `${W.steps || "Steps"}`, true, `In this order. Each plays its recordings, or shows Done`);
+  const sec = dvSection(sh, `${W.steps || "Steps"}`, true);
   const rows = dvRows(sec);
   const gname = (id) => (groups.find((g) => g.id === id) || {}).title;
   steps.forEach((s, k) => {
@@ -9414,10 +9591,10 @@ function whvPath(sh) {
     rows.append(r);
   });
   if (whv.edit === "new-step") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvStepForm(b, null, steps.length); rows.append(r); }
-  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet.`)); rows.append(r); }
+  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet, so it's a shelf alone.`)); rows.append(r); }
   if (whv.edit !== "new-step") whvAdd(sec, `+ Add a ${T.step}`, "new-step");
   // parts of the path
-  const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false, `The path in ${T.groups || Whole.plural(T.group || "part")}, like weeks`), r2 = dvRows(s2);
+  const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false), r2 = dvRows(s2);
   groups.forEach((g, k) => {
     whvRow(r2, g.id, `${W.group} ${k + 1}`, `${g.title} · ${steps.filter((s) => s.group === g.id).length} ${T.steps}`, (box) => whvForm(box, [{ key: "v", label: "Its title", value: g.title }], (v) => {
       const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups[k].title = t; return whvSave(n); },
@@ -9425,7 +9602,7 @@ function whvPath(sh) {
   });
   if (whv.edit === "new-group") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); r2.append(r);
     whvForm(b, [{ key: "v", label: `A new ${T.group}: its title`, value: "", placeholder: "Advent" }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups = (n.groups || []).concat({ id: Whole.newId(n, "g"), title: t }); return whvSave(n); }); }
-  else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `None. Without ${T.groups || "parts"}, the path is one line.`)); r2.append(r); }
+  else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "None.")); r2.append(r); }
   if (whv.edit !== "new-group") whvAdd(s2, `+ Add a ${T.group}`, "new-group");
 }
 function whvStepForm(box, s, k) {
@@ -9500,8 +9677,7 @@ function whvStepPageForm(box, k, i) {
 /* ---------- The shelf: sections and items ---------- */
 function whvShelf(sh) {
   const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
-  const lead = dvEl("p", "meta", first ? `Start here: ${first.items[0].title}, the first item of the first section. Move another to the top to change it.` : `Nothing on the shelf yet. Filing a recording from the Inbox puts it here, in its year.`);
-  sh.append(lead);
+  if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing on the shelf yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
   secs.forEach((s, k) => {
     const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
     sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
@@ -9521,6 +9697,7 @@ function whvShelf(sh) {
       const v = dvEl("div", "v"); r.append(v);
       if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
       v.append(dvEl("b", "", it.title));
+      if (first && it === first.items[0]) v.append(dvEl("span", "tag core start", "Start here"));
       v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays off the shelf.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
       const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
       rows.append(r);
@@ -9528,8 +9705,7 @@ function whvShelf(sh) {
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
     else whvAdd(sec, "+ Add an item", "new-item-" + k);
   });
-  const ns = dvSection(sh, "A new section", false, "Like a year, a campaign or a person");
-  ns.querySelector(".tag").remove();
+  const ns = dvEl("div", "whv-newsec"); sh.append(ns);
   if (whv.edit === "new-sec") { const b = dvEl("div", "piece"); ns.append(b);
     whvForm(b, [{ key: "v", label: "Its heading", value: "", placeholder: "2027" }], (v) => {
       const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x) => x.title === t)) return `There's already a section called ${t}.`;
@@ -9537,7 +9713,7 @@ function whvShelf(sh) {
   else whvAdd(ns, "+ Add a section", "new-sec");
   // doors: two or more ways into a big shelf
   const doors = (c.collection && c.collection.doors) || [];
-  const ds = dvSection(sh, "Doors", false, "Two or more ways into a big shelf"), dr = dvRows(ds);
+  const ds = dvSection(sh, "Doors", false), dr = dvRows(ds);
   whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
     { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Christmases | Christmas | Christmases\nEvery year | year | years" },
     ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),
@@ -9578,7 +9754,7 @@ function whvItemForm(box, k, j) {
 /* ---------- The library ---------- */
 function whvLibrary(sh) {
   const c = WH.cart, lib = c.library || [];
-  const sec = dvSection(sh, "Pages", false, "On their own tab, in this order"), rows = dvRows(sec);
+  const sec = dvSection(sh, "Pages", false), rows = dvRows(sec);
   lib.forEach((p, k) => {
     const r = dvEl("div", "r"); r.append(dvEl("div", "k", String(k + 1)));
     const v = dvEl("div", "v"); r.append(v);
@@ -9588,7 +9764,7 @@ function whvLibrary(sh) {
     rows.append(r);
   });
   if (whv.edit === "new-page") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvPageForm(b, -1); rows.append(r); }
-  else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet. A page is something to come back to: a prayer, the rules of a game, a how-to.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
+  else { if (!lib.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "No pages yet.")); rows.append(r); } whvAdd(sec, "+ Add a page", "new-page"); }
 }
 function whvPageForm(box, k) {
   const c = WH.cart, p = k >= 0 ? c.library[k] : null, text = p ? Whole.blocksText(p.blocks) : "";
@@ -9615,7 +9791,7 @@ function whvPageForm(box, k) {
 /* ---------- Recordings: every one filed, and where each is heard ---------- */
 function whvRecordings(sh) {
   const c = WH.cart, recs = c.recordings || [];
-  const sec = dvSection(sh, "Filed", true, "Copied in from the Inbox, never changed"), rows = dvRows(sec);
+  const sec = dvSection(sh, "Filed", true), rows = dvRows(sec);
   if (!recs.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing filed yet.")); rows.append(r); }
   for (const r0 of recs) {
     const r = dvEl("div", "r"); r.append(dvEl("div", "k", r0.date ? whWhen(r0.date) : "No date"));
@@ -10169,43 +10345,15 @@ async function soFilePiece(cc, { blob, title, date, section, from, cut, words })
   return { title: rec.title, cart: cart.title };
 }
 
-/* ---------- Shape, in the director's view: the maker's checklist, and an LLM's first shape ----------
-   A one-file cartridge's director's view opens on a short checklist (Shape.checklist): Brief › Path › Around each
-   step › Shelf › Check › Finish and pack, one line lit at a time, its next step one press away. "Shape it with an LLM"
-   copies a prompt (shape.js: how Verger works, the patterns, the cartridge now, each recording's opening words), takes
-   the LLM's whole answer back and shows what would change. Nothing changes until Use it, which saves it like any
-   edit (checked, the earlier file kept in Source › Older versions). Every part can then be changed by hand. */
+/* ---------- Shape, in the director's view: an LLM's first shape ----------
+   "Shape it with an LLM" copies a prompt (shape.js: how Verger works, the patterns, the cartridge now, each recording's
+   opening words), takes the LLM's whole answer back and shows what would change. Nothing changes until Use it, which
+   saves it like any edit (checked, the earlier file kept in Source › Older versions). Every part can then be changed
+   by hand. The maker's checklist (Shape.checklist) lives on the Help page (director-help.js), and its next step shows
+   as one red line in the rail (whvNext). */
 const SH = { answer: {}, res: null, prompt: "" };
 const shKey = () => `shape:answer:${WH.cart.id}`;
 
-/* ---------- the checklist, at the top of every place ---------- */
-async function shChecklist(sh) {
-  const box = dvEl("div", "piece sh-list"); sh.prepend(box);
-  const paint = (packed) => {
-    box.innerHTML = "";
-    const L = Shape.checklist(WH.cart, packed), lit = L.find((x) => x.lit);
-    const head = dvEl("div", "sh-steps");
-    L.forEach((x, k) => {
-      if (k) head.append(dvEl("span", "sh-sep", "›"));
-      const a = dvEl("a", "sh-step" + (x.done ? " done" : "") + (x.lit ? " lit" : ""), (x.done ? "✓ " : "") + x.label);
-      if (x.place) a.onclick = () => shGo(x.place); else a.onclick = () => shPack();
-      head.append(a);
-    });
-    box.append(head);
-    if (!lit) { box.append(dvEl("p", "sh-says", "Made and packed. Change anything here, then pack it again.")); return; }
-    box.append(dvEl("p", "sh-says", `Next: ${lit.label}${lit.note ? ` (${lit.note})` : ""}. ${lit.says}`));
-    if (lit.ex) box.append(dvEl("p", "sh-ex", `Like: ${lit.ex}`));
-    const row = dvEl("div", "edrow");
-    const go = (t, fn, cls = "btn") => { const b = dvEl("button", cls, t); b.onclick = fn; row.append(b); };
-    const fresh = !(WH.cart.steps || []).length && !Shape.checklist(WH.cart, packed)[0].done;
-    if (lit.key === "pack") go("Finish and pack", shPack, "btn primary");
-    else if (lit.key === "brief" || fresh) { go("Shape it with an LLM", shOpen, "btn primary"); go(lit.key === "brief" ? "Write the brief yourself" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place, lit.key === "brief" ? "brief-for" : null)); }
-    else { go(lit.key === "check" ? "See what to fix" : lit.key === "shelf" && lit.place === "recordings" ? "Give each a place" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place), "btn primary"); go("Shape it with an LLM", shOpen); }
-    box.append(row);
-  };
-  paint(false);
-  try { const p = await whUpToDate(); if (p && box.isConnected) paint(true); } catch (e) {}
-}
 function shGo(place, edit) { whv.place = place; whv.edit = edit || null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); }
 async function shPack() { if (whv.busy || WH.running) return; await whvLeave(); whStart(); }
 
@@ -10227,10 +10375,9 @@ async function shRecs() {
 }
 async function whvShape(sh) {
   const c = WH.cart, have = (c.recordings || []).length;
-  const intro = dvEl("p", "meta", have ? "An LLM sets out a first shape: its name and brief, how it's gone through, and where each recording goes, each with a title. Copy the prompt into Claude or any LLM, then paste its whole answer below. You see every change before anything is saved, and you can change any of it afterwards." : "File recordings into it first: the LLM shapes the cartridge around them.");
-  sh.append(intro);
+  whvGuide(sh, have ? "An LLM sets out a first shape from the recordings: copy the prompt into it, then paste its whole answer below. You see every change before it's saved." : "File recordings into it first: the LLM shapes the cartridge around them.", "shape");
   if (!have) return;
-  const s1 = dvSection(sh, "1 · The prompt", true, "Holds the cartridge now and each recording's opening words");
+  const s1 = dvSection(sh, "1 · The prompt", true);
   const copy = dvEl("button", "btn primary", "Copy the prompt"), seeIt = dvEl("details", "small muted"), pre = dvEl("textarea", "dv-input");
   pre.rows = 8; pre.readOnly = true; seeIt.append(dvEl("summary", "", "See the prompt"), pre);
   copy.onclick = async () => {
@@ -10240,7 +10387,7 @@ async function whvShape(sh) {
     finally { copy.disabled = false; copy.textContent = "Copy the prompt"; }
   };
   const r1 = dvEl("div", "edrow"); r1.append(copy); s1.append(r1, seeIt);
-  const s2 = dvSection(sh, "2 · Its answer", true, "Paste the whole answer");
+  const s2 = dvSection(sh, "2 · Its answer", true);
   const ta = dvEl("textarea", "dv-input sh-answer"); ta.rows = 8; ta.placeholder = "Paste the LLM's whole answer here. Sacristan checks every line before anything changes.";
   if (SH.answer[c.id] == null) SH.answer[c.id] = (await kv.get(shKey()).catch(() => "")) || "";
   ta.value = SH.answer[c.id];
@@ -10275,11 +10422,6 @@ async function whvShape(sh) {
   };
   ta.oninput = () => { clearTimeout(ta._t); ta._t = setTimeout(() => { paint(); kv.set(shKey(), ta.value).catch(() => {}); }, 250); };
   paint();
-  const how = dvEl("details", "small muted sh-how");
-  how.append(dvEl("summary", "", "Optional: how shaping works"),
-    dvEl("p", "", "The answer sets out the whole path and the whole shelf. A step or item that plays the same recordings as before, or has the same title, keeps its place on the phones. What the answer leaves out around a step (an aim, a page, questions) stays as you wrote it, and so does a brief you've already written and any library page it doesn't name."),
-    dvEl("p", "", "Nothing here needs an LLM: every place in the director's view can be filled in by hand, and the checklist at the top says what's next."));
-  sh.append(how);
 }
 
 /* ---------- READ ME FIRST.txt, the one plain file at the top of the Cartridges folder ----------

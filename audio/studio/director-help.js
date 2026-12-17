@@ -1,0 +1,127 @@
+/* ---------- Help, in the director's view: one page for how the screen works, and answers ----------
+   Every director's view (a one-file cartridge's five places, a script cartridge's days, a reading cartridge's
+   plan) has a Help row at the foot of its left-hand list. The places themselves say one line each; the rest lives
+   here. Core parts first; shaping with an LLM and the questions are folded, marked Optional. */
+
+// The screen, the same three zones on every kind. [label, what it holds]
+const HP_SCREEN = {
+  whole: [
+    ["At the top", "Whether the phones have your latest changes, and the one button that moves the cartridge on."],
+    ["On the left", "The five places every cartridge has, then Shape it with an LLM and Help. A small red line under a place says what to do next."],
+    ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
+  ],
+  scripts: [
+    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["On the left", "The cartridge itself, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
+  ],
+  readings: [
+    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself and Ask an LLM. A dot shows whether each one plays."],
+    ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
+  ],
+};
+
+// The five places of a one-file cartridge: what each holds beyond its one line. [key, facts]
+const HP_PLACES = {
+  what: ["The brief is for you only, never on a phone. Sorting goes by it, so later recordings land in the right cartridge.",
+    "Words it uses: what the phone calls a step, a part, the shelf's tab and the library's tab.",
+    "In each MP3 (Optional): who recorded it and the cartridge's short code."],
+  path: ["Each step plays one or more recordings, or shows a Done button.",
+    "Around a step: an aim, words to read, pages, questions afterwards and, one a day, a line to sit with.",
+    "Parts (Optional) group the steps, like weeks. Without them, the path is one line."],
+  shelf: ["Start here is the first item of the first section. Move another to the top to change it.",
+    "A recording filed from the Inbox lands here, in a section for its year.",
+    "Doors (Optional): two or more ways into a big shelf, like Christmases and Every year."],
+  library: ["A page can show First letters, a switch for learning a prayer by heart.",
+    "A step on the path can point to a library page."],
+  recordings: ["Copied in from the Inbox, and never changed or removed here.",
+    "A recording on neither the path nor the shelf isn't packed. Put it on the shelf places it in its year."],
+};
+
+// Answers. [question, answer, kinds it applies to]
+const HP_FAQ = [
+  ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
+  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
+  ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
+  ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
+  ["Where do odd or bonus recordings go?", "Into the Inbox at the top of your Cartridges folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
+  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
+  ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
+  ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
+  ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
+];
+
+const hpKind = () => (state.whole ? "whole" : state.readings ? "readings" : "scripts");
+// A folded part, marked Optional: details > summary with its name, the tag and Show/Hide.
+function hpFold(sh, name, id) {
+  const d = dvEl("details", "opt hp-fold"); if (id) d.id = id;
+  const s = dvEl("summary"); s.append(dvEl("span", "name", name), dvEl("span", "tag", "Optional"), dvEl("span", "more"));
+  d.append(s); sh.append(d); return d;
+}
+
+// The Help page, written into the sheet. anchor: an id on the page to open and scroll to ("place-shelf", "shaping").
+function hpSheet(anchor) {
+  const sh = $("dvSheet"), kind = hpKind(); sh.innerHTML = "";
+  sh.append(dvEl("h1", "", "Help"));
+  sh.append(dvEl("p", "guide", kind === "whole" ? "How this screen works, the order to make a cartridge in, what each place holds, and answers to common questions." : "How this screen works, and answers to common questions."));
+  const screen = dvSection(sh, "The screen", true), sr = dvRows(screen);
+  for (const [k, v] of HP_SCREEN[kind]) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); sr.append(r); }
+  if (kind === "whole") {
+    const ord = dvSection(sh, "The order to make it in", true); ord.id = "hp-order";
+    hpChecklist(ord);
+    const pl = dvSection(sh, "The five places", true);
+    pl.append(dvEl("p", "hp-lead", "Fill in the places a cartridge needs. An empty place stays off the phone."));
+    const pr = dvRows(pl);
+    for (const [key, name, guide] of Whole.PLACES) {
+      const r = dvEl("div", "r"); r.id = "hp-" + key;
+      const v = dvEl("div", "v"); v.append(dvEl("div", "hp-guide", guide));
+      const ul = dvEl("ul", "hp-facts"); for (const f of HP_PLACES[key]) ul.append(dvEl("li", "", f)); v.append(ul);
+      r.append(dvEl("div", "k"), v); r.firstChild.append(whvLink(name, () => shGo(key)));
+      pr.append(r);
+    }
+    const sp = hpFold(sh, "Shaping with an LLM", "hp-shape");
+    sp.append(dvEl("p", "", "Shape it with an LLM writes a prompt that holds how Verger works, the cartridge as it is now and each recording's opening words. Paste it into Claude or any LLM, then paste its whole answer back. You see every change before anything is saved."),
+      dvEl("p", "", "The answer sets out the whole path and the whole shelf. A step or item that plays the same recordings as before, or has the same title, keeps its place on the phones. What the answer leaves out around a step (an aim, a page, questions) stays as you wrote it, and so does a brief you've already written and any library page it doesn't name."));
+  }
+  const q = hpFold(sh, "Questions", "hp-faq");
+  for (const [ask, ans, kinds] of HP_FAQ) {
+    if (!kinds.split(" ").includes(kind)) continue;
+    const d = dvEl("details", "hp-q"); d.append(dvEl("summary", "", ask), dvEl("p", "", ans)); q.append(d);
+  }
+  if (anchor) { const el = document.getElementById(anchor); if (el) { if (el.tagName === "DETAILS") el.open = true; el.classList.add("hp-here"); if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: "start" }), 0); } }
+}
+
+// The maker's checklist, on the Help page: six lines in order, one lit, its next step one press away (Shape.checklist).
+async function hpChecklist(box) {
+  const list = dvEl("div", "sh-list"); box.append(list);
+  const paint = (packed) => {
+    list.innerHTML = "";
+    const L = Shape.checklist(WH.cart, packed), lit = L.find((x) => x.lit), rows = dvEl("div", "rows");
+    L.forEach((x, k) => {
+      const r = dvEl("div", "r" + (x.lit ? " hp-lit" : ""));
+      r.append(dvEl("div", "k", x.done ? "✓" : String(k + 1)));
+      const v = dvEl("div", "v"), a = dvEl("a", "sh-step" + (x.done ? " done" : "") + (x.lit ? " lit" : ""), x.label);
+      a.onclick = () => (x.place ? shGo(x.place) : shPack());
+      v.append(a, dvEl("div", "rdv-says", x.says + (x.note && !x.done ? ` Now: ${x.note}.` : "")));
+      r.append(v); rows.append(r);
+    });
+    list.append(rows);
+    if (!lit) { list.append(dvEl("p", "hp-lead", "Made and packed. Change anything, then press Update the cartridge at the top.")); return; }
+    const row = dvEl("div", "edrow"), go = (t, fn, cls = "btn") => { const b = dvEl("button", cls, t); b.onclick = fn; row.append(b); };
+    const fresh = !(WH.cart.steps || []).length && !L[0].done;
+    if (lit.key === "pack") go("Update the cartridge", shPack, "btn primary");
+    else if (lit.key === "brief" || fresh) { go("Shape it with an LLM", shOpen, "btn primary"); go(lit.key === "brief" ? "Write the brief yourself" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place, lit.key === "brief" ? "brief-for" : null)); }
+    else go(lit.key === "check" ? "See what to fix" : lit.key === "shelf" && lit.place === "recordings" ? "Give each a place" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place), "btn primary");
+    list.append(row);
+  };
+  paint(false);
+  try { const p = await whUpToDate(); if (p && list.isConnected) paint(true); } catch (e) {}
+}
+
+// The Help row, the same at the foot of every director's view list.
+function hpRow(on, open) {
+  const r = dvEl("div", "srow plain hp-row" + (on ? " on" : "")); r.append(dvEl("i"), dvEl("span", "th", "Help"));
+  r.onclick = open; return r;
+}

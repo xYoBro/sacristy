@@ -26,7 +26,7 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
+  if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else rdvSheet();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -118,7 +118,8 @@ function rdvRail() {
   const cr = dvEl("div", "srow plain" + (rdv.view === "cart" ? " on" : "")); cr.append(dvEl("i"), dvEl("span", "th", "The cartridge itself"));
   cr.onclick = go("cart", () => {}); it.append(cr);
   const lr = dvEl("div", "srow plain" + (rdv.view === "llm" ? " on" : "")); lr.append(dvEl("i"), dvEl("span", "th", "Ask an LLM"));
-  lr.onclick = go("llm", () => {}); it.append(lr); rail.append(it);
+  lr.onclick = go("llm", () => {}); it.append(lr);
+  it.append(hpRow(rdv.view === "help", go("help", () => {}))); rail.append(it);
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
   rail.append(lg);

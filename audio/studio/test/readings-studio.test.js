@@ -273,6 +273,9 @@ async function rememberedSacristy() {
     [...sheet().querySelectorAll(".r")].find((r) => /Day 1/.test(r.textContent)).querySelector("a.e").click(); await sleep(20);
     ok(!link(sheet(), "Remove") && !link(sheet(), "+ Add Day 4"), "only the last day can go, and new days only at the end, so no phone's day changes number");
     btn(sheet(), "Cancel").click(); await sleep(20);
+    // Help, at the foot of the list
+    srow(/^Help$/).click(); await sleep(20);
+    ok(sheet().querySelector("h1").textContent === "Help" && /The screen/.test(sheet().textContent) && sheet().querySelectorAll(".hp-q").length >= 4 && srow(/^Help$/).classList.contains("on"), "Help opens on the right, with how this screen works and the questions");
     // the cartridge itself: how a listener moves through it
     srow(/The cartridge itself/).click(); await sleep(20);
     ok(/Moving through/.test(sheet().textContent) && /Days heard straight through the first time; the Books tab free to move/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
