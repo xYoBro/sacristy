@@ -270,7 +270,7 @@ async function whStart() {
 $("whGo").onclick = whStart;
 $("whStop").onclick = () => { WH.stop = true; $("whStop").disabled = true; $("whLine").textContent = "Stopping after the recordings in hand…"; };
 $("whReport").onclick = async () => {
-  try { window.open(URL.createObjectURL(new Blob([await readFile("Finished/Quality report.html")], { type: "text/html" })), "_blank"); }
+  try { await navReport(await readFile("Finished/Quality report.html")); }
   catch (e) { toast("The report is in the Finished folder."); }
 };
 $("whDirector").onclick = () => { if (!WH.running) openWholeDirector(); };
@@ -568,11 +568,6 @@ function whNewFromInbox() {
   WH.afterNew = "inbox";
   openNewCartridge(); $("ncKind").value = "recordings"; ncKindShown();
 }
-$("ibBack").onclick = async () => {
-  if (state.busy) return;
-  if (WH.back === "whole" && state.whole) { WH.back = null; return showWhole(); }
-  WH.back = null; show("home"); whInboxButtons();
-};
 $("inboxBtn").onclick = () => { if (!state.busy) { WH.back = null; openInbox(); } };
 setTimeout(whInboxButtons, 0);
 

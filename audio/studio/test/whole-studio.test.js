@@ -212,7 +212,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const olders = Object.keys(walk(home)).filter((p) => p.startsWith("Source/Older versions/"));
   ok(olders.length >= olderBefore && olders.length >= 1 && olders.every((p) => JSON.parse(txt(home, p)).title === "Home life"), "the earlier file is kept (one a minute, from before a run of changes)");
   await sleep(50);
-  ok($("dvTitle").textContent === "Our Home" && /Changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
+  ok(doc.querySelector("#director .trail a.cart").textContent === "Our Home" && /Changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
   [...doc.querySelectorAll("#dvRail .srow")][4].click();
   ok(/2026-12-10/.test($("dvSheet").textContent) && /First snow/.test($("dvSheet").textContent) && /Carols/.test($("dvSheet").textContent), "Recordings lists every one with its date");
   [...doc.querySelectorAll("#dvRail .srow")][2].click();
@@ -281,7 +281,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await until(() => (JSON.parse(txt(home, "cartridge.json")).steps[0].links || []).length, "link saved");
   const sl = JSON.parse(txt(home, "cartridge.json"));
   ok(sl.steps[0].links[0].to.startsWith("library:") && sl.steps[0].panels.length === 1 && !S(`Whole.check(${JSON.stringify(sl)}).errors.length`), "a step points to a library page, its page kept, and the check takes it");
-  $("dvBack").click();
+  doc.querySelector("#director .trail a.up").click();
   await until(() => S("state.screen") === "whole", "back");
   ok($("whTitle").textContent === "Our Home" && $("whGo").textContent === "Pack again", "back on its screen with the new name");
 

@@ -6,17 +6,17 @@
 // The screen, the same three zones on every kind. [label, what it holds]
 const HP_SCREEN = {
   whole: [
-    ["At the top", "Whether the phones have your latest changes, and the one button that moves the cartridge on."],
+    ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
     ["On the left", "The five places every cartridge has, then Shape it with an LLM and Help. A small red line under a place says what to do next."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
-    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
     ["On the left", "The cartridge itself, then every step, by part. A dot shows where each step stands; the key under the list says what each dot means."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
-    ["At the top", "Where the cartridge stands, and the one button that moves it on."],
+    ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
     ["On the left", "The days, by period, then the lists on the shelf's tab, The cartridge itself and Ask an LLM. A dot shows whether each one plays."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
@@ -41,6 +41,7 @@ const HP_PLACES = {
 
 // Answers. [question, answer, kinds it applies to]
 const HP_FAQ = [
+  ["How do I get back?", "Press a name in the line at the very top: the one before Director's view goes back to the cartridge's page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
   ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
   ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside your Cartridges folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],

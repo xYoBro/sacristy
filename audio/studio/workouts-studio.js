@@ -29,7 +29,7 @@ async function wkBuild() {
 async function showWorkouts() {
   show("workouts");
   $("wkTitle").textContent = WK.cart.title;
-  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay("");
+  $("wkEdit").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
@@ -62,7 +62,7 @@ async function wkOpenEdit() {
   $("wkEditName").textContent = path.split("/").pop();
   $("wkArea").value = text; $("wkArea").dataset.path = path;
   $("wkMain").classList.add("hidden"); $("wkEdit").classList.remove("hidden"); wkSay("");
-  $("wkArea").focus();
+  $("wkArea").focus(); navPaint();
 }
 async function wkSave() {
   const path = $("wkArea").dataset.path;

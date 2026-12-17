@@ -12,16 +12,12 @@ const whvSecs = () => ((WH.cart.collection && WH.cart.collection.sections) || []
 
 async function openWholeDirector() {
   if (!WH.log) { try { await whLoad(); } catch (e) {} }
-  if (!whv.back) whv.back = $("dvBack").textContent;
-  $("dvBack").textContent = "← " + WH.cart.title;
-  $("dvTitle").textContent = WH.cart.title;
   whv.edit = null; whv.ask = null;
   show("director");
   whvRender(false);
 }
 async function whvLeave() {
   if (whv.busy) return;
-  $("dvBack").textContent = whv.back; whv.back = "";
   await showWhole();
 }
 function whvRender(keepScroll = true) {
@@ -33,7 +29,7 @@ function whvRender(keepScroll = true) {
 async function whvSave(next) {
   if (whv.busy) return "Still saving the last change.";
   whv.busy = true;
-  try { const why = await whWrite(next); if (!why) { $("dvTitle").textContent = WH.cart.title; toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
+  try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
   catch (e) { return `Couldn't save: ${e.message || e}`; }
   finally { whv.busy = false; }
 }
@@ -45,7 +41,7 @@ async function whvState() {
   if (chk.errors.length) { st.append(dvEl("span", "", `${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`)); return; }
   if (!(WH.cart.recordings || []).length) {
     st.append(dvEl("span", "", "Nothing filed yet"));
-    const b = dvEl("button", "btn", "Open the Inbox"); b.onclick = () => { WH.back = "whole"; $("dvBack").textContent = whv.back; whv.back = ""; openInbox(); }; st.append(b); return;
+    const b = dvEl("button", "btn", "Open the Inbox"); b.onclick = () => { WH.back = "whole"; openInbox(); }; st.append(b); return;
   }
   if (await whUpToDate()) { st.append(dvEl("span", "ok", "✓ In the cartridge")); return; }
   st.append(dvEl("span", "", "Changes not in the cartridge yet"));
@@ -485,6 +481,6 @@ function whvRecordings(sh) {
     rows.append(r);
   }
   const add = dvEl("a", "add", "+ File one from the Inbox");
-  add.onclick = () => { WH.back = "whole"; $("dvBack").textContent = whv.back; whv.back = ""; openInbox(); };
+  add.onclick = () => { WH.back = "whole"; openInbox(); };
   sec.append(add);
 }

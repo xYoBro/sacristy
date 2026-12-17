@@ -21,9 +21,21 @@
   :root{--bg:#12100e;--panel:#1b1916;--ink:#ede7dd;--soft:#b9afa2;--faint:#7e766c;--line:#322d27;--accent:#e08a74;--accent-ink:#1a1412;--wash:rgba(224,138,116,.09);--good:#6cc08f;--warn:#e0a54a;--bad:#ff7b6b;--quote:#c4b5f0;}
 }
 *{box-sizing:border-box}
+html{overflow-x:clip}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
-.wrap{max-width:860px;margin:0 auto;padding:56px 32px 120px}
+.wrap{--pt:56px;--px:32px;max-width:860px;margin:0 auto;padding:var(--pt) var(--px) 120px}
+/* Getting around (nav.js): every screen but Home opens with the same bar, in the same place. It names the way here
+   from Sacristan; the last name is this screen, each name before it goes back there. Red, as everything you press. */
+.bar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line);
+  margin:calc(-1 * var(--pt)) calc(50% - 50vw) 48px;padding:14px calc(50vw - 50%)}
+.trail{display:flex;align-items:baseline;min-width:0;font-size:14px;line-height:1.4;white-space:nowrap;overflow:hidden}
+.trail a.tr{color:var(--accent);text-decoration:none;cursor:pointer;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:30ch;flex:0 1 auto}
+.trail a.tr:hover{text-decoration:underline;text-underline-offset:3px}
+.trail a.tr.home{font:400 16px/1.2 var(--serif);flex:none;overflow:visible}
+.trail .sep{color:var(--faint);padding:0 10px;flex:none}
+.trail b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.trail .tr.held{color:var(--faint);cursor:default}
 h1{font:400 40px/1.1 var(--serif);margin:0 0 8px;letter-spacing:-.005em}
 h2{font:400 26px/1.2 var(--serif);margin:0 0 10px}
 .sub{color:var(--soft);font-size:16px;margin:0 0 32px}
@@ -81,7 +93,7 @@ details.opt>summary .more::after{content:"Show ▼"} details.opt[open]>summary .
 details.opt .rubrics{padding-bottom:10px}
 #home .foot{margin-top:40px}
 @media (max-width:700px){
-  .wrap{padding:40px 22px 110px}
+  .wrap{--pt:40px;--px:22px;padding:var(--pt) var(--px) 110px}
   #home h1{font-size:44px}
   .rubrics{grid-template-columns:1fr}
   .session{grid-template-columns:1fr;gap:22px}
@@ -128,8 +140,8 @@ details.opt .rubrics{padding-bottom:10px}
 
 /* record screen */
 .top{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
-.top .in{max-width:860px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:auto 1fr 220px;gap:20px;align-items:center}
-.top a{color:var(--soft);text-decoration:none;cursor:pointer;font-size:14px}
+.top .in{max-width:860px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:minmax(0,auto) 1fr 220px;gap:24px;align-items:center}
+.top a:not(.tr){color:var(--soft);text-decoration:none;cursor:pointer;font-size:14px}
 .where{font-size:14px;color:var(--soft)} .where b{color:var(--ink);font-weight:600}
 .dots{display:flex;gap:5px;margin-top:6px}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);display:block;cursor:pointer}
@@ -176,9 +188,8 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 .toast.on{opacity:.92}
 /* director's view */
 #director .dv-top{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
-#director .dv-top .in{max-width:1180px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:200px 1fr auto;gap:20px;align-items:center}
-#director .dv-top a{color:var(--soft);text-decoration:none;font-size:14px;cursor:pointer}
-#director .ttl{font-size:15px;color:var(--soft)} #director .ttl b{color:var(--ink);font-weight:600}
+#director .dv-top .in{max-width:1180px;margin:0 auto;padding:14px 32px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+#director .dv-top a:not(.tr){color:var(--soft);text-decoration:none;font-size:14px;cursor:pointer}
 #director .state{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--soft)}
 #director .ok{color:var(--good)}
 #director .btn{padding:9px 16px;font-size:14px}
@@ -432,6 +443,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- Setup -->
 <div id="setup" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="steps"><span></span><span></span><span></span></div>
   <a class="skip" id="skipSetup" style="margin:0 0 18px">Only finishing today? Go to the {steps}</a>
   <a class="skip" id="skipDirector" style="margin:-10px 0 18px">Changing words, not recording? Open the director's view</a>
@@ -487,6 +499,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- Library -->
 <div id="library" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <div class="row" style="justify-content:space-between;align-items:flex-start">
     <div><h1>The {steps}</h1><p class="sub" id="libSub"></p></div>
     <div class="row"><button class="btn" id="libDirector">Director's view</button><button class="btn" id="packAll">Finish recorded {steps}</button></div>
@@ -503,7 +516,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <!-- Recording -->
 <div id="record" class="hidden">
   <div class="top"><div class="in">
-    <a id="backLib">← {Steps}</a>
+    <nav class="trail" aria-label="Where you are"></nav>
     <div>
       <div class="where" id="where"></div>
       <div class="dots" id="dots"></div>
@@ -539,6 +552,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- A cartridge of recordings made before Sacristan (the Bible): finish each once, then pack -->
 <div id="readings" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1 id="rdTitle"></h1>
   <p class="sub" id="rdSub"></p>
   <div class="card course" id="rdCard">
@@ -559,6 +573,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- A cartridge held in one file (cartridge.json version 2, whole.js): recordings filed from the Inbox, finished once, then packed -->
 <div id="whole" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1 id="whTitle"></h1>
   <p class="sub" id="whSub"></p>
   <div class="card course" id="whCard">
@@ -581,7 +596,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
 <div id="inbox" class="wrap hidden">
-  <a class="skip" id="ibBack" style="margin:0 0 18px">← Back</a>
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1>Inbox</h1>
   <p class="sub" id="ibSub"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
@@ -619,6 +634,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- A cartridge of training days made from a lifting program (workouts.js): no recordings -->
 <div id="workouts" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1 id="wkTitle"></h1>
   <p class="sub" id="wkSub"></p>
   <div id="wkMain">
@@ -645,6 +661,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- Day done -->
 <div id="done" class="wrap hidden">
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1 id="doneTitle"></h1>
   <p class="sub" id="doneSub"></p>
   <div class="row">
@@ -664,8 +681,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 <!-- Director's view: see a cartridge and change it (director-view.js) -->
 <div id="director" class="hidden">
   <div class="dv-top"><div class="in">
-    <a id="dvBack">← The {steps}</a>
-    <div class="ttl"><b id="dvTitle"></b> · Director's view</div>
+    <nav class="trail" aria-label="Where you are"></nav>
     <div class="state" id="dvState"></div>
   </div></div>
   <div class="dv-grid"><nav class="rail" id="dvRail"></nav><main class="sheet" id="dvSheet"></main></div>
@@ -673,7 +689,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 
 <!-- A new cartridge -->
 <div id="newcart" class="wrap hidden">
-  <a class="skip" id="ncBack" style="margin:0 0 18px">← Back</a>
+  <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
   <h1>Start a new cartridge</h1>
   <p class="sub" id="ncSub">A few words about it. Then it opens in the director's view with its first one ready to write, and records like any other.</p>
   <div class="card">
@@ -775,7 +791,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 "use strict";
 const $ = (id) => document.getElementById(id);
 const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox"];
-function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); }
+function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); navShown(id); }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
 
 // The key that starts a take clicks, and the mic hears it. A take keeps nothing from before the key is let go,
@@ -1155,10 +1171,11 @@ async function boot() {
   $("startBtn").onclick = async () => {
     if (state.busy) return;
     // The Cartridges folder is already known: show what's in it, without asking for the folder again
-    if (lib && cart && !$("resumeBtn").classList.contains("hidden")) {
+    const known = state.lib || (lib && cart && !$("resumeBtn").classList.contains("hidden") ? lib : null);
+    if (known) {
       state.busy = true;
       try {
-        if (((await lib.queryPermission({ mode: "readwrite" })) === "granted" || (await lib.requestPermission({ mode: "readwrite" })) === "granted") && await hasDir(lib, "Sources")) { await begin(lib); return; }
+        if (((await known.queryPermission({ mode: "readwrite" })) === "granted" || (await known.requestPermission({ mode: "readwrite" })) === "granted") && await hasDir(known, "Sources")) { await begin(known); return; }
       } catch (e) { /* moved or renamed: ask for it below */ }
       finally { state.busy = false; }
     }
@@ -1191,7 +1208,7 @@ async function beginSetup() {
   $("micSel").onchange = () => openMic($("micSel").value);
   $("levelBtn").onclick = levelToggle;
   $("roomBtn").onclick = roomTone;
-  $("skipSetup").onclick = () => { eng.close && eng.close(); openLibrary(); };
+  $("skipSetup").onclick = () => navCart();   // the same as the bar's name for the cartridge (nav.js)
   await setupMic();
 }
 // Built-in, phone, headset and virtual inputs: not the podcast mic, so not picked on a first run.
@@ -1913,13 +1930,13 @@ $("pp").onclick = playPause;
 /*DIRECTOR*/
 /*WHOLE_STUDIO*/
 /*README*/
+/*NAV*/
 const revScrub = scrubber($("pb"), $("pbt"), "review");
 const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScrub").querySelector(".pbt"), "levelPlay");
 const roomScrub = scrubber($("roomScrub").querySelector(".scrub"), $("roomScrub").querySelector(".pbt"), "roomPlay");
 const finScrub = scrubber($("finPB"), $("finPBT"), "fin");
 $("finPP").onclick = () => scrubToggle(finScrub);
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) b.blur(); });
-$("backLib").onclick = () => { if (!eng.recording && !state.busy) { closeReview(); eng.stopPlay(); openLibrary(); } };
 // From its web address, Sacristan keeps working with no internet (sw.js), and Chrome can install it as an app.
 if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();

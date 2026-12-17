@@ -66,6 +66,16 @@ to `Inbox/Left out/`, the original to `Inbox/Filed/`. When the first answer only
 things, its row has **Copy its whole words**, a second prompt with all of them. The answer's shape is in
 `audio/studio/sort.js`. None of this needs an LLM: File it… does the same by hand.
 
+**Getting around.** Every screen but Home opens with the same line at the top: the way there from Sacristan, as
+names (Sacristan › Game nights › Director's view). The last name is where you are, in black; each name before it
+goes back there, in red. So Sacristan always goes home, and the name just before this screen is always one step
+back. The way is the way you came: the Inbox opened from a cartridge reads Sacristan › Game nights › Inbox. The
+browser's Back button takes that same one step and stops at Home. While leaving would lose something (a take
+recording, Finish running, a change being saved), the line says why instead of going. Home has **Continue** back to
+the open cartridge; going home puts the mic down, so the next recording starts with the mic checks. The quality
+report opens in its own tab, with **‹ Back to Sacristan** at its top. Code: `audio/studio/nav.js`; a screen with no
+way back fails `test/nav.test.js`.
+
 **Help, and the maker's checklist.** Every director's view ends its left-hand list with **Help**: how the screen
 works (top bar, list, page), what each place holds, and the common questions, folded and marked Optional. Each place
 itself says one guide line, ending in **More in Help**, then its parts marked Core or Optional. For a cartridge made
@@ -143,6 +153,8 @@ liturgical books teach a system without a teacher in the room:
   Cartridges folder at the middle; a session in Sacristan shows its redo going back.
 - **One idea to a section, with room around it.** Large serif heads, short lines with a bold lead-in, wide margins.
   Nothing on a screen that isn't needed there.
+- **One way to get around.** The same line at the top of every screen says where you are and goes back, in the
+  same place and the same words, as a book's running head does.
 - **Words.** "Material" is whatever a cartridge holds; "recording" means audio and nothing else; "step" is one
   unit of it. Never "content".
 

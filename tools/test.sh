@@ -39,6 +39,7 @@ run director node director.test.js "$O/S.html"
 run readme node readme.test.js "$O/S.html"
 run workouts-studio node workouts-studio.test.js "$O/S.html"
 run whole-studio node whole-studio.test.js "$O/S.html"
+run nav node nav.test.js "$O/S.html"
 run listen-studio node listen-studio.test.js "$O/S.html"
 run sort-studio node sort-studio.test.js "$O/S.html"
 run readings node readings.test.js

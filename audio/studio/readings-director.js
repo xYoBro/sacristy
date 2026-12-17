@@ -11,15 +11,11 @@ async function openReadingsDirector() {
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
   rdv.per = Math.min(rdv.per, Math.max(0, rdvPeriods().length - 1));
-  if (!rdv.back) rdv.back = $("dvBack").textContent;
-  $("dvBack").textContent = "← " + RD.cart.title;
-  $("dvTitle").textContent = RD.cart.title;
   show("director");
   rdvRender(false);
 }
 async function rdvLeave() {
   if (rdv.busy) return;
-  $("dvBack").textContent = rdv.back;
   await showReadings();
 }
 const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Books";

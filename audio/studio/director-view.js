@@ -137,7 +137,6 @@ async function openDirector(d) {
   dv.edit = null; dv.menu = false; dv.ask = null; dv.err = ""; dv.cartSheet = false; dv.help = false;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   await dvManifests();
-  $("dvTitle").textContent = DATA.title;
   show("director");
   await dvRender();
 }
@@ -805,11 +804,9 @@ async function makeNewReadings(say) {
   await showReadings();
   toast(`Made “${made.cart.title}” in Cartridges › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan in the Director's view, then Finish and pack.`);
 }
-$("dvBack").onclick = () => { if (state.readings) return rdvLeave(); if (state.whole) return whvLeave(); if (!dv.busy) { closeFinished(); openLibrary(); } };
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
-$("ncBack").onclick = () => { if (WH.afterNew === "inbox") { WH.afterNew = null; show("inbox"); return whInboxPaint(); } show("home"); };
-$("skipDirector").onclick = () => { eng.close && eng.close(); openDirector(); };
+$("skipDirector").onclick = () => { eng.close(); state.session = null; state.pending = null; openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.busy) return;
   let lib = state.lib || await kv.get("lib").catch(() => null);

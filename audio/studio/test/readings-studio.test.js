@@ -352,7 +352,7 @@ async function rememberedSacristy() {
     type(ask("rdvAskAnswer"), "Comfort\tThe shepherd\tPsalm 2\nComfort\tThe beginning\tGenesis 1");
     await useIt();
     ok(/^Comfort\tThe shepherd\tPsalm 2$/m.test(lists()) && /Light/.test(lists()) && S("rdv.view") === "list", "the list is saved beside the others");
-    $("dvBack").click(); await sleep(40);
+    doc.querySelector("#director .trail a.up").click(); await sleep(40);
     ok(S("state.screen") === "readings", "← goes back to the readings screen");
   }
 

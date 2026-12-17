@@ -352,7 +352,7 @@ async function showReadings() {
 }
 function rdResult(text, cls) { const b = $("rdRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.remove("hidden"); }
 async function rdOpenReport() {
-  try { const u = URL.createObjectURL(new Blob([await readFile("Finished/Quality report.html")], { type: "text/html" })); window.open(u, "_blank"); }
+  try { await navReport(await readFile("Finished/Quality report.html")); }
   catch (e) { toast("The report is in the Finished folder."); }
 }
 async function rdKeepAwake(on) {

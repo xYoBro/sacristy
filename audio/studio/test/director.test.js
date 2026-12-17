@@ -171,7 +171,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   $("startBtn").click(); await until(() => S("state.screen") === "setup", "setup");
   ok(!$("newBtn").classList.contains("hidden"), "Home offers Start a new cartridge");
   $("skipDirector").click(); await until(() => S("state.screen") === "director", "director");
-  ok($("dvTitle").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the director's view lists every day of the cartridge, by week");
+  ok(doc.querySelector("#director .trail a.cart").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the director's view lists every day of the cartridge, by week");
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
   ok(/1 day to finish/.test($("dvState").textContent) && byText("#dvState button", /Finish them/), "the top says what's left to do: " + $("dvState").textContent);

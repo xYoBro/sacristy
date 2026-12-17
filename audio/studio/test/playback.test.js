@@ -113,7 +113,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     const W = S("W");
     ok(!/\{(step|steps|Step|Steps|group|groups)\}/.test(txt), "every {word} token filled in from the cartridge");
     ok($("levelLine").textContent === S("CART.levelCheck") && $("levelLine").querySelector("q"), "level-check line from the cartridge: " + $("levelLine").textContent.slice(0, 50));
-    ok(new RegExp("The " + W.steps.toLowerCase()).test(txt) && !/\bcourse\b/i.test(txt.replace(S("DATA.title"), "")), "page says the cartridge's own words (" + W.steps + "), not \"course\"");
+    ok(new RegExp("The " + W.steps.toLowerCase()).test(txt) && !/\bcourse\b/i.test(txt.split(S("DATA.title")).join("")), "page says the cartridge's own words (" + W.steps + "), not \"course\"");
   }
   if (mode === "new") {
     await until(() => !$("micRetry").classList.contains("hidden"), "permission message");
