@@ -107,7 +107,7 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     await load(edition("v2")); await page.waitForFunction(()=>document.querySelector("#toast").textContent.includes("loaded"));
     assert.deepEqual(await state(),["v2","first-v2"]);
     await go("details"); await see("Version v2");
-    await page.click('[data-act="restart"]'); await page.click(".edition .btn"); await see("Begin");
+    await page.click('[data-act="restart"]'); await see("Start again from the beginning?"); await page.click('[data-act="restartyes"]'); await page.click(".edition .btn"); await see("Begin");
     await go("details"); await page.click('[data-act="restoreJourney"]'); await see("opens tomorrow");
     await go("lib/long"); await see("Paragraph 1"); await page.evaluate(()=>window.scrollTo(0,820));
     await page.waitForFunction(()=>localStorage.getItem("verger.v1").includes("lib/long"));
