@@ -56,7 +56,7 @@
   .app .where { display: block; margin-top: 14px; font-size: 15px; color: var(--ink3); }
   .go { display: inline-block; margin-top: 26px; padding: 13px 24px; border-radius: 999px; background: var(--rubric); color: var(--rubric-ink); font-weight: 600; font-size: 17px; transition: transform .15s; }
   .app:hover .go { transform: translateX(3px); }
-  .hold { margin: 22px 0 0; color: var(--ink2); font-size: 17px; }
+  .hold { margin: 26px 0 0; color: var(--ink2); font-size: 17px; max-width: 760px; }
 
   /* the loop: how the parts go round */
   .part { padding-top: 112px; }
@@ -287,8 +287,12 @@
     .hrow span:nth-child(2)::before { content: "By hand: "; font-weight: 600; color: var(--rubric); }
     .hrow span:nth-child(3)::before { content: "With an LLM: "; font-weight: 600; color: var(--ink3); }
   }
-  .guide{position:sticky;top:0;z-index:12;background:var(--bg);display:flex;justify-content:space-between;gap:8px;border-block:1px solid var(--line);font:600 15px var(--sans)}
-  .guide a{padding:15px 0}
+  /* the guide: a quiet row of places, in the small capitals the page uses for its labels; it stays at the top while reading */
+  .guide{position:sticky;top:0;z-index:12;background:var(--bg);display:flex;flex-wrap:wrap;gap:0 40px;margin:48px 0 0;border-block:1px solid var(--line);font:600 13px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+  .guide a{padding:18px 0 16px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
+  .guide a:hover,.guide a:focus-visible{color:var(--rubric);border-bottom-color:var(--rubric)}
+  .guide a:focus-visible{outline:none}
+  @media(max-width:900px){.guide{justify-content:space-between;gap:0 16px;margin-top:40px}}
   html{scroll-padding-top:64px}
   #moves{margin-top:40px}
   @media(max-width:900px){
