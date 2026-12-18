@@ -18,7 +18,7 @@ class FFile { constructor(name, data) { this.kind = "file"; this.name = name; th
 class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
   async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n)); } const x = this.e.get(n); if (x.kind !== "directory") throw new Error("TypeMismatch " + n); return x; }
   async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } const x = this.e.get(n); if (x.kind !== "file") throw new Error("TypeMismatch " + n); return x; }
-  async removeEntry(n) { if (!this.e.has(n)) throw new Error("NotFound " + n); this.e.delete(n); }
+  async removeEntry(n) { if (!this.e.has(n)) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.delete(n); }
   async *entries() { yield* [...this.e.entries()]; }
   async queryPermission() { return "granted"; } async requestPermission() { return "granted"; } }
 function walk(d, p = "") { const out = {}; for (const [k, v] of d.e) { if (v.kind === "file") out[p + k] = v; else Object.assign(out, walk(v, p + k + "/")); } return out; }

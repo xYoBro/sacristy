@@ -16,9 +16,9 @@ class FFile { constructor(name) { this.kind = "file"; this.name = name; this.dat
     const n = parts.reduce((a, p) => a + p.length, 0); const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } f.data = o; } }; }
   async getFile() { const d = this.data; return { arrayBuffer: async () => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), size: d.length }; } }
 class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
-  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FDir(n)); } return this.e.get(n); }
-  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FFile(n)); } return this.e.get(n); }
-  async removeEntry(n) { if (!this.e.has(n)) throw new Error("NotFound " + n); this.e.delete(n); }
+  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n)); } return this.e.get(n); }
+  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } return this.e.get(n); }
+  async removeEntry(n) { if (!this.e.has(n)) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.delete(n); }
   async *entries() { yield* [...this.e.entries()]; }
   async queryPermission() { return "granted"; } }
 // iCloud: Cartridges/Sources/<title> (cartridge.json, Source/, takes, Finished); packed cartridges at the top of Cartridges
@@ -239,13 +239,11 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   $("packOne").click(); await until(() => /^Finished\.|redoing first|Couldn't/.test($("packRes").textContent), "finished", 120000);
   ok(!/Couldn't/.test($("packRes").textContent), "Finish ran: " + $("packRes").textContent);
   const all = walk(root), zipName = TITLE + ".verger.zip", allLib = walk(library);
-  { // after Finish: only the kept take per part stays, as FLAC, sample for sample what was recorded
-    const mm = man(), takeFiles = Object.keys(all).filter((k) => k.startsWith(folder) && /\.(wav|flac)$/.test(k)).sort();
-    const keeps = parts.map((p) => folder + mm.parts[p].keep).sort();
-    ok(takeFiles.join() === keeps.join() && takeFiles.every((k) => k.endsWith(".flac")), `only the ${parts.length} kept takes stay, all FLAC: ${takeFiles.length} files`);
-    ok(parts.every((p) => mm.parts[p].takes.length === 1 && mm.parts[p].takes[0].file === mm.parts[p].keep), "the manifest lists just the kept take");
+  { // Finishing must never prune performances.
+    const mm = man(), takeFiles = Object.keys(all).filter(k => k.startsWith(folder) && /\.(wav|flac)$/.test(k));
+    ok(takeFiles.length > parts.length && parts.every(p => mm.parts[p].takes.every(t => all[folder + t.file])), "alternate files and manifest entries survive Finish");
     const back = Lib.decodeAudio(all[folder + mm.parts[lastP].keep].data).samples;
-    ok(mm.parts[lastP].keep.endsWith(".flac") && back.length === oldSamples.length && back.every((x, i) => x === oldSamples[i]), "an old WAV take became FLAC with every sample the same");
+    ok(mm.parts[lastP].keep === wavName && back.every((x,i) => x === oldSamples[i]), "original WAV preserved sample for sample");
     ok(!all["Finished/" + TITLE + ".verger.zip"], "no second copy of the cartridge in Finished");
     // the plain copy for any player, and the one-page report
     const plainKeys = Object.keys(all).filter((k) => k.startsWith(TITLE + " - MP3s/"));

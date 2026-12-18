@@ -308,7 +308,18 @@ const Director = (() => {
     return done;
   }
 
-  return { scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
+  // Keep recorder paths numbered while the public identity follows the lesson.
+  function stepIds(oldDays, newDays, follow, previous = {}) {
+    const ids = {};
+    newDays.forEach((d, i) => {
+      const old = oldDays[follow[i]];
+      const id = old ? previous[old.id] || old.id : "step-" + crypto.randomUUID();
+      if (id !== d.id) ids[d.id] = id;
+    });
+    return ids;
+  }
+
+  return { stepIds, scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
     newDayLines, newCartridge, plan, bringIn, moveOrder, partText, audioShape, scriptLines, FIELDS };
 })();
 if (typeof module !== "undefined") module.exports = Director;

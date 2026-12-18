@@ -11,7 +11,7 @@ const dvAdding = () => dv.ask && dv.ask.kind === "add";
 const dvPlace = () => dv.built ? "built" : dv.help ? "help" : dv.pics ? "pics" : dv.lib ? "lib" : dv.bringSheet ? "bring" : dvAdding() ? "add" : dv.cartSheet ? "cart" : "step";
 const dvEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dvClock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const dvStamp = () => new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
+const dvStamp = () => new Date().toISOString().slice(0, 23).replace("T", " ").replace(/:/g, ".");
 const dvText = async (path) => new TextDecoder().decode(await readFile(path));
 const dvWords = (s) => String(s).split(/\s+/).filter(Boolean).length;
 
@@ -33,10 +33,12 @@ async function dvMoveFiles(pairs) {
   const one = async (from, to) => {
     const [fd, fn] = split(from), [td, tn] = split(to);
     const src = await (await dir(fd, false)).getFileHandle(fn), dst = await dir(td);
+    if (await hasFile(dst, tn)) throw Error("A file already exists at " + to + ". Check the archive.");
     if (src.move) { try { await src.move(dst, tn); return; } catch (e) { /* not on this disk: copy */ } }
     const data = new Uint8Array(await (await src.getFile()).arrayBuffer());
     await writeFile(to, data);
-    if ((await readFile(to)).length !== data.length) throw new Error(`Couldn't copy ${fn}.`);
+    const copy = await readFile(to);
+    if (copy.length !== data.length || copy.some((v, i) => v !== data[i])) throw new Error(`Couldn't copy ${fn}.`);
     await (await dir(fd, false)).removeEntry(fn);
   };
   const real = pairs.filter(([a, b]) => a !== b), mid = [];
@@ -45,7 +47,7 @@ async function dvMoveFiles(pairs) {
 }
 async function dvFiles(path) {
   const out = [];
-  try { for await (const [n, h] of (await dir(path, false)).entries()) if (h.kind === "file") out.push(n); } catch (e) {}
+  try { for await (const [n, h] of (await dir(path, false)).entries()) if (h.kind === "file") out.push(n); } catch (e) { if (!missingFile(e)) throw e; }
   return out;
 }
 async function dvDropEmpty(path) {
@@ -64,7 +66,7 @@ async function dvCarry(plan, stamp) {
     const ren = new Map(c.files || []);
     for (const f of await dvFiles(`takes/${c.from}`)) pairs.push([`takes/${c.from}/${f}`, `takes/${c.to}/${ren.get(f) || f}`]);
     if (c.from !== c.to) emptied.add(c.from);
-    if (c.mp3) { try { await readFile(c.mp3[0]); pairs.push(c.mp3); } catch (e) {} }
+    if (c.mp3) { try { await readFile(c.mp3[0]); pairs.push(c.mp3); } catch (e) { if (!missingFile(e)) throw e; } }
   }
   await dvMoveFiles(pairs);
   for (const c of plan.changes) if (c.manifest) await writeJSON(`takes/${c.to}/manifest.json`, c.manifest);
@@ -84,6 +86,15 @@ async function dvReload() {
 }
 // One change to scripts.txt, start to end: checked before anything is written, the old file kept, recordings carried.
 // make(text, cart) returns { text, follow } (see director.js). Returns a reason it can't, or "".
+function applyStepIds(man) {
+  const seen = new Set();
+  for (const step of man.steps) {
+    step.id = CART.stepIds?.[step.id] || step.id;
+    if (seen.has(step.id) || !/^[a-z0-9._-]+$/i.test(step.id)) throw Error("Check step identities in cartridge.json");
+    seen.add(step.id);
+    if (step.audio) step.audio = "audio/" + step.id + ".mp3";
+  }
+}
 async function dvApply(make, extra = {}) {
   if (dv.busy) return "Still saving the last change.";
   dv.busy = true;
@@ -97,7 +108,14 @@ async function dvApply(make, extra = {}) {
     try { res = await dvLoad(over); } catch (e) { return e.message; }
     if (res.check.err.length) return res.check.err.join(" ");
     const stamp = dvStamp(), plan = Director.plan(DAYS, res.data.days, r.follow, await dvManifests());
+    const ids = Director.stepIds(DAYS, res.data.days, r.follow, cart.stepIds);
+    if (JSON.stringify(ids) !== JSON.stringify(cart.stepIds || {})) {
+      const config = JSON.parse(extra["cartridge.json"] || await dvText("cartridge.json"));
+      extra = { ...extra, "cartridge.json": JSON.stringify({ ...config, stepIds: ids }, null, 2) };
+    }
+    if (await hasFile(state.root, "pending-edit.json")) return "An edit was interrupted. Restore the last verified backup.";
     if (r.text !== before) await writeFile(`Source/Older versions/scripts ${stamp}.txt`, before);
+    await writeJSON("pending-edit.json", { stamp, follow: r.follow, scripts: sp, before, intended: r.text, extra });
     for (const [p, t] of Object.entries(extra)) {
       try { await writeFile(`Source/Older versions/${p.split("/").pop().replace(/(\.[^.]+)$/, ` ${stamp}$1`)}`, await dvText(p)); } catch (e) { /* a new file */ }
       await writeFile(p, t);
@@ -105,6 +123,7 @@ async function dvApply(make, extra = {}) {
     await dvCarry(plan, stamp);
     if (r.text !== before) await writeFile(sp, r.text);
     await dvReload();
+    await state.root.removeEntry("pending-edit.json");
     dv.saved = plan;
     return "";
   } catch (e) { return `Couldn't save: ${e.message || e}`; }
@@ -132,7 +151,7 @@ function dvDot(d) {
 }
 async function dvPackedSig() { return kv.get(`packed:${state.root.name}`).catch(() => null); }
 // What's in the cartridge: its steps and, once it has any, its pictures (with none, the mark is exactly as before).
-const dvSig = () => Cartridge.sha1(JSON.stringify(DISC) + picSig());
+const dvSig = () => Cartridge.sha1(JSON.stringify(DISC) + JSON.stringify(releaseSteps()) + picSig());
 
 /* ---------- the screen ---------- */
 async function openDirector(d) {
@@ -143,7 +162,7 @@ async function openDirector(d) {
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
-  await dvManifests();
+  try { await dvManifests(); } catch (error) { toast(error.message); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
@@ -152,6 +171,7 @@ async function dvRender(keepScroll = true) {
   const y = window.scrollY;
   dvState(); dvRail();
   ({ built: dvBuiltSheet, help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
+  if (dv.built) showRelease($("dvSheet"), await dvPackedSig());
   if (keepScroll) window.scrollTo(0, y);
 }
 // The next step to record: a half-done step first, else the first not started (the same as the Record list's).
@@ -175,10 +195,12 @@ async function dvState() {
     const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
     try { await buildDisc(); toast(`${DISC_NAME} is up to date in ${outName()}.`); }
     catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
-    state.busy = false; dvState();
+    state.busy = false; dvRender();
   } };
   if (nx) return olBar(`${counted} · next is ${nx.title}, ${nx.theme}`, { buttons: [{ text: `Record ${nx.title}`, go: () => openDay(nx) }].concat(stale ? [update] : []), next: `Record ${nx.title} · ${nx.theme}` });
   if (stale) return olBar(`${counted} · changes not in the cartridge yet`, { buttons: [update], next: "Update the cartridge" });
+  const needsReview = rec.filter(d => !reviewed(d));
+  if (needsReview.length) return olBar(needsReview.length + " to review · draft cartridge", { buttons: [{ text: "Review", go: () => { dv.di = DAYS.indexOf(needsReview[0]); dvGo({}); } }] });
   olBar(rec.length ? `✓ Every ${T.step} recorded and in the cartridge` : "✓ In the cartridge", { cls: "ok" });
 }
 function dvRail() {
@@ -325,6 +347,7 @@ function dvSheet() {
     if (m && m.finished) { const a = dvEl("a", "mlink", "▶ Hear it finished"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   sh.append(meta);
+  reviewPanel(sh, d, m);
   const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
   if (warns.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + warns.join(" ")));
 
@@ -534,7 +557,7 @@ function dvShift(fromIdx) {
   const later = DAYS.slice(fromIdx).filter((x) => x.n > 0), done = later.filter((x) => state.manifests[x.id] && state.manifests[x.id].finished);
   if (!later.length) return "";
   const span = later.length === 1 ? later[0].title : `${later[0].title} to ${later[later.length - 1].title}`;
-  return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Phones that have this cartridge keep each listener's place by number, so it shifts too.` : "");
+  return `${span} ${later.length === 1 ? "is" : "are"} renumbered.` + (done.length ? ` ${done.length === 1 ? "One finished " + T.step + " needs" : done.length + " finished " + T.steps + " need"} Finish again; nothing to record again. Each listener’s place follows the original step.` : "");
 }
 // Move and remove ask in a box under the step's name, beside the menu that asked. Adding opens a page of its own,
 // with the new step lit in the rail where it will go.
@@ -656,9 +679,9 @@ async function dvVerger() {
   for (const st of man.steps) {
     const d = DAYS.find((x) => x.id === st.id); if (!d) continue;
     const f = await olFileAt(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`);
-    if (f) files.set(`audio/${st.id}.mp3`, f);
+    if (f && state.manifests[d.id]?.finishedAt) files.set(`audio/${CART.stepIds?.[st.id] || st.id}.mp3`, f);
   }
-  pagePreview(man, files); await picPreview(man, files);
+  pagePreview(man, files); await picPreview(man, files); applyStepIds(man);
   return { manifest: man, files };
 }
 function dvBuiltSheet() {
@@ -671,7 +694,7 @@ function dvBuiltSheet() {
     count: `${DAYS.filter((x) => x.stage === g.n).length} ${T.steps}`,
     open: nx ? nx.stage === g.n : g === DATA.stages[0],
     items: DAYS.filter((x) => x.stage === g.n).map((d) => {
-      const di = DAYS.indexOf(d), m = state.manifests[d.id], [ct, cc] = CHIP[dvDot(d)] || CHIP[""];
+      const di = DAYS.indexOf(d), m = state.manifests[d.id], [ct, cc] = reviewed(d) ? ["Approved", "ok"] : m?.review?.issue ? ["Flagged", "bad"] : CHIP[dvDot(d)] || CHIP[""];
       return { title: d.theme, sub: `${d.n === 0 ? "Intro" : d.title}${d.parts ? ` · ${d.parts} ${d.parts === 1 ? "part" : "parts"}` : ""}${d.aim ? ` · ${d.aim}` : ""}`,
         setTitle: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })).then((why) => { if (!why) dvRender(); return why; }) : "Give it a name.",
         chip: { text: ct, cls: cc }, play: m && m.finishedAt ? async () => { await hearFinished(d); return null; } : null,
@@ -690,7 +713,7 @@ function dvBuiltSheet() {
     kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
     title: DATA.title,
     line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
-      (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open."),
+      (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open.") + courseSummary(),
     phone: { tabs, on: "Today", draw }, verger: dvVerger,
     places: [
       { key: "path", name: "The path", how: daily ? "In order, one a day" : "In order", groups, empty: "Nothing plays in order.",

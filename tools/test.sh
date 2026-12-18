@@ -54,6 +54,7 @@ for t in check liftoscript pages; do run "verger-$t" node "test/$t.test.js"; don
 for t in shelf tracks keepup doors replay shelfalone made; do run "verger-$t" node "test/$t.test.js" index.html; done
 cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
+run archive python3 tools/archive_test.py
 
 # The cartridges read and pack exactly as before: what Sacristan reads from each, and what pack/build.py packs.
 digest() {   # digest <cartridge folder> <name>

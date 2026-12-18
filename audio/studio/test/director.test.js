@@ -12,6 +12,14 @@ const cartOf = (c) => C.settings(JSON.parse(fs.readFileSync(`${where(c)}/cartrid
 const scriptsOf = (c) => fs.readFileSync(`${where(c)}/Source/scripts.txt`, "utf8");
 const diff = (a, b) => { const x = a.split("\n"), y = b.split("\n"); let n = 0; for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) n++; return n; };
 
+{
+  const old = Array.from({length: 99}, (_, i) => ({id: "D" + String(i + 1).padStart(2, "0")}));
+  const next = Array.from({length: 100}, (_, i) => ({id: "D" + String(i + 1).padStart(3, "0")}));
+  const ids = D.stepIds(old, next, [null, ...old.map((_, i) => i)]);
+  ok(ids.D100 === "D99" && ids.D002 === "D01" && ids.D001.startsWith("step-"), "identities survive insertion and wider numbering");
+  const after = D.stepIds(next, old, old.map((_,i) => 98-i), ids);
+  ok(after.D01 === "D98" && after.D99 === ids.D001, "identities survive removal and reorder");
+}
 /* ---------- part 1: director.js ---------- */
 // Sacristan uses Verger's own page converter, from the verger submodule (git submodule update --init)
 const PAGES = `${REPO}/verger/tools/pages.js`;
@@ -124,9 +132,9 @@ class FFile { constructor(name) { this.kind = "file"; this.name = name; this.dat
     const n = parts.reduce((a, p) => a + p.length, 0); const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } f.data = o; } }; }
   async getFile() { const d = this.data; return { arrayBuffer: async () => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength), size: d.length }; } }
 class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
-  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FDir(n)); } const h = this.e.get(n); if (h.kind !== "directory") throw new Error("TypeMismatch"); return h; }
-  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FFile(n)); } const h = this.e.get(n); if (h.kind !== "file") throw new Error("TypeMismatch"); return h; }
-  async removeEntry(n) { if (!this.e.has(n)) throw new Error("NotFound " + n); const h = this.e.get(n); if (h.kind === "directory" && h.e.size) throw new Error("InvalidModification"); this.e.delete(n); }
+  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n)); } const h = this.e.get(n); if (h.kind !== "directory") throw new Error("TypeMismatch"); return h; }
+  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } const h = this.e.get(n); if (h.kind !== "file") throw new Error("TypeMismatch"); return h; }
+  async removeEntry(n) { if (!this.e.has(n)) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); const h = this.e.get(n); if (h.kind === "directory" && h.e.size) throw new Error("InvalidModification"); this.e.delete(n); }
   async *entries() { yield* [...this.e.entries()]; }
   async queryPermission() { return "granted"; } async requestPermission() { return "granted"; } }
 function walk(d, p = "") { const out = {}; for (const [k, v] of d.e) { if (v.kind === "file") out[p + k] = v; else Object.assign(out, walk(v, p + k + "/")); } return out; }
@@ -175,6 +183,23 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
   ok(/1 not finished yet/.test($("dvState").textContent) && byText("#dvState button.primary", /^Finish Day 2$/) && byText("#dvState button", /^Record Day 0|^Record Intro|^Record/), "the top says what's left to do, with Record beside it: " + $("dvState").textContent);
+  await S('saveReview(DAYS[1], {note:"Recheck join", issue:true})');
+  ok(!S("reviewed(DAYS[1])") && JSON.parse(text(get("takes/" + d1.folder + "/manifest.json"))).review.note === "Recheck join", "a private flag persists");
+  await S("saveReview(DAYS[1], {issue:false,approved:true})");
+  ok(S("reviewed(DAYS[1])"), "approved after review");
+  ok(!S("reviewed(DAYS[1], {...state.manifests[DAYS[1].id], finishedAt:'later'})"), "a new render requires new approval");
+  const original = get("takes/" + d1.folder + "/manifest.json"), bytes = original.data;
+  original.data = new TextEncoder().encode("{");
+  let refused = false;
+  try { await S("readJSON(manPath(DAYS[1]),null)"); } catch { refused = true; }
+  original.data = bytes;
+  ok(refused, "an unreadable manifest cannot become an empty one");
+  const mp3 = get("Finished/" + d1.folder.split("/")[0] + "/" + d1.name + ".mp3"), audio = mp3.data;
+  mp3.data = new Uint8Array();
+  refused = false;
+  try { await S("buildDisc()"); } catch(e) { refused = /finish again/.test(e.message); }
+  mp3.data = audio;
+  ok(refused, "a missing finished recording stops the pack");
   // Help, at the foot of the list: how this screen works and the questions, the days unchanged
   click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Help")); await sleep(20);
   ok(doc.querySelector("#dvSheet h1").textContent === "Help" && byText("#dvSheet .sl .name", /The screen/) && doc.querySelectorAll("#dvSheet .hp-q").length >= 4 && !byText("#dvSheet .hp-q summary", /join this cartridge/), "Help says how this screen works, with the questions that fit it");
@@ -220,6 +245,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(/renumbered/.test(doc.querySelector("#dvSheet .askbox").textContent), "moving says what renumbers: " + doc.querySelector("#dvSheet .askbox p").textContent);
   click(byText("#dvSheet .askbox button", /Move it/)); await settle();
   const mA = JSON.parse(text(get(`takes/${d1.folder}/manifest.json`))), mB = JSON.parse(text(get(`takes/${d2.folder}/manifest.json`)));
+  ok(S("CART.stepIds[DAYS[1].id]") === d2.id && S("CART.stepIds[DAYS[2].id]") === d1.id, "published ids follow the lesson across the edit");
   ok(mA.theme === "Breathing" && mA.id === d1.id && mB.theme === "Arriving" && mB.id === d2.id, "the two days traded numbers, and each took its takes along");
   ok(Object.keys(mA.parts).every((k) => k.startsWith(d1.id)) && mA.parts[`${d1.id}-P01`].keep === `${d1.id}-P01-T01.flac` && get(`takes/${d1.folder}/${d1.id}-P01-T01.flac`).data[3] === 1, "the takes now carry their new day's numbers");
   ok(!Object.keys(walk(root)).some((k) => k.includes(".moving")) && get(`Finished/${d2.folder.split("/")[0]}/${d2.id}_Arriving.mp3`), "nothing left halfway, and the finished MP3 moved with its day");

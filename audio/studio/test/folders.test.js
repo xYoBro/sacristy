@@ -21,7 +21,7 @@ class FFile { constructor(name, data) { this.kind = "file"; this.name = name; th
 class FDir { constructor(name, parent) { this.kind = "directory"; this.name = name; this.parent = parent || null; this.e = new Map(); }
   async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n, this)); } const x = this.e.get(n); if (x.kind !== "directory") throw new Error("TypeMismatch " + n); return x; }
   async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } const x = this.e.get(n); if (x.kind !== "file") throw new Error("TypeMismatch " + n); return x; }
-  async removeEntry(n, o = {}) { if (!this.e.has(n)) throw new Error("NotFound " + n); const x = this.e.get(n); if (x.kind === "directory" && x.e.size && !o.recursive) throw new Error("InvalidModification"); this.e.delete(n); }
+  async removeEntry(n, o = {}) { if (!this.e.has(n)) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); const x = this.e.get(n); if (x.kind === "directory" && x.e.size && !o.recursive) throw new Error("InvalidModification"); this.e.delete(n); }
   async *entries() { yield* [...this.e.entries()]; }
   async isSameEntry(o) { return o === this; }
   async resolve(child) { const p = []; for (let d = child; d; d = d.parent) { if (d === this) return p.reverse(); p.push(d.name); } return null; }

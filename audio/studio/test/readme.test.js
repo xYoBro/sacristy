@@ -8,8 +8,8 @@ class FFile { constructor(name) { this.kind = "file"; this.name = name; this.dat
     const n = buf.reduce((a, p) => a + p.length, 0), o = new Uint8Array(n); let k = 0; for (const p of buf) { o.set(p, k); k += p.length; } f.data = o; f.writes++; } }; }
   async getFile() { const d = this.data; return { arrayBuffer: async () => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) }; } }
 class FDir { constructor(name) { this.kind = "directory"; this.name = name; this.e = new Map(); }
-  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FDir(n)); } return this.e.get(n); }
-  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw new Error("NotFound " + n); this.e.set(n, new FFile(n)); } return this.e.get(n); }
+  async getDirectoryHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FDir(n)); } return this.e.get(n); }
+  async getFileHandle(n, o = {}) { if (!this.e.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound " + n), { name: "NotFoundError" }); this.e.set(n, new FFile(n)); } return this.e.get(n); }
   async *entries() { yield* [...this.e.entries()]; } }
 const walk = (d, pre = "", out = {}) => { for (const [n, h] of d.e) h.kind === "file" ? (out[pre + n] = h) : walk(h, pre + n + "/", out); return out; };
 const served = {}, asked = [];   // what GitHub Pages would serve for the sacristy site

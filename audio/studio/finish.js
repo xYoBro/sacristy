@@ -615,7 +615,7 @@ const Finish = (() => {
     for (let k = 0; k < parts.length; k++) {
       const p = parts[k], r = rooms[p.sid];
       say(`Cleaning part ${k + 1} of ${parts.length}`);
-      const c = await clean(await load(`takes/${d.folder}/${p.file}`), r.quiet, r.strength), cuts = strays(c, r.cfloor);
+      const c = await clean(await load(`takes/${d.folder}/${p.file}`), r.quiet, r.strength), cuts = man.review?.keepPauses ? [] : strays(c, r.cfloor);
       for (const [a, b] of cuts) patch(c, a, b, r.clean, r.runs[0]);
       const [a0, z] = trimSpan(c, r.cfloor); p.a = a0;
       p.cuts = cuts.filter(([x, w]) => x >= a0 && w <= z);   // only what's inside the kept part is worth naming

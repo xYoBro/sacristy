@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: npm install --no-save --no-package-lock jsdom fake-indexeddb
+      - run: npm ci --ignore-scripts
       - name: Try the newest Verger
         if: github.event_name != 'push'
         run: |
@@ -45,6 +45,8 @@ jobs:
           echo "Verger $(git -C verger rev-parse --short HEAD): $(git -C verger log -1 --format=%s)"
       - name: Every check
         run: tools/test.sh
+      - name: Verify offline launches and cartridge replacement
+        run: CHROME="$(command -v google-chrome)" node tools/browser-smoke.js
       - name: Keep the newer Verger (only reached when green)
         id: pin
         run: |

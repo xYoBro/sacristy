@@ -198,7 +198,13 @@ def main():
     cart = load_cartridge(a.cartridge)
     qc = {f.stem: json.load(open(f)) for f in Path(a.qc).glob("*.json")} if Path(a.qc).exists() else {}
     man = manifest(a.cartridge, qc)
+    stable = cart.get("stepIds", {})
     ids = sorted((s["id"] for s in man["steps"]), key=len, reverse=True)
+    for step in man["steps"]:
+        step["id"] = stable.get(step["id"], step["id"])
+        step["audio"] = f"audio/{step['id']}.mp3"
+    if len(set(s["id"] for s in man["steps"])) != len(ids):
+        raise SystemExit("Duplicate step identities")
     found = {}
     for f in sorted(Path(a.audio).rglob("*.mp3")) if Path(a.audio).exists() else []:
         sid = next((i for i in ids if f.name.startswith(i)), None)
@@ -210,7 +216,7 @@ def main():
     with zipfile.ZipFile(tmp, "w") as z:
         z.writestr("verger.json", json.dumps(man, ensure_ascii=False, separators=(",", ":")), compress_type=zipfile.ZIP_DEFLATED)
         for sid, f in sorted(found.items()):
-            z.write(f, f"audio/{sid}.mp3", compress_type=zipfile.ZIP_STORED)
+            z.write(f, f"audio/{stable.get(sid, sid)}.mp3", compress_type=zipfile.ZIP_STORED)
     tmp.replace(out)
     print(f"{out}: {len(man['steps'])} steps, {len(found)} recordings, {out.stat().st_size // 1024} KB")
 

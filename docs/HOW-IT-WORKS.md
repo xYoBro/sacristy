@@ -205,7 +205,7 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 ## Building and testing
 
     git clone --recurse-submodules https://github.com/xYoBro/sacristy.git
-    npm install jsdom fake-indexeddb
+    npm ci --ignore-scripts
     python3 audio/studio/build.py        # writes sacristan/index.html; commit it with the change that caused it
     python3 audio/studio/build_check.py  # writes check/index.html, the same way
     tools/test.sh                        # every check; GREEN or RED at the end
