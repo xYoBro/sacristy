@@ -180,7 +180,7 @@ function whvBuiltSheet(sh) {
   const unused = recs.filter((r) => !Whole.usedBy(c, r.id).length);
   olPage(sh, {
     kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings`,
-    title: c.title, compactEmpty: !recs.length,
+    title: c.title, compactEmpty: !recs.length, about: OL_KINDS.recordings.page,
     line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
       : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,

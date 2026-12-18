@@ -69,6 +69,7 @@ function olPage(sh, m) {
   const pg = dvEl("div", "olp");
   pg.append(dvEl("div", "eyebrow", m.kind), dvEl("h1", "", m.title));
   if (m.line) pg.append(dvEl("p", "meta", m.line));
+  if (m.about) pg.append(dvEl("p", "olp-about", m.about));
   const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
   // the phone: what a listener sees, from what's here now; a tab pressed shows that screen
   const ph = dvEl("div", "phone olp-phone"), at = { tab: m.phone.on };
@@ -331,6 +332,18 @@ function olShelfEditor(box, value, save, done) {
   box.classList.add("editing"); box.append(pick, err, row);
   setTimeout(() => pick.pick.focus(), 0);
 }
+/* What each kind is, and what its page shows, in one place: New cartridge says it when a kind is chosen, and the top
+   of the page says it again, so two cartridges that look different are never a surprise. A book already recorded
+   keeps its own page and only gets the New cartridge line. */
+const OL_KINDS = {
+  scripts: { choose: "You write each part here, then record it with the space bar. Its page lists the parts in the order they're heard.",
+    page: "A written cartridge: each part is written here and recorded with the space bar. This page follows the phone: the path first, in the order it's heard, then any pages in the library." },
+  readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
+  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a shelf to play any time, and a library of pages.",
+    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the shelf (any time) and the library (pages)." },
+  workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
+    page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
+};
 const olKindOf = (cj) => !cj ? "Cartridge" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Written, then read aloud";
 async function olReadCj(h) {

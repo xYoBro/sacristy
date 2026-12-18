@@ -47,6 +47,7 @@ async function showWorkouts() {
 // The days, as the cartridge page shows the other kinds (outline.js): the phone beside the list, by week.
 function wkDaysPaint(r) {
   const box = $("wkDays"); box.innerHTML = ""; box.className = "olp";
+  box.append(dvEl("p", "olp-about", OL_KINDS.workouts.page));
   const days = Workouts.outline(r.program), weeks = [];
   for (const d of days) { let g = weeks[weeks.length - 1]; if (!g || g.title !== d.week) weeks.push((g = { title: d.week, items: [] })); g.items.push(d); }
   const many = r.program.weeks.length > 1, ex = (d) => (d.exercises.length ? d.exercises.join(", ") : "Rest");

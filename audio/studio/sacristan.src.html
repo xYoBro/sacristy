@@ -542,6 +542,8 @@ a.olp-pn:hover{color:var(--accent)}
 .olp-en{font:400 19px/1.2 var(--serif);color:var(--ink)}
 .olp-ew{color:var(--soft);font-size:14px}
 .olp-note{font-size:14px;color:var(--soft);margin:14px 4px 0}
+.olp-about{font-size:14px;line-height:1.5;color:var(--soft);max-width:64ch;margin:6px 0 18px}
+.nc-kind-says{margin:10px 0 18px;max-width:60ch}
 .olp-help{font-size:14px;color:var(--faint);margin:16px 4px 0}
 .olp-help a{cursor:pointer;font-weight:600}
 .olp-main{container-type:inline-size}
@@ -1219,6 +1221,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     <button type="button" role="radio" data-k="recordings"><b>Recordings you already have</b><span>Organize voice notes or talks by year.</span></button>
     <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Create workouts with timed rests.</span></button>
   </div>
+  <p class="hint nc-kind-says" id="ncKindSays" aria-live="polite"></p>
   <div class="card">
     <select id="ncKind" class="hidden"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
     <label for="ncName" class="label">Cartridge name</label>

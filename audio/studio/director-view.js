@@ -787,7 +787,7 @@ function dvBuiltSheet() {
   const last = DATA.stages[DATA.stages.length - 1];
   olPage(sh, {
     kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
-    title: DATA.title,
+    title: DATA.title, about: OL_KINDS.scripts.page,
     line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
       (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open.") + courseSummary(),
     phone: { tabs, on: "Today", draw }, verger: dvVerger,
@@ -1013,6 +1013,7 @@ function ncShelfMount() {
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
   const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings", rec = kind === "recordings";
+  $("ncKindSays").textContent = (OL_KINDS[kind] || {}).choose || "";
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
     ? "Name your collection. You’ll add recordings from the Inbox next."

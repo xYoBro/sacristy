@@ -542,6 +542,8 @@ a.olp-pn:hover{color:var(--accent)}
 .olp-en{font:400 19px/1.2 var(--serif);color:var(--ink)}
 .olp-ew{color:var(--soft);font-size:14px}
 .olp-note{font-size:14px;color:var(--soft);margin:14px 4px 0}
+.olp-about{font-size:14px;line-height:1.5;color:var(--soft);max-width:64ch;margin:6px 0 18px}
+.nc-kind-says{margin:10px 0 18px;max-width:60ch}
 .olp-help{font-size:14px;color:var(--faint);margin:16px 4px 0}
 .olp-help a{cursor:pointer;font-weight:600}
 .olp-main{container-type:inline-size}
@@ -1219,6 +1221,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     <button type="button" role="radio" data-k="recordings"><b>Recordings you already have</b><span>Organize voice notes or talks by year.</span></button>
     <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Create workouts with timed rests.</span></button>
   </div>
+  <p class="hint nc-kind-says" id="ncKindSays" aria-live="polite"></p>
   <div class="card">
     <select id="ncKind" class="hidden"><option value="scripts">Scripts: each one is written here, then read aloud and recorded</option><option value="readings">Readings: chapters you've already recorded, set out a few a day</option><option value="workouts">Workouts: made from a lifting program, nothing to record</option><option value="recordings">Recordings: already recorded, not a book (family audio, game nights, talks)</option></select>
     <label for="ncName" class="label">Cartridge name</label>
@@ -9546,6 +9549,7 @@ async function showWorkouts() {
 // The days, as the cartridge page shows the other kinds (outline.js): the phone beside the list, by week.
 function wkDaysPaint(r) {
   const box = $("wkDays"); box.innerHTML = ""; box.className = "olp";
+  box.append(dvEl("p", "olp-about", OL_KINDS.workouts.page));
   const days = Workouts.outline(r.program), weeks = [];
   for (const d of days) { let g = weeks[weeks.length - 1]; if (!g || g.title !== d.week) weeks.push((g = { title: d.week, items: [] })); g.items.push(d); }
   const many = r.program.weeks.length > 1, ex = (d) => (d.exercises.length ? d.exercises.join(", ") : "Rest");
@@ -11190,7 +11194,7 @@ function dvBuiltSheet() {
   const last = DATA.stages[DATA.stages.length - 1];
   olPage(sh, {
     kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
-    title: DATA.title,
+    title: DATA.title, about: OL_KINDS.scripts.page,
     line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
       (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open.") + courseSummary(),
     phone: { tabs, on: "Today", draw }, verger: dvVerger,
@@ -11416,6 +11420,7 @@ function ncShelfMount() {
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
   const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings", rec = kind === "recordings";
+  $("ncKindSays").textContent = (OL_KINDS[kind] || {}).choose || "";
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
     ? "Name your collection. You’ll add recordings from the Inbox next."
@@ -11902,6 +11907,7 @@ function olPage(sh, m) {
   const pg = dvEl("div", "olp");
   pg.append(dvEl("div", "eyebrow", m.kind), dvEl("h1", "", m.title));
   if (m.line) pg.append(dvEl("p", "meta", m.line));
+  if (m.about) pg.append(dvEl("p", "olp-about", m.about));
   const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
   // the phone: what a listener sees, from what's here now; a tab pressed shows that screen
   const ph = dvEl("div", "phone olp-phone"), at = { tab: m.phone.on };
@@ -12164,6 +12170,18 @@ function olShelfEditor(box, value, save, done) {
   box.classList.add("editing"); box.append(pick, err, row);
   setTimeout(() => pick.pick.focus(), 0);
 }
+/* What each kind is, and what its page shows, in one place: New cartridge says it when a kind is chosen, and the top
+   of the page says it again, so two cartridges that look different are never a surprise. A book already recorded
+   keeps its own page and only gets the New cartridge line. */
+const OL_KINDS = {
+  scripts: { choose: "You write each part here, then record it with the space bar. Its page lists the parts in the order they're heard.",
+    page: "A written cartridge: each part is written here and recorded with the space bar. This page follows the phone: the path first, in the order it's heard, then any pages in the library." },
+  readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
+  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a shelf to play any time, and a library of pages.",
+    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the shelf (any time) and the library (pages)." },
+  workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
+    page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
+};
 const olKindOf = (cj) => !cj ? "Cartridge" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Written, then read aloud";
 async function olReadCj(h) {
@@ -13361,7 +13379,7 @@ function whvBuiltSheet(sh) {
   const unused = recs.filter((r) => !Whole.usedBy(c, r.id).length);
   olPage(sh, {
     kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings`,
-    title: c.title, compactEmpty: !recs.length,
+    title: c.title, compactEmpty: !recs.length, about: OL_KINDS.recordings.page,
     line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
       : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
