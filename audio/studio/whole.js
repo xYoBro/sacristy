@@ -239,9 +239,9 @@ const Whole = (() => {
   /* ---------- for the outline: which places hold what, and the words the cartridge uses ---------- */
   // [key, name, its one guide line: what the place is for, with an example woven in]
   const PLACES = [
-    ["what", "What it is", "Its name and how it opens on the phone, and a brief for you that sorting goes by."],
-    ["path", "The path", "Steps heard in order, at any pace or one a day, like Session 1: Arrival. Leave it empty for a shelf alone."],
-    ["shelf", "The shelf", "Sections and items that play any time, never locked, like 2026 › First snow. On the phone a long shelf folds to one row per section."],
+    ["what", "What it is", "Choose how listeners find and play this cartridge."],
+    ["path", "The path", "Arrange steps in order. Skip this if listeners can choose any recording."],
+    ["shelf", "The shelf", "Group recordings into sections listeners can play in any order."],
     ["library", "The library", "Pages to come back to on their own tab, like the grace before meals."],
     ["recordings", "Recordings", "Every recording filed into this cartridge, and where each is heard."],
   ];

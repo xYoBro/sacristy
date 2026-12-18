@@ -42,7 +42,12 @@ function ncPreview() {
     ["Today", phPlural(step), "Library", "Cartridges"], "Today");
 }
 // The four ways to start: a card each. The hidden list keeps the choice, so everything that reads it still works.
+function ncShowDefaults() {
+  $("ncDefaults").textContent = [$("ncStep").value, $("ncGroup").value, $("ncPace").value === "daily" ? "One a day" : "Any pace", $("ncNarr").value.trim()].filter(Boolean).join(" · ");
+}
+$("ncRead").addEventListener("input", ncShowDefaults);
 function ncKindCards() {
+  ncShowDefaults();
   const k = $("ncKind").value;
   for (const b of $("ncKinds").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.k === k));
 }

@@ -64,7 +64,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
 
   /* ---------- new here: one press makes Sacristy › Studio and Cartridges ---------- */
   await until(() => !$("fdBox").classList.contains("hidden"), "the folders card");
-  ok(/Start here: your folders/.test($("fdBox").textContent) && byText("#hmStart button", /^Set up Sacristy$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Set up Sacristy");
+  ok(/Where your work goes/.test($("fdBox").textContent) && $("fdBox").querySelector("details > summary") && byText("#hmStart button", /^Set up Sacristy$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Set up Sacristy");
   const used = mk(icloud, "Used"); mk(used, "Sources");
   picks = [used]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
   ok(/from before/.test(toastText()) && /named Sacristy/.test(toastText()) && !used.e.has("Sacristy"), "a Cartridges folder from before isn't made into another: " + toastText());

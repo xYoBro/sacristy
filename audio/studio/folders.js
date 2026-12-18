@@ -212,13 +212,14 @@ function fdStep(list, n, name, what) {
 }
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
-  const sec = fdCard(box, "Start here: your folders", "Core");
-  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Press Set up Sacristy, choose where it goes, and Sacristan makes all three.`));
+  const sec = fdCard(box, "Where your work goes", "");
+  sec.append(fdEl("p", "fd-lead", `Sacristan creates two folders inside ${FD.home}. Share only the finished cartridges.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
   fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
   fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
   const b = $("setupHome"); b.classList.remove("hidden");
-  sec.append(fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
+  const help = fdEl("details", "ol-more"); sec.append(help);
+  help.append(fdEl("summary", "", "Choosing a folder and allowing access"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
     let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }

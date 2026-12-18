@@ -3,7 +3,7 @@
    Source/plan.tsv (the days: Readings.planText), Source/lists.tsv (Readings.listsText) and cartridge.json's "seek",
    keeps the earlier file in Source › Older versions, and never touches a recording. What's typed is checked against
    the recordings as it's typed, and a change that would leave the plan needing a fix isn't saved. */
-const rdv = { view: "plan", per: 0, fresh: null, list: 0, edit: null, ask: null, busy: false, back: "", L: null, P: null,
+const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: null, ask: null, busy: false, back: "", L: null, P: null,
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
@@ -23,7 +23,9 @@ const rdvShelf = () => (RD.cart.readings && RD.cart.readings.shelfWord) || "Book
 function rdvRender(keepScroll = true) {
   const y = window.scrollY;
   rdvState(); rdvRail();
-  if (rdv.view === "built") rdvBuiltSheet(); else if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
+  if (rdv.view === "built") rdvBuiltSheet(); else if (rdv.view === "browse") rdvBrowse(); else if (rdv.view === "plan") rdvPlanSheet(); else if (rdv.view === "help") hpSheet(); else if (rdv.view === "cart") rdvCartSheet(); else if (rdv.view === "llm") rdvLlmSheet(); else if (rdv.view === "pics") picSheet(rdvPicCtx()); else rdvSheet();
+  $("dvSheet").classList.toggle("settings", rdv.view === "cart");
+  olGuide();
   if (keepScroll) window.scrollTo(0, y);
 }
 
@@ -93,11 +95,119 @@ function rdvPicCtx() {
 }
 
 /* ---------- the rail: every list ---------- */
+function rdvViews() {
+  const ds = Readings.doorsOf(RD.cart);
+  return ds.length === 2 ? ds : ["lists", "books"].map(id => ({ id, ...Readings.DOOR[id] }));
+}
+function rdvOpenBrowse(id) {
+  rdv.tab = id;
+  rdv.view = "browse";
+  rdv.edit = rdv.ask = null;
+  rdvRender(false);
+  window.scrollTo(0, 0);
+}
+function rdvLayout() {
+  rdv.view = "cart"; rdv.edit = "doors"; rdv.ask = null;
+  rdvRender(false);
+  $("dvSheet").querySelector(".rdv-layout")?.scrollIntoView?.({ block: "center" });
+}
+function rdvBrowse() {
+  const sh = $("dvSheet"), views = rdvViews(), lists = rdv.tab === "lists";
+  sh.replaceChildren(dvEl("h1", "", rdvShelf()));
+  const bar = dvEl("div", "rdv-switch");
+  for (const d of views) {
+    const btn = dvEl("button", "", d.title);
+    btn.setAttribute("aria-pressed", String(d.id === rdv.tab));
+    btn.onclick = () => rdvOpenBrowse(d.id);
+    bar.append(btn);
+  }
+  sh.append(bar);
+  const groups = lists ? rdv.L.sections : Readings.bookSections(RD.cart, RD.r);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  sh.append(dvEl("p", "guide", lists
+    ? "Choose a list to edit its readings. Changes here leave the daily plan and book order intact."
+    : "These books come from your chapter recordings. Open a book to see its chapters. The daily plan has its own order."));
+  const tools = dvEl("div", "rdv-tools");
+  const layout = dvEl("button", "btn", "Edit tab layout");
+  layout.onclick = rdvLayout;
+  if (lists) {
+    const add = dvEl("button", "btn primary", "New list");
+    add.onclick = rdvNewList;
+    tools.append(add);
+  } else {
+    const search = dvEl("input", "dv-input");
+    search.type = "search"; search.placeholder = "Find a book"; search.setAttribute("aria-label", search.placeholder);
+    tools.append(search);
+    search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      let found = 0;
+      for (const section of sh.querySelectorAll(".rdv-section")) {
+        let count = 0;
+        for (const book of section.querySelectorAll("details")) {
+          book.hidden = !book.dataset.title.includes(q);
+          if (!book.hidden) count++;
+        }
+        section.hidden = !count; found += count;
+      }
+      empty.hidden = !!found;
+    };
+  }
+  tools.append(layout); sh.append(tools);
+  const empty = dvEl("p", "meta", lists ? "Create a list to group readings from different books." : total ? "No matching books." : "No book recordings found.");
+  empty.hidden = lists ? !!groups.length : !!total; sh.append(empty);
+  if (lists) {
+    for (const [k, g] of groups.entries()) {
+      const link = dvEl("button", "rdv-entry");
+      link.append(dvEl("span", "", g.title || "New list"), dvEl("span", "", g.items.length + (g.items.length === 1 ? " reading ›" : " readings ›")));
+      link.onclick = () => { rdv.list = k; rdv.view = "list"; rdvRender(false); window.scrollTo(0, 0); };
+      sh.append(link);
+    }
+    return;
+  }
+  const tracks = new Map(RD.r.tracks.map(t => [t.id, t]));
+  for (const group of groups) {
+    const sec = dvEl("section", "rdv-section");
+    sec.append(dvEl("h2", "", group.title || "Books"));
+    for (const b of group.items) {
+      const book = dvEl("details"), head = dvEl("summary", "rdv-entry");
+      book.dataset.title = b.title.toLowerCase();
+      const chapters = new Set(b.tracks.map(id => tracks.get(id).rec.ch)).size;
+      head.append(dvEl("span", "", b.title), dvEl("span", "", chapters + (chapters === 1 ? " chapter" : " chapters")));
+      book.append(head);
+      if (b.note) book.append(dvEl("p", "meta", b.note));
+      book.ontoggle = () => {
+        if (!book.open || book.querySelector("ul")) return;
+        const list = dvEl("ul");
+        for (const id of b.tracks) list.append(dvEl("li", "", tracks.get(id).title));
+        book.append(list);
+      };
+      sec.append(book);
+    }
+    sh.append(sec);
+  }
+}
+function rdvNewList() {
+  rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] });
+  rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false);
+  window.scrollTo(0, 0);
+}
+
 function rdvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
   const go = (view, set) => () => { rdv.view = view; set(); rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
   olTop(rail, rdv.view, { built: go("built", () => {}), cart: go("cart", () => {}), pics: go("pics", () => { PIC.edit = null; }) });
-  const yr = dvEl("div", "grp"); yr.style.marginTop = "26px"; yr.append(olHead("The path", `in order, one a ${T.step}`));
+  const browse = dvEl("div", "grp");
+  browse.append(olHead(rdvShelf(), "listen in any order"));
+  for (const d of rdvViews()) {
+    const row = olRow(d.title, rdv.view === "browse" && rdv.tab === d.id, () => rdvOpenBrowse(d.id));
+    row.append(dvEl("span", "lab", String(d.id === "lists" ? rdv.L.sections.length : new Set(RD.r.recordings.map(x => x.b)).size)));
+    row.classList.add("rdv-link");
+    browse.append(row);
+  }
+  rail.append(browse);
+  const yr = dvEl("details", "grp rdv-fold");
+  yr.open = rdv.view === "plan" || rdvPeriods().length <= 4;
+  yr.append(dvEl("summary", "", "Reading plan · " + rdv.P.length + " " + (rdv.P.length === 1 ? T.step : T.steps)));
   rdvPeriods().forEach((p, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "plan" && k === rdv.per ? " on" : "")), dot = rdvPerDot(p);
     r.append(dvEl("i", "dot" + (dot ? " d-" + dot : "")), dvEl("span", "lab", p.from > p.to ? "0" : `${p.from + 1}–${p.to + 1}`), dvEl("span", "th", p.name || `${W.group} ${k + 1}`));
@@ -108,7 +218,9 @@ function rdvRail() {
   const addP = dvEl("a", "add", `+ New ${T.group}`);
   addP.onclick = () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); };
   yr.append(addP); rail.append(yr);
-  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("The shelf", `any time, on the ${rdvShelf()} tab`));
+  const box = dvEl("details", "grp rdv-fold");
+  box.open = rdv.view === "list";
+  box.append(dvEl("summary", "", "Edit lists"));
   rdv.L.sections.forEach((s, k) => {
     const r = dvEl("div", "srow" + (rdv.view === "list" && k === rdv.list ? " on" : ""));
     r.append(dvEl("i", "dot" + (rdvDot(s) ? " d-" + rdvDot(s) : "")), dvEl("span", "lab", String(s.items.length)), dvEl("span", "th", s.title || "New list"));
@@ -116,11 +228,8 @@ function rdvRail() {
     box.append(r);
   });
   const add = dvEl("a", "add", "+ New list");
-  add.onclick = () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); };
+  add.onclick = rdvNewList;
   box.append(add); rail.append(box);
-  // after the lists, every book: made from the recordings themselves, so nothing to change here
-  const books = new Set(RD.r.recordings.map((x) => x.b)).size;
-  const r = dvEl("div", "srow plain"); r.style.cursor = "default"; r.append(dvEl("i"), dvEl("span", "th", `Then every book: ${books}, from your recordings`)); box.append(r);
   olFoot(rail, rdv.view === "llm" ? "bring" : rdv.view, { bring: go("llm", () => {}), help: go("help", () => {}) });
   const lg = dvEl("div", "legend");
   for (const [c, t] of [["fin", "Everything plays"], ["half", "Some not recorded yet"], ["redo", "Needs a fix"]]) { const s = dvEl("span"); s.append(dvEl("i", "dot d-" + c), document.createTextNode(t)); lg.append(s); }
@@ -453,23 +562,20 @@ function rdvBuiltSheet() {
         : [{ t: "", rows: L.map((s2) => [s2.title || "New list", `${s2.items.length}`]) }], doorBar)
     : olPhCarts(RD.cart.title);
   olPage(sh, {
-    kind: `${RD.cart.shelf ? `${RD.cart.shelf} shelf` : "No shelf yet"} · A book already recorded, on a plan`,
+    kind: "Reading plan",
     title: RD.cart.title,
-    line: `${fmtN(n)} ${n === 1 ? T.step : T.steps}${per.length ? ` in ${per.length} ${per.length === 1 ? T.group : T.groups}` : ""}, heard in order, one a ${T.step}. Every book is on the ${shelf} tab too, never locked.`,
+    line: `${fmtN(n)} ${n === 1 ? T.step : T.steps} in the plan. Browse ${fmtN(books)} books in any order on the ${shelf} tab.`,
     phone: { tabs, on: "Today", draw }, verger: rdvVerger,
     places: [
-      { key: "path", name: "The path", how: `In order, one a ${T.step}`, groups: n ? days : null, empty: `No ${T.steps} yet.`,
+      { key: "path", name: "Reading plan", how: `One ${T.step} at a time`, groups: n ? days : null, empty: `No ${T.steps} yet.`,
         start: { text: `+ New ${T.group}`, go: () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); } },
         adds: [{ text: `+ New ${T.group}`, go: () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); } }],
         open: go("plan", () => (rdv.per = 0)) },
-      { key: "shelf", name: "The shelf", how: `Any time, on the ${shelf} tab`, groups: L.length ? lists : null, empty: `Every book, from your recordings. No lists before them yet.`,
-        start: { text: "+ New list", go: () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); } },
-        adds: [{ text: "+ New list", go: () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); } }]
-          .concat(L.length ? [{ text: Readings.doorsOf(RD.cart).length > 1 ? "Doors" : "+ Add a door", go: () => { rdv.view = "cart"; rdv.edit = "doors"; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } }] : []),
-        open: go("list", () => (rdv.list = 0)) },
-      { key: "library", name: "The library", how: "Pages", groups: null, empty: "No pages to come back to. A reading plan has none.", start: null },
+      { key: "shelf", name: rdvViews().find(d => d.id === "lists").title, how: shelf, groups: L.length ? lists : null, empty: "Group favorite readings into a list.",
+        start: { text: "+ New list", go: rdvNewList },
+        adds: [{ text: "+ New list", go: rdvNewList }, { text: "Edit tab layout", go: rdvLayout }],
+        open: () => rdvOpenBrowse("lists") },
     ],
-    notes: L.length ? [[`Then every book: ${fmtN(books)}, made from your recordings, so there's nothing to change for them here. Which comes first, the lists or every book, is under`, "Name and pace", go("cart", () => {})]] : [],
     help: go("help", () => {}),
     ref: {
       made: [
@@ -477,13 +583,20 @@ function rdvBuiltSheet() {
         ["How it's made", "From recordings you already have, one file a chapter. Nothing new to record: Finish cleans each one once, then packs."],
         ["A list on the shelf", "Names and readings, like Emma 3. Each entry plays the same recordings as the books."]],
       change: [
-        [`Change a ${T.step}'s readings`, `Open its ${T.group} under The path, then Edit beside the ${T.step}.`],
-        [`Add a ${T.group}`, `+ New ${T.group} under The path.`],
-        ["Add a list to the shelf", "+ New list under The shelf."],
+        [`Change a ${T.step}'s readings`, `Open its ${T.group} under Reading plan, then Edit beside the ${T.step}.`],
+        [`Add a ${T.group}`, `+ New ${T.group} under Reading plan.`],
+        ["Add a list to the shelf", "+ New list under Edit lists."],
         ["Questions or a whole plan from an LLM", "Bring in from outside. Every line is checked against your recordings first."],
         ["Rename it, or how it moves", "Name and pace, at the top of the list."],
         ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
   });
+  const nav = dvEl("div", "rdv-switch");
+  for (const d of rdvViews()) {
+    const btn = dvEl("button", "", d.title);
+    btn.onclick = () => rdvOpenBrowse(d.id);
+    nav.append(btn);
+  }
+  sh.querySelector(".olp-main").prepend(nav);
 }
 function rdvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
@@ -493,14 +606,14 @@ function rdvCartSheet() {
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
   rows.append(rdvShelfRow());
-  const SEEK = [["shelf", `${W.steps} heard straight through the first time; the ${rdvShelf()} tab free to move`],
+  const SEEK = [["shelf", `Allowed in ${rdvShelf()} and after the first listen in ${W.steps}`],
     ["nowhere", "Heard straight through everywhere (finished steps can still be moved around)"], ["anywhere", "Free to move everywhere"]];
   const now = ["anywhere", "shelf", "nowhere"].includes(RD.cart.seek) ? RD.cart.seek : "shelf";
-  const r = dvEl("div", "r" + (rdv.edit === "seek" ? " open" : "")); r.append(dvEl("div", "k", "Moving through"));
+  const r = dvEl("div", "r" + (rdv.edit === "seek" ? " open" : "")); r.append(dvEl("div", "k", "Seeking and skipping"));
   const v = dvEl("div", "v"); r.append(v);
   if (rdv.edit !== "seek") {
     v.append(document.createTextNode(SEEK.find((x) => x[0] === now)[1]));
-    v.append(dvEl("div", "rdv-q", "Free to move: drag around the circle to go back and forward, and skip to the next chapter. Going back 15 seconds always works."));
+    v.append(dvEl("div", "rdv-q", "Listeners can always go back 15 seconds."));
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = "seek"; rdvRender(); }; r.append(e);
   } else {
     const b = dvEl("div", "rbox editing"), sel = dvEl("select"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
@@ -527,10 +640,10 @@ function rdvCartSheet() {
 
 // Which shelf it sits on among the cartridges on a phone: the one shelf box every kind has (outline.js olShelfPick).
 function rdvShelfRow() {
-  const r = dvEl("div", "r" + (rdv.edit === "shelf" ? " open" : "")); r.append(dvEl("div", "k", "Shelf"));
+  const r = dvEl("div", "r" + (rdv.edit === "shelf" ? " open" : "")); r.append(dvEl("div", "k", "Cartridge shelf"));
   const v = dvEl("div", "v"); r.append(v);
   if (rdv.edit !== "shelf") {
-    if (RD.cart.shelf) v.textContent = RD.cart.shelf; else v.append(dvEl("span", "none", "None"));
+    if (RD.cart.shelf) v.textContent = RD.cart.shelf; else v.append(dvEl("span", "none", "No category on the Cartridges tab"));
     const e = dvEl("a", "e", RD.cart.shelf ? "Edit" : "Add"); e.onclick = () => { rdv.edit = "shelf"; rdvRender(); }; r.append(e);
     return r;
   }
@@ -554,22 +667,24 @@ function rdvShelfRow() {
 function rdvDoorsRow() {
   const ds = Readings.doorsOf(RD.cart), door = (id) => ds.find((d) => d.id === id) || Readings.DOOR[id];
   const now = !ds.length ? "one" : ds[0].id === "books" ? "books" : "lists";
-  const WAYS = [["lists", "Two doors: the lists first, then every book"], ["books", "Two doors: every book first, then the lists"], ["one", "One list, no switch: the lists, then every book"]];
+  const WAYS = [["lists", "Show selected readings first"], ["books", "Show all books first"], ["one", "One list with readings and books together"]];
   const r = dvEl("div", "r" + (rdv.edit === "doors" ? " open" : "")); r.append(dvEl("div", "k", `The ${rdvShelf()} tab`));
   const v = dvEl("div", "v"); r.append(v);
   if (rdv.edit !== "doors") {
-    v.append(document.createTextNode(now === "one" ? WAYS[2][1] : `Two doors: ${ds.map((d) => `${d.title} (counted in ${d.items})`).join(", then ")}`));
-    v.append(dvEl("div", "rdv-q", "With doors, a switch picks which, and the phone remembers the door last used. Either way a long shelf folds: each list or group of books is one row that says how many it holds, opened with a tap. Only shows once the shelf has lists."));
+    v.append(document.createTextNode(now === "one" ? WAYS[2][1] : ds.map(d => d.title).join(" · ")));
+    v.append(dvEl("div", "rdv-q", "Verger shows a switch when both views have content and remembers the last one used. The reading plan stays separate."));
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { rdv.edit = "doors"; rdvRender(); }; r.append(e);
   } else {
     const b = dvEl("div", "rbox editing"), sel = dvEl("select"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
     for (const [val, t] of WAYS) { const o = dvEl("option", "", t); o.value = val; o.selected = val === now; sel.append(o); }
     const field = (label, val) => { const l = dvEl("label", "edlabel", label), i = dvEl("input", "dv-input"); i.value = val; l.append(i); return [l, i]; };
-    // each door: its name, and how its rows are counted on the phone ("1 reading", "14 readings")
+    sel.setAttribute("aria-label", "How to display readings and books");
     const F = {}, labels = [];
-    for (const [id, who] of [["lists", "the lists' door"], ["books", "the books' door"]]) {
-      const d = door(id), [lt, t] = field(`Name of ${who}`, d.title), [li, i] = field("Counted as, one (like 1 reading)", d.item), [lm, m] = field("Counted as, more (like 14 readings)", d.items);
-      F[id] = { t, i, m }; labels.push(lt, li, lm);
+    for (const [id, who] of [["lists", "Selected readings"], ["books", "All books"]]) {
+      const d = door(id), [lt, t] = field(who + " label", d.title), [li, i] = field("Singular", d.item), [lm, m] = field("Plural", d.items);
+      const more = dvEl("details", "rdv-words");
+      more.append(dvEl("summary", "", "Change counting words"), li, lm);
+      F[id] = { t, i, m, more }; labels.push(lt, more);
     }
     const names = () => { for (const l of labels) l.classList.toggle("hidden", sel.value === "one"); };
     sel.onchange = names; names();
@@ -579,10 +694,16 @@ function rdvDoorsRow() {
       const val = (x) => x.value.trim().replace(/\s+/g, " "), say = (m) => { err.textContent = m; err.classList.remove("hidden"); };
       const W2 = {}; for (const id of ["lists", "books"]) W2[id] = { title: val(F[id].t), item: val(F[id].i), items: val(F[id].m) };
       if (sel.value !== "one") {
-        if (!W2.lists.title || !W2.books.title) return say("Give each door a name.");
-        if (W2.lists.title.toLowerCase() === W2.books.title.toLowerCase()) return say("Give the two doors different names.");
-        for (const id of ["lists", "books"]) if (!W2[id].item || !W2[id].items) return say(`Say how ${W2[id].title} counts its rows, for one and for more (like reading, readings).`);
-        if ([W2.lists, W2.books].some((w) => [w.title, w.item, w.items].some((x) => x.length > 30))) return say("Keep each name and word to 30 letters or fewer, so it fits on a phone.");
+        if (!W2.lists.title || !W2.books.title) return say("Give each view a name.");
+        if (W2.lists.title.toLowerCase() === W2.books.title.toLowerCase()) return say("Give the two views different names.");
+        for (const id of ["lists", "books"]) if (!W2[id].item || !W2[id].items) {
+          F[id].more.open = true;
+          return say(`Enter both counting words for ${W2[id].title}.`);
+        }
+        for (const id of ["lists", "books"]) if (Object.values(W2[id]).some(x => x.length > 30)) {
+          F[id].more.open = true;
+          return say("Keep each name and word to 30 letters or fewer, so it fits on a phone.");
+        }
       }
       rdv.busy = true;
       try {
@@ -598,7 +719,8 @@ function rdvDoorsRow() {
       rdvRender();
     };
     no.onclick = () => { rdv.edit = null; rdvRender(); };
-    row.append(ok, no); b.append(sel, ...labels, err, row); v.append(b);
+    row.append(ok, no); b.classList.add("rdv-layout");
+    b.append(sel, ...labels, err, row); v.append(b);
   }
   return r;
 }

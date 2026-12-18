@@ -220,10 +220,18 @@ async function rememberedSacristy() {
     const save = async () => { btn(sheet(), "Save").click(); await sleep(40); };
     const srow = (re) => [...rail().querySelectorAll(".srow")].find((r) => re.test(r.textContent));
     const plan = () => new TextDecoder().decode(walk(library)["Sources/Bible readings/Source/plan.tsv"].data);
-    const pathGrp = () => [...rail().querySelectorAll(".grp")].find((g) => /^The path/.test(g.textContent));
+    const pathGrp = () => [...rail().querySelectorAll(".grp")].find((g) => /^Reading plan/.test(g.textContent));
     $("rdDirector").click(); await sleep(40);
-    ok(S("state.screen") === "director" && !!sheet().querySelector(".olp-grid") && /The pathin order, one a day/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /The shelfany time, on the Books tab/.test(rail().textContent), "the Bible's page opens on this cartridge, the days by period, then the shelf's lists: " + rail().textContent.slice(0, 120));
+    ok(S("state.screen") === "director" && !!sheet().querySelector(".olp-grid") && /Reading plan · 3 days/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /Bookslisten in any order/.test(rail().textContent), "the Bible's page opens on this cartridge, the days by period, then the shelf's lists: " + rail().textContent.slice(0, 120));
     ok(/^✓/.test($("dvState").textContent), "it knows the cartridge is up to date: " + $("dvState").textContent);
+    srow(/Every book/).click();
+    ok(sheet().querySelector(".rdv-section summary").textContent.includes("Genesis"), "browse books in catalog order");
+    sheet().querySelector(".rdv-section summary").click(); await sleep(20);
+    ok(sheet().querySelector(".rdv-section li")?.textContent === "Genesis 1", "expanding a book lists the recorded chapters");
+    type(sheet().querySelector("input[type=search]"), "psalm");
+    ok(sheet().querySelector(".rdv-section details").hidden && sheet().querySelector(".rdv-section details:not([hidden])").textContent.includes("Psalm"), "filter across sections");
+    btn(sheet(), "Selections").click();
+    ok(sheet().querySelector(".rdv-entry").textContent.includes("Stories"), "switch back to the editable lists");
     srow(/Early World/).click(); await sleep(20);
     ok(/Day 1/.test(sheet().textContent) && /Plays Genesis 1, Psalm 1:1-3/.test(sheet().textContent) && /What did God make first\?/.test(sheet().textContent), "a period shows each day: its readings, what it plays, its question");
     srow(/Stories/).click(); await sleep(20);
@@ -283,7 +291,7 @@ async function rememberedSacristy() {
     ok(sheet().querySelector("h1").textContent === "Help" && /The screen/.test(sheet().textContent) && sheet().querySelectorAll(".hp-q").length >= 4 && srow(/^Help$/).classList.contains("on"), "Help opens on the right, with how this screen works and the questions");
     // the cartridge itself: how a listener moves through it
     srow(/^Name and pace$/).click(); await sleep(20);
-    ok(/Moving through/.test(sheet().textContent) && /Days heard straight through the first time; the Books tab free to move/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
+    ok(/Seeking and skipping/.test(sheet().textContent) && /Allowed in Books and after the first listen in Days/.test(sheet().textContent), "the cartridge itself: days heard through, the shelf free, by default");
     link(sheet(), "Edit").click(); await sleep(20);
     sheet().querySelector("select").value = "anywhere"; btn(sheet(), "Save").click(); await sleep(40);
     const cjNow = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/cartridge.json"].data));
@@ -298,17 +306,17 @@ async function rememberedSacristy() {
     // the shelf's doors: which first, their names, or one plain list
     srow(/^Name and pace$/).click(); await sleep(20);
     const doorsRow = () => [...sheet().querySelectorAll(".r")].find((r) => /The Books tab/.test(r.textContent));
-    ok(/Two doors: Selections \(counted in readings\), then Every book \(counted in books\)/.test(doorsRow().textContent), "the Books tab row: two doors, the lists first, by default, with how each counts");
+    ok(/Selections · Every book/.test(doorsRow().textContent), "the Books tab row: two doors, the lists first, by default");
     doorsRow().querySelector("a.e").click(); await sleep(20);
     const dsel = doorsRow().querySelector("select"), [nl, il, ml, nb, ib, mb] = doorsRow().querySelectorAll("input");
     ok([nl, il, ml, nb, ib, mb].map((x) => x.value).join(",") === "Selections,reading,readings,Every book,book,books", "each door's name and counting words, ready to change");
     dsel.value = "books"; dsel.dispatchEvent(new w.Event("change")); nl.value = "Favorites"; nb.value = "Favorites"; btn(sheet(), "Save").click(); await sleep(40);
     ok(/different names/.test(doorsRow().textContent), "two doors with one name: asked to give them different names");
     nb.value = "The whole Bible"; ml.value = " "; btn(sheet(), "Save").click(); await sleep(40);
-    ok(/Say how Favorites counts its rows/.test(doorsRow().textContent), "a counting word left empty: asked for it");
+    ok(/Enter both counting words for Favorites/.test(doorsRow().textContent), "a counting word left empty: asked for it");
     il.value = "passage"; ml.value = "passages"; btn(sheet(), "Save").click(); await sleep(40);
     const cjDoors = JSON.parse(new TextDecoder().decode(walk(library)["Sources/Bible readings/cartridge.json"].data)).readings.doors;
-    ok(JSON.stringify(cjDoors) === JSON.stringify([{ holds: "books", title: "The whole Bible", item: "book", items: "books" }, { holds: "lists", title: "Favorites", item: "passage", items: "passages" }]) && /Two doors: The whole Bible \(counted in books\), then Favorites \(counted in passages\)/.test(doorsRow().textContent), "written to cartridge.json, books first, with the new counting words");
+    ok(JSON.stringify(cjDoors) === JSON.stringify([{ holds: "books", title: "The whole Bible", item: "book", items: "books" }, { holds: "lists", title: "Favorites", item: "passage", items: "passages" }]) && /The whole Bible · Favorites/.test(doorsRow().textContent), "written to cartridge.json, books first, with the new counting words");
     btn($("dvState"), "Update the cartridge").click(); await sleep(40);
     await until(() => !S("RD.running"), "update with the doors changed");
     const man4 = JSON.parse(new TextDecoder().decode(unzip(walk(library)["The Bible.verger.zip"].data)["verger.json"].data)).collection;

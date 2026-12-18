@@ -249,6 +249,20 @@ const Readings = (() => {
     return { books, plan, days, recordings: recs, tracks, lists, errors, notes, place };
   }
 
+  // The studio includes all source tracks. Packing passes the set of finished tracks.
+  function bookSections(cart, r, have) {
+    const bsecs = [];
+    for (const b of r.books) {
+      const ids = r.tracks.filter((t) => t.b === b && (!have || have.has(t.id))).map((t) => t.id);
+      if (!ids.length) continue;
+      let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
+      const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
+      for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
+      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
+    }
+    return bsecs;
+  }
+
   /* The cartridge Verger plays. done: {trackId: {seconds}} for every finished track (others are left out).
      The plan's days become steps, one a day, each playing its readings in order; the books become a shelf. */
   function manifest(cart, r, done = {}) {
@@ -271,21 +285,13 @@ const Readings = (() => {
         panels: d.question ? [{ id: "after", title: cart.afterPanel || "Afterwards", after: true, guided: { moves, dimLast: true, end: cart.readingPanel?.end || "Done" }, blocks: [{ t: "questions", items: [d.question] }] }] : undefined,
       };
     });
-    const lsecs = [], bsecs = [];
+    const lsecs = [], bsecs = bookSections(cart, r, have);
     for (const st of r.lists || []) {
       const ids = st.tracks.filter((t) => have.has(t));
       if (!ids.length) continue;
       let s = lsecs.find((x) => x.title === st.section); if (!s) lsecs.push((s = { title: st.section, door: "lists", items: [] }));
       const gone = [...st.missing, ...st.tracks.filter((t) => !have.has(t)).map((t) => r.tracks.find((x) => x.id === t).title)];
       s.items.push({ id: st.id, title: st.title, tracks: ids, note: st.readings.join("; ") + (gone.length ? `. Not recorded yet: ${gone.join(", ")}.` : "") });
-    }
-    for (const b of r.books) {
-      const ids = r.tracks.filter((t) => t.b === b && have.has(t.id)).map((t) => t.id);
-      if (!ids.length) continue;
-      let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
-      const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
-      for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
-      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
     // with lists, the shelf stands behind two doors (cartridge.json readings.doors; see doorsOf); without, one plain list
     const ds = doorsOf(cart), both = lsecs.length && bsecs.length && ds.length === 2;
@@ -472,6 +478,6 @@ const Readings = (() => {
     return r.days.map((d) => ({ name: `Day ${pad(d.day, 3)} - ${d.readings.join(", ").replace(/[\\/:*?"<>|]/g, "-")}.m3u`, text: "#EXTM3U\n" + d.tracks.map((t) => pathOf(t)).filter(Boolean).map((p) => "../" + p).join("\n") + "\n" }));
   }
 
-  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, recordedText, askPrompt, answerRows, readAnswer, fileKey, readingParts: readingPartsFixed, resolve, manifest, doorsOf, DOOR, playlists, namer, chapterTitle, clockToS };
+  return { parseBooks, parsePlan, parseSplits, parseLists, listsText, groupLists, LISTS_HEAD, planText, planHead, periods, PLAN_HEAD, booksFromFiles, booksText, starterPlan, newCartridge, recordedText, askPrompt, answerRows, readAnswer, fileKey, readingParts: readingPartsFixed, resolve, manifest, bookSections, doorsOf, DOOR, playlists, namer, chapterTitle, clockToS };
 })();
 if (typeof module !== "undefined") module.exports = Readings;

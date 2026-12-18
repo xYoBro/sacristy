@@ -90,6 +90,37 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     await page.waitForFunction(()=>{const win=document.querySelector(".olp-vg iframe").contentWindow; return win.innerWidth===320 && win.getComputedStyle(win.document.body).backgroundColor==="rgb(18, 17, 16)";});
     assert.equal(await page.evaluate(()=>localStorage.getItem("verger.v1")),null);
     console.log("PASS isolated step preview, small phone and dark theme");
+    // Start with a clean DOM after mounting the picture editor and preview above.
+    await page.reload();
+    await page.waitForSelector("#setupHome");
+    await page.evaluate(async()=>{
+      state.root=await navigator.storage.getDirectory();state.whole=true;
+      WH.cart=Whole.blank({title:"Sample journal"});
+      WH.log={recordings:{}};WH.files={};
+      await openWholeDirector();
+      if (!$("dvState").textContent.includes("Open the Inbox") || $("dvRail").querySelector(".next")) throw new Error("Expected one first action for an empty journal");
+      WH.cart.brief={for:"Family",why:"To hear his own thoughts",way:"By year"};
+      for(const title of ["First snow","Looking back"]) WH.cart=Whole.file(WH.cart,{title,date:"2026-12-10",ext:"mp3"}).cart;
+      whvRender(false);
+    });
+    await page.setViewportSize({width:390,height:844});
+    assert(await page.locator(".olp-chip").first().isVisible());
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.setViewportSize({width:1346,height:804});
+    await page.locator("#dvRail .srow").nth(1).press("Enter");
+    await page.locator(".ol-topic summary").nth(1).click();
+    await page.locator(".ol-topic[open] a.e").first().press("Space");
+    await page.locator(".ol-topic[open] input").first().waitFor();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert(await page.locator(".ol-topic").nth(1).evaluate(e=>e.open));
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.locator(".guide a").click();
+    assert(await page.locator("#hp-what").isVisible());
+    await page.locator("#olMenu").click();
+    await page.locator("#dvRail .srow").last().click();
+    assert(await page.locator("#hp-order").isVisible());
+    console.log("PASS studio navigation, inline settings, mobile overview and contextual Help");
     await go(""); await see("Load a cartridge");
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
     await load(edition("v1")); await see("Begin");

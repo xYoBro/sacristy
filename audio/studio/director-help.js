@@ -19,8 +19,8 @@ const HP_SCREEN = {
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "This cartridge, Name and pace and Pictures first. Then the days, by period, and the lists on the shelf's tab. At the foot, Bring in from outside and Help. A dot shows whether each one plays."],
-    ["This cartridge", "The phone as a listener will see it, beside the plan by period and the lists on the shelf. Press ⋯ to open one. The next step is under them."],
+    ["On the left", "Browse selected readings or every recorded book. Open Reading plan for the daily schedule, or Edit lists to change a selection."],
+    ["This cartridge", "Preview the listener’s screen. Use the top bar to finish recordings or update the cartridge."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
 };
@@ -77,7 +77,7 @@ function hpFold(sh, name, id) {
 function hpSheet(anchor) {
   const sh = $("dvSheet"), kind = hpKind(); sh.innerHTML = "";
   sh.append(dvEl("h1", "", "Help"));
-  sh.append(dvEl("p", "guide", kind === "whole" ? "How this screen works, the order to make a cartridge in, what each place holds, and answers to common questions." : "How this screen works, and answers to common questions."));
+  sh.append(dvEl("p", "guide", kind === "whole" ? "Follow the checklist or open a topic for help." : "How this screen works, and answers to common questions."));
   const screen = dvSection(sh, "The screen", true), sr = dvRows(screen);
   for (const [k, v] of HP_SCREEN[kind]) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); sr.append(r); }
   if (kind === "whole") {
@@ -109,7 +109,18 @@ function hpSheet(anchor) {
     if (!kinds.split(" ").includes(kind)) continue;
     const d = dvEl("details", "hp-q"); d.append(dvEl("summary", "", ask), dvEl("p", "", ans)); q.append(d);
   }
-  if (anchor) { const el = document.getElementById(anchor); if (el) { if (el.tagName === "DETAILS") el.open = true; el.classList.add("hp-here"); if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: "start" }), 0); } }
+  for (const section of sh.querySelectorAll("section.sec")) {
+    const name = section.querySelector(".name").textContent;
+    olTopic(section, "help-" + name, "", section.id === "hp-order");
+  }
+  const el = anchor && document.getElementById(anchor);
+  if (el) {
+    if (el.tagName === "DETAILS") el.open = true;
+    const topic = el.closest("section.topic")?.querySelector(".ol-topic");
+    if (topic) topic.open = true;
+    el.classList.add("hp-here");
+    if (el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: "start" }), 0);
+  }
 }
 
 // The maker's checklist, on the Help page: six lines in order, one lit, its next step one press away (Shape.checklist).

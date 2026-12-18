@@ -23,6 +23,8 @@ async function whvLeave() {
 function whvRender(keepScroll = true) {
   const y = window.scrollY;
   whvState(); whvRail(); whvSheet();
+  $("dvSheet").classList.toggle("settings", whv.place === "what");
+  olGuide();
   if (keepScroll) window.scrollTo(0, y);
 }
 // Saves a changed copy of the cartridge; the screen shows what's saved. Returns why it can't, or "".
@@ -64,18 +66,18 @@ function whvRail() {
   const rail = $("dvRail"); rail.innerHTML = "";
   const c = WH.cart, items = whvSecs().reduce((a, s) => a + (s.items || []).length, 0), next = whvNext();
   const count = { what: "", path: (c.steps || []).length, shelf: items, library: (c.library || []).length, recordings: (c.recordings || []).length };
-  const mark = (r, key) => { if (next && next.at === key) r.append(dvEl("span", "next", next.text)); };
+  const mark = (r, key) => { if (count.recordings && next && next.at === key) r.append(dvEl("span", "next", next.text)); };
   const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; if (key === "pics") PIC.edit = null; whvRender(false); window.scrollTo(0, 0); };
   // the same outline as every cartridge (outline.js): the map, its name and pace, its pictures; the three places on
   // the phone; what's filed in it; then material made elsewhere, and Help
   olTop(rail, whv.place === "what" ? "cart" : whv.place, { built: go("built"), cart: go("what"), pics: go("pics") });
   if (next && next.at === "what") mark(rail.querySelectorAll(".srow")[1], "what");
   const HOW = { path: "in order", shelf: "any time", library: "pages" };
-  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("On the phone"));
+  const box = dvEl("div", "grp"); box.style.marginTop = "26px"; box.append(olHead("Listener view"));
   for (const [key, name] of Whole.PLACES) {
     if (key === "what") continue;
-    if (key === "recordings") { rail.append(box); const g = dvEl("div", "grp"); g.style.marginTop = "26px"; g.append(olHead("What's filed in it")); rail.append(g); }
-    const r = dvEl("div", "srow" + (whv.place === key ? " on" : ""));
+    if (key === "recordings") { rail.append(box); const g = dvEl("div", "grp"); g.style.marginTop = "26px"; g.append(olHead("Source files")); rail.append(g); }
+    const r = dvEl("div", "srow counted" + (whv.place === key ? " on" : ""));
     r.append(dvEl("i", "dot" + (count[key] ? " d-fin" : "")), dvEl("span", "lab", String(count[key])), dvEl("span", "th", name + (HOW[key] ? ` · ${HOW[key]}` : "")));
     mark(r, key);
     r.onclick = go(key);
@@ -165,20 +167,20 @@ function whvBuiltSheet(sh) {
     : olPhCarts(c.title);
   const unused = recs.filter((r) => !Whole.usedBy(c, r.id).length);
   olPage(sh, {
-    kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings, filed from the Inbox`,
-    title: c.title,
-    line: steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
-      : "Plays any time, never locked, like a shelf of albums.",
+    kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings`,
+    title: c.title, compactEmpty: !recs.length,
+    line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
+      : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
     places: [
       { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
         adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
       { key: "shelf", name: "The shelf", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing on a shelf.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
-        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Doors" : "+ Add a door", go: go("shelf", "doors") }], open: go("shelf") },
+        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit categories" : "+ Group sections", go: go("shelf", "doors") }], open: go("shelf") },
       { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
         adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
     ],
-    notes: [!recs.length ? ["Nothing filed yet. Put recordings in the Inbox, inside Studio in your Sacristy folder, then file them.", "Open the Inbox", () => { WH.back = "whole"; openInbox(); }] : null,
+    notes: [
       unused.length ? [`${fmtN(unused.length)} ${unused.length === 1 ? "recording isn't" : "recordings aren't"} on the path or the shelf, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`, "Recordings", go("recordings")] : null].filter(Boolean),
     help: () => whvHelp(),
     ref: {
@@ -290,21 +292,22 @@ const whvLink = (text, fn, cls = "mlink") => { const a = dvEl("a", cls, text); a
 const whvDo = async (next, after) => { const why = await whvSave(next); if (why) toast(why); else if (after) after(); whvRender(); };
 
 /* ---------- What it is ---------- */
-const WHV_PACE = [["free", "Any pace: every one is open"], ["daily", "One a day: each opens the morning after the one before"]];
-const WHV_SEEK = [["anywhere", "Anywhere: drag and skip on the path and the shelf"], ["shelf", "Only on the shelf: the path is heard straight through"], ["nowhere", "Nowhere: everything is heard straight through"]];
+const WHV_PACE = [["free", "All steps available immediately"], ["daily", "One step per day"]];
+const WHV_SEEK = [["anywhere", "Allowed everywhere"], ["shelf", "Allowed only on the shelf"], ["nowhere", "Play straight through everywhere"]];
 function whvWhat(sh) {
   const c = WH.cart, b = c.brief || {}, w = c.words || {};
-  const s1 = dvSection(sh, "On the phone", true), r1 = dvRows(s1);
+  const s1 = dvSection(sh, "Listener settings", true), r1 = dvRows(s1);
   whvRow(r1, "title", "Name", c.title, (box) => whvForm(box, [{ key: "v", label: "Its name, on the phone and on the cartridge's file", value: c.title }], (v) => {
     const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
   whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => olShelfEditor(box, c.shelf || "", (v) => {
     const n = whvCopy(); n.shelf = v; return whvSave(n); }, () => { whv.edit = null; whvRender(); }));
-  whvRow(r1, "pace", "Pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The shelf is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
+  whvRow(r1, "pace", "Path pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The shelf is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
     const n = whvCopy(); n.pace = v.v; return whvSave(n); }));
-  whvRow(r1, "seek", "Moving through", (WHV_SEEK.find((p) => p[0] === (c.seek || "anywhere")) || WHV_SEEK[0])[1], (box) => whvForm(box, [{ key: "v", label: "Whether the listener can drag around the ring and skip", kind: "select", value: c.seek || "anywhere", options: WHV_SEEK }], (v) => {
+  whvRow(r1, "seek", "Seeking and skipping", (WHV_SEEK.find((p) => p[0] === (c.seek || "anywhere")) || WHV_SEEK[0])[1], (box) => whvForm(box, [{ key: "v", label: "Whether the listener can drag around the ring and skip", kind: "select", value: c.seek || "anywhere", options: WHV_SEEK }], (v) => {
     const n = whvCopy(); n.seek = v.v; return whvSave(n); }));
   const words = `${w.step || "Step"}, ${w.steps || "Steps"} · ${w.group || "Part"} · ${w.library || "Library"} · ${(c.collection && c.collection.word) || "Recordings"}`;
-  whvRow(r1, "words", "Words it uses", words, (box) => whvForm(box, [
+  const labels = dvSection(sh, "Labels and closing message", false), labelRows = dvRows(labels);
+  whvRow(labelRows, "words", "Words it uses", words, (box) => whvForm(box, [
     { key: "step", label: "One step on the path is called a", value: w.step || "Step", placeholder: "Evening" },
     { key: "steps", label: "Several are", value: w.steps || "Steps" },
     { key: "group", label: "A part of the path is called a", value: w.group || "Part", placeholder: "Week" },
@@ -317,7 +320,7 @@ function whvWhat(sh) {
     return whvSave(n);
   }));
   const end = c.end && (c.end.title || c.end.text) ? `${c.end.title || ""}${c.end.text ? ` ${c.end.text}` : ""}`.trim() : "";
-  whvRow(r1, "end", "The closing line", end, (box) => whvForm(box, [
+  whvRow(labelRows, "end", "The closing line", end, (box) => whvForm(box, [
     { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's the last one." },
     { key: "x", label: "A line under it", value: (c.end && c.end.text) || "", placeholder: `Every ${T.step} is still here.` },
   ], (v) => { const n = whvCopy(); n.end = { title: Whole.clean(v.t), text: Whole.clean(v.x) }; return whvSave(n); }));
@@ -327,10 +330,13 @@ function whvWhat(sh) {
   brief("for", "For", "Who listens to it", "The kids");
   brief("why", "Why", "Why they'd open it", "To hear our family as it was, year by year");
   brief("way", "Way through", "How they go through it", "An open shelf, any order");
-  const s3 = dvSection(sh, "In each MP3", false), r3 = dvRows(s3);
+  const s3 = dvSection(sh, "MP3 details", false), r3 = dvRows(s3);
   whvRow(r3, "narr", "Recorded by", c.narrator || "", (box) => whvForm(box, [{ key: "v", label: "Written into each MP3 as its artist", value: c.narrator || "" }], (v) => {
     const n = whvCopy(); n.narrator = Whole.clean(v.v); return whvSave(n); }));
   const code = dvEl("div", "r"); code.append(dvEl("div", "k", "Short code"), dvEl("div", "v", `${c.code} · id ${c.id}`)); r3.append(code);
+  olTopic(labels, "labels", "Choose tab names and the message after the last step.");
+  olTopic(s2, "brief", "Who this is for and how to sort recordings. Hidden from listeners.", whvNext()?.at === "what");
+  olTopic(s3, "mp3", "Recording credit and cartridge identifiers.");
 }
 
 /* ---------- The path: parts, then steps ---------- */
@@ -484,7 +490,7 @@ function whvShelf(sh) {
   else whvAdd(ns, "+ Add a section", "new-sec");
   // doors: two or more ways into a big shelf
   const doors = (c.collection && c.collection.doors) || [];
-  const ds = dvSection(sh, "Doors", false), dr = dvRows(ds);
+  const ds = dvSection(sh, "Doors", false, "Group shelf sections into categories, such as Birthdays and Holidays"), dr = dvRows(ds);
   whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
     { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Birthdays | birthday | birthdays\nEvery year | year | years" },
     ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),

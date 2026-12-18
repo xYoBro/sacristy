@@ -238,6 +238,8 @@ async function dvRender(keepScroll = true) {
   const y = window.scrollY;
   dvState(); dvRail();
   ({ built: dvBuiltSheet, help: () => hpSheet(), pics: () => picSheet(dvPicCtx()), lib: dvLibSheet, bring: dvBringSheet, add: dvAddSheet, cart: dvCartSheet, step: dvSheet })[dvPlace()]();
+  $("dvSheet").classList.toggle("settings", dvPlace() === "cart");
+  olGuide();
   if (dv.built) showRelease($("dvSheet"), await dvPackedSig());
   if (keepScroll) window.scrollTo(0, y);
 }
@@ -860,6 +862,8 @@ function dvCartSheet() {
   }
   const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
   s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
+  olTopic(s2, "groups", "Rename the groups that organize your " + T.steps + ".");
+  olTopic(s3, "terms", "The labels chosen when this cartridge was created.");
 }
 
 /* ---------- bringing in a script edited elsewhere ---------- */
@@ -1011,11 +1015,10 @@ function ncKindShown() {
   const kind = $("ncKind").value, work = kind === "workouts", rdg = kind === "readings", rec = kind === "recordings";
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
-    ? "Name it and choose its shelf. Then file recordings into it from the Inbox, and Finish and pack. Nothing to record."
-    : work
-    ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
-    : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
-    : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
+    ? "Name your collection. You’ll add recordings from the Inbox next."
+    : work ? "Name your program, then paste the workouts below."
+    : rdg ? "Choose a folder. Sacristan uses the filenames to identify books and chapters."
+    : "Name your project and check the labels below before you start writing.";
   if (!nc.shelfSet) ncShelfMount();
   if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
