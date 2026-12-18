@@ -123,6 +123,18 @@ async function whvVerger() {
   pagePreview(man, files); await picPreview(man, files);
   return { manifest: man, files };
 }
+// Each time Organize my recordings arranged this cartridge, in plain words: who suggested, and what the maker kept,
+// changed or placed. Counts only: no names, no words sent, nothing that leaves with the cartridge.
+function whvArranged(list) {
+  const who = { claude: "Claude suggested", chrome: "Chrome's built-in model suggested", local: "Sacristan suggested", paste: "An answer you pasted suggested", hand: "You arranged" };
+  const n = (k, one, many) => `${fmtN(k)} ${k === 1 ? one : many}`;
+  return list.slice(-5).map((x) => {
+    const day = olDay(String(x.at || "").slice(0, 10)), lead = who[x.helper] || "Arranged";
+    if (x.helper === "hand" || !x.suggested) return `${day}: you arranged ${n(x.byHand || 0, "recording", "recordings")} yourself.`;
+    const parts = [`${n(x.accepted || 0, "kept as suggested", "kept as suggested")}`, x.edited ? `${fmtN(x.edited)} changed by you` : "", x.byHand ? `${fmtN(x.byHand)} placed by you` : ""].filter(Boolean);
+    return `${day}: ${lead.replace(/ suggested$/, "")} suggested places for ${n(x.suggested, "recording", "recordings")}; ${parts.join(", ")}.`;
+  }).join(" ") + (list.length > 5 ? ` (${fmtN(list.length - 5)} earlier.)` : "");
+}
 function whvBuiltSheet(sh) {
   const c = WH.cart, secs = whvSecs(), steps = c.steps || [], groups = c.groups || [], lib = c.library || [];
   const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts", library: "Library" }, c.words || {}), lw = (x) => x.toLowerCase();
@@ -176,7 +188,7 @@ function whvBuiltSheet(sh) {
       { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
         adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
       { key: "shelf", name: "The shelf", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing on a shelf.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
-        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit categories" : "+ Group sections", go: go("shelf", "doors") }], open: go("shelf") },
+        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
       { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
         adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
     ],
@@ -186,12 +198,14 @@ function whvBuiltSheet(sh) {
     ref: {
       made: [
         ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
-        ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs.length)} filed so far.`]],
+        ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs.length)} filed so far.`]]
+        .concat((WH.organized || []).length ? [["How it was arranged", whvArranged(WH.organized)]] : []),
       change: [
         ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
         ["Put them in order", "The path. Leave it empty for a shelf alone."],
         ["Group them to play any time", "The shelf: sections and items."],
         ["A page to come back to", "The library."],
+        ["Arrange new recordings with help", "Organize my recordings, on Home. What it suggests stays a draft until you choose Make it."],
         ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
         ["Rename it, or how it opens", "Name and pace, at the top of the list."],
         ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
@@ -488,20 +502,66 @@ function whvShelf(sh) {
       const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x) => x.title === t)) return `There's already a section called ${t}.`;
       const n = whvCopy(); n.collection = Object.assign({ word: "Recordings", sections: [] }, n.collection); n.collection.sections.push({ title: t, items: [] }); return whvSave(n); }); }
   else whvAdd(ns, "+ Add a section", "new-sec");
-  // doors: two or more ways into a big shelf
+  // ways in (doors, inside the file): two or more ways into a big shelf, such as Birthdays and Every year
   const doors = (c.collection && c.collection.doors) || [];
-  const ds = dvSection(sh, "Doors", false, "Group shelf sections into categories, such as Birthdays and Holidays"), dr = dvRows(ds);
-  whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
-    { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Birthdays | birthday | birthdays\nEvery year | year | years" },
-    ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),
-  ], (v) => {
-    const n = whvCopy(), lines = String(v.v).split("\n").map((l) => l.split("|").map(Whole.clean)).filter((p) => p[0]);
-    const old = new Map(doors.map((d) => [d.title, d.id]));
-    n.collection.doors = lines.map((p, i) => ({ id: old.get(p[0]) || `d-${i + 1}-${Whole.idFor(p[0])}`.slice(0, 30), title: p[0], item: p[1] || "item", items: p[2] || Whole.plural(p[1] || "item") }));
-    const ids = new Set(n.collection.doors.map((d) => d.id));
-    n.collection.sections.forEach((s, k) => { const d = v["s" + k]; if (d && ids.has(d)) s.door = d; else delete s.door; });
-    return whvSave(n);
-  }));
+  const ds = dvSection(sh, "Ways into the shelf", false, "Optional. For a big shelf: a switch at the top between two or more ways in, such as Birthdays and Every year"), dr = dvRows(ds);
+  whvRow(dr, "doors", "Ways in", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvDoorsForm(box, doors, secs));
+}
+// Ways in, edited as a list: a name, the word for one and for several, the order, and which sections each holds.
+function whvDoorsForm(box, doors, secs) {
+  const rows = doors.map((d) => ({ id: d.id, title: d.title, item: d.item || "", items: d.items || "" }));
+  const pick = secs.map((s) => s.door || "");
+  let fresh = 0;
+  const err = dvEl("div", "ederr hidden"), list = dvEl("div", "whv-ways"), backs = dvEl("div", "whv-ways");
+  const field = (label, value, ph, set) => { const l = dvEl("label", "edlabel"); l.append(document.createTextNode(label)); const i = dvEl("input", "dv-input"); i.value = value; i.placeholder = ph; i.oninput = () => { set(i.value); paintBacks(); }; l.append(i); return l; };
+  function paint() {
+    list.replaceChildren();
+    rows.forEach((r, k) => {
+      const card = dvEl("div", "whv-way");
+      card.append(dvEl("div", "label", `Way in ${k + 1}`),
+        field("Its name", r.title, k ? "Every year" : "Birthdays", (v) => { r.title = v; }),
+        field("One is called", r.item, "birthday", (v) => { r.item = v; }),
+        field("Several are called", r.items, "birthdays", (v) => { r.items = v; }));
+      const acts = dvEl("div", "row");
+      if (k > 0) acts.append(whvLink("Move up", () => { whvMove(rows, k, k - 1); paint(); }));
+      if (k < rows.length - 1) acts.append(whvLink("Move down", () => { whvMove(rows, k, k + 1); paint(); }));
+      acts.append(whvLink("Remove", () => { const id = rows[k].id; rows.splice(k, 1); pick.forEach((p, i) => { if (p === id) pick[i] = ""; }); paint(); }));
+      card.append(acts); list.append(card);
+    });
+    const add = whvLink(rows.length ? "+ Add another way in" : "+ Add a way in", () => { rows.push({ id: `new-${++fresh}`, title: "", item: "", items: "" }); paint(); }, "add");
+    list.append(add);
+    paintBacks();
+  }
+  function paintBacks() {
+    backs.replaceChildren();
+    const named = rows.filter((r) => Whole.clean(r.title));
+    if (named.length < 2) { backs.append(dvEl("p", "small muted", rows.length ? "Give at least two ways in a name. One alone isn't a choice, so it's left out." : "Most shelves need none. Sections alone keep a shelf in order.")); return; }
+    backs.append(dvEl("div", "label", "Which way in holds each section"));
+    secs.forEach((s, k) => {
+      const l = dvEl("label", "edlabel"); l.append(document.createTextNode(s.title || "(a section with no heading)"));
+      const sel = dvEl("select", "dv-input");
+      named.forEach((r, i) => sel.append(new Option(Whole.clean(r.title), r.id, false, i === 0)));
+      sel.value = named.some((r) => r.id === pick[k]) ? pick[k] : named[0].id; pick[k] = sel.value;
+      sel.onchange = () => { pick[k] = sel.value; };
+      l.append(sel); backs.append(l);
+    });
+  }
+  paint();
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  ok.onclick = async () => {
+    const named = rows.map((r) => Object.assign({}, r, { title: Whole.clean(r.title), item: Whole.clean(r.item), items: Whole.clean(r.items) })).filter((r) => r.title);
+    const seen = new Set(); for (const r of named) { const k = r.title.toLowerCase(); if (seen.has(k)) { err.textContent = `Two ways in are called ${r.title}. Give each its own name.`; err.classList.remove("hidden"); return; } seen.add(k); }
+    const n = whvCopy(), use = named.length > 1 ? named : [], ids = new Map();
+    n.collection.doors = use.map((r, i) => { const id = /^new-/.test(r.id) ? `d-${i + 1}-${Whole.idFor(r.title)}`.slice(0, 30) : r.id; ids.set(r.id, id); return { id, title: r.title, item: r.item || "item", items: r.items || Whole.plural(r.item || "item") }; });
+    n.collection.sections.forEach((s, k) => { const d = ids.get(pick[k]); if (d) s.door = d; else delete s.door; });
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await whvSave(n);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    whv.edit = null; whvRender();
+  };
+  no.onclick = () => { whv.edit = null; whvRender(); };
+  const row = dvEl("div", "edrow"); row.append(ok, no);
+  box.append(list, backs, err, row);
 }
 function whvItemForm(box, k, j) {
   const secs = whvSecs(), s = secs[k], it = j >= 0 ? s.items[j] : null;

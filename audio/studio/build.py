@@ -40,8 +40,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)
           .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
-          .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
-          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js'))   # its screen, the Inbox, its outline
+          .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js') + '\n' + read('producer.js') + '\n' + read('producer-ai.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
+          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js') + '\n' + read('organize-studio.js'))   # its screen, the Inbox, its outline
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('review.js') + read('director-help.js') + read('outline.js') + read('phone.js') + read('page-editor.js'))   # Help, the same on every kind
           .replace('/*MADEBYHAND*/', read('madebyhand.js') + read('madebyhand-studio.js'))   # the signed record of how each recording was made
           .replace('/*NAV*/', read('nav.js'))   # getting around: the bar on every screen, and the browser's Back

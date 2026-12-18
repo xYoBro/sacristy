@@ -15,6 +15,9 @@ async function openWhole(h, cj) {
   state.root = h; state.whole = true;
   whUse(cj);
   WH.log = null;
+  // what Organize my recordings did here (organize-studio.js): kept beside the cartridge, never packed
+  WH.organized = [];
+  try { const o = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await (await h.getDirectoryHandle("Source")).getFileHandle("organized.json")).getFile()).arrayBuffer()))); if (Array.isArray(o)) WH.organized = o.filter((x) => x && x.what === "organized"); } catch (e) {}
   if (state.lib) await kv.set("cart", h.name); else await kv.set("root", h);
   return true;
 }

@@ -191,7 +191,7 @@ const fdSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${M
 const fdHow = (near) => `In the window that opens, go to the folder that holds ${near}, press New Folder, name it, then press Open. When Chrome asks whether Sacristan may save there, say yes.`;
 async function fdHome() {
   const box = $("fdBox"); if (!box) return;
-  $("setupHome").classList.add("hidden");
+  $("setupHome").classList.add("hidden"); orgStartMain(true);
   box.replaceChildren(); box.classList.add("hidden");
   const home = state.home || await kv.get("home").catch(() => null), lib = state.lib || await kv.get("lib").catch(() => null);
   if (!home && !lib) return fdNewCard(box);
@@ -217,7 +217,7 @@ function fdNewCard(box) {
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
   fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
   fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
-  const b = $("setupHome"); b.classList.remove("hidden");
+  const b = $("setupHome"); b.classList.remove("hidden"); orgStartMain(false);
   const help = fdEl("details", "ol-more"); sec.append(help);
   help.append(fdEl("summary", "", "Choosing a folder and allowing access"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));

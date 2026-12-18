@@ -289,7 +289,7 @@ const Shape = (() => {
     const shelfGiven = A.sections.length > 0, hadShelf = old.items.length > 0;
     if (shelfGiven || !hadShelf) {
       const doors = A.doors.filter((d) => clean(d.title)).map((d, i) => { const o = old.doors.find((x) => key(x.title) === key(d.title)); return { id: o ? o.id : `d-${i + 1}-${Wh.idFor(d.title)}`.slice(0, 30), title: clean(d.title), item: clean(d.item) || "item", items: clean(d.items) || Wh.plural(clean(d.item) || "item") }; });
-      if (doors.length === 1) warnings.push("One door is no door: it's left out (doors are for two or more ways into the shelf).");
+      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the shelf).");
       const useDoors = doors.length > 1 ? doors : [], doorId = new Map(useDoors.map((d) => [key(d.title), d.id]));
       const sections = [], titles = new Set();
       for (const a of A.sections) {
@@ -298,7 +298,7 @@ const Shape = (() => {
         if (titles.has(key(t))) { problems.push(`Two sections are called ${t}.`); continue; }
         titles.add(key(t));
         const s = { title: t, items: [] };
-        if (a.door) { const d = doorId.get(key(a.door)); if (d) s.door = d; else if (useDoors.length) warnings.push(`${t} names the door “${a.door}”, which isn't one, so it stands behind the first.`); }
+        if (a.door) { const d = doorId.get(key(a.door)); if (d) s.door = d; else if (useDoors.length) warnings.push(`${t} names the way in “${a.door}”, which isn't one, so it goes under the first.`); }
         for (const x of a.items) {
           if (!clean(x.title)) { problems.push(`An item in ${t || "the shelf"} needs a title.`); continue; }
           const tracks = ids(x.plays, x.title);
@@ -324,7 +324,7 @@ const Shape = (() => {
       n.collection = Object.assign({ word: "Recordings", title: "", unit: "recording", units: "recordings" }, n.collection, { doors: useDoors.filter((d) => kept.some((s) => (s.door || useDoors[0].id) === d.id)), sections: kept });
       if (n.collection.doors.length < 2) { n.collection.doors = []; for (const s of kept) delete s.door; }
       const items = kept.reduce((a, s) => a + s.items.length, 0);
-      if (items) changes.push(`The shelf: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, behind ${n.collection.doors.length} doors (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
+      if (items) changes.push(`The shelf: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, under ${n.collection.doors.length} ways in (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
       const goneI = old.items.filter((it) => !used.has(it.id));
       if (goneI.length) warnings.push(`${goneI.length === 1 ? `${goneI[0].title} isn't` : `${goneI.length} shelf items aren't`} in the answer, so ${goneI.length === 1 ? "it comes" : "they come"} off the shelf. If the cartridge is already on a phone, the place in ${goneI.length === 1 ? "it" : "them"} is dropped.`);
     } else {

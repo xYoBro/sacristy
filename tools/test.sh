@@ -45,6 +45,7 @@ run whole-studio node whole-studio.test.js "$O/S.html"
 run nav node nav.test.js "$O/S.html"
 run listen-studio node listen-studio.test.js "$O/S.html"
 run sort-studio node sort-studio.test.js "$O/S.html"
+run organize-studio node organize-studio.test.js "$O/S.html"
 run folders node folders.test.js "$O/S.html"
 run check node check.test.js "$O/check.html"
 run readings node readings.test.js

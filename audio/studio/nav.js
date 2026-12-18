@@ -24,6 +24,7 @@ const NAV_WAY = {
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   done: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],
   director: () => (state.workouts ? [[navTitle(), navCart], ["Pictures"]] : [[navTitle()]]),   // the cartridge's own page (a workout cartridge's only page there is Pictures)
+  organize: () => [["Organize my recordings"]],
   inbox: () => (navFromCart() ? [[navTitle(), navCart], ["Inbox"]] : [["Inbox"]]),
   newcart: () => (WH.afterNew === "inbox" ? [...NAV_WAY.inbox().slice(0, -1), ["Inbox", navInbox], ["Start a new cartridge"]] : [["Start a new cartridge"]]),
 };
@@ -34,6 +35,7 @@ function navBusy() {
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
+  if (typeof OR !== "undefined" && OR.busy) return "Still working on your recordings. Press Stop first; what's done stays done.";
   if (typeof PIC !== "undefined" && PIC.busy) return "Still fetching the pictures. Press Stop first; the ones fetched stay.";
   if (dv.busy || whv.busy || rdv.busy) return "Still saving the last change. One moment.";
   if (state.busy) return "Sacristan is still working on this. Wait for it to finish.";
@@ -74,9 +76,13 @@ function navHomeShown() {
     $("resumeBtn").onclick = () => { if (!state.busy) navCart(); };
     $("startBtn").textContent = "Open something else";
   }
+  orgStartMain(!navOpen());
   if (state.lib) homeCardsQuiet(state.lib); else if (typeof fdHome === "function") fdHome().catch(() => {});   // every cartridge, where it stands and its next step
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
+
+// Home's start has one main button: Organize my recordings, unless setting up or carrying on comes first.
+function orgStartMain(on) { const b = $("orgStart"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
 
 // Draws this screen's bar. show() calls it; so does a screen that changes its own name or part.
 function navPaint() {
