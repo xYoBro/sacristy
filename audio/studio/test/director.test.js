@@ -121,6 +121,23 @@ for (const c of ["course", "example"]) {
   ok(pn && pn.after && pn.title === "The map" && pn.blocks.some((b) => b.t === "image" && b.src === "pages/trail.png"), "a page marked after opens when it ends, with its picture from Source/pages");
 }
 
+{ // the words it uses, changed after it's made: headings follow, ids and folders don't move
+  const raw = JSON.parse(fs.readFileSync(`${where("example")}/cartridge.json`, "utf8")), t = scriptsOf("example"), cart = C.settings(raw);
+  const was = C.build(cart, t).days;
+  const ck = D.wordsCheck({ step: "Session", group: "Part" });
+  ok(ck.words && ck.words.steps === "Sessions" && ck.words.groups === "Parts", "plurals fill themselves in when left empty");
+  ok(/one word each/.test(D.wordsCheck({ step: "Quiet day", group: "Part" }).why || "") && /different/.test(D.wordsCheck({ step: "Part", group: "part" }).why || ""), "a step or group of two words, or the same word for both, is refused");
+  const raw2 = D.withWords(raw, ck.words), r = D.renameWords(t, cart, ck.words), now = C.build(C.settings(raw2), r.text).days;
+  ok(raw2.words.step === "Session" && raw2.idLetters && raw2.idLetters.step === "D" && raw2.idLetters.group === "W", "cartridge.json keeps the letters its ids were made with: " + JSON.stringify(raw2.idLetters));
+  ok(/^=== SESSION 1 \| Arriving \| Part 1: Beginning \| 2$/m.test(r.text) && /^=== BEFORE DAY 1 \| How this works \| Orientation \| 1$/m.test(r.text) && diff(t, r.text) === was.filter((d) => d.n > 0).length,
+    "each step's heading takes the new words in its own capitals, and nothing else in the file changes");
+  ok(now.length === was.length && now.every((d, i) => d.id === was[i].id && d.folder === was[i].folder && d.version === was[i].version && d.parts === was[i].parts) && now[1].title === "Session 1",
+    "every step keeps its id, folder and version, so no recording moves and nothing needs recording again: " + now.map((d) => d.id).join(","));
+  ok(C.check(C.build(C.settings(raw2), r.text)).err.length === 0, "the renamed cartridge checks out");
+  const back = D.withWords(raw2, { step: "Day", steps: "Days", group: "Week", groups: "Weeks" });
+  ok(!("idLetters" in back), "changing back to words with the same letters needs no kept letters");
+}
+
 /* ---------- part 2: the page ---------- */
 const file = process.argv[2];
 if (!file) { console.log(results.join("\n")); console.log("(give Sacristan.html to run the page too)"); return; }
@@ -178,7 +195,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   // open Sacristy: the cartridge opens on its own page, This cartridge
   $("startBtn").click(); await until(() => S("state.screen") === "director", "director"); await sleep(30);
   ok(!$("newBtn").classList.contains("hidden"), "Home offers + New cartridge");
-  ok(!!doc.querySelector("#dvSheet .olp .olp-phone .ph-tabs") && doc.querySelectorAll("#dvSheet .olp-place").length >= 1 && doc.querySelectorAll("#dvSheet .olp-er").length >= 1, "the cartridge's page opens on This cartridge: the phone beside the path, and the empty shelf as a quiet line");
+  ok(!!doc.querySelector("#dvSheet .olp .olp-phone .ph-tabs") && doc.querySelectorAll("#dvSheet .olp-place").length >= 1 && doc.querySelectorAll("#dvSheet .olp-er").length >= 1, "the cartridge's page opens on This cartridge: the phone beside the path, and an empty place as a quiet line");
   ok(doc.querySelector("#director .trail b").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the cartridge's page is named by the cartridge, and lists every day of it, by week");
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
@@ -442,6 +459,24 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(nw && ns && JSON.parse(text(nw)).words.step === "Session" && S("DATA.title") === "Morning Walks" && S("DAYS.length") === 1, "Start a new cartridge makes its folder in Sources and opens it, one session ready to write");
   ok(doc.querySelector("#dvSheet .piece.editing textarea"), "its first script is open to write");
 
+  // the shelf it sits on, at the top of its page; no empty any-time place on a written cartridge
+  await S("dvGo({ built: true })"); await sleep(30);
+  ok(/On the shelf/.test(($("dvSheet").querySelector(".olp-shelf") || {}).textContent || "") && !byText("#dvSheet .olp-en", /shelf|collection/i),
+    "a written cartridge's page shows the shelf it sits on in the Cartridges list, and no empty shelf place: " + (($("dvSheet").querySelector(".olp-shelf") || {}).textContent || "none"));
+  // the words it uses can change after it's made: Name and pace › Words it uses
+  await S("dvGo({ cartSheet: true })"); await sleep(30);
+  const wordsRow = [...doc.querySelectorAll("#dvSheet .r")].find((r) => /^Words$/.test((r.querySelector(".k") || {}).textContent || ""));
+  ok(wordsRow && /session, sessions/.test(wordsRow.textContent) && !/Fixed once/.test($("dvSheet").textContent), "Words it uses shows the words, with Edit, and no longer says they're fixed");
+  click(wordsRow.querySelector(".e")); await sleep(30);
+  const wi = [...doc.querySelectorAll("#dvSheet .dv-words input")];
+  ok(wi.length === 4 && /Recordings stay where they are/.test($("dvSheet").querySelector(".rbox .ednote").textContent), "its editor has the four words, and says plainly what changing them does");
+  wi[0].value = "Walk"; wi[0].dispatchEvent(new w.Event("input"));
+  ok(wi[1].value === "Walks", "the plural follows the word as it's typed");
+  const wid = S("DAYS.map((d) => d.id).join()");
+  click(byText("#dvSheet .rbox button", /^Save$/)); await settle();
+  const mwc = JSON.parse(text(walk(sources)["Morning Walks/cartridge.json"])), mws = text(walk(sources)["Morning Walks/Source/scripts.txt"]);
+  ok(mwc.words.step === "Walk" && mwc.words.steps === "Walks" && mwc.idLetters && mwc.idLetters.step === "S" && /^=== WALK 1 \|/m.test(mws) && !/SESSION/.test(mws) && S("DAYS.map((d) => d.id).join()") === wid && S("DAYS[0].title") === "Walk 1",
+    "saved: the headings read WALK, ids stay as they were, and the page reads Walk 1: " + S("DAYS.map((d) => d.id + ' ' + d.title).join()"));
   // the long course itself was never touched by any of this
   ok(fs.readFileSync(`${FIX}/course/Source/scripts.txt`, "utf8") === scriptsOf("course"), "the long course's own files are untouched");
   console.log(results.join("\n"));

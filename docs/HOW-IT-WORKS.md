@@ -18,8 +18,13 @@ Sacristan's Home shows each cartridge as a card with its next step. **+ New cart
 words you write, then read aloud (scripts); a book you've already recorded (readings); recordings you already have;
 a training program (workouts). Each kind's files are in `cartridges/README.md`. Opening a cartridge opens its own
 page, the director's view, with the same outline for every kind: This cartridge (what the phone will show, beside every list to work in),
-Name and pace, Pictures; The path, The shelf, The library; Bring in from outside, Help. Code:
+Name and pace, Pictures; The path, The collection, The library; Bring in from outside, Help. Code:
 `audio/studio/outline.js`.
+
+Two words are kept apart. A cartridge's **shelf** is where it's filed in the phone's Cartridges list (Family,
+Stories, Training, Faith or one of your own); it shows as **On the shelf** at the top of every page, with Edit. Its
+**collection** is the recordings a listener can play any time, on their own tab. **Words it uses** (what a step and a
+group are called) can be changed after a cartridge is made, under Name and pace: headings change, ids don't.
 
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
@@ -65,9 +70,9 @@ for byte.
 them is a batch), open Sacristan's Inbox, and File each one: Sacristan copies it into the cartridge's `Recordings/`,
 reads the copy back to check it, saves `cartridge.json`, then copies the original to `Inbox/Filed/`, checks that
 too, and only then takes it out of the Inbox. Nothing is deleted. A recording's title and date come from its file
-name (`2026-12-10 First snow.m4a`), and it goes on the shelf under its year unless you name a section. Such a
+name (`2026-12-10 First snow.m4a`), and it goes in the collection under its year unless you name a section. Such a
 cartridge keeps everything in one file, `cartridge.json` version 2 (see `cartridges/README.md`). It opens on its own
-page, laid out like every cartridge's: Name and pace, The path, The shelf, The library and Recordings. Cartridges of
+page, laid out like every cartridge's: Name and pace, The path, The collection, The library and Recordings. Cartridges of
 scripts, readings and workouts keep their own files and screens.
 
 **A recording's words** can be written down by Sacristan, on the computer: in the Inbox, press **Write down the
@@ -105,7 +110,7 @@ way back fails `test/nav.test.js`.
 **Help, and the maker's checklist.** Every director's view ends its left-hand list with **Help**: how the screen
 works (top bar, list, page), what each place holds, and the common questions, folded and marked Optional. Each place
 itself says one guide line, ending in **More in Help**, then its parts marked Core or Optional. For a cartridge made
-from recordings, Help also holds the **maker's checklist** (Brief › Path › Around each step › Shelf › Check › Finish
+from recordings, Help also holds the **maker's checklist** (Brief › Path › Around each step › Collection › Check › Finish
 and pack, one line lit), and the lit step shows as one small red **Next** line under its place in the list. Code:
 `audio/studio/director-help.js`.
 

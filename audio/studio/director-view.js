@@ -786,8 +786,9 @@ function dvBuiltSheet() {
     : olPhCarts(DATA.title);
   const last = DATA.stages[DATA.stages.length - 1];
   olPage(sh, {
-    kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
+    kind: "Written, then read aloud",
     title: DATA.title, about: OL_KINDS.scripts.page,
+    shelf: { value: CART.shelf || "", save: (v) => dvCartJSON((c) => { if (v) c.shelf = v; else delete c.shelf; }), done: () => dvRender() },
     line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
       (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open.") + courseSummary(),
     phone: { tabs, on: "Today", draw }, verger: dvVerger,
@@ -795,7 +796,6 @@ function dvBuiltSheet() {
       { key: "path", name: "The path", how: daily ? "In order, one a day" : "In order", groups, empty: "Nothing plays in order.",
         adds: last ? [{ text: `+ Add a ${T.step}`, go: () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === last.n).pop()) + 1, group: last }) }] : [],
         open: () => { dv.di = 0; dvGo({}); } },
-      { key: "shelf", name: "The shelf", how: "Any time", groups: null, empty: "Nothing on a shelf. A written cartridge plays in order.", start: null },
       { key: "library", name: W.library === "Library" ? "The library" : W.library, how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.",
         start: { text: "+ Add a page", go: () => dvGo({ lib: "+" }) }, adds: [{ text: "+ Add a page", go: () => dvGo({ lib: "+" }) }], open: () => dvGo({ lib: lib[0].id }) },
     ],
@@ -817,16 +817,18 @@ function dvBuiltSheet() {
         ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]) },
   });
 }
+// A change to cartridge.json alone, saved like any edit (the earlier version kept in Source › Older versions).
+async function dvCartJSON(change) {
+  const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
+  return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
+}
 function dvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", DATA.title)); sh.append(hr);
   const total = DAYS.length, rec = DAYS.filter((d) => d.parts).length;
   sh.append(dvEl("p", "meta", `${total} ${total === 1 ? T.step : T.steps}${rec < total ? ` (${total - rec} to read)` : ""} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups} · ${CART.pace === "daily" ? `one a ${T.step === "day" ? "day" : "day, each opening the morning after the one before"}` : "any pace, all open"}`));
-  const cj = async (change) => {
-    const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
-    return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
-  };
+  const cj = dvCartJSON;
   const s1 = dvSection(sh, "Name and pace", true, "Shown on every phone"), rows = dvRows(s1);
   dvRow(rows, "title", "Name", DATA.title, (b) => dvEditor(b, { value: DATA.title, input: true, note: "Phones keep their place: the cartridge's id stays the same. The next update writes it under the new name.", save: (v) => (v.trim() ? cj((c) => (c.title = v.trim())) : "Give it a name.") }));
   dvRow(rows, "pace", "Pace", CART.pace === "daily" ? `One a ${T.step === "day" ? "day" : "day"}: each opens the morning after the one before` : "Any pace: every one is open", (b) => {
@@ -860,10 +862,49 @@ function dvCartSheet() {
       note: DAYS.some((d) => d.stage === g.n && state.manifests[d.id] && state.manifests[d.id].finished) ? `Its finished ${T.steps} need Finish again, for the new name in their MP3s. Nothing to record again.` : "",
       save: (v) => (v.trim() ? dvSave((t) => { let r = { text: t, follow: DAYS.map((_, i) => i) }; DAYS.forEach((d, i) => { if (d.stage === g.n && d.n !== 0) r = { text: Director.setHeading(r.text, i, { group: `${W.group} ${g.n}: ${v.trim()}` }).text, follow: r.follow }; }); return r; }) : "Give it a name.") }));
   }
-  const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
-  s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
+  const s3 = dvSection(sh, "Words it uses", false, "What the phone and every heading call a step and a group"), wr = dvRows(s3);
+  const libOn = !!(W.library && DISC.library);
+  dvRow(wr, "words", "Words", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (libOn ? ` · ${W.library}` : ""), (b) => dvWordsEditor(b, libOn));
   olTopic(s2, "groups", "Rename the groups that organize your " + T.steps + ".");
-  olTopic(s3, "terms", "The labels chosen when this cartridge was created.");
+  olTopic(s3, "terms", `What it calls a ${T.step} and a ${T.group}. You can change them.`);
+}
+
+// The words, changed: every heading takes them (DAY 5 to WEEK 5) and cartridge.json keeps the letters its ids were made
+// with (Director.withWords), so recordings stay put and phones keep their place. Nothing to record again.
+function dvWordsEditor(b, libOn) {
+  const F = [["step", `One ${T.step}`, "Day"], ["steps", "Several", "Days"], ["group", `One ${T.group}`, "Week"], ["groups", "Several", "Weeks"]]
+    .concat(libOn ? [["library", "The library's tab", "Library"]] : []);
+  const grid = dvEl("div", "dv-words"), ins = {};
+  for (const [k, label, ph] of F) {
+    const l = dvEl("label", "", label), i = dvEl("input", "dv-input"); i.value = W[k] || ""; i.placeholder = ph; i.maxLength = 30;
+    l.append(i); grid.append(l); ins[k] = i;
+  }
+  const fin = DAYS.some((d) => state.manifests[d.id] && state.manifests[d.id].finished);
+  const says = dvEl("div", "ednote"), err = dvEl("div", "ederr hidden");
+  const paint = () => {
+    const st = ins.step.value.trim() || W.step, gp = ins.group.value.trim() || W.group, n = (DAYS.find((d) => d.n > 0) || { n: 1 }).n;
+    says.textContent = `The phone and the headings change: ${W.step} ${n} reads ${st} ${n}, ${W.group} 1 reads ${gp} 1. One ${T.step} and one ${T.group} are one word each. ` +
+      "Recordings stay where they are and phones keep their place." + (fin ? ` Finished ${T.steps} need Finish again, for the new words in their MP3s. Nothing to record again.` : "");
+  };
+  const auto = (one, many) => ins[one].addEventListener("input", () => { if (!ins[many].dataset.typed) ins[many].value = ins[one].value.trim() ? ins[one].value.trim() + "s" : ""; paint(); });
+  auto("step", "steps"); auto("group", "groups");
+  for (const k of ["steps", "groups"]) ins[k].addEventListener("input", () => (ins[k].dataset.typed = "1"));
+  const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const fail = (why) => { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; };
+  ok.onclick = async () => {
+    const c = Director.wordsCheck(Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])));
+    if (c.why) return fail(c.why);
+    ok.disabled = true; ok.textContent = "Saving…";
+    const raw = JSON.parse(await dvText("cartridge.json"));
+    const why = await dvSave((t, cart) => Director.renameWords(t, cart, c.words), { "cartridge.json": JSON.stringify(Director.withWords(raw, c.words), null, 2) + "\n" });
+    if (why) return fail(why);
+    dv.edit = null; dvRender();
+  };
+  no.onclick = () => { dv.edit = null; dvRender(); };
+  for (const i of Object.values(ins)) i.addEventListener("keydown", (e) => { if (e.key === "Enter") ok.onclick(); if (e.key === "Escape") no.onclick(); });
+  row.append(ok, no); paint();
+  b.append(grid, says, err, row);
+  setTimeout(() => ins.step.focus(), 0);
 }
 
 /* ---------- bringing in a script edited elsewhere ---------- */

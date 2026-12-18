@@ -192,7 +192,7 @@ const Producer = (() => {
       "",
       "Rules:",
       "- Use each id exactly once, in a section, in unsure or in leave_out. Use only the ids listed. Order items as they should be heard.",
-      "- view: timeline for things that belong to dates, chapters for a book or numbered parts, series for a guided order, browse for a collection to dip into. browse true keeps a shelf to browse beside a guided order.",
+      "- view: timeline for things that belong to dates, chapters for a book or numbered parts, series for a guided order, browse for a collection to dip into. browse true keeps a collection to browse beside a guided order.",
       "- Titles: short and plain, at most 80 characters, from what the name or words say. Keep a good title the name already has.",
       "- Never invent a name, a person, a place, a speaker or a date that the material doesn't state. If a date or who is speaking is unclear, leave the date empty or put the recording in unsure and say why.",
       "- Section titles: plain words a family member would use. No more sections than help.",

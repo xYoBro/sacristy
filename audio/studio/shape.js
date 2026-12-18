@@ -5,7 +5,7 @@
 
      CARTRIDGE Home life                    its name
      SHELF Family
-     BRIEF The kids | To hear our family as it was | An open shelf, by year
+     BRIEF The kids | To hear our family as it was | An open collection, by year
      PACE free                              free or daily
      MOVING anywhere                        anywhere, shelf or nowhere
      WORDS Evening | Evenings | Week | Recordings | Library
@@ -16,7 +16,7 @@
      AIM …   READ …   ASK …   CARRY …   LINK <library page>
      PAGE Reading | 3 lines                 a page of the step; TEXT lines, MOVE <name> | <line>
 
-     DOOR Selections | reading | readings   two or more ways into a big shelf
+     DOOR Selections | reading | readings   two or more ways into a big collection
      SECTION 2026 | Selections
      ITEM First snow | r-0003 | 2026-12-10 | a note
      START HERE First snow
@@ -83,36 +83,36 @@ const Shape = (() => {
   function prompt(c, recs) {
     const n = (recs || []).length, has = (c.steps || []).length || ((c.collection && c.collection.sections) || []).some((s) => (s.items || []).length);
     let s = "I'm making a cartridge for a phone player called Verger: one thing a listener opens and is walked through, like a course, a book, " +
-      "or a shelf of family recordings. Its recordings are already made and filed. Please set out its shape: its name and brief, how it's gone " +
+      "or a collection of family recordings. Its recordings are already made and filed. Please set out its shape: its name and brief, how it's gone " +
       "through, and where each recording goes, each with a plain title.\n\n";
     s += "How a cartridge works\n" +
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
-      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can have two or more ways in (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
+      "- The collection: sections of items that play any time, on their own tab, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big collection can have two or more ways in (say, chosen ones and everything). On the phone a long collection (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
       "- The library: pages to come back to, like a poem, the rules of a game or a how-to.\n" +
-      "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
+      "- A cartridge can be a collection alone, a path alone, or a path with a collection beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +
-      "- Archive: a shelf alone, in sections by year or occasion, each item a date and a title. Family recordings, game nights.\n" +
+      "- Archive: a collection alone, in sections by year or occasion, each item a date and a title. Family recordings, game nights.\n" +
       "- Series: pace free, a step per talk or session in order, an aim and a question or two afterwards. Talks, a class, a campaign heard in order.\n" +
       "- Book: pace free, parts as groups, a step per chapter, little around each.\n" +
       "- Daily course: pace daily, parts as stages, a recording a day, questions afterwards, a line to carry, library pages.\n" +
-      "- Path and shelf: a short path through the best ones, and every recording on the shelf.\n" +
+      "- Path and collection: a short path through the best ones, and every recording in the collection.\n" +
       "Simpler is better: add a path, pages or questions only where the recordings call for them, and don't invent facts their words don't show.\n\n";
-    s += "The cartridge now\n" + asLines(c).join("\n") + "\n" + (has ? "" : "(Nothing on the path or the shelf yet.)\n");
+    s += "The cartridge now\n" + asLines(c).join("\n") + "\n" + (has ? "" : "(Nothing on the path or in the collection yet.)\n");
     s += `\nThe recordings (${n}), each by its id\n`;
     for (const r of recs || []) {
       s += `RECORDING ${r.id} | ${r.date || "no date"}${r.seconds ? ` | ${len(r.seconds)}` : ""} | ${r.title}\n`;
       s += r.words ? `  Its opening words (names may be spelled wrong): ${clean(r.words)}\n` : "  No words written down: go by its title and date.\n";
     }
-    s += "\nHow to answer\nAnswer with only these lines, in plain text, nothing else. Your answer sets out the whole path and the whole shelf, so include every step and item that should stay. Name recordings by their ids, exactly as above.\n\n" +
-      "CARTRIDGE <its name>\nSHELF <the shelf it sits on: keep the one above, or a word or two like Family, Stories or Training>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
-      "PACE <free or daily>\nMOVING <anywhere, shelf or nowhere> (whether the listener can skip around in a recording: anywhere, only on the shelf, or nowhere)\n" +
-      "WORDS <one step> | <several steps> | <one part> | <the shelf's tab> | <the library's tab> (like Session | Sessions | Campaign | Recordings | Library)\n" +
+    s += "\nHow to answer\nAnswer with only these lines, in plain text, nothing else. Your answer sets out the whole path and the whole collection, so include every step and item that should stay. Name recordings by their ids, exactly as above.\n\n" +
+      "CARTRIDGE <its name>\nSHELF <the shelf it sits on in the phone's Cartridges list: keep the one above, or a word or two like Family, Stories or Training>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
+      "PACE <free or daily>\nMOVING <anywhere, shelf or nowhere> (whether the listener can skip around in a recording: anywhere, only in the collection, or nowhere)\n" +
+      "WORDS <one step> | <several steps> | <one part> | <the collection's tab> | <the library's tab> (like Session | Sessions | Campaign | Recordings | Library)\n" +
       "END <a line for when every step is done> | <a line under it> (only with a path)\n\n" +
-      "The path (leave it out for a shelf alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
+      "The path (leave it out for a collection alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
       "AIM <one or two sentences>\nREAD <a line shown on the step> (repeat for more)\nPAGE <title> | <a few words shown beside it>\nTEXT <a line of that page> (repeat)\n" +
       "MOVE <name> | <one line> (a guided move through that page; repeat)\nASK <a question afterwards> (repeat)\nCARRY <the line to sit with until tomorrow> (pace daily only)\nLINK <a library page's title>\n\n" +
-      "The shelf (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
+      "The collection (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
       "ITEM <title> | <recording ids> | <date like 2026-12-10, 2026-12, 2026 or none> | <a short note, or leave this out>\nSTART HERE <an item's title>\n\n" +
       "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a text to learn by heart)\n\n" +
       "To correct a recording's own title (optional):\nNAME <recording id> | <title>\n\n" +
@@ -209,7 +209,7 @@ const Shape = (() => {
       if (filled.length) changes.push(`Brief: ${filled.length === 3 ? "written" : `its ${filled.map((x) => ({ for: "who it's for", why: "why", way: "way through" }[x])).join(" and ")} filled in`}: for ${b.for || "?"}; ${b.why || "?"}; ${b.way || "?"}.`);
     }
     if (T.PACE != null) { const p = PACES[key(T.PACE)]; if (!p) problems.push(`PACE can be free or daily, not “${T.PACE}”.`); else if (p !== (c.pace || "free")) { n.pace = p; changes.push(p === "daily" ? "Pace: one a day, each opening the morning after the one before." : "Pace: any pace, every one open."); } }
-    if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only on the shelf", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }
+    if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only in the collection", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }
     if (T.WORDS != null) {
       const [a, b, g, sh, lb] = bars(T.WORDS), w0 = c.words || {}, cl = (x, d) => clean(x) || d;
       const w = Object.assign({}, w0, { step: cl(a, w0.step || "Step") }); w.steps = cl(b, Wh.plural(w.step)); w.group = cl(g, w0.group || "Part"); w.groups = Wh.plural(w.group); w.library = cl(lb, w0.library || "Library");
@@ -281,7 +281,7 @@ const Shape = (() => {
       if (gone.length) warnings.push(`${gone.length === 1 ? `${gone[0].title} isn't` : `${gone.length} ${(n.words.steps || "steps").toLowerCase()} aren't`} in the answer, so ${gone.length === 1 ? "it's" : "they're"} taken off the path. If the cartridge is already on a phone, the place in ${gone.length === 1 ? "it" : "them"} is dropped.`);
     } else {
       n.steps = []; n.groups = [];
-      changes.push("No path: the answer makes it a shelf alone.");
+      changes.push("No path: the answer makes it a collection alone.");
       warnings.push(`The path's ${old.steps.length} ${old.steps.length === 1 ? "step is" : "steps are"} taken off. If the cartridge is already on a phone, the place in ${old.steps.length === 1 ? "it" : "them"} is dropped.`);
     }
 
@@ -289,7 +289,7 @@ const Shape = (() => {
     const shelfGiven = A.sections.length > 0, hadShelf = old.items.length > 0;
     if (shelfGiven || !hadShelf) {
       const doors = A.doors.filter((d) => clean(d.title)).map((d, i) => { const o = old.doors.find((x) => key(x.title) === key(d.title)); return { id: o ? o.id : `d-${i + 1}-${Wh.idFor(d.title)}`.slice(0, 30), title: clean(d.title), item: clean(d.item) || "item", items: clean(d.items) || Wh.plural(clean(d.item) || "item") }; });
-      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the shelf).");
+      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the collection).");
       const useDoors = doors.length > 1 ? doors : [], doorId = new Map(useDoors.map((d) => [key(d.title), d.id]));
       const sections = [], titles = new Set();
       for (const a of A.sections) {
@@ -300,7 +300,7 @@ const Shape = (() => {
         const s = { title: t, items: [] };
         if (a.door) { const d = doorId.get(key(a.door)); if (d) s.door = d; else if (useDoors.length) warnings.push(`${t} names the way in “${a.door}”, which isn't one, so it goes under the first.`); }
         for (const x of a.items) {
-          if (!clean(x.title)) { problems.push(`An item in ${t || "the shelf"} needs a title.`); continue; }
+          if (!clean(x.title)) { problems.push(`An item in ${t || "the collection"} needs a title.`); continue; }
           const tracks = ids(x.plays, x.title);
           if (!tracks.length) { problems.push(`${x.title} plays nothing: give it a recording's id.`); continue; }
           const o = match(old.items, { title: x.title, tracks }, true), it = o ? copy(o) : { id: Wh.newId(n, "i") };
@@ -324,13 +324,13 @@ const Shape = (() => {
       n.collection = Object.assign({ word: "Recordings", title: "", unit: "recording", units: "recordings" }, n.collection, { doors: useDoors.filter((d) => kept.some((s) => (s.door || useDoors[0].id) === d.id)), sections: kept });
       if (n.collection.doors.length < 2) { n.collection.doors = []; for (const s of kept) delete s.door; }
       const items = kept.reduce((a, s) => a + s.items.length, 0);
-      if (items) changes.push(`The shelf: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, under ${n.collection.doors.length} ways in (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
+      if (items) changes.push(`The collection: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, under ${n.collection.doors.length} ways in (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
       const goneI = old.items.filter((it) => !used.has(it.id));
-      if (goneI.length) warnings.push(`${goneI.length === 1 ? `${goneI[0].title} isn't` : `${goneI.length} shelf items aren't`} in the answer, so ${goneI.length === 1 ? "it comes" : "they come"} off the shelf. If the cartridge is already on a phone, the place in ${goneI.length === 1 ? "it" : "them"} is dropped.`);
+      if (goneI.length) warnings.push(`${goneI.length === 1 ? `${goneI[0].title} isn't` : `${goneI.length} collection items aren't`} in the answer, so ${goneI.length === 1 ? "it comes" : "they come"} out of the collection. If the cartridge is already on a phone, the place in ${goneI.length === 1 ? "it" : "them"} is dropped.`);
     } else {
       n.collection = Object.assign({}, n.collection, { doors: [], sections: [] });
-      changes.push("No shelf: the answer makes it a path alone.");
-      warnings.push(`The shelf's ${old.items.length} ${old.items.length === 1 ? "item comes" : "items come"} off. If the cartridge is already on a phone, the place in ${old.items.length === 1 ? "it" : "them"} is dropped.`);
+      changes.push("No collection: the answer makes it a path alone.");
+      warnings.push(`The collection's ${old.items.length} ${old.items.length === 1 ? "item comes" : "items come"} off. If the cartridge is already on a phone, the place in ${old.items.length === 1 ? "it" : "them"} is dropped.`);
     }
 
     /* recordings' own titles */
@@ -341,7 +341,7 @@ const Shape = (() => {
       changes.push(`${r.title} is renamed ${t}. Its title is in its MP3, so it's finished again.`); r.title = t;
     }
     if (skipped) warnings.push(`${skipped} ${skipped === 1 ? "line that isn't" : "lines that aren't"} part of the shape ${skipped === 1 ? "was" : "were"} skipped.`);
-    if (n.pace === "daily" && !(n.steps || []).length) warnings.push("Pace one a day locks the path, but there's no path: it changes nothing on a shelf alone.");
+    if (n.pace === "daily" && !(n.steps || []).length) warnings.push("Pace one a day locks the path, but there's no path: it changes nothing on a collection alone.");
     const chk = Wh.check(n);
     problems.push(...chk.errors);
     for (const w of chk.warnings) if (!warnings.includes(w)) warnings.push(w);
@@ -358,15 +358,15 @@ const Shape = (() => {
     const L = [
       { key: "brief", label: "Brief", place: "what", done: !!(clean(b.for) && clean(b.why) && clean(b.way)),
         says: "Who it's for, why they'd open it, and the way through. Sorting goes by it, so later recordings land in the right cartridge.",
-        ex: "For the kids · to hear our family as it was · an open shelf, by year." },
-      { key: "path", label: "Path", place: "path", done: steps.length > 0 || items.length > 0, note: steps.length ? `${steps.length} ${steps.length === 1 ? (w.step || "step").toLowerCase() : (w.steps || "steps").toLowerCase()}` : items.length ? "none: a shelf alone" : "",
-        says: "Steps heard in order, at any pace or one a day. Leave it empty for a shelf alone.",
+        ex: "For the kids · to hear our family as it was · an open collection, by year." },
+      { key: "path", label: "Path", place: "path", done: steps.length > 0 || items.length > 0, note: steps.length ? `${steps.length} ${steps.length === 1 ? (w.step || "step").toLowerCase() : (w.steps || "steps").toLowerCase()}` : items.length ? "none: a collection alone" : "",
+        says: "Steps heard in order, at any pace or one a day. Leave it empty for a collection alone.",
         ex: "Session 1: Arrival, Session 2: The derelict, in order." },
       { key: "around", label: "Around each step", place: "path", done: !noAim.length, note: steps.length ? (noAim.length ? `${noAim.length} without an aim` : "each has an aim") : "no steps",
         says: "An aim on every step; words to read, pages, questions afterwards or a line to carry where they help.",
         ex: "Aim: Hear how the campaign began. Afterwards: Who would you have trusted?" },
-      { key: "shelf", label: "Shelf", place: unplaced.length ? "recordings" : "shelf", done: recs.length > 0 && !unplaced.length, note: !recs.length ? "nothing filed yet" : unplaced.length ? `${unplaced.length} ${unplaced.length === 1 ? "recording has" : "recordings have"} no place` : "every recording has a place",
-        says: "Every recording on the path or the shelf. The first item of the first section is Start here.",
+      { key: "shelf", label: "Collection", place: unplaced.length ? "recordings" : "shelf", done: recs.length > 0 && !unplaced.length, note: !recs.length ? "nothing filed yet" : unplaced.length ? `${unplaced.length} ${unplaced.length === 1 ? "recording has" : "recordings have"} no place` : "every recording has a place",
+        says: "Every recording on the path or in the collection. The first item of the first section is Start here.",
         ex: "2026 › First snow (Start here), Carols at Grandma's." },
       { key: "check", label: "Check", place: "what", done: recs.length > 0 && !chk.errors.length, note: chk.errors.length ? chk.errors[0] : "",
         says: "Nothing that would stop it being packed.", ex: "" },

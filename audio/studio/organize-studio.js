@@ -166,7 +166,7 @@ function orAsk(box) {
   sel.value = OR.carts.some(({ h }) => h.name === OR.target) ? OR.target : "__new"; OR.target = sel.value;
   sel.onchange = () => { OR.target = sel.value; shelfRow.classList.toggle("hidden", OR.target !== "__new"); orSave(); };
   where.append(sel); card.append(where);
-  const shelfRow = orEl("label", "or-f"); shelfRow.append(orEl("span", "", "Shelf in Verger"));
+  const shelfRow = orEl("label", "or-f"); shelfRow.append(orEl("span", "", "Shelf on the phone"));
   const sh = document.createElement("select"); for (const s of Whole.SHELVES) sh.append(new Option(s, s)); sh.value = OR.shelf; sh.onchange = () => { OR.shelf = sh.value; orSave(); };
   shelfRow.append(sh); shelfRow.classList.toggle("hidden", OR.target !== "__new"); card.append(shelfRow);
   box.append(card);

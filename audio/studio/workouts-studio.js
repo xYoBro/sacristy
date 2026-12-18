@@ -77,17 +77,9 @@ function wkDaysPaint(r) {
   card.append(olPlace({ key: "path", name: "The path", how: `In order, one a ${T.step}`, groups, adds: [{ text: "Edit the workouts", go: wkOpenEdit }] }));
   main.append(card, wkShelfRow()); grid.append(side, main); box.append(grid);
 }
-// Which shelf it sits on among the cartridges on a phone: the one shelf box every kind has (outline.js olShelfPick).
-function wkShelfRow(editing) {
-  const r = dvEl("div", "olp-shelf");
-  r.append(dvEl("span", "k", "On the shelf"));
-  if (!editing) {
-    r.append(WK.cart.shelf ? dvEl("b", "", WK.cart.shelf) : dvEl("span", "none", "None"));
-    const e = dvEl("a", "e", WK.cart.shelf ? "Edit" : "Add"); e.onclick = () => r.replaceWith(wkShelfRow(true)); r.append(e);
-    return r;
-  }
-  const b = dvEl("div", "rbox"); r.append(b);
-  olShelfEditor(b, WK.cart.shelf || "", async (name) => {
+// Which shelf it sits on among the cartridges on a phone: the one shelf row every kind has (outline.js olShelfRow).
+function wkShelfRow() {
+  return olShelfRow({ value: WK.cart.shelf || "", done: () => showWorkouts(), save: async (name) => {
     try {
       const cj = await readJSON("cartridge.json", null); if (!cj) return "Couldn't read cartridge.json.";
       if (name) cj.shelf = name; else delete cj.shelf;
@@ -95,8 +87,7 @@ function wkShelfRow(editing) {
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
       toast("Saved. Pack for Verger to send it to the phones.");
     } catch (e) { return `Couldn't save: ${e.message || e}`; }
-  }, () => showWorkouts());
-  return r;
+  } });
 }
 // Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
 async function wkPageFiles() {

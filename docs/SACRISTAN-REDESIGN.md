@@ -61,7 +61,7 @@ domain and CC0. Without a key, the copy-and-paste way and choosing by hand sit r
 
 ## Plainer words elsewhere
 
-- The shelf's "doors" are now **ways in**, edited as labeled fields instead of a pipe-separated line.
+- The collection's "doors" are now **ways in**, edited as labeled fields instead of a pipe-separated line.
 - The microphone step no longer assumes a podcast mic ("Pick the microphone you'll read into").
 - Home's first line says what Verger is: "the listening app for phones".
 - The shape prompt that goes to an LLM speaks of "ways in", keeping DOOR only as its keyword.

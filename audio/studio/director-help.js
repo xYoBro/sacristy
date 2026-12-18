@@ -28,7 +28,7 @@ const HP_SCREEN = {
 // The five places of a one-file cartridge: what each holds beyond its one line. [key, facts]
 const HP_PLACES = {
   what: ["The brief is for you only, never on a phone. Sorting goes by it, so later recordings land in the right cartridge.",
-    "Words it uses: what the phone calls a step, a part, the shelf's tab and the library's tab.",
+    "Words it uses: what the phone calls a step, a part, the collection's tab and the library's tab. On a written cartridge they can be changed later too, under Name and pace › Words it uses: the headings follow, and nothing needs recording again.",
     "In each MP3 (Optional): who recorded it and the cartridge's short code."],
   path: ["Each step plays one or more recordings, or shows a Done button.",
     "Around a step: an aim, words to read, pages, questions afterwards and, one a day, a line to sit with.",
@@ -36,12 +36,12 @@ const HP_PLACES = {
   shelf: ["Sections group the items under a heading, like a year or a campaign. You make them, and the phone shows their headings.",
     "Start here is the first item of the first section. Move another to the top to change it.",
     "A recording filed from the Inbox lands here, in a section for its year.",
-    "Folding needs nothing set. A shelf with more than 12 items in two or more sections folds on the phone: each section is one row with how many it holds, opened with a tap. A shorter shelf shows every item.",
-    "Ways in (Optional): a switch at the top of a big shelf between two or more ways in, like Birthdays and Every year. Each section belongs to one way in, and a shelf with ways in always folds. Add them only when one shelf needs two ways in."],
+    "Folding needs nothing set. A collection with more than 12 items in two or more sections folds on the phone: each section is one row with how many it holds, opened with a tap. A shorter collection shows every item.",
+    "Ways in (Optional): a switch at the top of a big collection between two or more ways in, like Birthdays and Every year. Each section belongs to one way in, and a collection with ways in always folds. Add them only when one collection needs two ways in."],
   library: ["A page can show First letters, a switch for learning a poem or a passage by heart.",
     "A step on the path can point to a library page."],
   recordings: ["Copied in from the Inbox, and never changed or removed here.",
-    "A recording on neither the path nor the shelf isn't packed. Put it on the shelf places it in its year."],
+    "A recording on neither the path nor the collection isn't packed. Put it in the collection places it in its year."],
 };
 
 // Answers. [question, answer, kinds it applies to]
@@ -51,12 +51,13 @@ const HP_FAQ = [
   ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
-  ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
-  ["What's the difference between a section, a fold and a way in?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A way in is one side of a switch at the top of the shelf, like Selections and Every book; you add ways in only when one shelf needs two. Sections group, folds keep a long shelf to about one screen, ways in choose where to start.", "whole scripts readings"],
-  ["How do I make a new shelf for the phone's Cartridges list?", "Press Edit beside Shelf on this cartridge's page, choose New shelf…, and type its name. It's offered on every other cartridge from then on, and goes away when nothing sits on it. Most cartridges fit Family, Stories, Training or Faith, and a phone reads best with a few shelves.", "whole scripts readings"],
+  ["What's the difference between the path and the collection?", "The path is heard in order, and can open one a day. The collection plays any time, in any order, on its own tab, and is never locked. A cartridge can have either or both.", "whole"],
+  ["What's the difference between a shelf and a collection?", "A shelf is where a cartridge sits in the phone's Cartridges list, like Family or Faith: it's shown at the top of the cartridge's page, with Edit beside it. A collection is inside a cartridge: what plays any time, on its own tab.", "whole scripts readings"],
+  ["What's the difference between a section, a fold and a way in?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long collection: each section one row with how many it holds, opened with a tap. Verger folds by itself once a collection has more than 12 items in two or more sections. A way in is one side of a switch at the top of the collection, like Selections and Every book; you add ways in only when one collection needs two. Sections group, folds keep a long collection to about one screen, ways in choose where to start.", "whole scripts readings"],
+  ["How do I make a new shelf for the phone's Cartridges list?", "Press Edit beside On the shelf, at the top of this cartridge's page, choose New shelf…, and type its name. It's offered on every other cartridge from then on, and goes away when nothing sits on it. Most cartridges fit Family, Stories, Training or Faith, and a phone reads best with a few shelves.", "whole scripts readings"],
   ["Where do odd or bonus recordings go?", "Into the Inbox, inside Studio in your Sacristy folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
-  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
-  ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
+  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the collection only takes it out of the collection; it stays in Recordings.", "whole"],
+  ["Why isn't a recording on the phone?", "It's on neither the path nor in the collection, so it isn't packed. Open Recordings, press Put it in the collection, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
   ["What gets a picture?", "Each book of a recorded book, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
   ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any one and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "whole scripts readings"],

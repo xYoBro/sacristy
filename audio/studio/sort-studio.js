@@ -17,7 +17,7 @@ async function soCarts(lib) {
     let c = null; try { c = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); } catch (e) { continue; }
     if (!Whole.is(c)) { out.push({ title: c.title || h.name, made: "other" }); continue; }
     const steps = (c.steps || []).length, w = c.words || {}, secs = (c.collection && c.collection.sections) || [];
-    const way = steps ? `${c.pace === "daily" ? "one a day" : "at their own pace"}, in order (${steps} ${steps === 1 ? w.step || "step" : w.steps || "steps"})${secs.length ? ", with a shelf beside it" : ""}` : "an open shelf, any order";
+    const way = steps ? `${c.pace === "daily" ? "one a day" : "at their own pace"}, in order (${steps} ${steps === 1 ? w.step || "step" : w.steps || "steps"})${secs.length ? ", with a collection beside it" : ""}` : "an open collection, any order";
     out.push({ title: c.title, made: "recordings", shelf: c.shelf, brief: c.brief, way, h, c, sections: secs.map((s) => ({ title: s.title, latest: (s.items || []).slice(0, 3).map((i) => i.title) })) });
   }
   return out;

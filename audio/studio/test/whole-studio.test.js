@@ -183,7 +183,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(/^0 of 3 recordings finished/.test($("dvState").textContent) && $("dvState").querySelector("button.primary").textContent === "Finish and pack", "its page, with Finish and pack on top: " + $("dvState").textContent);
   $("dvState").querySelector("button.primary").click();
   await until(() => S("state.screen") === "whole", "its Finish page");
-  ok($("whTitle").textContent === "Home life" && /3 recordings, 3 on the shelf/.test($("whSub").textContent), "Finish runs on its own page: " + $("whSub").textContent);
+  ok($("whTitle").textContent === "Home life" && /3 recordings, 3 in the collection/.test($("whSub").textContent), "Finish runs on its own page: " + $("whSub").textContent);
   await until(() => !S("WH.running") && !$("whRes").classList.contains("hidden"), "finish and pack");
   ok(/Home life is ready: Cartridges › Home life\.verger\.zip/.test($("whRes").textContent) && /AirDrop/.test($("whRes").textContent), "says where it is and what's next: " + $("whRes").textContent);
   ok(/3 of 3/.test($("whBig").textContent) && $("whGo").textContent === "Pack again", "all finished");
@@ -209,7 +209,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const row = (n) => [...doc.querySelectorAll("#dvRail .srow")].find((r) => { const t = r.querySelector(".th"); return t && t.textContent.split(" · ")[0] === n; });
   $("whDirector").click();
   await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow").length === 9, "director");
-  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "This cartridge|Name and pace|Pictures|The path · in order|The shelf · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
+  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "This cartridge|Name and pace|Pictures|The path · in order|The collection · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
   ok(!!$("dvSheet").querySelector(".olp-grid .olp-phone") && $("dvSheet").querySelectorAll(".olp-place, .olp-er").length === 3, "it opens on this cartridge: the phone beside the path, the shelf and the library");
   await until(() => /in the cartridge/.test($("dvState").textContent), "state");
   ok(/^✓/.test($("dvState").textContent), "it says the phone's copy is up to date: " + $("dvState").textContent);
@@ -241,11 +241,11 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(S('Whole.check(JSON.parse(' + JSON.stringify(JSON.stringify(JSON.parse(txt(home, "cartridge.json")))) + ')).warnings.every((w) => !/shelf “/.test(w))'), "a shelf of one's own is no warning");
   row("Recordings").click();
   ok(/2026-12-10/.test($("dvSheet").textContent) && /First snow/.test($("dvSheet").textContent) && /Carols/.test($("dvSheet").textContent), "Recordings lists every one with its date");
-  row("The shelf").click();
-  ok(/Christmas 2025/.test($("dvSheet").textContent) && /Morning/.test($("dvSheet").textContent), "The shelf shows its sections and items");
+  row("The collection").click();
+  ok(/Christmas 2025/.test($("dvSheet").textContent) && /Morning/.test($("dvSheet").textContent), "The collection shows its sections and items");
   ok(doc.querySelectorAll("#dvSheet .tag.start").length === 1 && doc.querySelector("#dvSheet .tag.start").closest(".v").querySelector("b").textContent === S("WH.cart.collection.sections.find((x) => x.items.length).items[0].title"), "Start here is a small tag on the first item of the first section");
   row("The path").click();
-  ok(/shelf alone/.test($("dvSheet").textContent), "an empty path says the cartridge is a shelf alone");
+  ok(/collection alone/.test($("dvSheet").textContent), "an empty path says the cartridge is a collection alone");
   const tc = JSON.parse(txt(home, "cartridge.json")); tc.title = "";
   ok(S(`Whole.check(${JSON.stringify(tc)}).errors.length`) > 0, "a change that would break it is refused by the check");
   // one voice per place: its name, one guide line with More in Help, its parts; nothing else strewn about

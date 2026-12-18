@@ -95,13 +95,13 @@ const bad = Shape.check("STEP One | r-0099\nPACE weekly\nSECTION 2026\nITEM Empt
 ok(!bad.next && bad.problems.some((x) => /r-0099/.test(x)) && bad.problems.some((x) => /weekly/.test(x)) && bad.problems.some((x) => /Empty plays nothing/.test(x)), "unknown recordings, a wrong pace and an item with nothing are refused, in words");
 ok(!Shape.check("Sounds great, here you go!", c).next, "an answer with none of the lines is refused");
 const gone = Shape.check("SECTION 2026\nITEM Bug Hunt one | r-0001", c);
-ok(gone.next && gone.warnings.some((w) => /3 shelf items aren't in the answer/.test(w)) && gone.warnings.some((w) => /aren't on the path or the shelf/.test(w)), "taking items off says so, and that recordings are left without a place");
+ok(gone.next && gone.warnings.some((w) => /3 collection items aren't in the answer/.test(w)) && gone.warnings.some((w) => /aren't on the path or in the collection/.test(w)), "taking items off says so, and that recordings are left without a place");
 const shelfOnly = Shape.check("STEP A | r-0001", n);
-ok(shelfOnly.next && !shelfOnly.next.collection.sections.length && shelfOnly.warnings.some((w) => /shelf's 3 items come off/.test(w)), "leaving the shelf out makes a path alone, and says what comes off");
+ok(shelfOnly.next && !shelfOnly.next.collection.sections.length && shelfOnly.warnings.some((w) => /collection's 3 items come off/.test(w)), "leaving the shelf out makes a path alone, and says what comes off");
 
 /* the checklist */
 let L = Shape.checklist(Whole.blank({ title: "New one" }), false);
-ok(L.map((x) => x.label).join(" › ") === "Brief › Path › Around each step › Shelf › Check › Finish and pack" && L[0].lit && L.filter((x) => x.lit).length === 1, "six lines, one lit: the brief first");
+ok(L.map((x) => x.label).join(" › ") === "Brief › Path › Around each step › Collection › Check › Finish and pack" && L[0].lit && L.filter((x) => x.lit).length === 1, "six lines, one lit: the brief first");
 L = Shape.checklist(n, false);
 ok(L.find((x) => x.lit).key === "around" && /without an aim/.test(L[2].note), "with the brief written and a path, the next lit line is the steps without an aim");
 const n3 = JSON.parse(JSON.stringify(n)); for (const s of n3.steps) s.aim = s.aim || "An aim.";
@@ -110,7 +110,7 @@ ok(L.find((x) => x.lit).key === "pack", "everything set out: Finish and pack is 
 ok(Shape.checklist(n3, true).every((x) => x.done && !x.lit), "packed: every line done");
 const shelf = Whole.file(Object.assign(Whole.blank({ title: "Home" }), { brief: { for: "a", why: "b", way: "c" } }), { title: "Snow", date: "2026-12-10" }).cart;
 L = Shape.checklist(shelf, false);
-ok(L[1].done && /shelf alone/.test(L[1].note) && L[2].done, "a shelf alone needs no path and nothing around steps");
+ok(L[1].done && /collection alone/.test(L[1].note) && L[2].done, "a shelf alone needs no path and nothing around steps");
 
 console.log(results.join("\n"));
 console.log(`\n${results.filter((x) => x.startsWith("PASS")).length}/${results.length} passed`);

@@ -2,7 +2,7 @@
    Opening a cartridge opens its page. Every kind (a course of scripts, a reading plan, a one-file cartridge) lays the
    page out the same way, in the order the phone shows it:
      This cartridge · Name and pace · Pictures
-     The path (in order) · The shelf (any time) · The library (pages)
+     The path (in order) · The collection (any time) · The library (pages)
      Bring in from outside · Help
    A kind shows only the parts it has. The top bar holds the one next step (olBar), and what it says is kept for the
    cartridge's card on Home (olKeep), so Home can say where each cartridge stands without opening it. */
@@ -70,6 +70,7 @@ function olPage(sh, m) {
   pg.append(dvEl("div", "eyebrow", m.kind), dvEl("h1", "", m.title));
   if (m.line) pg.append(dvEl("p", "meta", m.line));
   if (m.about) pg.append(dvEl("p", "olp-about", m.about));
+  if (m.shelf) pg.append(olShelfRow(m.shelf));
   const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
   // the phone: what a listener sees, from what's here now; a tab pressed shows that screen
   const ph = dvEl("div", "phone olp-phone"), at = { tab: m.phone.on };
@@ -312,6 +313,22 @@ function olShelfPick(value, { none = true } = {}) {
   box.append(sel, inp, hint); paint();
   return box;
 }
+/* Which shelf a cartridge sits on in the phone's Cartridges list (Family, Faith…), at the top of its page with Edit beside
+   it. Only this is called a shelf: the any-time list inside a cartridge is its collection. s = { value, save(name) -> why
+   or "", done() }: done redraws the page. */
+function olShelfRow(s, editing) {
+  const r = dvEl("div", "olp-shelf");
+  r.append(dvEl("span", "k", "On the shelf"));
+  if (!editing) {
+    r.append(s.value ? dvEl("b", "", s.value) : dvEl("span", "none", "None"), dvEl("span", "w", "in the phone's Cartridges list"));
+    const e = dvEl("a", "e", s.value ? "Edit" : "Add"); e.tabIndex = 0; e.onclick = () => r.replaceWith(olShelfRow(s, true));
+    e.onkeydown = (ev) => { if (ev.key === "Enter") e.onclick(); }; r.append(e);
+    return r;
+  }
+  const b = dvEl("div", "rbox"); r.append(b);
+  olShelfEditor(b, s.value, s.save, (cancel) => (cancel ? r.replaceWith(olShelfRow(s)) : s.done()));
+  return r;
+}
 // A shelf just given to a cartridge is offered on the next page too, before Home reads them again.
 function olShelfUsed(name) { if (name && !OL_INUSE.some((x) => olShelfKey(x) === olShelfKey(name))) OL_INUSE.push(name); }
 // The box with Save and Cancel, for a row that is being edited. save(name) answers why it can't, or nothing.
@@ -339,8 +356,8 @@ const OL_KINDS = {
   scripts: { choose: "You write each part here, then record it with the space bar. Its page lists the parts in the order they're heard.",
     page: "A written cartridge: each part is written here and recorded with the space bar. This page follows the phone: the path first, in the order it's heard, then any pages in the library." },
   readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
-  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a shelf to play any time, and a library of pages.",
-    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the shelf (any time) and the library (pages)." },
+  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
+    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
   workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
     page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
 };

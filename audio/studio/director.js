@@ -62,6 +62,48 @@ const Director = (() => {
     return { text: join(doc, L), follow: same(doc) };
   }
 
+  /* ---------- the words it uses ---------- */
+  // The words a written cartridge uses, changed (Day/Days and Stage/Stages to Week/Weeks and Part/Parts, say). Each
+  // step's heading takes the new step word (DAY 5 to WEEK 5, in the same capitals) and each group field the new group
+  // word (Stage 2: Silence to Part 2: Silence); nothing else in the file moves. The ids and take folders keep the first
+  // letters of the words it was made with (cartridge.json idLetters), so recordings stay put and phones keep their place.
+  const WORD_RE = /^[\p{L}\p{N}'’-]+$/u;
+  function wordsCheck(next) {
+    const t = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const n = { step: t(next.step), steps: t(next.steps), group: t(next.group), groups: t(next.groups), library: t(next.library) };
+    if (!n.step || !n.group) return { why: "Give a word for one step and one group." };
+    if (!WORD_RE.test(n.step) || !WORD_RE.test(n.group)) return { why: "One step and one group are one word each, like Week or Part: every heading starts with them." };
+    if (n.step.toLowerCase() === n.group.toLowerCase()) return { why: "A step and a group need different words." };
+    for (const k of Object.keys(n)) if (n[k].includes("|")) return { why: "Leave out the | sign: headings use it." };
+    if (!n.steps) n.steps = n.step + "s";
+    if (!n.groups) n.groups = n.group + "s";
+    return { words: n };
+  }
+  // cartridge.json with the new words: the letters its ids were made with are kept when the new words would change them.
+  function withWords(raw, words) {
+    const W = C.settings(raw).words, IL = raw.idLetters || {}, up = (s) => String(s).slice(0, 1).toUpperCase();
+    const keep = { step: up(IL.step || W.step), group: up(IL.group || W.group) };
+    const out = JSON.parse(JSON.stringify(raw));
+    out.words = Object.assign({}, raw.words || {}, { step: words.step, steps: words.steps, group: words.group, groups: words.groups });
+    if (words.library) out.words.library = words.library;
+    if (keep.step === up(words.step) && keep.group === up(words.group)) delete out.idLetters; else out.idLetters = keep;
+    return out;
+  }
+  function renameWords(text, cart, words) {
+    const W = C.settings(cart).words, doc = scan(text), L = doc.lines.slice();
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stepRe = new RegExp(`^(${esc(W.step)})(\\s+\\d+)$`, "i"), groupRe = /^(\S+)( \d+: )/;
+    const cased = (old, w) => (old === old.toUpperCase() && old !== old.toLowerCase() ? w.toUpperCase() : old === old.toLowerCase() ? w.toLowerCase() : w);
+    for (const d of doc.days) {
+      const h = heading(L[d.head]); let m;
+      if (words.step !== W.step && (m = h.label.match(stepRe))) h.label = cased(m[1], words.step) + m[2];
+      if (words.group !== W.group && (m = h.group.match(groupRe))) h.group = cased(m[1], words.group) + h.group.slice(m[1].length);
+      const line = headLine(h);
+      if (line !== L[d.head]) L[d.head] = line;
+    }
+    return { text: join(doc, L), follow: same(doc) };
+  }
+
   /* ---------- the @ lines ---------- */
   // aim, reflect (a list joined with |), lectio, sources, guide, carry. An empty value takes the line out.
   function setField(text, di, key, value) {
@@ -319,7 +361,7 @@ const Director = (() => {
     return ids;
   }
 
-  return { stepIds, scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
+  return { stepIds, scan, heading, setHeading, wordsCheck, withWords, renameWords, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
     newDayLines, newCartridge, plan, bringIn, moveOrder, partText, audioShape, scriptLines, FIELDS };
 })();
 if (typeof module !== "undefined") module.exports = Director;

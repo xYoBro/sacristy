@@ -101,7 +101,7 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | `scripts` | required | The scripts file. |
 | `library` | | The file of reference pages (`"Source/library.json"`), a Verger `library` array. A step's `@guide` links to one by id or title. |
 | `bible` | | A verse-numbered text, such as a scripture or a classic (`"Source/<bible>.tsv"`), tab-separated, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. The key keeps its first name; any text in this shape works. |
-| `words` | | What things are called: `step`, `steps`, `group`, `groups`, `library`, `libraryTitle`. Defaults: Step, Steps, Section, Sections, Library. Sacristan and Verger use these words everywhere they'd say "day" or "stage". The `step` word is also how headings are read (`=== DAY 7` is step 7 when `step` is `Day`). |
+| `words` | | What things are called: `step`, `steps`, `group`, `groups`, `library`, `libraryTitle`. Defaults: Step, Steps, Section, Sections, Library. Sacristan and Verger use these words everywhere they'd say "day" or "stage". The `step` word is also how headings are read (`=== DAY 7` is step 7 when `step` is `Day`). They can be changed later, under **Name and pace › Words it uses**: the headings change with them, and ids and folders keep their first letters (kept as `idLetters`), so recordings stay put and phones keep their place. |
 | `intro` | | The label for a step 0 (an introduction before step 1). |
 | `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Read, Stay, Speak, Rest. |
 | `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
@@ -303,7 +303,7 @@ When the top says **Update the cartridge**, press it: nothing is finished twice,
 Every kind of cartridge can carry pictures, all by one artist so they look like one set, and every kind has the same
 **Pictures** page, near the top of the list on the left (for workouts, the **Pictures** button on its screen). A
 course gets one picture for each stage, shown in the circle while each of its days plays; a reading cartridge one for
-each book and one for itself; a recordings cartridge one for each item on its shelf (or each step, with no shelf); a
+each book and one for itself; a recordings cartridge one for each item in its collection (or each step, with no collection); a
 workouts cartridge one for each workout, shown on every session of it. **By hand** walks through choosing them without
 an LLM; **Copy the prompt** asks an LLM to suggest one public-domain picture from Wikimedia Commons for each, with a
 reason. **Get the pictures** fetches only pictures marked public domain or CC0. They're kept in `Source/pictures.tsv`
@@ -360,7 +360,7 @@ all of it, and it packs the same way every time. Cartridges of scripts, readings
     {
       "cartridge": 2, "id": "home-life", "code": "HL", "title": "Home life", "start": "recordings",
       "shelf": "Family", "pace": "free", "seek": "anywhere",
-      "brief": { "for": "The kids", "why": "To hear us as we were", "way": "An open shelf, any order" },
+      "brief": { "for": "The kids", "why": "To hear us as we were", "way": "An open collection, any order" },
       "words": { "step": "Step", "steps": "Steps", "group": "Part", "groups": "Parts", "library": "Library" },
       "groups": [], "steps": [], "library": [],
       "collection": { "word": "Recordings", "doors": [], "sections": [
@@ -375,7 +375,7 @@ all of it, and it packs the same way every time. Cartridges of scripts, readings
   never reused, so a phone keeps its place however the cartridge is rearranged.
 - **Steps** and **groups** are the path, as in Verger. A step's `tracks` name recordings; a step with none shows Done.
   Its questions afterwards are a panel `{ "id": "after", "after": true, "blocks": [{ "t": "questions", "items": [...] }] }`.
-- **collection** is the shelf. With no steps, the cartridge is a shelf alone: Verger opens on the shelf.
+- **collection** is the collection: recordings to play any time, on their own tab. With no steps, the cartridge is a collection alone: Verger opens on it. (Not to be mixed up with `shelf`, the shelf in the phone's Cartridges list.)
 - **library** is Verger's library (pages and First letters).
 - When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
 
@@ -405,7 +405,7 @@ way through, each recording's words) and reads the LLM's answer, in this shape:
 
     CARTRIDGE Game nights                       a new cartridge, or one with an empty brief
     SHELF Stories                               (new ones)
-    BRIEF The kids and friends | To hear their games again | An open shelf, by campaign
+    BRIEF The kids and friends | To hear their games again | An open collection, by campaign
 
     FILE 2026-12-10 Game night.m4a              one block per recording, its name as listed
     TO Game nights › Bug Hunt                   cartridge › section (no section: its year)
@@ -437,12 +437,12 @@ this shape, the same lines it uses to show the cartridge now:
     DOOR Selections | reading | readings                 two or more ways into a big shelf
     FIRST LETTERS                                      on a LIBRARY page: a text said by heart   
 
-Steps and items keep their ids when their recordings (or else their titles) match; a path or shelf the answer
-leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Shelf, Check, Finish
+Steps and items keep their ids when their recordings (or else their titles) match; a path or collection the answer
+leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Collection, Check, Finish
 and pack) is on the director's view's Help page, and its next step shows as a red Next line in the list. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
 tests `shape.test.js` and `whole-studio.test.js`.
 
-Its page has the same outline as every kind: This cartridge, Name and pace, Pictures; The path, The shelf, The
+Its page has the same outline as every kind: This cartridge, Name and pace, Pictures; The path, The collection, The
 library, each with + Add; Recordings; then Bring in from outside (Shape it with an LLM) and Help. The top bar holds
 the one next step: Open the Inbox, **Finish and pack** (each recording once, the same cleanup as a reading), or
 Update the cartridge. Each place says one guide line, and

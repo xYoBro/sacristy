@@ -110,7 +110,9 @@ const Cartridge = (() => {
       }
     }
     const width = Math.max(2, String(Math.max(0, ...days.map((d) => d.n))).length);
-    const sl = W.step.slice(0, 1).toUpperCase(), gl = W.group.slice(0, 1).toUpperCase();
+    // The letters in ids and folders (D for Day, S for Stage) come from the words the cartridge was made with. Once its
+    // words change, cartridge.json keeps the old letters in idLetters, so recordings and phones' places don't move.
+    const IL = cart.idLetters || {}, sl = (IL.step || W.step).slice(0, 1).toUpperCase(), gl = (IL.group || W.group).slice(0, 1).toUpperCase();
     for (const d of days) {
       d.id = `${code}-${sl}${pad(d.n, width)}`;
       let k = 0;

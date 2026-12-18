@@ -57,8 +57,20 @@ def broken():
     return d
 
 
+def renamed():
+    """The example with its words changed after it was made (Director.renameWords): both readers keep its old id letters."""
+    import shutil
+    d = Path(tempfile.mkdtemp()) / "renamed"
+    shutil.copytree(REPO / "cartridges" / "example", d)
+    js_ = ("const D=require(process.argv[1]),fs=require('fs'),f=process.argv[2];const raw=JSON.parse(fs.readFileSync(f+'/cartridge.json','utf8'));"
+           "const w=D.wordsCheck({step:'Session',group:'Part'}).words,t=fs.readFileSync(f+'/Source/scripts.txt','utf8');"
+           "fs.writeFileSync(f+'/Source/scripts.txt',D.renameWords(t,raw,w).text);fs.writeFileSync(f+'/cartridge.json',JSON.stringify(D.withWords(raw,w),null,2));")
+    subprocess.run(["node", "-e", js_, str(HERE.parent / "director.js"), str(d)], check=True)
+    return d
+
+
 FIX = Path(os.environ.get("SACRISTY_FIXTURES", REPO / "cartridges"))   # real cartridges, kept privately
-folders = [Path(f) for f in sys.argv[1:]] or [*([FIX / "ndc"] if (FIX / "ndc").exists() else []), REPO / "cartridges" / "example", broken()]
+folders = [Path(f) for f in sys.argv[1:]] or [*([FIX / "ndc"] if (FIX / "ndc").exists() else []), REPO / "cartridges" / "example", renamed(), broken()]
 bad = 0
 for f in folders:
     a, b = js(f), py(f)

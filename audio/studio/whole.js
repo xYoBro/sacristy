@@ -152,18 +152,18 @@ const Whole = (() => {
     for (const p of c.library || []) { seen(p.id, "library pages"); if (!clean(p.title)) errors.push("A library page needs a title."); }
     const col = c.collection || { sections: [] };
     for (const sec of col.sections || []) {
-      if (!clean(sec.title) && (col.sections || []).length > 1) warnings.push("A shelf section has no heading.");
+      if (!clean(sec.title) && (col.sections || []).length > 1) warnings.push("A collection section has no heading.");
       for (const it of sec.items || []) {
-        seen(it.id, "shelf items"); plays(it.tracks, it.title || it.id);
-        if (!clean(it.title)) errors.push("A shelf item needs a title.");
-        if (!(it.tracks || []).length) warnings.push(`${it.title} plays nothing yet, so it stays off the shelf.`);
+        seen(it.id, "collection items"); plays(it.tracks, it.title || it.id);
+        if (!clean(it.title)) errors.push("A collection item needs a title.");
+        if (!(it.tracks || []).length) warnings.push(`${it.title} plays nothing yet, so it stays out of the collection.`);
         if (it.date && !DATE.test(it.date)) errors.push(`${it.title}: write its date like 2026-12-10.`);
       }
     }
     const items = (col.sections || []).flatMap((s) => s.items || []);
-    if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a shelf item.");
+    if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a collection item.");
     const unused = (c.recordings || []).filter((r) => !usedBy(c, r.id).length);
-    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or the shelf yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
+    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or in the collection yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
     return { errors, warnings };
   }
 
@@ -241,7 +241,7 @@ const Whole = (() => {
   const PLACES = [
     ["what", "What it is", "Choose how listeners find and play this cartridge."],
     ["path", "The path", "Arrange steps in order. Skip this if listeners can choose any recording."],
-    ["shelf", "The shelf", "Group recordings into sections listeners can play in any order."],
+    ["shelf", "The collection", "Group recordings into sections listeners can play any time, on their own tab."],
     ["library", "The library", "Pages to come back to on their own tab, like the grace before meals."],
     ["recordings", "Recordings", "Every recording filed into this cartridge, and where each is heard."],
   ];

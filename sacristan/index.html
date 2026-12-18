@@ -543,6 +543,8 @@ a.olp-pn:hover{color:var(--accent)}
 .olp-ew{color:var(--soft);font-size:14px}
 .olp-note{font-size:14px;color:var(--soft);margin:14px 4px 0}
 .olp-about{font-size:14px;line-height:1.5;color:var(--soft);max-width:64ch;margin:6px 0 18px}
+.olp-about+.olp-shelf,.meta+.olp-shelf{margin:-6px 2px 18px}
+.dv-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:2px 0 10px}.dv-words label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft)}
 .nc-kind-says{margin:10px 0 18px;max-width:60ch}
 .olp-help{font-size:14px;color:var(--faint);margin:16px 4px 0}
 .olp-help a{cursor:pointer;font-weight:600}
@@ -728,7 +730,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
 #inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
 #newcart select{max-width:100%}
-.olp-shelf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 2px 0;font-size:15px}.olp-shelf .k{color:var(--soft);font-size:14px;min-width:96px}.olp-shelf .none{color:var(--soft)}.olp-shelf .e{color:var(--accent);cursor:pointer;font-size:14px}.olp-shelf .rbox{flex-basis:100%}.olp-shelf .edrow{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}.olp-shelf .ederr{color:var(--bad);font-size:13px;margin-top:6px}.olp-shelf .ederr.hidden{display:none}.olp-shelf .tip{font-size:13px;color:var(--soft)}
+.olp-shelf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 2px 0;font-size:15px}.olp-shelf .k{color:var(--soft);font-size:14px;min-width:96px}.olp-shelf .none{color:var(--soft)}.olp-shelf .w{color:var(--soft);font-size:13px}.olp-shelf .e{color:var(--accent);cursor:pointer;font-size:14px}.olp-shelf .rbox{flex-basis:100%}.olp-shelf .edrow{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}.olp-shelf .ederr{color:var(--bad);font-size:13px;margin-top:6px}.olp-shelf .ederr.hidden{display:none}.olp-shelf .tip{font-size:13px;color:var(--soft)}
 .ol-shelf{display:flex;flex-direction:column;gap:8px;max-width:460px}.ol-shelf select,.ol-shelf input{width:100%;box-sizing:border-box;min-width:0;margin:0}
 .ol-shelf input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);outline:0}.ol-shelf input:focus{border-color:var(--accent)}.ol-shelf input.hidden,.ol-shelf .hidden{display:none}.ol-shelf-h{font-size:13px;line-height:1.45}
 #inbox .btn.small{padding:5px 12px;font-size:13px}
@@ -1255,7 +1257,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncRec" class="hidden">
-      <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
+      <p class="hint" style="margin:4px 0 0">It starts as an open collection in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
       <div class="label" style="margin-top:22px">The program</div>
@@ -1660,7 +1662,9 @@ const Cartridge = (() => {
       }
     }
     const width = Math.max(2, String(Math.max(0, ...days.map((d) => d.n))).length);
-    const sl = W.step.slice(0, 1).toUpperCase(), gl = W.group.slice(0, 1).toUpperCase();
+    // The letters in ids and folders (D for Day, S for Stage) come from the words the cartridge was made with. Once its
+    // words change, cartridge.json keeps the old letters in idLetters, so recordings and phones' places don't move.
+    const IL = cart.idLetters || {}, sl = (IL.step || W.step).slice(0, 1).toUpperCase(), gl = (IL.group || W.group).slice(0, 1).toUpperCase();
     for (const d of days) {
       d.id = `${code}-${sl}${pad(d.n, width)}`;
       let k = 0;
@@ -4538,18 +4542,18 @@ const Whole = (() => {
     for (const p of c.library || []) { seen(p.id, "library pages"); if (!clean(p.title)) errors.push("A library page needs a title."); }
     const col = c.collection || { sections: [] };
     for (const sec of col.sections || []) {
-      if (!clean(sec.title) && (col.sections || []).length > 1) warnings.push("A shelf section has no heading.");
+      if (!clean(sec.title) && (col.sections || []).length > 1) warnings.push("A collection section has no heading.");
       for (const it of sec.items || []) {
-        seen(it.id, "shelf items"); plays(it.tracks, it.title || it.id);
-        if (!clean(it.title)) errors.push("A shelf item needs a title.");
-        if (!(it.tracks || []).length) warnings.push(`${it.title} plays nothing yet, so it stays off the shelf.`);
+        seen(it.id, "collection items"); plays(it.tracks, it.title || it.id);
+        if (!clean(it.title)) errors.push("A collection item needs a title.");
+        if (!(it.tracks || []).length) warnings.push(`${it.title} plays nothing yet, so it stays out of the collection.`);
         if (it.date && !DATE.test(it.date)) errors.push(`${it.title}: write its date like 2026-12-10.`);
       }
     }
     const items = (col.sections || []).flatMap((s) => s.items || []);
-    if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a shelf item.");
+    if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a collection item.");
     const unused = (c.recordings || []).filter((r) => !usedBy(c, r.id).length);
-    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or the shelf yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
+    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or in the collection yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
     return { errors, warnings };
   }
 
@@ -4627,7 +4631,7 @@ const Whole = (() => {
   const PLACES = [
     ["what", "What it is", "Choose how listeners find and play this cartridge."],
     ["path", "The path", "Arrange steps in order. Skip this if listeners can choose any recording."],
-    ["shelf", "The shelf", "Group recordings into sections listeners can play in any order."],
+    ["shelf", "The collection", "Group recordings into sections listeners can play any time, on their own tab."],
     ["library", "The library", "Pages to come back to on their own tab, like the grace before meals."],
     ["recordings", "Recordings", "Every recording filed into this cartridge, and where each is heard."],
   ];
@@ -5032,7 +5036,7 @@ if (typeof module !== "undefined") module.exports = Sort;
 
      CARTRIDGE Home life                    its name
      SHELF Family
-     BRIEF The kids | To hear our family as it was | An open shelf, by year
+     BRIEF The kids | To hear our family as it was | An open collection, by year
      PACE free                              free or daily
      MOVING anywhere                        anywhere, shelf or nowhere
      WORDS Evening | Evenings | Week | Recordings | Library
@@ -5043,7 +5047,7 @@ if (typeof module !== "undefined") module.exports = Sort;
      AIM …   READ …   ASK …   CARRY …   LINK <library page>
      PAGE Reading | 3 lines                 a page of the step; TEXT lines, MOVE <name> | <line>
 
-     DOOR Selections | reading | readings   two or more ways into a big shelf
+     DOOR Selections | reading | readings   two or more ways into a big collection
      SECTION 2026 | Selections
      ITEM First snow | r-0003 | 2026-12-10 | a note
      START HERE First snow
@@ -5110,36 +5114,36 @@ const Shape = (() => {
   function prompt(c, recs) {
     const n = (recs || []).length, has = (c.steps || []).length || ((c.collection && c.collection.sections) || []).some((s) => (s.items || []).length);
     let s = "I'm making a cartridge for a phone player called Verger: one thing a listener opens and is walked through, like a course, a book, " +
-      "or a shelf of family recordings. Its recordings are already made and filed. Please set out its shape: its name and brief, how it's gone " +
+      "or a collection of family recordings. Its recordings are already made and filed. Please set out its shape: its name and brief, how it's gone " +
       "through, and where each recording goes, each with a plain title.\n\n";
     s += "How a cartridge works\n" +
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
-      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can have two or more ways in (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
+      "- The collection: sections of items that play any time, on their own tab, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big collection can have two or more ways in (say, chosen ones and everything). On the phone a long collection (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
       "- The library: pages to come back to, like a poem, the rules of a game or a how-to.\n" +
-      "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
+      "- A cartridge can be a collection alone, a path alone, or a path with a collection beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +
-      "- Archive: a shelf alone, in sections by year or occasion, each item a date and a title. Family recordings, game nights.\n" +
+      "- Archive: a collection alone, in sections by year or occasion, each item a date and a title. Family recordings, game nights.\n" +
       "- Series: pace free, a step per talk or session in order, an aim and a question or two afterwards. Talks, a class, a campaign heard in order.\n" +
       "- Book: pace free, parts as groups, a step per chapter, little around each.\n" +
       "- Daily course: pace daily, parts as stages, a recording a day, questions afterwards, a line to carry, library pages.\n" +
-      "- Path and shelf: a short path through the best ones, and every recording on the shelf.\n" +
+      "- Path and collection: a short path through the best ones, and every recording in the collection.\n" +
       "Simpler is better: add a path, pages or questions only where the recordings call for them, and don't invent facts their words don't show.\n\n";
-    s += "The cartridge now\n" + asLines(c).join("\n") + "\n" + (has ? "" : "(Nothing on the path or the shelf yet.)\n");
+    s += "The cartridge now\n" + asLines(c).join("\n") + "\n" + (has ? "" : "(Nothing on the path or in the collection yet.)\n");
     s += `\nThe recordings (${n}), each by its id\n`;
     for (const r of recs || []) {
       s += `RECORDING ${r.id} | ${r.date || "no date"}${r.seconds ? ` | ${len(r.seconds)}` : ""} | ${r.title}\n`;
       s += r.words ? `  Its opening words (names may be spelled wrong): ${clean(r.words)}\n` : "  No words written down: go by its title and date.\n";
     }
-    s += "\nHow to answer\nAnswer with only these lines, in plain text, nothing else. Your answer sets out the whole path and the whole shelf, so include every step and item that should stay. Name recordings by their ids, exactly as above.\n\n" +
-      "CARTRIDGE <its name>\nSHELF <the shelf it sits on: keep the one above, or a word or two like Family, Stories or Training>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
-      "PACE <free or daily>\nMOVING <anywhere, shelf or nowhere> (whether the listener can skip around in a recording: anywhere, only on the shelf, or nowhere)\n" +
-      "WORDS <one step> | <several steps> | <one part> | <the shelf's tab> | <the library's tab> (like Session | Sessions | Campaign | Recordings | Library)\n" +
+    s += "\nHow to answer\nAnswer with only these lines, in plain text, nothing else. Your answer sets out the whole path and the whole collection, so include every step and item that should stay. Name recordings by their ids, exactly as above.\n\n" +
+      "CARTRIDGE <its name>\nSHELF <the shelf it sits on in the phone's Cartridges list: keep the one above, or a word or two like Family, Stories or Training>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
+      "PACE <free or daily>\nMOVING <anywhere, shelf or nowhere> (whether the listener can skip around in a recording: anywhere, only in the collection, or nowhere)\n" +
+      "WORDS <one step> | <several steps> | <one part> | <the collection's tab> | <the library's tab> (like Session | Sessions | Campaign | Recordings | Library)\n" +
       "END <a line for when every step is done> | <a line under it> (only with a path)\n\n" +
-      "The path (leave it out for a shelf alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
+      "The path (leave it out for a collection alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
       "AIM <one or two sentences>\nREAD <a line shown on the step> (repeat for more)\nPAGE <title> | <a few words shown beside it>\nTEXT <a line of that page> (repeat)\n" +
       "MOVE <name> | <one line> (a guided move through that page; repeat)\nASK <a question afterwards> (repeat)\nCARRY <the line to sit with until tomorrow> (pace daily only)\nLINK <a library page's title>\n\n" +
-      "The shelf (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
+      "The collection (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
       "ITEM <title> | <recording ids> | <date like 2026-12-10, 2026-12, 2026 or none> | <a short note, or leave this out>\nSTART HERE <an item's title>\n\n" +
       "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a text to learn by heart)\n\n" +
       "To correct a recording's own title (optional):\nNAME <recording id> | <title>\n\n" +
@@ -5236,7 +5240,7 @@ const Shape = (() => {
       if (filled.length) changes.push(`Brief: ${filled.length === 3 ? "written" : `its ${filled.map((x) => ({ for: "who it's for", why: "why", way: "way through" }[x])).join(" and ")} filled in`}: for ${b.for || "?"}; ${b.why || "?"}; ${b.way || "?"}.`);
     }
     if (T.PACE != null) { const p = PACES[key(T.PACE)]; if (!p) problems.push(`PACE can be free or daily, not “${T.PACE}”.`); else if (p !== (c.pace || "free")) { n.pace = p; changes.push(p === "daily" ? "Pace: one a day, each opening the morning after the one before." : "Pace: any pace, every one open."); } }
-    if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only on the shelf", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }
+    if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only in the collection", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }
     if (T.WORDS != null) {
       const [a, b, g, sh, lb] = bars(T.WORDS), w0 = c.words || {}, cl = (x, d) => clean(x) || d;
       const w = Object.assign({}, w0, { step: cl(a, w0.step || "Step") }); w.steps = cl(b, Wh.plural(w.step)); w.group = cl(g, w0.group || "Part"); w.groups = Wh.plural(w.group); w.library = cl(lb, w0.library || "Library");
@@ -5308,7 +5312,7 @@ const Shape = (() => {
       if (gone.length) warnings.push(`${gone.length === 1 ? `${gone[0].title} isn't` : `${gone.length} ${(n.words.steps || "steps").toLowerCase()} aren't`} in the answer, so ${gone.length === 1 ? "it's" : "they're"} taken off the path. If the cartridge is already on a phone, the place in ${gone.length === 1 ? "it" : "them"} is dropped.`);
     } else {
       n.steps = []; n.groups = [];
-      changes.push("No path: the answer makes it a shelf alone.");
+      changes.push("No path: the answer makes it a collection alone.");
       warnings.push(`The path's ${old.steps.length} ${old.steps.length === 1 ? "step is" : "steps are"} taken off. If the cartridge is already on a phone, the place in ${old.steps.length === 1 ? "it" : "them"} is dropped.`);
     }
 
@@ -5316,7 +5320,7 @@ const Shape = (() => {
     const shelfGiven = A.sections.length > 0, hadShelf = old.items.length > 0;
     if (shelfGiven || !hadShelf) {
       const doors = A.doors.filter((d) => clean(d.title)).map((d, i) => { const o = old.doors.find((x) => key(x.title) === key(d.title)); return { id: o ? o.id : `d-${i + 1}-${Wh.idFor(d.title)}`.slice(0, 30), title: clean(d.title), item: clean(d.item) || "item", items: clean(d.items) || Wh.plural(clean(d.item) || "item") }; });
-      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the shelf).");
+      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the collection).");
       const useDoors = doors.length > 1 ? doors : [], doorId = new Map(useDoors.map((d) => [key(d.title), d.id]));
       const sections = [], titles = new Set();
       for (const a of A.sections) {
@@ -5327,7 +5331,7 @@ const Shape = (() => {
         const s = { title: t, items: [] };
         if (a.door) { const d = doorId.get(key(a.door)); if (d) s.door = d; else if (useDoors.length) warnings.push(`${t} names the way in “${a.door}”, which isn't one, so it goes under the first.`); }
         for (const x of a.items) {
-          if (!clean(x.title)) { problems.push(`An item in ${t || "the shelf"} needs a title.`); continue; }
+          if (!clean(x.title)) { problems.push(`An item in ${t || "the collection"} needs a title.`); continue; }
           const tracks = ids(x.plays, x.title);
           if (!tracks.length) { problems.push(`${x.title} plays nothing: give it a recording's id.`); continue; }
           const o = match(old.items, { title: x.title, tracks }, true), it = o ? copy(o) : { id: Wh.newId(n, "i") };
@@ -5351,13 +5355,13 @@ const Shape = (() => {
       n.collection = Object.assign({ word: "Recordings", title: "", unit: "recording", units: "recordings" }, n.collection, { doors: useDoors.filter((d) => kept.some((s) => (s.door || useDoors[0].id) === d.id)), sections: kept });
       if (n.collection.doors.length < 2) { n.collection.doors = []; for (const s of kept) delete s.door; }
       const items = kept.reduce((a, s) => a + s.items.length, 0);
-      if (items) changes.push(`The shelf: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, under ${n.collection.doors.length} ways in (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
+      if (items) changes.push(`The collection: ${items} ${items === 1 ? "item" : "items"} in ${kept.length} ${kept.length === 1 ? "section" : "sections"} (${kept.map((x) => x.title).join(", ")})${n.collection.doors.length ? `, under ${n.collection.doors.length} ways in (${n.collection.doors.map((d) => d.title).join(", ")})` : ""}. Start here: ${kept[0].items[0].title}.`);
       const goneI = old.items.filter((it) => !used.has(it.id));
-      if (goneI.length) warnings.push(`${goneI.length === 1 ? `${goneI[0].title} isn't` : `${goneI.length} shelf items aren't`} in the answer, so ${goneI.length === 1 ? "it comes" : "they come"} off the shelf. If the cartridge is already on a phone, the place in ${goneI.length === 1 ? "it" : "them"} is dropped.`);
+      if (goneI.length) warnings.push(`${goneI.length === 1 ? `${goneI[0].title} isn't` : `${goneI.length} collection items aren't`} in the answer, so ${goneI.length === 1 ? "it comes" : "they come"} out of the collection. If the cartridge is already on a phone, the place in ${goneI.length === 1 ? "it" : "them"} is dropped.`);
     } else {
       n.collection = Object.assign({}, n.collection, { doors: [], sections: [] });
-      changes.push("No shelf: the answer makes it a path alone.");
-      warnings.push(`The shelf's ${old.items.length} ${old.items.length === 1 ? "item comes" : "items come"} off. If the cartridge is already on a phone, the place in ${old.items.length === 1 ? "it" : "them"} is dropped.`);
+      changes.push("No collection: the answer makes it a path alone.");
+      warnings.push(`The collection's ${old.items.length} ${old.items.length === 1 ? "item comes" : "items come"} off. If the cartridge is already on a phone, the place in ${old.items.length === 1 ? "it" : "them"} is dropped.`);
     }
 
     /* recordings' own titles */
@@ -5368,7 +5372,7 @@ const Shape = (() => {
       changes.push(`${r.title} is renamed ${t}. Its title is in its MP3, so it's finished again.`); r.title = t;
     }
     if (skipped) warnings.push(`${skipped} ${skipped === 1 ? "line that isn't" : "lines that aren't"} part of the shape ${skipped === 1 ? "was" : "were"} skipped.`);
-    if (n.pace === "daily" && !(n.steps || []).length) warnings.push("Pace one a day locks the path, but there's no path: it changes nothing on a shelf alone.");
+    if (n.pace === "daily" && !(n.steps || []).length) warnings.push("Pace one a day locks the path, but there's no path: it changes nothing on a collection alone.");
     const chk = Wh.check(n);
     problems.push(...chk.errors);
     for (const w of chk.warnings) if (!warnings.includes(w)) warnings.push(w);
@@ -5385,15 +5389,15 @@ const Shape = (() => {
     const L = [
       { key: "brief", label: "Brief", place: "what", done: !!(clean(b.for) && clean(b.why) && clean(b.way)),
         says: "Who it's for, why they'd open it, and the way through. Sorting goes by it, so later recordings land in the right cartridge.",
-        ex: "For the kids · to hear our family as it was · an open shelf, by year." },
-      { key: "path", label: "Path", place: "path", done: steps.length > 0 || items.length > 0, note: steps.length ? `${steps.length} ${steps.length === 1 ? (w.step || "step").toLowerCase() : (w.steps || "steps").toLowerCase()}` : items.length ? "none: a shelf alone" : "",
-        says: "Steps heard in order, at any pace or one a day. Leave it empty for a shelf alone.",
+        ex: "For the kids · to hear our family as it was · an open collection, by year." },
+      { key: "path", label: "Path", place: "path", done: steps.length > 0 || items.length > 0, note: steps.length ? `${steps.length} ${steps.length === 1 ? (w.step || "step").toLowerCase() : (w.steps || "steps").toLowerCase()}` : items.length ? "none: a collection alone" : "",
+        says: "Steps heard in order, at any pace or one a day. Leave it empty for a collection alone.",
         ex: "Session 1: Arrival, Session 2: The derelict, in order." },
       { key: "around", label: "Around each step", place: "path", done: !noAim.length, note: steps.length ? (noAim.length ? `${noAim.length} without an aim` : "each has an aim") : "no steps",
         says: "An aim on every step; words to read, pages, questions afterwards or a line to carry where they help.",
         ex: "Aim: Hear how the campaign began. Afterwards: Who would you have trusted?" },
-      { key: "shelf", label: "Shelf", place: unplaced.length ? "recordings" : "shelf", done: recs.length > 0 && !unplaced.length, note: !recs.length ? "nothing filed yet" : unplaced.length ? `${unplaced.length} ${unplaced.length === 1 ? "recording has" : "recordings have"} no place` : "every recording has a place",
-        says: "Every recording on the path or the shelf. The first item of the first section is Start here.",
+      { key: "shelf", label: "Collection", place: unplaced.length ? "recordings" : "shelf", done: recs.length > 0 && !unplaced.length, note: !recs.length ? "nothing filed yet" : unplaced.length ? `${unplaced.length} ${unplaced.length === 1 ? "recording has" : "recordings have"} no place` : "every recording has a place",
+        says: "Every recording on the path or in the collection. The first item of the first section is Start here.",
         ex: "2026 › First snow (Start here), Carols at Grandma's." },
       { key: "check", label: "Check", place: "what", done: recs.length > 0 && !chk.errors.length, note: chk.errors.length ? chk.errors[0] : "",
         says: "Nothing that would stop it being packed.", ex: "" },
@@ -5602,7 +5606,7 @@ const Producer = (() => {
       "",
       "Rules:",
       "- Use each id exactly once, in a section, in unsure or in leave_out. Use only the ids listed. Order items as they should be heard.",
-      "- view: timeline for things that belong to dates, chapters for a book or numbered parts, series for a guided order, browse for a collection to dip into. browse true keeps a shelf to browse beside a guided order.",
+      "- view: timeline for things that belong to dates, chapters for a book or numbered parts, series for a guided order, browse for a collection to dip into. browse true keeps a collection to browse beside a guided order.",
       "- Titles: short and plain, at most 80 characters, from what the name or words say. Keep a good title the name already has.",
       "- Never invent a name, a person, a place, a speaker or a date that the material doesn't state. If a date or who is speaking is unclear, leave the date empty or put the recording in unsure and say why.",
       "- Section titles: plain words a family member would use. No more sections than help.",
@@ -9579,17 +9583,9 @@ function wkDaysPaint(r) {
   card.append(olPlace({ key: "path", name: "The path", how: `In order, one a ${T.step}`, groups, adds: [{ text: "Edit the workouts", go: wkOpenEdit }] }));
   main.append(card, wkShelfRow()); grid.append(side, main); box.append(grid);
 }
-// Which shelf it sits on among the cartridges on a phone: the one shelf box every kind has (outline.js olShelfPick).
-function wkShelfRow(editing) {
-  const r = dvEl("div", "olp-shelf");
-  r.append(dvEl("span", "k", "On the shelf"));
-  if (!editing) {
-    r.append(WK.cart.shelf ? dvEl("b", "", WK.cart.shelf) : dvEl("span", "none", "None"));
-    const e = dvEl("a", "e", WK.cart.shelf ? "Edit" : "Add"); e.onclick = () => r.replaceWith(wkShelfRow(true)); r.append(e);
-    return r;
-  }
-  const b = dvEl("div", "rbox"); r.append(b);
-  olShelfEditor(b, WK.cart.shelf || "", async (name) => {
+// Which shelf it sits on among the cartridges on a phone: the one shelf row every kind has (outline.js olShelfRow).
+function wkShelfRow() {
+  return olShelfRow({ value: WK.cart.shelf || "", done: () => showWorkouts(), save: async (name) => {
     try {
       const cj = await readJSON("cartridge.json", null); if (!cj) return "Couldn't read cartridge.json.";
       if (name) cj.shelf = name; else delete cj.shelf;
@@ -9597,8 +9593,7 @@ function wkShelfRow(editing) {
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
       toast("Saved. Pack for Verger to send it to the phones.");
     } catch (e) { return `Couldn't save: ${e.message || e}`; }
-  }, () => showWorkouts());
-  return r;
+  } });
 }
 // Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
 async function wkPageFiles() {
@@ -10144,6 +10139,48 @@ const Director = (() => {
     return { text: join(doc, L), follow: same(doc) };
   }
 
+  /* ---------- the words it uses ---------- */
+  // The words a written cartridge uses, changed (Day/Days and Stage/Stages to Week/Weeks and Part/Parts, say). Each
+  // step's heading takes the new step word (DAY 5 to WEEK 5, in the same capitals) and each group field the new group
+  // word (Stage 2: Silence to Part 2: Silence); nothing else in the file moves. The ids and take folders keep the first
+  // letters of the words it was made with (cartridge.json idLetters), so recordings stay put and phones keep their place.
+  const WORD_RE = /^[\p{L}\p{N}'’-]+$/u;
+  function wordsCheck(next) {
+    const t = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    const n = { step: t(next.step), steps: t(next.steps), group: t(next.group), groups: t(next.groups), library: t(next.library) };
+    if (!n.step || !n.group) return { why: "Give a word for one step and one group." };
+    if (!WORD_RE.test(n.step) || !WORD_RE.test(n.group)) return { why: "One step and one group are one word each, like Week or Part: every heading starts with them." };
+    if (n.step.toLowerCase() === n.group.toLowerCase()) return { why: "A step and a group need different words." };
+    for (const k of Object.keys(n)) if (n[k].includes("|")) return { why: "Leave out the | sign: headings use it." };
+    if (!n.steps) n.steps = n.step + "s";
+    if (!n.groups) n.groups = n.group + "s";
+    return { words: n };
+  }
+  // cartridge.json with the new words: the letters its ids were made with are kept when the new words would change them.
+  function withWords(raw, words) {
+    const W = C.settings(raw).words, IL = raw.idLetters || {}, up = (s) => String(s).slice(0, 1).toUpperCase();
+    const keep = { step: up(IL.step || W.step), group: up(IL.group || W.group) };
+    const out = JSON.parse(JSON.stringify(raw));
+    out.words = Object.assign({}, raw.words || {}, { step: words.step, steps: words.steps, group: words.group, groups: words.groups });
+    if (words.library) out.words.library = words.library;
+    if (keep.step === up(words.step) && keep.group === up(words.group)) delete out.idLetters; else out.idLetters = keep;
+    return out;
+  }
+  function renameWords(text, cart, words) {
+    const W = C.settings(cart).words, doc = scan(text), L = doc.lines.slice();
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stepRe = new RegExp(`^(${esc(W.step)})(\\s+\\d+)$`, "i"), groupRe = /^(\S+)( \d+: )/;
+    const cased = (old, w) => (old === old.toUpperCase() && old !== old.toLowerCase() ? w.toUpperCase() : old === old.toLowerCase() ? w.toLowerCase() : w);
+    for (const d of doc.days) {
+      const h = heading(L[d.head]); let m;
+      if (words.step !== W.step && (m = h.label.match(stepRe))) h.label = cased(m[1], words.step) + m[2];
+      if (words.group !== W.group && (m = h.group.match(groupRe))) h.group = cased(m[1], words.group) + h.group.slice(m[1].length);
+      const line = headLine(h);
+      if (line !== L[d.head]) L[d.head] = line;
+    }
+    return { text: join(doc, L), follow: same(doc) };
+  }
+
   /* ---------- the @ lines ---------- */
   // aim, reflect (a list joined with |), lectio, sources, guide, carry. An empty value takes the line out.
   function setField(text, di, key, value) {
@@ -10401,7 +10438,7 @@ const Director = (() => {
     return ids;
   }
 
-  return { stepIds, scan, heading, setHeading, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
+  return { stepIds, scan, heading, setHeading, wordsCheck, withWords, renameWords, setField, setList, setPart, setSilence, renumber, removeDay, insertDay, moveDay, chain,
     newDayLines, newCartridge, plan, bringIn, moveOrder, partText, audioShape, scriptLines, FIELDS };
 })();
 if (typeof module !== "undefined") module.exports = Director;
@@ -11193,8 +11230,9 @@ function dvBuiltSheet() {
     : olPhCarts(DATA.title);
   const last = DATA.stages[DATA.stages.length - 1];
   olPage(sh, {
-    kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
+    kind: "Written, then read aloud",
     title: DATA.title, about: OL_KINDS.scripts.page,
+    shelf: { value: CART.shelf || "", save: (v) => dvCartJSON((c) => { if (v) c.shelf = v; else delete c.shelf; }), done: () => dvRender() },
     line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
       (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open.") + courseSummary(),
     phone: { tabs, on: "Today", draw }, verger: dvVerger,
@@ -11202,7 +11240,6 @@ function dvBuiltSheet() {
       { key: "path", name: "The path", how: daily ? "In order, one a day" : "In order", groups, empty: "Nothing plays in order.",
         adds: last ? [{ text: `+ Add a ${T.step}`, go: () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === last.n).pop()) + 1, group: last }) }] : [],
         open: () => { dv.di = 0; dvGo({}); } },
-      { key: "shelf", name: "The shelf", how: "Any time", groups: null, empty: "Nothing on a shelf. A written cartridge plays in order.", start: null },
       { key: "library", name: W.library === "Library" ? "The library" : W.library, how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.",
         start: { text: "+ Add a page", go: () => dvGo({ lib: "+" }) }, adds: [{ text: "+ Add a page", go: () => dvGo({ lib: "+" }) }], open: () => dvGo({ lib: lib[0].id }) },
     ],
@@ -11224,16 +11261,18 @@ function dvBuiltSheet() {
         ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]) },
   });
 }
+// A change to cartridge.json alone, saved like any edit (the earlier version kept in Source › Older versions).
+async function dvCartJSON(change) {
+  const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
+  return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
+}
 function dvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", DATA.title)); sh.append(hr);
   const total = DAYS.length, rec = DAYS.filter((d) => d.parts).length;
   sh.append(dvEl("p", "meta", `${total} ${total === 1 ? T.step : T.steps}${rec < total ? ` (${total - rec} to read)` : ""} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups} · ${CART.pace === "daily" ? `one a ${T.step === "day" ? "day" : "day, each opening the morning after the one before"}` : "any pace, all open"}`));
-  const cj = async (change) => {
-    const raw = JSON.parse(await dvText("cartridge.json")); change(raw);
-    return dvSave((t) => ({ text: t, follow: DAYS.map((_, i) => i) }), { "cartridge.json": JSON.stringify(raw, null, 2) + "\n" });
-  };
+  const cj = dvCartJSON;
   const s1 = dvSection(sh, "Name and pace", true, "Shown on every phone"), rows = dvRows(s1);
   dvRow(rows, "title", "Name", DATA.title, (b) => dvEditor(b, { value: DATA.title, input: true, note: "Phones keep their place: the cartridge's id stays the same. The next update writes it under the new name.", save: (v) => (v.trim() ? cj((c) => (c.title = v.trim())) : "Give it a name.") }));
   dvRow(rows, "pace", "Pace", CART.pace === "daily" ? `One a ${T.step === "day" ? "day" : "day"}: each opens the morning after the one before` : "Any pace: every one is open", (b) => {
@@ -11267,10 +11306,49 @@ function dvCartSheet() {
       note: DAYS.some((d) => d.stage === g.n && state.manifests[d.id] && state.manifests[d.id].finished) ? `Its finished ${T.steps} need Finish again, for the new name in their MP3s. Nothing to record again.` : "",
       save: (v) => (v.trim() ? dvSave((t) => { let r = { text: t, follow: DAYS.map((_, i) => i) }; DAYS.forEach((d, i) => { if (d.stage === g.n && d.n !== 0) r = { text: Director.setHeading(r.text, i, { group: `${W.group} ${g.n}: ${v.trim()}` }).text, follow: r.follow }; }); return r; }) : "Give it a name.") }));
   }
-  const s3 = dvSection(sh, "Words it uses", false, "Fixed once a cartridge is made: every heading uses them");
-  s3.append(dvEl("p", "muted", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (W.library && DISC.library ? ` · ${W.library}` : "")));
+  const s3 = dvSection(sh, "Words it uses", false, "What the phone and every heading call a step and a group"), wr = dvRows(s3);
+  const libOn = !!(W.library && DISC.library);
+  dvRow(wr, "words", "Words", `A ${T.step}, ${T.steps} · a ${T.group}, ${T.groups}` + (libOn ? ` · ${W.library}` : ""), (b) => dvWordsEditor(b, libOn));
   olTopic(s2, "groups", "Rename the groups that organize your " + T.steps + ".");
-  olTopic(s3, "terms", "The labels chosen when this cartridge was created.");
+  olTopic(s3, "terms", `What it calls a ${T.step} and a ${T.group}. You can change them.`);
+}
+
+// The words, changed: every heading takes them (DAY 5 to WEEK 5) and cartridge.json keeps the letters its ids were made
+// with (Director.withWords), so recordings stay put and phones keep their place. Nothing to record again.
+function dvWordsEditor(b, libOn) {
+  const F = [["step", `One ${T.step}`, "Day"], ["steps", "Several", "Days"], ["group", `One ${T.group}`, "Week"], ["groups", "Several", "Weeks"]]
+    .concat(libOn ? [["library", "The library's tab", "Library"]] : []);
+  const grid = dvEl("div", "dv-words"), ins = {};
+  for (const [k, label, ph] of F) {
+    const l = dvEl("label", "", label), i = dvEl("input", "dv-input"); i.value = W[k] || ""; i.placeholder = ph; i.maxLength = 30;
+    l.append(i); grid.append(l); ins[k] = i;
+  }
+  const fin = DAYS.some((d) => state.manifests[d.id] && state.manifests[d.id].finished);
+  const says = dvEl("div", "ednote"), err = dvEl("div", "ederr hidden");
+  const paint = () => {
+    const st = ins.step.value.trim() || W.step, gp = ins.group.value.trim() || W.group, n = (DAYS.find((d) => d.n > 0) || { n: 1 }).n;
+    says.textContent = `The phone and the headings change: ${W.step} ${n} reads ${st} ${n}, ${W.group} 1 reads ${gp} 1. One ${T.step} and one ${T.group} are one word each. ` +
+      "Recordings stay where they are and phones keep their place." + (fin ? ` Finished ${T.steps} need Finish again, for the new words in their MP3s. Nothing to record again.` : "");
+  };
+  const auto = (one, many) => ins[one].addEventListener("input", () => { if (!ins[many].dataset.typed) ins[many].value = ins[one].value.trim() ? ins[one].value.trim() + "s" : ""; paint(); });
+  auto("step", "steps"); auto("group", "groups");
+  for (const k of ["steps", "groups"]) ins[k].addEventListener("input", () => (ins[k].dataset.typed = "1"));
+  const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const fail = (why) => { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; };
+  ok.onclick = async () => {
+    const c = Director.wordsCheck(Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, i.value])));
+    if (c.why) return fail(c.why);
+    ok.disabled = true; ok.textContent = "Saving…";
+    const raw = JSON.parse(await dvText("cartridge.json"));
+    const why = await dvSave((t, cart) => Director.renameWords(t, cart, c.words), { "cartridge.json": JSON.stringify(Director.withWords(raw, c.words), null, 2) + "\n" });
+    if (why) return fail(why);
+    dv.edit = null; dvRender();
+  };
+  no.onclick = () => { dv.edit = null; dvRender(); };
+  for (const i of Object.values(ins)) i.addEventListener("keydown", (e) => { if (e.key === "Enter") ok.onclick(); if (e.key === "Escape") no.onclick(); });
+  row.append(ok, no); paint();
+  b.append(grid, says, err, row);
+  setTimeout(() => ins.step.focus(), 0);
 }
 
 /* ---------- bringing in a script edited elsewhere ---------- */
@@ -11709,7 +11787,7 @@ const HP_SCREEN = {
 // The five places of a one-file cartridge: what each holds beyond its one line. [key, facts]
 const HP_PLACES = {
   what: ["The brief is for you only, never on a phone. Sorting goes by it, so later recordings land in the right cartridge.",
-    "Words it uses: what the phone calls a step, a part, the shelf's tab and the library's tab.",
+    "Words it uses: what the phone calls a step, a part, the collection's tab and the library's tab. On a written cartridge they can be changed later too, under Name and pace › Words it uses: the headings follow, and nothing needs recording again.",
     "In each MP3 (Optional): who recorded it and the cartridge's short code."],
   path: ["Each step plays one or more recordings, or shows a Done button.",
     "Around a step: an aim, words to read, pages, questions afterwards and, one a day, a line to sit with.",
@@ -11717,12 +11795,12 @@ const HP_PLACES = {
   shelf: ["Sections group the items under a heading, like a year or a campaign. You make them, and the phone shows their headings.",
     "Start here is the first item of the first section. Move another to the top to change it.",
     "A recording filed from the Inbox lands here, in a section for its year.",
-    "Folding needs nothing set. A shelf with more than 12 items in two or more sections folds on the phone: each section is one row with how many it holds, opened with a tap. A shorter shelf shows every item.",
-    "Ways in (Optional): a switch at the top of a big shelf between two or more ways in, like Birthdays and Every year. Each section belongs to one way in, and a shelf with ways in always folds. Add them only when one shelf needs two ways in."],
+    "Folding needs nothing set. A collection with more than 12 items in two or more sections folds on the phone: each section is one row with how many it holds, opened with a tap. A shorter collection shows every item.",
+    "Ways in (Optional): a switch at the top of a big collection between two or more ways in, like Birthdays and Every year. Each section belongs to one way in, and a collection with ways in always folds. Add them only when one collection needs two ways in."],
   library: ["A page can show First letters, a switch for learning a poem or a passage by heart.",
     "A step on the path can point to a library page."],
   recordings: ["Copied in from the Inbox, and never changed or removed here.",
-    "A recording on neither the path nor the shelf isn't packed. Put it on the shelf places it in its year."],
+    "A recording on neither the path nor the collection isn't packed. Put it in the collection places it in its year."],
 };
 
 // Answers. [question, answer, kinds it applies to]
@@ -11732,12 +11810,13 @@ const HP_FAQ = [
   ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
-  ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
-  ["What's the difference between a section, a fold and a way in?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A way in is one side of a switch at the top of the shelf, like Selections and Every book; you add ways in only when one shelf needs two. Sections group, folds keep a long shelf to about one screen, ways in choose where to start.", "whole scripts readings"],
-  ["How do I make a new shelf for the phone's Cartridges list?", "Press Edit beside Shelf on this cartridge's page, choose New shelf…, and type its name. It's offered on every other cartridge from then on, and goes away when nothing sits on it. Most cartridges fit Family, Stories, Training or Faith, and a phone reads best with a few shelves.", "whole scripts readings"],
+  ["What's the difference between the path and the collection?", "The path is heard in order, and can open one a day. The collection plays any time, in any order, on its own tab, and is never locked. A cartridge can have either or both.", "whole"],
+  ["What's the difference between a shelf and a collection?", "A shelf is where a cartridge sits in the phone's Cartridges list, like Family or Faith: it's shown at the top of the cartridge's page, with Edit beside it. A collection is inside a cartridge: what plays any time, on its own tab.", "whole scripts readings"],
+  ["What's the difference between a section, a fold and a way in?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long collection: each section one row with how many it holds, opened with a tap. Verger folds by itself once a collection has more than 12 items in two or more sections. A way in is one side of a switch at the top of the collection, like Selections and Every book; you add ways in only when one collection needs two. Sections group, folds keep a long collection to about one screen, ways in choose where to start.", "whole scripts readings"],
+  ["How do I make a new shelf for the phone's Cartridges list?", "Press Edit beside On the shelf, at the top of this cartridge's page, choose New shelf…, and type its name. It's offered on every other cartridge from then on, and goes away when nothing sits on it. Most cartridges fit Family, Stories, Training or Faith, and a phone reads best with a few shelves.", "whole scripts readings"],
   ["Where do odd or bonus recordings go?", "Into the Inbox, inside Studio in your Sacristy folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
-  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
-  ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
+  ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the collection only takes it out of the collection; it stays in Recordings.", "whole"],
+  ["Why isn't a recording on the phone?", "It's on neither the path nor in the collection, so it isn't packed. Open Recordings, press Put it in the collection, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
   ["What gets a picture?", "Each book of a recorded book, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
   ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any one and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "whole scripts readings"],
@@ -11840,7 +11919,7 @@ function hpRow(on, open) {
    Opening a cartridge opens its page. Every kind (a course of scripts, a reading plan, a one-file cartridge) lays the
    page out the same way, in the order the phone shows it:
      This cartridge · Name and pace · Pictures
-     The path (in order) · The shelf (any time) · The library (pages)
+     The path (in order) · The collection (any time) · The library (pages)
      Bring in from outside · Help
    A kind shows only the parts it has. The top bar holds the one next step (olBar), and what it says is kept for the
    cartridge's card on Home (olKeep), so Home can say where each cartridge stands without opening it. */
@@ -11908,6 +11987,7 @@ function olPage(sh, m) {
   pg.append(dvEl("div", "eyebrow", m.kind), dvEl("h1", "", m.title));
   if (m.line) pg.append(dvEl("p", "meta", m.line));
   if (m.about) pg.append(dvEl("p", "olp-about", m.about));
+  if (m.shelf) pg.append(olShelfRow(m.shelf));
   const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
   // the phone: what a listener sees, from what's here now; a tab pressed shows that screen
   const ph = dvEl("div", "phone olp-phone"), at = { tab: m.phone.on };
@@ -12150,6 +12230,22 @@ function olShelfPick(value, { none = true } = {}) {
   box.append(sel, inp, hint); paint();
   return box;
 }
+/* Which shelf a cartridge sits on in the phone's Cartridges list (Family, Faith…), at the top of its page with Edit beside
+   it. Only this is called a shelf: the any-time list inside a cartridge is its collection. s = { value, save(name) -> why
+   or "", done() }: done redraws the page. */
+function olShelfRow(s, editing) {
+  const r = dvEl("div", "olp-shelf");
+  r.append(dvEl("span", "k", "On the shelf"));
+  if (!editing) {
+    r.append(s.value ? dvEl("b", "", s.value) : dvEl("span", "none", "None"), dvEl("span", "w", "in the phone's Cartridges list"));
+    const e = dvEl("a", "e", s.value ? "Edit" : "Add"); e.tabIndex = 0; e.onclick = () => r.replaceWith(olShelfRow(s, true));
+    e.onkeydown = (ev) => { if (ev.key === "Enter") e.onclick(); }; r.append(e);
+    return r;
+  }
+  const b = dvEl("div", "rbox"); r.append(b);
+  olShelfEditor(b, s.value, s.save, (cancel) => (cancel ? r.replaceWith(olShelfRow(s)) : s.done()));
+  return r;
+}
 // A shelf just given to a cartridge is offered on the next page too, before Home reads them again.
 function olShelfUsed(name) { if (name && !OL_INUSE.some((x) => olShelfKey(x) === olShelfKey(name))) OL_INUSE.push(name); }
 // The box with Save and Cancel, for a row that is being edited. save(name) answers why it can't, or nothing.
@@ -12177,8 +12273,8 @@ const OL_KINDS = {
   scripts: { choose: "You write each part here, then record it with the space bar. Its page lists the parts in the order they're heard.",
     page: "A written cartridge: each part is written here and recorded with the space bar. This page follows the phone: the path first, in the order it's heard, then any pages in the library." },
   readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
-  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a shelf to play any time, and a library of pages.",
-    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the shelf (any time) and the library (pages)." },
+  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
+    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
   workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
     page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
 };
@@ -12706,7 +12802,7 @@ const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { ver
 async function whPack(say) {
   DISC_TIDIED = [];
   const done = whDone(), { manifest: m, left } = Whole.manifest(WH.cart, done);
-  if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
+  if (!m.tracks.length) throw new Error("Nothing on the path or in the collection is finished yet, so there's nothing to pack.");
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(whMP3s());
@@ -12799,7 +12895,7 @@ async function showWhole() {
   $("whTitle").textContent = c0.title;
   $("whSub").textContent = [`${fmtN((c0.recordings || []).length)} ${(c0.recordings || []).length === 1 ? "recording" : "recordings"}`,
     (c0.steps || []).length ? `${fmtN(c0.steps.length)} ${(c0.steps.length === 1 ? T.step : T.steps)} on the path` : "",
-    items ? `${fmtN(items)} on the shelf` : ""].filter(Boolean).join(", ") + ".";
+    items ? `${fmtN(items)} in the collection` : ""].filter(Boolean).join(", ") + ".";
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   whInboxButtons();
   try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }
@@ -13198,7 +13294,7 @@ async function makeNewRecordings(say) {
 }
 
 /* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
-   What it is · The path · The shelf · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
+   What it is · The path · The collection · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
    checked before it's saved (Whole.check: a change that would stop the cartridge being packed isn't saved), and keeps
    the earlier file in Source › Older versions. A filed recording is never changed or removed here.
    Each zone has one job: the top bar says where the phones stand, the rail is the map (with one red Next line), and
@@ -13310,7 +13406,7 @@ function whvSheet() {
 // The phone on the cartridge page, as Verger itself (outline.js olVerger): what packing would make now, with each
 // finished recording and the pictures read from the folder only when Verger asks for them.
 async function whvVerger() {
-  // Not finished yet plays as it was filed, so the shelf shows whole; finished plays its MP3.
+  // Not finished yet plays as it was filed, so the collection shows whole; finished plays its MP3.
   const done = whDone(), all = Object.assign(Object.fromEntries((WH.cart.recordings || []).map((r) => [r.id, { seconds: 0 }])), done);
   const { manifest } = Whole.manifest(WH.cart, all), man = JSON.parse(JSON.stringify(manifest)), files = new Map();
   const home = await dir(whMP3s(), false).catch(() => null);
@@ -13378,21 +13474,21 @@ function whvBuiltSheet(sh) {
     : olPhCarts(c.title);
   const unused = recs.filter((r) => !Whole.usedBy(c, r.id).length);
   olPage(sh, {
-    kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings`,
-    title: c.title, compactEmpty: !recs.length, about: OL_KINDS.recordings.page,
-    line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
+    kind: "Recordings",
+    title: c.title, shelf: { value: c.shelf || "", save: (v) => { const n = whvCopy(); n.shelf = v; return whvSave(n); }, done: () => whvRender() }, compactEmpty: !recs.length, about: OL_KINDS.recordings.page,
+    line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a collection beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a collection beside it" : ""}.`)
       : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
     places: [
       { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
         adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
-      { key: "shelf", name: "The shelf", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing on a shelf.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
+      { key: "shelf", name: "The collection", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing in a collection.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
         adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
       { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
         adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
     ],
     notes: [
-      unused.length ? [`${fmtN(unused.length)} ${unused.length === 1 ? "recording isn't" : "recordings aren't"} on the path or the shelf, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`, "Recordings", go("recordings")] : null].filter(Boolean),
+      unused.length ? [`${fmtN(unused.length)} ${unused.length === 1 ? "recording isn't" : "recordings aren't"} on the path or in the collection, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`, "Recordings", go("recordings")] : null].filter(Boolean),
     help: () => whvHelp(),
     ref: {
       made: [
@@ -13401,8 +13497,8 @@ function whvBuiltSheet(sh) {
         .concat((WH.organized || []).length ? [["How it was arranged", whvArranged(WH.organized)]] : []),
       change: [
         ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
-        ["Put them in order", "The path. Leave it empty for a shelf alone."],
-        ["Group them to play any time", "The shelf: sections and items."],
+        ["Put them in order", "The path. Leave it empty for a collection alone."],
+        ["Group them to play any time", "The collection: sections and items."],
         ["A page to come back to", "The library."],
         ["Arrange new recordings with help", "Organize my recordings, on Home. What it suggests stays a draft until you choose Make it."],
         ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
@@ -13506,7 +13602,7 @@ const whvDo = async (next, after) => { const why = await whvSave(next); if (why)
 
 /* ---------- What it is ---------- */
 const WHV_PACE = [["free", "All steps available immediately"], ["daily", "One step per day"]];
-const WHV_SEEK = [["anywhere", "Allowed everywhere"], ["shelf", "Allowed only on the shelf"], ["nowhere", "Play straight through everywhere"]];
+const WHV_SEEK = [["anywhere", "Allowed everywhere"], ["shelf", "Allowed only in the collection"], ["nowhere", "Play straight through everywhere"]];
 function whvWhat(sh) {
   const c = WH.cart, b = c.brief || {}, w = c.words || {};
   const s1 = dvSection(sh, "Listener settings", true), r1 = dvRows(s1);
@@ -13514,7 +13610,7 @@ function whvWhat(sh) {
     const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
   whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => olShelfEditor(box, c.shelf || "", (v) => {
     const n = whvCopy(); n.shelf = v; return whvSave(n); }, () => { whv.edit = null; whvRender(); }));
-  whvRow(r1, "pace", "Path pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The shelf is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
+  whvRow(r1, "pace", "Path pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The collection is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
     const n = whvCopy(); n.pace = v.v; return whvSave(n); }));
   whvRow(r1, "seek", "Seeking and skipping", (WHV_SEEK.find((p) => p[0] === (c.seek || "anywhere")) || WHV_SEEK[0])[1], (box) => whvForm(box, [{ key: "v", label: "Whether the listener can drag around the ring and skip", kind: "select", value: c.seek || "anywhere", options: WHV_SEEK }], (v) => {
     const n = whvCopy(); n.seek = v.v; return whvSave(n); }));
@@ -13524,7 +13620,7 @@ function whvWhat(sh) {
     { key: "step", label: "One step on the path is called a", value: w.step || "Step", placeholder: "Evening" },
     { key: "steps", label: "Several are", value: w.steps || "Steps" },
     { key: "group", label: "A part of the path is called a", value: w.group || "Part", placeholder: "Week" },
-    { key: "shelf", label: "The shelf's tab is called", value: (c.collection && c.collection.word) || "Recordings", placeholder: "Recordings" },
+    { key: "shelf", label: "The collection's tab is called", value: (c.collection && c.collection.word) || "Recordings", placeholder: "Recordings" },
     { key: "library", label: "The library's tab is called", value: w.library || "Library" },
   ], (v) => {
     const n = whvCopy(), cl = (x, d) => Whole.clean(x) || d;
@@ -13542,7 +13638,7 @@ function whvWhat(sh) {
     const n = whvCopy(); n.brief = Object.assign({ for: "", why: "", way: "" }, n.brief, { [key]: Whole.clean(v.v) }); return whvSave(n); }));
   brief("for", "For", "Who listens to it", "The kids");
   brief("why", "Why", "Why they'd open it", "To hear our family as it was, year by year");
-  brief("way", "Way through", "How they go through it", "An open shelf, any order");
+  brief("way", "Way through", "How they go through it", "An open collection, any order");
   const s3 = dvSection(sh, "MP3 details", false), r3 = dvRows(s3);
   whvRow(r3, "narr", "Recorded by", c.narrator || "", (box) => whvForm(box, [{ key: "v", label: "Written into each MP3 as its artist", value: c.narrator || "" }], (v) => {
     const n = whvCopy(); n.narrator = Whole.clean(v.v); return whvSave(n); }));
@@ -13577,7 +13673,7 @@ function whvPath(sh) {
     rows.append(r);
   });
   if (whv.edit === "new-step") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvStepForm(b, null, steps.length); rows.append(r); }
-  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet, so it's a shelf alone.`)); rows.append(r); }
+  else if (!steps.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", `No ${T.steps} yet, so it's a collection alone.`)); rows.append(r); }
   if (whv.edit !== "new-step") whvAdd(sec, `+ Add a ${T.step}`, "new-step");
   // parts of the path
   const s2 = dvSection(sh, W.groups || Whole.plural(W.group || "Part"), false), r2 = dvRows(s2);
@@ -13664,13 +13760,13 @@ function whvStepPageForm(box, k, i) {
     } });
 }
 
-/* ---------- The shelf: sections and items ---------- */
+/* ---------- The collection: sections and items (the key stays "shelf") ---------- */
 function whvShelf(sh) {
   const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
-  if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing on the shelf yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
+  if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing in the collection yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
   secs.forEach((s, k) => {
     const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
-    sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
+    sec.querySelector(".tag").remove();   // a section of the collection is the cartridge's own, neither core nor optional
     const tools = dvEl("p", "meta");
     if (whv.edit === "sec-" + k) { const b = dvEl("div", "piece"); sec.append(b);
       whvForm(b, [{ key: "v", label: "The section's heading", value: s.title }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a heading."; if (secs.some((x, j) => j !== k && x.title === t)) return `There's already a section called ${t}.`; const n = whvCopy(); n.collection.sections[k].title = t; return whvSave(n); }); }
@@ -13688,7 +13784,7 @@ function whvShelf(sh) {
       if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
       v.append(dvEl("b", "", it.title));
       if (first && it === first.items[0]) v.append(dvEl("span", "tag core start", "Start here"));
-      v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays off the shelf.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
+      v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays out of the collection.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
       const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
       rows.append(r);
     });
@@ -13703,7 +13799,7 @@ function whvShelf(sh) {
   else whvAdd(ns, "+ Add a section", "new-sec");
   // ways in (doors, inside the file): two or more ways into a big shelf, such as Birthdays and Every year
   const doors = (c.collection && c.collection.doors) || [];
-  const ds = dvSection(sh, "Ways into the shelf", false, "Optional. For a big shelf: a switch at the top between two or more ways in, such as Birthdays and Every year"), dr = dvRows(ds);
+  const ds = dvSection(sh, "Ways into the collection", false, "Optional. For a big collection: a switch at the top between two or more ways in, such as Birthdays and Every year"), dr = dvRows(ds);
   whvRow(dr, "doors", "Ways in", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvDoorsForm(box, doors, secs));
 }
 // Ways in, edited as a list: a name, the word for one and for several, the order, and which sections each holds.
@@ -13734,7 +13830,7 @@ function whvDoorsForm(box, doors, secs) {
   function paintBacks() {
     backs.replaceChildren();
     const named = rows.filter((r) => Whole.clean(r.title));
-    if (named.length < 2) { backs.append(dvEl("p", "small muted", rows.length ? "Give at least two ways in a name. One alone isn't a choice, so it's left out." : "Most shelves need none. Sections alone keep a shelf in order.")); return; }
+    if (named.length < 2) { backs.append(dvEl("p", "small muted", rows.length ? "Give at least two ways in a name. One alone isn't a choice, so it's left out." : "Most collections need none. Sections alone keep a collection in order.")); return; }
     backs.append(dvEl("div", "label", "Which way in holds each section"));
     secs.forEach((s, k) => {
       const l = dvEl("label", "edlabel"); l.append(document.createTextNode(s.title || "(a section with no heading)"));
@@ -13767,7 +13863,7 @@ function whvItemForm(box, k, j) {
   const extra = [];
   if (it) {
     whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
-    extra.push(whvLink("Remove from the shelf", () => { const n = whvCopy(); n.collection.sections[k].items.splice(j, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
+    extra.push(whvLink("Remove from the collection", () => { const n = whvCopy(); n.collection.sections[k].items.splice(j, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
   }
   whvForm(box, [
     { key: "title", label: "Its title", value: it ? it.title : "" },
@@ -13844,8 +13940,8 @@ function whvRecordings(sh) {
     }
     v.append(dvEl("b", "", r0.title));
     const used = Whole.usedBy(c, r0.id), fin = WH.log && whIsDone(r0);
-    v.append(dvEl("div", "rdv-says" + (used.length ? "" : " rdv-warn"), [used.length ? `Heard in ${used.map((u) => (u.kind === "item" ? `${u.section} › ${u.title}` : u.title)).join("; ")}.` : "Not on the path or the shelf, so it isn't packed.", fin ? "Finished." : "", r0.file].filter(Boolean).join(" ")));
-    if (!used.length) { const a = whvLink("Put it on the shelf", () => {
+    v.append(dvEl("div", "rdv-says" + (used.length ? "" : " rdv-warn"), [used.length ? `Heard in ${used.map((u) => (u.kind === "item" ? `${u.section} › ${u.title}` : u.title)).join("; ")}.` : "Not on the path or in the collection, so it isn't packed.", fin ? "Finished." : "", r0.file].filter(Boolean).join(" ")));
+    if (!used.length) { const a = whvLink("Put it in the collection", () => {
       const n = whvCopy(), sec2 = Whole.yearOf(r0.date) || "Undated";
       n.collection = Object.assign({ word: "Recordings", sections: [] }, n.collection);
       let s = n.collection.sections.find((x) => x.title === sec2); if (!s) { s = { title: sec2, items: [] }; n.collection.sections.push(s); }
@@ -14085,7 +14181,7 @@ async function soCarts(lib) {
     let c = null; try { c = JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); } catch (e) { continue; }
     if (!Whole.is(c)) { out.push({ title: c.title || h.name, made: "other" }); continue; }
     const steps = (c.steps || []).length, w = c.words || {}, secs = (c.collection && c.collection.sections) || [];
-    const way = steps ? `${c.pace === "daily" ? "one a day" : "at their own pace"}, in order (${steps} ${steps === 1 ? w.step || "step" : w.steps || "steps"})${secs.length ? ", with a shelf beside it" : ""}` : "an open shelf, any order";
+    const way = steps ? `${c.pace === "daily" ? "one a day" : "at their own pace"}, in order (${steps} ${steps === 1 ? w.step || "step" : w.steps || "steps"})${secs.length ? ", with a collection beside it" : ""}` : "an open collection, any order";
     out.push({ title: c.title, made: "recordings", shelf: c.shelf, brief: c.brief, way, h, c, sections: secs.map((s) => ({ title: s.title, latest: (s.items || []).slice(0, 3).map((i) => i.title) })) });
   }
   return out;
@@ -14626,7 +14722,7 @@ function orAsk(box) {
   sel.value = OR.carts.some(({ h }) => h.name === OR.target) ? OR.target : "__new"; OR.target = sel.value;
   sel.onchange = () => { OR.target = sel.value; shelfRow.classList.toggle("hidden", OR.target !== "__new"); orSave(); };
   where.append(sel); card.append(where);
-  const shelfRow = orEl("label", "or-f"); shelfRow.append(orEl("span", "", "Shelf in Verger"));
+  const shelfRow = orEl("label", "or-f"); shelfRow.append(orEl("span", "", "Shelf on the phone"));
   const sh = document.createElement("select"); for (const s of Whole.SHELVES) sh.append(new Option(s, s)); sh.value = OR.shelf; sh.onchange = () => { OR.shelf = sh.value; orSave(); };
   shelfRow.append(sh); shelfRow.classList.toggle("hidden", OR.target !== "__new"); card.append(shelfRow);
   box.append(card);

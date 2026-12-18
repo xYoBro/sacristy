@@ -133,7 +133,7 @@ const whMadeOf = (m) => Cartridge.sha1(JSON.stringify(Object.assign({}, m, { ver
 async function whPack(say) {
   DISC_TIDIED = [];
   const done = whDone(), { manifest: m, left } = Whole.manifest(WH.cart, done);
-  if (!m.tracks.length) throw new Error("Nothing on the path or the shelf is finished yet, so there's nothing to pack.");
+  if (!m.tracks.length) throw new Error("Nothing on the path or in the collection is finished yet, so there's nothing to pack.");
   await picSigNow(); const made = whMadeOf(m);
   const pics = await picPack(m);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
   const home = await dir(whMP3s());
@@ -226,7 +226,7 @@ async function showWhole() {
   $("whTitle").textContent = c0.title;
   $("whSub").textContent = [`${fmtN((c0.recordings || []).length)} ${(c0.recordings || []).length === 1 ? "recording" : "recordings"}`,
     (c0.steps || []).length ? `${fmtN(c0.steps.length)} ${(c0.steps.length === 1 ? T.step : T.steps)} on the path` : "",
-    items ? `${fmtN(items)} on the shelf` : ""].filter(Boolean).join(", ") + ".";
+    items ? `${fmtN(items)} in the collection` : ""].filter(Boolean).join(", ") + ".";
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   whInboxButtons();
   try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }

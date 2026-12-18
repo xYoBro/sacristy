@@ -115,7 +115,8 @@ def parse(path, cart):
             nxt = next((d for d in days[i + 1:] if d["stage"] is not None), None)
             days[i]["stage"], days[i]["stageName"] = (nxt["stage"], nxt["stageName"]) if nxt else (1, W["group"] + " 1")
     width = max(2, len(str(max([d["n"] for d in days] or [0]))))
-    sl, gl = W["step"][:1].upper(), W["group"][:1].upper()
+    IL = cart.get("idLetters") or {}   # the letters kept from the words it was made with (see cartridge.js)
+    sl, gl = (IL.get("step") or W["step"])[:1].upper(), (IL.get("group") or W["group"])[:1].upper()
     for d in days:
         d["id"] = f"{code}-{sl}{d['n']:0{width}d}"
         k = 0

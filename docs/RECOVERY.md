@@ -23,7 +23,7 @@ If inspection reports a problem, first preserve the current folder under a separ
 
 On a written course, open a finished step and expand Review recording. Compare each original with the finished join, keep a private note, flag a problem or approve the recording. Keeping sounds in pauses disables automatic removal of stray sounds in that step. A new Finish needs fresh approval. The draft ZIP can contain unapproved recordings. Check the overview, the quality report and the phone preview before sharing. Use Director to insert, move or delete steps so listeners keep their place. An imported replacement script matches by number. Reorder in Director before importing external changes.
 
-For family recordings, use New cartridge, choose existing recordings, and file the Studio Inbox into shelf sections. Keep dates on the items and add pictures from Pictures. Leave the path empty for a shelf alone. For a book with a plan use readings. For a written sequence choose free pace, or daily for one step per day.
+For family recordings, use New cartridge, choose existing recordings, and file the Studio Inbox into collection sections. Keep dates on the items and add pictures from Pictures. Leave the path empty for a shelf alone. For a book with a plan use readings. For a written sequence choose free pace, or daily for one step per day.
 
 ## Listening
 
