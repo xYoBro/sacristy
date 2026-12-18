@@ -5879,7 +5879,7 @@ async function writeJSON(path, obj) {
 async function saveNewTake(d, p, e, samples) {
   const folder = await dir("takes/" + d.folder);
   const existing = await readJSON(manPath(d), null);
-  if (await hasFile(state.root, "pending-edit.json")) throw Error("Restore the interrupted edit before recording.");
+  if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then record.");
   let n = e.takes.reduce((a, t) => Math.max(a, t.n), 0) + 1;
   if (!Number.isSafeInteger(n)) throw Error("Invalid take number");
   const names = new Set();
@@ -6143,7 +6143,7 @@ async function openCartridge(h) {
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
   try {
-    if (await hasFile(h, "pending-edit.json")) return say("An edit was interrupted. Inspect pending-edit.json and restore the last verified backup before reopening.");
+    if (await hasFile(h, "pending-edit.json")) { say(`An edit to “${h.name}” stopped before it finished, so it stays closed until it's undone. Undo puts the script and every recording back as they were before that edit.`); box.append(dvUndoButton(h)); return false; }
     r = await Cartridge.fromFolder(h);
   }
   catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); }
@@ -6827,7 +6827,7 @@ async function finishDay(d, say) {
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
-  if (await hasFile(state.root, "pending-edit.json")) throw Error("Restore the interrupted edit before packing.");
+  if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then pack.");
   const fin = (await fdFin()) || await dir("Finished"), entries = [];
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
@@ -9461,24 +9461,28 @@ async function dvManifests() {
   for (const d of DAYS) { const m = state.manifests[d.id] || await readJSON(manPath(d), null); if (m) out[d.id] = state.manifests[d.id] = m; }
   return out;
 }
+// Moves one file, never over another: a move where the disk allows it, else a copy read back before the old one goes.
+const dvSplit = (p) => { const i = p.lastIndexOf("/"); return i < 0 ? ["", p] : [p.slice(0, i), p.slice(i + 1)]; };
+async function dvMoveOne(from, to) {
+  const [fd, fn] = dvSplit(from), [td, tn] = dvSplit(to);
+  const src = await (await dir(fd, false)).getFileHandle(fn), dst = await dir(td);
+  if (await hasFile(dst, tn)) throw Error("A file already exists at " + to + ". Check the archive.");
+  if (src.move) { try { await src.move(dst, tn); return; } catch (e) { /* not on this disk: copy */ } }
+  const data = new Uint8Array(await (await src.getFile()).arrayBuffer());
+  await writeFile(to, data);
+  const copy = await readFile(to);
+  if (copy.length !== data.length || copy.some((v, i) => v !== data[i])) throw new Error(`Couldn't copy ${fn}.`);
+  await (await dir(fd, false)).removeEntry(fn);
+}
+// Each move as [from, the spare name it waits at, to]: the same list moves the files and, if an edit stops, undoes them.
+const dvMoves = (pairs) => pairs.filter(([a, b]) => a !== b).map(([a, b], k) => { const [td, tn] = dvSplit(b); return [a, `${td}/.moving ${k + 1} ${tn}`, b]; });
 // Moves files, two steps: every file goes to a spare name first, then to where it belongs, so no move lands on a file
-// another move is about to take away. Each copy is read back before the old one goes.
-async function dvMoveFiles(pairs) {
-  const split = (p) => { const i = p.lastIndexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
-  const one = async (from, to) => {
-    const [fd, fn] = split(from), [td, tn] = split(to);
-    const src = await (await dir(fd, false)).getFileHandle(fn), dst = await dir(td);
-    if (await hasFile(dst, tn)) throw Error("A file already exists at " + to + ". Check the archive.");
-    if (src.move) { try { await src.move(dst, tn); return; } catch (e) { /* not on this disk: copy */ } }
-    const data = new Uint8Array(await (await src.getFile()).arrayBuffer());
-    await writeFile(to, data);
-    const copy = await readFile(to);
-    if (copy.length !== data.length || copy.some((v, i) => v !== data[i])) throw new Error(`Couldn't copy ${fn}.`);
-    await (await dir(fd, false)).removeEntry(fn);
-  };
-  const real = pairs.filter(([a, b]) => a !== b), mid = [];
-  for (let k = 0; k < real.length; k++) { const [a, b] = real[k], [td, tn] = split(b), t = `${td}/.moving ${k + 1} ${tn}`; await one(a, t); mid.push([t, b]); }
-  for (const [t, b] of mid) await one(t, b);
+// another move is about to take away. Each copy is read back before the old one goes. halfway() runs between the two.
+async function dvMoveFiles(pairs, halfway) {
+  const moves = dvMoves(pairs);
+  for (const [a, t] of moves) await dvMoveOne(a, t);
+  if (halfway) await halfway();
+  for (const [, t, b] of moves) await dvMoveOne(t, b);
 }
 async function dvFiles(path) {
   const out = [];
@@ -9491,21 +9495,79 @@ async function dvDropEmpty(path) {
 }
 // What a change means for recordings (Director.plan), carried out: folders follow their steps, renamed parts keep
 // their takes, removed steps and parts go to Set aside.
-async function dvCarry(plan, stamp) {
-  const pairs = [], emptied = new Set();
+async function dvCarryList(plan, stamp) {
+  const pairs = [], emptied = new Set(), folders = new Set();
   for (const d of plan.removed) {
-    for (const f of await dvFiles(`takes/${d.folder}`)) pairs.push([`takes/${d.folder}/${f}`, `takes/Set aside/${stamp} ${d.id} ${Cartridge.slug(d.theme)}/${f}`]);
-    emptied.add(d.folder);
+    const to = `takes/Set aside/${stamp} ${d.id} ${Cartridge.slug(d.theme)}`;
+    for (const f of await dvFiles(`takes/${d.folder}`)) pairs.push([`takes/${d.folder}/${f}`, `${to}/${f}`]);
+    emptied.add(d.folder); folders.add(`takes/${d.folder}`); folders.add(to);
   }
   for (const c of plan.changes) {
     const ren = new Map(c.files || []);
     for (const f of await dvFiles(`takes/${c.from}`)) pairs.push([`takes/${c.from}/${f}`, `takes/${c.to}/${ren.get(f) || f}`]);
     if (c.from !== c.to) emptied.add(c.from);
+    folders.add(`takes/${c.from}`); folders.add(`takes/${c.to}`);
     if (c.mp3) { try { await readFile(c.mp3[0]); pairs.push(c.mp3); } catch (e) { if (!missingFile(e)) throw e; } }
   }
-  await dvMoveFiles(pairs);
+  return { pairs, emptied, folders };
+}
+async function dvCarry(plan, carry, halfway) {
+  await dvMoveFiles(carry.pairs, halfway);
   for (const c of plan.changes) if (c.manifest) await writeJSON(`takes/${c.to}/manifest.json`, c.manifest);
-  for (const f of emptied) { if (plan.changes.some((c) => c.to === f)) continue; await dvDropEmpty(`takes/${f}`); await dvDropEmpty(`takes/${f.split("/")[0]}`); }
+  for (const f of carry.emptied) { if (plan.changes.some((c) => c.to === f)) continue; await dvDropEmpty(`takes/${f}`); await dvDropEmpty(`takes/${f.split("/")[0]}`); }
+}
+// Read a file's text, or null when there's none.
+async function dvTextOrNull(p) { try { return await dvText(p); } catch (e) { if (missingFile(e)) return null; throw e; } }
+async function dvAt(p) { const [d, n] = dvSplit(p); try { return await hasFile(await dir(d, false), n); } catch (e) { return false; } }
+async function dvRemove(p) { const [d, n] = dvSplit(p); try { await (await dir(d, false)).removeEntry(n); } catch (e) { if (!missingFile(e)) throw e; } }
+const DV_META = ["manifest.json", "manifest.json.previous"];
+const STOPPED_EDIT = "An edit stopped before it finished. Open this cartridge again from Home to undo it.";
+// An edit that stopped before it finished (the laptop slept, the tab closed): pending-edit.json still holds what it
+// was doing, so Undo puts every recording back where it was, and the script, settings and take lists as they were.
+// It can run again if it stops too. Only the copies in Source › Older versions stay, as they always do.
+async function dvUndoStopped() {
+  let m;
+  try { m = JSON.parse(await dvText("pending-edit.json")); } catch (e) { m = null; }
+  if (!m || m.version !== 2 || !Array.isArray(m.moves))
+    throw Error("This edit can't be undone here: it was saved before Sacristan could undo one. Restore the last verified backup, as docs/RECOVERY.md says.");
+  const lost = (p) => Error(`Couldn't find ${p}, so nothing more was changed. Restore the last verified backup, as docs/RECOVERY.md says.`);
+  if (m.moved) {   // the second step had begun: every file back to its spare name first
+    for (const [, t, b] of m.moves) {
+      if (await dvAt(t)) { if (await dvAt(b)) await dvRemove(b); }   // a copy to b that never finished
+      else if (await dvAt(b)) await dvMoveOne(b, t);
+      else throw lost(b);
+    }
+  }
+  for (const [a, t] of m.moves) {
+    if (await dvAt(t)) {
+      if (await dvAt(a)) {
+        if (!m.moved) { await dvRemove(t); continue; }   // the copy to the spare name never finished: a is the file
+        if (DV_META.includes(dvSplit(a)[1])) await dvRemove(a);   // a take list written after the moves: put back below
+        else throw Error(`A file already exists at ${a}. Restore the last verified backup, as docs/RECOVERY.md says.`);
+      }
+      await dvMoveOne(t, a);
+    } else if (!(await dvAt(a))) throw lost(a);
+  }
+  for (const [p, text] of Object.entries(m.meta || {})) text == null ? await dvRemove(p) : await writeFile(p, text);
+  for (const [p, text] of Object.entries(m.extraBefore || {})) text == null ? await dvRemove(p) : await writeFile(p, text);
+  await writeFile(m.scripts, m.before);
+  for (const [, , b] of m.moves) { const [d] = dvSplit(b); await dvDropEmpty(d); await dvDropEmpty(dvSplit(d)[0]); }
+  await state.root.removeEntry("pending-edit.json");
+}
+// The button on Home when a cartridge won't open because an edit stopped: undo it, then open the cartridge.
+function dvUndoButton(h) {
+  const b = document.createElement("button");
+  b.className = "primary"; b.style.marginTop = "12px"; b.textContent = "Undo the edit";
+  b.onclick = async () => {
+    if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Undoing…";
+    const was = state.root; state.root = h;
+    try { await dvUndoStopped(); }
+    catch (e) { state.root = was; state.busy = false; b.remove(); $("cartErr").textContent = e.message; return; }
+    state.busy = false;
+    toast("The edit is undone. Everything is as it was before it.");
+    if (await openCartridge(h)) await openCartPage();
+  };
+  return b;
 }
 // The cartridge again, after a change: what Sacristan reads when it opens a folder.
 async function dvReload() {
@@ -9548,14 +9610,19 @@ async function dvApply(make, extra = {}) {
       const config = JSON.parse(extra["cartridge.json"] || await dvText("cartridge.json"));
       extra = { ...extra, "cartridge.json": JSON.stringify({ ...config, stepIds: ids }, null, 2) };
     }
-    if (await hasFile(state.root, "pending-edit.json")) return "An edit was interrupted. Restore the last verified backup.";
+    if (await hasFile(state.root, "pending-edit.json")) return STOPPED_EDIT;
     if (r.text !== before) await writeFile(`Source/Older versions/scripts ${stamp}.txt`, before);
-    await writeJSON("pending-edit.json", { stamp, follow: r.follow, scripts: sp, before, intended: r.text, extra });
+    // everything Undo needs, written before anything changes (dvUndoStopped)
+    const carry = await dvCarryList(plan, stamp), meta = {}, extraBefore = {};
+    for (const f of carry.folders) for (const n of DV_META) meta[`${f}/${n}`] = await dvTextOrNull(`${f}/${n}`);
+    for (const p of Object.keys(extra)) extraBefore[p] = await dvTextOrNull(p);
+    const mark = { version: 2, stamp, follow: r.follow, scripts: sp, before, intended: r.text, extra, extraBefore, meta, moves: dvMoves(carry.pairs) };
+    await writeJSON("pending-edit.json", mark);
     for (const [p, t] of Object.entries(extra)) {
       try { await writeFile(`Source/Older versions/${p.split("/").pop().replace(/(\.[^.]+)$/, ` ${stamp}$1`)}`, await dvText(p)); } catch (e) { /* a new file */ }
       await writeFile(p, t);
     }
-    await dvCarry(plan, stamp);
+    await dvCarry(plan, carry, () => writeJSON("pending-edit.json", { ...mark, moved: true }));
     if (r.text !== before) await writeFile(sp, r.text);
     await dvReload();
     await state.root.removeEntry("pending-edit.json");
@@ -13514,7 +13581,7 @@ function fdStep(list, n, name, what) {
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
   const sec = fdCard(box, "Start here: your folders", "Core");
-  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Set up Sacristy it goes, and Sacristan makes all three.`));
+  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Press Set up Sacristy, choose where it goes, and Sacristan makes all three.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
   fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
   fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");

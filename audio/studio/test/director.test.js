@@ -347,6 +347,31 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   // remove the day to read; remove the recorded Day 3: its takes are set aside
   S(`dv.di = 3; dvAsk({ kind: "remove", di: 3 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
   ok(S("DAYS.length") === 3, "a day can be removed");
+  // an edit that stops partway (the laptop sleeps mid-move): the cartridge won't open, Home offers Undo, and Undo puts
+  // every file back exactly as it was. Removing Day 1 moves Day 2's recordings into Day 1's folder, so moves cross.
+  const snap = () => Object.fromEntries(Object.entries(walk(root)).map(([k, f]) => [k, Buffer.from(f.data).toString("base64")]));
+  const changed = (a, b) => Object.keys(b).filter((k) => !(k in a) && !k.startsWith("Source/Older versions/")).concat(Object.keys(a).filter((k) => b[k] !== a[k]));
+  for (const [when, cut] of [["while moving recordings aside", "/\\.moving /.test(b)"], ["while putting them in place", "!/\\.moving /.test(b)"], ["after every file had moved", "false"]]) {
+    const was = snap();
+    S(`window.__n = 0; window.__one = dvMoveOne; dvMoveOne = async (a, b) => { if (${cut} && ++window.__n === 3) throw Error("power cut"); return window.__one(a, b); }`);
+    if (cut === "false") S(`window.__reload = dvReload; dvReload = async () => { dvReload = window.__reload; throw Error("power cut"); }`);
+    S(`dv.di = 1; dvGo({}); dvAsk({ kind: "remove", di: 1 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
+    S(`dvMoveOne = window.__one`);
+    const mark = get("pending-edit.json") && JSON.parse(text(get("pending-edit.json")));
+    ok(mark && mark.moves.length >= 4 && mark.moves.some(([a]) => mark.moves.some(([, , b]) => b === a)) && changed(was, snap()).length > 0, `an edit stopped ${when} leaves its marker, with recordings half moved`);
+    ok(await S(`openCartridge(state.root)`) === false && byText("#cartErr button", /^Undo the edit$/) && /stopped before it finished/.test($("cartErr").textContent), "the cartridge won't open, and says why, with Undo the edit");
+    click(byText("#cartErr button", /^Undo the edit$/));
+    await until(() => !get("pending-edit.json") && S("state.screen") === "director", "undone and open", 8000); await sleep(50);
+    const left = changed(was, snap());
+    ok(left.length === 0 && S("DAYS.length") === 3, `Undo puts every file back as it was before the edit${left.length ? ": " + left.join(", ") : ""}`);
+  }
+  await put("pending-edit.json", "{}");
+  let older = "";
+  try { await S("dvUndoStopped()"); } catch (e) { older = e.message; }
+  ok(/can't be undone here/.test(older) && get("pending-edit.json"), "a marker from before Undo existed is left alone, and points to the backup");
+  await S(`state.root.removeEntry("pending-edit.json")`);
+  S(`dvGo({})`); await sleep(20);
+
   S(`dv.di = 2; dvAsk({ kind: "remove", di: 2 })`); await sleep(20); click(byText("#dvSheet .askbox button", /Remove it/)); await settle();
   const aside = Object.keys(walk(root)).filter((k) => k.startsWith("takes/Set aside/"));
   ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");

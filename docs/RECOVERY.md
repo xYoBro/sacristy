@@ -17,7 +17,7 @@ python3 tools/archive.py restore "/Volumes/Backup/Sacristy-2026-12-18" "/path/to
 
 Choose a new destination each time. The tool refuses existing or nested destinations and links. Keep SHA256.json beside the copied folder. Verification covers every file's bytes. It cannot determine whether your source recordings were complete or pleasing. Inspect the restored folder, open it in Sacristan, listen to samples and rebuild a draft before relying on it. If copying stops, leave the source untouched and retry to a fresh folder.
 
-If inspection reports a problem, first preserve the current folder under a separate name. Compare unlisted files and manifest.json.previous to the last good copy. A pending-edit.json file records an interrupted Director edit. Keep any .moving files. Restore a known good copy separately and reconcile later takes there before continuing. Never delete the marker to force an uncertain project open.
+If inspection reports a problem, first preserve the current folder under a separate name. Compare unlisted files and manifest.json.previous to the last good copy. A pending-edit.json file records a Director edit that stopped before it finished. Sacristan won't open that cartridge until it's undone: open it from Home and press Undo the edit, which puts the script, settings and every recording back as they were before that edit. If Undo says it can't, keep any .moving files. Restore a known good copy separately and reconcile later takes there before continuing. Never delete the marker to force an uncertain project open.
 
 ## Reviewing and sharing
 

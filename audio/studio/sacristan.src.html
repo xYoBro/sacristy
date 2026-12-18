@@ -1206,7 +1206,7 @@ async function writeJSON(path, obj) {
 async function saveNewTake(d, p, e, samples) {
   const folder = await dir("takes/" + d.folder);
   const existing = await readJSON(manPath(d), null);
-  if (await hasFile(state.root, "pending-edit.json")) throw Error("Restore the interrupted edit before recording.");
+  if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then record.");
   let n = e.takes.reduce((a, t) => Math.max(a, t.n), 0) + 1;
   if (!Number.isSafeInteger(n)) throw Error("Invalid take number");
   const names = new Set();
@@ -1470,7 +1470,7 @@ async function openCartridge(h) {
   if (cj && cj.readings) { try { return await openReadings(h, cj); } catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); } }
   let r;
   try {
-    if (await hasFile(h, "pending-edit.json")) return say("An edit was interrupted. Inspect pending-edit.json and restore the last verified backup before reopening.");
+    if (await hasFile(h, "pending-edit.json")) { say(`An edit to “${h.name}” stopped before it finished, so it stays closed until it's undone. Undo puts the script and every recording back as they were before that edit.`); box.append(dvUndoButton(h)); return false; }
     r = await Cartridge.fromFolder(h);
   }
   catch (e) { return say(e.cartridge ? e.message : `Couldn't read “${h.name}”. Open it again. (${e.message})`); }
@@ -2154,7 +2154,7 @@ async function finishDay(d, say) {
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
-  if (await hasFile(state.root, "pending-edit.json")) throw Error("Restore the interrupted edit before packing.");
+  if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then pack.");
   const fin = (await fdFin()) || await dir("Finished"), entries = [];
   const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
   let off = 0;
