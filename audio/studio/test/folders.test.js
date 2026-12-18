@@ -64,19 +64,19 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
 
   /* ---------- new here: one press makes Sacristy › Studio and Cartridges ---------- */
   await until(() => !$("fdBox").classList.contains("hidden"), "the folders card");
-  ok(/Start here: your folders/.test($("fdBox").textContent) && byText("#fdBox button", /^Choose where$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Choose where");
+  ok(/Start here: your folders/.test($("fdBox").textContent) && byText("#hmStart button", /^Set up Sacristy$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Set up Sacristy");
   const used = mk(icloud, "Used"); mk(used, "Sources");
-  picks = [used]; byText("#fdBox button", /^Choose where$/).click(); await sleep(80);
+  picks = [used]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
   ok(/from before/.test(toastText()) && /named Sacristy/.test(toastText()) && !used.e.has("Sacristy"), "a Cartridges folder from before isn't made into another: " + toastText());
   const shared = mk(icloud, "Shared"); put(shared, "A.verger.zip", "x");
-  picks = [shared]; byText("#fdBox button", /^Choose where$/).click(); await sleep(80);
+  picks = [shared]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
   ok(/is a Cartridges folder/.test(toastText()) && !shared.e.has("Sacristy"), "nor a Cartridges folder: " + toastText());
   const busy = mk(icloud, "Busy"); put(busy, "Sacristy/notes.txt", "mine");
-  picks = [busy]; byText("#fdBox button", /^Choose where$/).click(); await sleep(80);
+  picks = [busy]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
   ok(/other things in it/.test(toastText()) && !busy.e.get("Sacristy").e.has("Studio"), "a Sacristy folder already holding other things is left alone: " + toastText());
   icloud.e.delete("Used"); icloud.e.delete("Shared"); icloud.e.delete("Busy");
   mk(icloud, "Photos"); put(icloud, "Photos/a.jpg", "x");
-  picks = [icloud]; byText("#fdBox button", /^Choose where$/).click();
+  picks = [icloud]; byText("#hmStart button", /^Set up Sacristy$/).click();
   await until(() => byText("#fdBox .fd-done", /Made: Sacristy › Studio and Cartridges/), "folders made");
   const studio = icloud.e.get("Sacristy").e.get("Studio"), out = icloud.e.get("Sacristy").e.get("Cartridges");
   ok(studio && out && [...icloud.e.get("Sacristy").e.keys()].sort().join("|") === "Cartridges|Studio", "a folder with things in it gets a Sacristy folder, holding Studio and Cartridges side by side");
@@ -90,7 +90,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   const keep = { ...store }; for (const k of Object.keys(store)) delete store[k];
   const fresh = mk(icloud, "My Sacristy");
   S(`state.lib = null; state.out = null; state.home = null`); await S("fdHome()");
-  picks = [fresh]; byText("#fdBox button", /^Choose where$/).click();
+  picks = [fresh]; byText("#hmStart button", /^Set up Sacristy$/).click();
   await until(() => byText("#fdBox .fd-done", /Made: My Sacristy › Studio/), "made in the empty folder");
   ok(!fresh.e.has("Sacristy") && fresh.e.get("Studio").e.has("Sources") && fresh.e.has("Cartridges"), "an empty folder is used as it is, with Studio and Cartridges inside");
   icloud.e.delete("My Sacristy"); for (const k of Object.keys(store)) delete store[k]; Object.assign(store, keep);

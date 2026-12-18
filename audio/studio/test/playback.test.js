@@ -251,7 +251,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     ok(Object.keys(allLib).every((k) => k.startsWith("Sources/") || k.endsWith(".verger.zip") || k === "READ ME FIRST.txt"), "nothing but the cartridge and READ ME FIRST at the top of Cartridges: " + Object.keys(allLib).filter((k) => !k.startsWith("Sources/")).join(", "));
     ok(all[plainKeys[0]] && all[plainKeys[0]].data.length === all[`Finished/${day.folder.split("/")[0]}/${day.name}.mp3`].data.length, "the plain copy is the same MP3");
     const rep = all["Finished/Quality report.html"] && new TextDecoder().decode(all["Finished/Quality report.html"].data);
-    ok(rep && rep.includes("Day 1") && /LUFS/.test(rep) && /(All 1 finished recordings are good|Redo something in|Worth a listen)/.test(rep), "quality report written: " + (rep || "").match(/<p class="top">([^<]*)/)?.[1]);
+    ok(rep && rep.includes("Day 1") && /LUFS/.test(rep) && /1 finished · \d+ with notes · \d+ to redo/.test(rep), "quality report written: " + (rep || "").match(/<p class="top">([^<]*)/)?.[1]);
   }
   ok(!!all[`Finished/${day.folder.split("/")[0]}/${day.name}.mp3`], `MP3 written to Finished/${day.folder.split("/")[0]}/${day.name}.mp3`);
   ok(!!allLib[zipName], "packed cartridge written to the top of Cartridges");

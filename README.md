@@ -54,7 +54,7 @@ It is two small apps and one kind of file.
 
 **To make one**, in Google Chrome on a Mac with a mic (about ten minutes for a first, one-day cartridge):
 
-1. Open [Sacristan](https://xyobro.github.io/sacristy/sacristan/) and press **Choose where**. It makes one folder,
+1. Open [Sacristan](https://xyobro.github.io/sacristy/sacristan/) and press **Set up Sacristy**. It makes one folder,
    Sacristy, for your work and your finished cartridges.
 2. Press **+ New cartridge**, write the first day, and read it aloud a part at a time.
 3. Press **Finish**, then load the cartridge into Verger.

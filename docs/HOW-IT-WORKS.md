@@ -36,7 +36,7 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
 
 ### The folders
 
-    Sacristy/                               any name, any place; Sacristan makes it with Choose where
+    Sacristy/                               any name, any place; Sacristan makes it with Set up Sacristy
     ├── Studio/                             yours alone: don't share it
     │   ├── READ ME FIRST.txt               what this folder is; its first line is how Sacristan knows it
     │   ├── Inbox/                          new recordings, waiting to be filed
@@ -52,7 +52,7 @@ to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git
         ├── READ ME FIRST.txt               for listeners, kept current by Sacristan
         └── <title>.verger.zip              each cartridge, ready for a phone
 
-The first time, Sacristan's **Choose where** makes all three. After that, **Sacristy is the only folder anyone picks**:
+The first time, Sacristan's **Set up Sacristy** makes all three. After that, **Sacristy is the only folder anyone picks**:
 Sacristan finds Studio and Cartridges inside it by what they hold (Studio's READ ME FIRST starts with the line
 SACRISTY STUDIO), so a renamed one is still found. Nothing else goes in them: no app, no guide, no copy of code.
 

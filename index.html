@@ -18,14 +18,14 @@
      Core comes first, in order; reference is folded away and marked optional.
      One idea to a section, wide margins, nothing on screen that isn't needed there. */
   :root {
-    --bg: #F5F1EA; --ink: #1C1916; --ink2: #4F4943; --ink3: #8C847A; --line: rgba(28,25,22,.14);
+    --bg: #F5F1EA; --ink: #1C1916; --ink2: #4F4943; --ink3: #71695F; --line: rgba(28,25,22,.14);
     --rubric: #8A2B22; --rubric-ink: #FBF7F2; --wash: rgba(138,43,34,.07); --card: #FFFCF7;
     --tap: #8A2B22; --frame: #1b1917;
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "New York", ui-serif, Georgia, serif;
     --sans: -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #12100E; --ink: #EDE7DD; --ink2: #B9AFA2; --ink3: #7E766C; --line: rgba(237,231,221,.14);
+    :root { --bg: #12100E; --ink: #EDE7DD; --ink2: #B9AFA2; --ink3: #a69c90; --line: rgba(237,231,221,.14);
       --rubric: #E08A74; --rubric-ink: #1A1412; --wash: rgba(224,138,116,.09); --card: #1B1916; --tap: #E08A74; --frame: #000; }
   }
   * { box-sizing: border-box; }
@@ -287,15 +287,26 @@
     .hrow span:nth-child(2)::before { content: "By hand: "; font-weight: 600; color: var(--rubric); }
     .hrow span:nth-child(3)::before { content: "With an LLM: "; font-weight: 600; color: var(--ink3); }
   }
+  .guide{position:sticky;top:0;z-index:12;background:var(--bg);display:flex;justify-content:space-between;gap:8px;border-block:1px solid var(--line);font:600 15px var(--sans)}
+  .guide a{padding:15px 0}
+  html{scroll-padding-top:64px}
+  #moves{margin-top:40px}
+  @media(max-width:900px){
+    .step,.moves,.part>header{grid-template-columns:minmax(0,1fr)}
+    .part>header .tag{grid-column:1;justify-self:start;white-space:normal}
+    .part,.ref,.apps,.hold,.note{overflow-wrap:anywhere}
+    .part *,.ref *{min-width:0}
+    .part img,.ask{max-width:100%}
+    .note{top:64px}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <main>
   <header class="mast">
     <h1>Sacristy</h1>
-    <p class="lede">Material meant to be gone through a step at a time: a course, a book read aloud, a year of readings, family recordings, a training program. Two small apps: one to make it, one to play it.</p>
-    <p class="key"><span class="r">Red</span> is what you do. Black is what it means. <span class="tag">Core</span> is the way through; <span class="tag opt">Optional</span> can be skipped.</p>
-    <p class="key">Everything here can be made by hand. Where an LLM can help, it's marked Optional, and the by-hand way is beside it.</p>
+    <p class="lede">Make a course, a book read aloud or a collection of recordings. Listen one step at a time.</p>
   </header>
 
   <nav class="apps" aria-label="The two apps">
@@ -316,6 +327,23 @@
   </nav>
   <p class="hold">A <b>cartridge</b> is one file, ending in .verger.zip, that holds a whole course or book. Listeners only ever need that file and Verger.</p>
 
+  <nav class="guide" aria-label="Guide"><a href="#moves">Contents</a><a href="#play">Listen</a><a href="#make">Make</a><a href="#reference" data-open>Help</a></nav>
+  <section class="part" id="moves">
+    <header><p class="sc">Find your place</p><h2>When you want to…</h2></header>
+    <ul class="moves">
+      <li><a href="#play" data-dev="d-phone"><b>listen on a phone</b></a></li>
+      <li><a href="#make"><b>make your first cartridge</b></a></li>
+      <li><a href="#play" data-dev="d-mac"><b>listen on a Mac</b></a></li>
+      <li><a href="#change"><b>change a cartridge, or add pages</b></a></li>
+      <li><a href="#play" data-dev="d-other"><b>play on any other player</b></a></li>
+      <li><a href="#have"><b>use recordings you already have</b></a></li>
+      <li><a href="#backup"><b>keep a copy safe</b></a></li>
+      <li><a href="#llm"><b>let an LLM help</b></a></li>
+      <li><a href="#reference" data-open><b>fix something that went wrong</b></a></li>
+    </ul>
+  </section>
+
+  <p class="key"><span class="r">Red</span> marks an action. Follow the Core steps in order. Optional sections include help from an LLM, alongside instructions for doing it by hand.</p>
   <!-- THE LOOP -->
   <section class="part" id="loop">
     <header><p class="sc">How it fits together</p><h2>Four steps, round and round</h2><span class="tag">Core</span>
@@ -359,30 +387,15 @@
     <div class="step">
       <div class="note"><div class="n">1</div>
         <h3>Make them once</h3>
-        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Choose where</b>, pick a place and press <b>Open</b>. Sacristan makes <b>Sacristy</b> there, with Studio and Cartridges inside. When Chrome asks whether Sacristan may save there, say yes.</p>
+        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Set up Sacristy</b>, pick a place and press <b>Open</b>. Sacristan makes <b>Sacristy</b> there, with Studio and Cartridges inside. When Chrome asks whether Sacristan may save there, say yes.</p>
         <p>iCloud Drive is a good place: your iPhone can reach it there. From then on, <b>Sacristy</b> is the only folder you ever pick. Leave the names inside it as they are.</p>
         <p class="alt">Already had one Cartridges folder from before? In Finder, put it in a new folder named Sacristy (its sharing stays as it is). In Sacristan, press Open my folders and pick Sacristy. Home then shows <b>Move your working files</b>: one press makes Studio beside Cartridges, moves Sources and Inbox into it, checks every file arrived, and only then clears the old copies.</p>
       </div>
-      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your folders, with Choose where in red"></div>
+      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your folders, with Set up Sacristy in red"></div>
     </div>
   </section>
 
   <!-- MOVES -->
-  <section class="part" id="moves">
-    <header><p class="sc">Find your place</p><h2>When you want to…</h2></header>
-    <ul class="moves">
-      <li><a href="#play" data-dev="d-phone"><b>listen on a phone</b></a></li>
-      <li><a href="#make"><b>make your first cartridge</b></a></li>
-      <li><a href="#play" data-dev="d-mac"><b>listen on a Mac</b></a></li>
-      <li><a href="#change"><b>change a cartridge, or add pages</b></a></li>
-      <li><a href="#play" data-dev="d-other"><b>play on any other player</b></a></li>
-      <li><a href="#have"><b>use recordings you already have</b></a></li>
-      <li><a href="#backup"><b>keep a copy safe</b></a></li>
-      <li><a href="#llm"><b>let an LLM help</b></a></li>
-      <li><a href="#reference" data-open><b>fix something that went wrong</b></a></li>
-    </ul>
-  </section>
-
   <!-- PLAY -->
   <section class="part" id="play">
     <header><p class="sc">When you want to listen</p><h2>Play</h2><span class="tag">Core · in order</span></header>

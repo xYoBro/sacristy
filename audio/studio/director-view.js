@@ -347,6 +347,13 @@ function dvSheet() {
     if (m && m.finished) { const a = dvEl("a", "mlink", "▶ Hear it finished"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   sh.append(meta);
+  if (/^https?:$/.test(location.protocol)) {
+    const preview = dvEl("details","piece"), ph = dvEl("p","meta","Loading preview…"), cap = dvEl("p","meta");
+    preview.append(dvEl("summary","","Preview this step in Verger"),ph,cap); sh.append(preview);
+    preview.ontoggle = () => {
+      if (preview.open && !preview.querySelector("iframe")) olVerger(preview,ph,cap,dvVerger,DISC.steps.findIndex(s => s.id === d.id));
+    };
+  }
   reviewPanel(sh, d, m);
   const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
   if (warns.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + warns.join(" ")));

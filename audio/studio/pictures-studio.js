@@ -45,17 +45,22 @@ function picForget(id) { for (const n of [`${id}.jpg`, `${id}-square.jpg`]) { co
 const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The picture couldn't be made."))), "image/jpeg", q));
 // A picture's bytes → { full, square } as JPEGs: at most 1400 px on its long side, and a 640 px square around focus.
 // A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
-async function picMake(blob, focus) {
+async function picOriginal(blob) {
+  const name = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("") + ".image";
+  await writeFile(`${PIC.dir}/Originals/${name}`, blob);
+  return name;
+}
+async function picMake(blob, focus, zoom = 1, tone = "auto", preview) {
   let bmp;
   try { bmp = await createImageBitmap(blob); } catch (e) { throw new Error("That file isn't a picture this browser can open (a .jpg or .png works)."); }
   const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
   const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
   const im = g.getImageData(0, 0, w, h), d = im.data;
   let sat = 0, n = 0;
   for (let i = 0; i < d.length; i += 4 * 31) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); sat += mx ? (mx - mn) / mx : 0; n++; }
   const mono = sat / Math.max(1, n) < 0.14;
-  if (mono) {
+  if (tone === "warm" || (tone !== "original" && mono)) {
     const hist = new Uint32Array(256), L = new Uint8Array(w * h);
     for (let i = 0, j = 0; i < d.length; i += 4, j++) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; L[j] = l; hist[l]++; }
     const at = (f) => { let s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= f * w * h) return v; } return 255; };
@@ -66,12 +71,18 @@ async function picMake(blob, focus) {
     }
     g.putImageData(im, 0, 0);
   }
+  if (preview) return preview(c);
   const full = await picBlob(c, 0.84);
-  const [fx, fy] = focus || [50, 35], side = Math.min(w, h);
-  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
-  const s = document.createElement("canvas"); s.width = s.height = Math.min(640, side);
-  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  const s = picSquare(c, focus, zoom);
   return { full, square: await picBlob(s, 0.86), mono, width: w, height: h, from: [bmp.width, bmp.height] };
+}
+function picSquare(c, focus, zoom) {
+  const w = c.width, h = c.height;
+  const [fx, fy] = focus || [50, 35], side = Math.min(w, h) / Math.max(1, Math.min(3, Number(zoom) || 1));
+  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
+  const s = document.createElement("canvas"); s.width = s.height = Math.max(1, Math.round(Math.min(640, side)));
+  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  return s;
 }
 async function picKeep(id, made) {
   await writeFile(`${PIC.dir}/${id}.jpg`, made.full); await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square);
@@ -117,7 +128,9 @@ async function picFetch(say, again = false) {
       try { blob = await picGet(it.thumb, "blob"); }
       catch (e) { if (e.slow) throw e; if (/\/1280px-/.test(it.thumb)) { try { blob = await picGet(it.thumb.replace("/1280px-", "/960px-"), "blob"); } catch (e2) { if (e2.slow) throw e2; } } }
       if (!blob) { out.failed.push(r.for); continue; }
-      await picKeep(Pictures.idOf(r), await picMake(blob, Pictures.focusOf(r.focus)));
+      const made = await picMake(blob, Pictures.focusOf(r.focus), r.zoom, r.tone);
+      r.original = await picOriginal(blob);
+      await picKeep(Pictures.idOf(r), made);
       out.got++;
       await picWait(900);
     }
@@ -179,8 +192,8 @@ function picSheet(ctx) {
   }
 
   // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
-  const s1 = dvSection(sh, "Ask an LLM", !rows.length, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
-  if (rows.length) { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", "Ask an LLM again"), b1); s1.append(fold); } else s1.append(b1);
+  const s1 = dvSection(sh, "Picture suggestions", false, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
+  { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", rows.length ? "Ask an LLM again" : "Ask an LLM"), b1); s1.append(fold); }
   const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like John Tenniel's drawings for Alice (1865)";
   const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
@@ -224,7 +237,7 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  else sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
+  sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -252,7 +265,7 @@ function picCard(r, ctx, opts) {
   else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
   card.append(fig);
   const body = dvEl("div", "pic-body");
-  body.append(dvEl("div", "pic-for", cover ? "The cartridge" : r.for));
+  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : r.for));
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");
@@ -262,11 +275,11 @@ function picCard(r, ctx, opts) {
   else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
   body.append(st);
   const acts = dvEl("div", "pic-acts");
-  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
   acts.append(ch);
   if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
   else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
+  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.href = "#"; rm.addEventListener("click", e => e.preventDefault()); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
   body.append(acts);
   card.append(body);
   if (PIC.edit === id) card.append(picEditor(r, ctx, opts));
@@ -301,30 +314,103 @@ function picEditor(r, ctx, opts) {
     const f = pick.files && pick.files[0]; if (!f) return;
     try {
       const made = await picMake(f, Pictures.focusOf(r.focus));
+      const original = await picOriginal(f);
       await picKeep(id, made);
       const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
-      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", focus: r.focus || "" });
-      await picSave(next); PIC.edit = null; ctx.render();
+      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
+      await picSave(next); PIC.edit = id; ctx.render();
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
-      if (Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
+      if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
     } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
   };
   row.append(ok, no);
-  const more = dvEl("div", "edrow"); more.append(ask, mine, pick);
+  const more = dvEl("div", "edrow"); more.append(mine, pick, ask);
   box.append(dvEl("div", "k", "Where it comes from"), file, chk, dvEl("div", "k", "Its name"), title, dvEl("div", "k", "Why it fits"), why, err, row, more);
-  if (picHas(id)) {   // where the square crop sits: click the picture
-    const img = dvEl("img", "pic-focus"); img.alt = "Click where the circle's centre should be";
-    picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {});
-    img.onclick = async (e) => {
-      const b = img.getBoundingClientRect(), fx = Math.round(((e.clientX - b.left) / b.width) * 100), fy = Math.round(((e.clientY - b.top) / b.height) * 100);
-      try {
-        const made = await picMake(new Blob([await readFile(`${PIC.dir}/${id}.jpg`)], { type: "image/jpeg" }), [fx, fy]);
-        await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square); picForget(id);
-        await picSave(PIC.rows.map((x) => (Pictures.idOf(x) === id ? Object.assign({}, x, { focus: `${fx}% ${fy}%` }) : x)));
-        toast("The circle now centres there."); ctx.render();
-      } catch (e2) { toast(e2.message || String(e2)); }
+  box.prepend(more);
+  if (picHas(id)) {
+    const frame = dvEl("div", "pic-frame"), map = dvEl("div", "pic-map"), img = dvEl("img", "pic-focus"), dot = dvEl("span");
+    img.alt = "Choose the centre of the player picture, or use the sliders below";
+    img.draggable = false; map.append(img, dot);
+    const strip = dvEl("div", "pic-strip"), player = dvEl("div", "pic-player");
+    const views = ["Square cover", "Player with Play", "Shelf thumbnail"].map((name, i) => {
+      const canvas = dvEl("canvas"); canvas.setAttribute("aria-label", name); canvas.setAttribute("role", "img");
+      if (i === 1) { player.append(canvas); strip.append(player); } else strip.append(canvas);
+      return canvas;
+    });
+    const save = dvEl("button", "btn primary", "Save framing"), reset = dvEl("button", "btn", "Reset framing");
+    const tone = dvEl("select", "dv-input"), alt = dvEl("input", "dv-input");
+    for (const [value, label] of [["auto","Automatic"],["original","Original colours"],["warm","Warm engraving"]]) {
+      const o = dvEl("option", "", label); o.value = value; tone.append(o);
+    }
+    tone.value = r.tone || "auto"; alt.value = r.alt || ""; alt.placeholder = "Describe the scene for someone who cannot see it";
+    const [fx,fy] = Pictures.focusOf(r.focus) || [50,35];
+    const blends = dvEl("div","pic-blends");
+    const headers = ["Light","Dark"].map(mode => {
+      const figure = dvEl("figure"), photo = dvEl("img");
+      photo.alt = mode+" header preview";
+      figure.append(photo,dvEl("figcaption","",Pictures.isCover(r.for) ? (typeof DATA !== "undefined" && DATA?.title || "Cartridge cover") : r.for));
+      blends.append(figure); return photo;
+    });
+    const field = (name, control) => { const label = dvEl("label", "k", name); label.append(control); frame.append(label); };
+    const slider = (name, value, min=0, max=100) => {
+      const s = dvEl("input"); s.type = "range"; s.min = min; s.max = max; s.value = value;
+      s.oninput = () => draw(); field(name,s); return s;
     };
-    box.append(dvEl("div", "k", "The circle: click where its centre goes"), img);
+    frame.append(dvEl("p", "meta", "Choose the focus on the full picture. See how it fades into the page in light and dark mode."), map, blends, dvEl("p","meta","Zoom adjusts the square, player and shelf only."), strip);
+    const x = slider("Horizontal",fx), y = slider("Vertical",fy), z = slider("Zoom (%)",100*(Number(r.zoom)||1),100,300);
+    field("Colour",tone); field("Image description",alt);
+    let source, full, version = 0;
+    const focus = () => [+x.value,+y.value];
+    function draw() {
+      dot.style.left = x.value+"%"; dot.style.top = y.value+"%";
+      for (const photo of headers) photo.style.objectPosition = x.value+"% "+y.value+"%";
+      if (!full) return;
+      const crop = picSquare(full, focus(), z.value/100);
+      for (const v of views) { v.width = v.height = crop.width; v.getContext("2d").drawImage(crop,0,0); }
+    }
+    const fail = e => { err.textContent = e.message || String(e); err.classList.remove("hidden"); };
+    async function render() {
+      const current = ++version;
+      try {
+        await picMake(source,focus(),1,tone.value, canvas => {
+          if (version !== current) return;
+          full = canvas; img.src = canvas.toDataURL("image/jpeg",.88); for (const photo of headers) { photo.src = img.src; photo.classList.toggle("portrait",canvas.height > canvas.width); } draw();
+        });
+      } catch(e) { fail(e); }
+    }
+    tone.onchange = render;
+    reset.onclick = () => { x.value = 50; y.value = 35; z.value = 100; tone.value = "auto"; draw(); render(); };
+    img.onclick = e => {
+      const b = img.getBoundingClientRect();
+      x.value = Math.round(100*(e.clientX-b.left)/b.width); y.value = Math.round(100*(e.clientY-b.top)/b.height); draw();
+    };
+    img.onpointerdown = e => { img.setPointerCapture(e.pointerId); img.onclick(e); };
+    img.onpointermove = e => { if (img.hasPointerCapture(e.pointerId)) img.onclick(e); };
+    save.disabled = true;
+    (async () => {
+      const original = /^[a-f0-9]{32}\.image$/.test(r.original);
+      source = new Blob([await readFile(`${PIC.dir}/${original ? "Originals/"+r.original : id+".jpg"}`)]);
+      file.oninput(); draw(); await render();
+    })().catch(fail);
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        const data = { focus: `${x.value}% ${y.value}%`, zoom: z.value/100, tone: tone.value, alt: alt.value.trim(), picture:title.value.trim(), why:why.value.trim() };
+        const made = await picMake(source,focus(),data.zoom,data.tone);
+        if (!/^[a-f0-9]{32}\.image$/.test(r.original)) data.original = await picOriginal(source);
+        await picKeep(id,made);
+        await picSave(PIC.rows.map(a => Pictures.idOf(a) === id ? {...a,...data} : a));
+        PIC.edit = null; ctx.render(); toast("Framing saved. Pack again to update Verger.");
+      } catch(e) { fail(e); save.disabled = false; }
+    };
+    save.classList.add("pic-save"); frame.append(save, reset); box.prepend(frame);
+    ok.textContent = "Replace from Commons";
+    ok.disabled = true;
+    file.oninput = () => {
+      paint();
+      const changed = file.value.trim() && Pictures.commonsName(file.value) !== Pictures.commonsName(r.file);
+      ok.disabled = !changed; save.disabled = !!changed || !source;
+    };
   }
   return box;
 }

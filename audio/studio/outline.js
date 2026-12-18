@@ -114,21 +114,38 @@ async function olFileAt(path, base) {
   try { const parts = path.split("/").filter(Boolean), name = parts.pop(); let d = base || state.root; for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(name)).getFile(); }
   catch (e) { return null; }
 }
-function olVerger(side, ph, cap, build) {
+function olVerger(side, ph, cap, build, step = null) {
   if (!/^https?:$/.test(location.protocol) || !state.root) return;
   for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
   const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
   let files = new Map();
   window.vergerPreview = {
+    step, theme: "light",
     disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
     names: () => [...files.keys()],
     media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
     ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Verger, as the phone will show it, from what's here now. Nothing you do here reaches a phone."; },
     failed: () => wrap.remove(),
-    hash: (h) => OLV.hash.set(key, h),
+    hash: (h) => { if (step == null) OLV.hash.set(key, h); },
   };
   fr.title = "Verger, as the phone will show it";
-  fr.src = `../verger/index.html?preview${OLV.hash.get(key) || ""}`;
+  const tools = dvEl("div", "row"), theme = dvEl("button","btn small","Dark preview"), size = dvEl("button","btn small","Small phone");
+  fr.style.colorScheme = "light";
+  theme.onclick = () => {
+    const dark = fr.style.colorScheme === "light"; fr.style.colorScheme = dark ? "dark" : "light";
+    window.vergerPreview.theme = fr.style.colorScheme;
+    const night = fr.contentDocument?.getElementById("night");
+    if (night) night.media = dark ? "all" : "not all";
+    theme.textContent = dark ? "Light preview" : "Dark preview";
+  };
+  size.onclick = () => {
+    const small = fr.style.width !== "320px";
+    fr.style.width = small ? "320px" : ""; fr.style.height = small ? "568px" : "";
+    fr.style.transform = small ? "scale(.9375)" : ""; wrap.style.height = small ? "553px" : "";
+    size.textContent = small ? "Standard phone" : "Small phone";
+  };
+  tools.append(theme,size); side.insertBefore(tools,cap);
+  fr.src = `../verger/index.html?preview${step == null ? OLV.hash.get(key) || "" : "#/step/"+step}`;
   wrap.append(fr); side.insertBefore(wrap, cap);
 }
 // One place: its name and how the phone plays it, then its groups, each a heading (renamed in place) and its items.
@@ -329,6 +346,24 @@ async function olReadCj(h) {
   catch (e) { return null; }
 }
 let olCardsAt = 0, olRows = [], olOpen = null;
+function olCover(r, large = false) {
+  const art = dvEl("span", "hm-art", Array.from(r.title.trim())[0]?.toUpperCase() || "·");
+  art.setAttribute("aria-hidden","true");
+  (async () => {
+    const list = await olFileAt("Source/pictures.tsv",r.c);
+    if (!list) return;
+    const cover = Pictures.parse(await list.text()).rows.find(row => Pictures.isCover(row.for));
+    if (!cover) return;
+    const file = await olFileAt("Source/Pictures/cartridge"+(large ? "" : "-square")+".jpg",r.c);
+    if (!file || !art.isConnected) return;
+    const image = dvEl("img"); image.alt = "";
+    if (large) image.style.objectPosition = (Pictures.focusOf(cover.focus) || [50,35]).map(v => v+"%").join(" ");
+    const url = URL.createObjectURL(file);
+    try { image.src = url; await image.decode(); art.replaceChildren(image); }
+    finally { URL.revokeObjectURL(url); }
+  })().catch(() => {});
+  return art;
+}
 async function olHomeCards(carts, open) {
   const box = $("cartPick"), me = ++olCardsAt;   // built whole, then shown at once: a second call (Home shown again) wins
   const got = (p) => p.catch(() => null);
@@ -365,7 +400,7 @@ async function olHomeCards(carts, open) {
       b.onclick = (e) => { e.stopPropagation(); open(r.c); };
       card.onclick = () => olPick(r);
       card.ondblclick = () => open(r.c);
-      card.append(dot, t, b); r.card = card; r.sec = sec; list.append(card);
+      card.append(dot, olCover(r), t, b); r.card = card; r.sec = sec; list.append(card);
     }
     sec.append(head, list); all.push(sec);
   }
@@ -384,7 +419,7 @@ function olPick(r, quiet) {
   if (!quiet) { kv.set("hmSel", r.c.name).catch(() => {}); r.card.focus({ preventScroll: true }); }
   if (r.card.scrollIntoView) r.card.scrollIntoView({ block: "nearest" });
   const d = $("hmDetail"); d.innerHTML = "";
-  d.append(dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
+  d.append(olCover(r,true), dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
   const brief = (r.cj && r.cj.brief) || {};
   for (const [k, v] of [["For", brief.for], ["Why", brief.why]]) if (String(v || "").trim()) {
     const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);

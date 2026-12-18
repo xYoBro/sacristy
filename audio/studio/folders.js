@@ -84,7 +84,7 @@ async function fdFromPicked(picked) {
   if (await hasDir(picked, "Sources")) return (await oldLayout(picked)) ? { why: `“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.` } : { home: null, lib: picked, out: picked, due: true };
   if (await fdLooksLikeOut(picked)) return { why: `“${picked.name}” is the folder you share, with the finished cartridges. Pick ${name}, the folder it's in: Sacristan finds both folders there.` };
   const f = await fdFromHome(picked);
-  if (!f) return { why: `“${picked.name}” isn't a ${FD.home} folder: there's no ${FD.studio} or ${FD.out} in it. Pick the folder that holds them. New here? Press Choose where on Home.` };
+  if (!f) return { why: `“${picked.name}” isn't a ${FD.home} folder: there's no ${FD.studio} or ${FD.out} in it. Pick the folder that holds them. New here? Press Set up Sacristy on Home.` };
   if (!f.why && await oldLayout(f.lib)) return { why: `“${f.lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.` };
   return f;
 }
@@ -191,6 +191,7 @@ const fdSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${M
 const fdHow = (near) => `In the window that opens, go to the folder that holds ${near}, press New Folder, name it, then press Open. When Chrome asks whether Sacristan may save there, say yes.`;
 async function fdHome() {
   const box = $("fdBox"); if (!box) return;
+  $("setupHome").classList.add("hidden");
   box.replaceChildren(); box.classList.add("hidden");
   const home = state.home || await kv.get("home").catch(() => null), lib = state.lib || await kv.get("lib").catch(() => null);
   if (!home && !lib) return fdNewCard(box);
@@ -212,17 +213,17 @@ function fdStep(list, n, name, what) {
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
   const sec = fdCard(box, "Start here: your folders", "Core");
-  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Choose where it goes, and Sacristan makes all three.`));
+  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Set up Sacristy it goes, and Sacristan makes all three.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
   fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
   fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
-  const b = fdEl("button", "btn primary", "Choose where"); sec.append(b);
+  const b = $("setupHome"); b.classList.remove("hidden");
   sec.append(fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
     let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
     const made = await fdMakeHome(picked); if (!made) return;
-    b.replaceWith(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
+    b.classList.add("hidden"); sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
     toast("Your folders are ready. Start with + New cartridge.");
     setTimeout(() => fdHome(), 1200);
   };

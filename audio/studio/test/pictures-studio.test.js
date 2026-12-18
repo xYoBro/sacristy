@@ -184,7 +184,8 @@ const B = "Sources/Bible readings/";
   }
   $("picGet").click(); await until(() => !S("PIC.busy") && /fetched/.test($("picLine").textContent), "fetching");
   const all = walk(library), files = Object.keys(all).filter((k) => k.startsWith(B + "Source/Pictures/")).map((k) => k.slice((B + "Source/Pictures/").length)).sort();
-  ok(files.join() === "cartridge-square.jpg,cartridge.jpg,genesis-square.jpg,genesis.jpg", "the two free pictures are kept, each with its square: " + files.join(", "));
+  ok(files.filter(f => /^Originals\/[a-f0-9]{32}\.image$/.test(f)).length === 2, "private originals retained for reframing");
+  ok(files.filter(f => !f.startsWith("Originals/")).join() === "cartridge-square.jpg,cartridge.jpg,genesis-square.jpg,genesis.jpg", "the two free pictures are kept, each with its square: " + files.join(", "));
   ok(/2 pictures fetched/.test($("picLine").textContent) && /Not free to use, so left out: Psalms \(CC BY-SA 4.0\)/.test($("picLine").textContent) && /Not found on Commons: Proverbs/.test($("picLine").textContent), "it says what was fetched, what wasn't free to use and what wasn't found: " + $("picLine").textContent);
   ok(asked.filter((u) => u.includes("/w/api.php")).length === 1 && asked.every((u) => !u.includes("api.php") || u.includes("origin=*")), "one lookup for every picture, asked the way a web page may");
   ok(S("__made").every(([t, f]) => t.includes("1280px-") && f === null), "each fetched at its large size, centred by default");
@@ -211,7 +212,9 @@ const B = "Sources/Bible readings/";
   const fimg = card("Genesis").querySelector("img.pic-focus");
   fimg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 });
   fimg.dispatchEvent(new w.MouseEvent("click", { clientX: 50, clientY: 75, bubbles: true }));
-  await until(() => /\t25% 75%\n/.test(text(B + "Source/pictures.tsv")), "focus");
+  ok(!/25% 75%/.test(text(B + "Source/pictures.tsv")), "preview does not save until confirmed");
+  card("Genesis").querySelector(".pic-save").click();
+  await until(() => /\t25% 75%\t1\tauto\t[a-f0-9]+\.image/.test(text(B + "Source/pictures.tsv")), "focus");
   ok(/square .*\[25,75\]/.test(text(B + "Source/Pictures/genesis-square.jpg")), "clicking the picture centres the circle there and makes the square again");
 
   // pack: the pictures go in the cartridge, and Verger's own check finds nothing wrong

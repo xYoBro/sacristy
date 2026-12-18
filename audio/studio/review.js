@@ -19,6 +19,7 @@ async function saveReview(d, changes) {
   if (changes.keepPauses != null && changes.keepPauses !== !!m.review?.keepPauses) next.finishedAt = null;
   await writeJSON(manPath(d), next);
   Object.assign(m, next);
+  try { await writeReport(); } catch (err) { toast("Review saved. Could not update the quality report."); }
 }
 function courseSummary() {
   const days = DAYS.filter(d => d.parts);
@@ -34,7 +35,8 @@ function courseSummary() {
 }
 function reviewPanel(sh, d, m) {
   if (!m?.finished) return;
-  const section = dvEl("details", "piece"), q = m.qc || {}, r = m.review || {};
+  const section = dvEl("details", "piece listen-review"), q = m.qc || {}, r = m.review || {};
+  section.open = !reviewed(d) && !dv.edit;
   section.append(dvEl("summary", "", reviewed(d) ? "Approved · review again" : r.issue ? "Flagged for review" : "Review recording"));
   const action = (text, run) => {
     const button = dvEl("button", "btn", text);
@@ -47,12 +49,18 @@ function reviewPanel(sh, d, m) {
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
   if (m.finishedAt) {
-    for (const note of [...(q.warnings || []), ...(q.fixed || [])]) section.append(dvEl("p", "meta", note));
+    section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
+    action("Play finished recording", () => hearFinished(d));
+    for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {
+      section.append(dvEl("p", "meta", message));
+      for (const [,min,sec] of message.matchAll(/\b(\d+):([0-5]\d)\b/g))
+        action("Listen at "+min+":"+sec, () => hearFinished(d, Math.max(0,60*Number(min)+Number(sec)-2)));
+    }
     for (const item of q.redo || []) section.append(dvEl("p", "dv-warn", "Part " + item.part + " · " + item.why));
     for (const part of partsOf(d)) {
       const t = q.recording?.timeline?.find(e => e.k === "voice" && e.part === part.p);
       const keep = m.parts[part.id]?.keep;
-      section.append(dvEl("p", "meta", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
+      section.append(dvEl("p", "meta cue", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
       if (keep) action("Original take", () => dvHearTake(d, part, keep));
       if (t) action("Finished join", () => hearFinished(d, Math.max(0, t.at - 2)));
     }
@@ -69,6 +77,12 @@ function reviewPanel(sh, d, m) {
   action("Save note", () => update({ note: note.value }));
   if (dayStatus(d).cls === "sent" && !r.issue)
     action(reviewed(d) ? "Withdraw approval" : "Approve recording", () => update({ note: note.value, approved: !reviewed(d) }));
+  const next = DAYS.slice(dv.di+1).concat(DAYS.slice(0,dv.di)).find(x => x.parts && state.manifests[x.id]?.finishedAt && !reviewed(x));
+  if (next && dayStatus(d).cls === "sent" && !r.issue && !reviewed(d))
+    action("Approve and continue", async () => {
+      await saveReview(d, { note: note.value, approved: true });
+      dv.di = DAYS.indexOf(next); dvGo({});
+    });
   sh.append(section);
 }
 

@@ -13,7 +13,7 @@
    reading on a phone). Red is what you do (buttons, steps, reading notes), the light text is what it means. */
 :root{
   color-scheme:dark;
-  --bg:#12100e; --panel:#1b1916; --panel2:#24201c; --deep:#0c0b09; --ink:#ede7dd; --soft:#b9afa2; --faint:#7e766c; --line:#322d27;
+  --bg:#12100e; --panel:#1b1916; --panel2:#24201c; --deep:#0c0b09; --ink:#ede7dd; --soft:#b9afa2; --faint:#a69c90; --line:#322d27;
   --accent:#e08a74; --accent-ink:#1a1412; --wash:rgba(224,138,116,.09); --red:#8a2b22;
   --good:#6cc08f; --warn:#e0a54a; --bad:#ff7b6b; --quote:#c4b5f0;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"New York",ui-serif,Georgia,serif;
@@ -68,7 +68,7 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 .nc-kinds button[aria-checked="true"] b{color:var(--accent)}
 @media (max-width:980px){.nc-grid{grid-template-columns:1fr}.nc-side{position:static}}
 /* a phone, drawn in Verger's own look */
-.phone{--vb:#F6F2EB;--vi:#1F1C19;--vi2:#5C554D;--vi3:#968D83;--vl:rgba(31,28,25,.10);--va:#7A2E2E;--vc:#FFFDF9;
+.phone{--vb:#F6F2EB;--vi:#1F1C19;--vi2:#5C554D;--vi3:#756C63;--vl:rgba(31,28,25,.10);--va:#7A2E2E;--vc:#FFFDF9;
   width:280px;height:560px;border-radius:38px;border:10px solid #1F1C19;background:var(--vb);color:var(--vi);position:relative;overflow:hidden;font:15px/1.45 var(--sans);box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
 .phone .ph-in{position:absolute;inset:0 0 52px;overflow:auto;padding:30px 20px 20px}
 .phone .ph-eb{font:600 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--vi3)}
@@ -394,7 +394,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .pic-card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
 #director .pic-card.none{border-style:dashed}
 #director .pic-img{height:170px;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px;text-align:center;padding:0}
-#director .pic-img img{width:100%;height:100%;object-fit:cover;display:block}
+#director .pic-img img{width:100%;height:100%;object-fit:contain;display:block}
 #director .pic-img.gone{color:var(--bad)}
 #director .pic-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
 #director .pic-for{font-weight:600;font-size:15px}#director .pic-title{font-size:13px;color:var(--soft)}
@@ -657,6 +657,38 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .btn.small{padding:5px 12px;font-size:13px}
 #whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
+.hm-art{display:grid;place-items:center;width:42px;height:48px;flex:none;border-radius:4px;background:#392823;color:var(--accent);font:22px var(--serif);overflow:hidden}
+.hm-art img{width:100%;height:100%;object-fit:contain;min-height:0}
+#hmDetail .hm-art{display:none}
+#hmDetail .hm-art:has(img){display:block;width:100%;height:clamp(120px,24vh,260px);margin:-24px 0 0;background:none}
+#hmDetail .hm-art img{object-fit:cover;opacity:.7;filter:saturate(.65);mask-image:radial-gradient(ellipse 75% 55% at center,black 32%,transparent)}
+.pic-blends{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}
+.pic-blends figure{margin:0;flex:1 1 166px;max-width:310px;overflow:hidden;background:#f6f2eb;color:#1f1c19}
+.pic-blends figure:last-child{background:#121110;color:#ece6dc}
+.pic-blends img{display:block;width:100%;aspect-ratio:1.52;object-fit:cover;mask-image:linear-gradient(black 58%,transparent);opacity:.82;filter:saturate(.56) sepia(.12)}
+.pic-blends img.portrait{aspect-ratio:1.1}
+.pic-blends figcaption{font:20px/1.2 var(--serif);text-align:center;position:relative;padding:0 8px 16px;margin-top:-8px;text-wrap:balance}
+#director .pic-card:has(.pic-ed){grid-column:1/-1}
+#director .pic-card:has(.pic-ed) .pic-img{display:none}
+.pic-map{display:inline-block;position:relative;max-width:100%}
+.pic-map img{touch-action:none}
+.pic-map span{position:absolute;transform:translate(-50%,-50%);width:23px;height:23px;border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px black,inset 0 0 0 1px black;pointer-events:none}
+.pic-strip{display:flex;align-items:center;gap:12px;margin:14px 0;flex-wrap:wrap}
+.pic-strip>canvas{width:100px;background:#f6f2eb;padding:6px}
+.pic-strip>canvas:last-child{width:58px;padding:3px}
+.pic-player{position:relative;padding:12px;background:#201b17}
+.pic-player canvas{width:142px;border-radius:50%;display:block;mask-image:radial-gradient(circle closest-side,#000 64%,#0009 87%,transparent);filter:saturate(.78)}
+.pic-player:after{content:"▶";position:absolute;inset:0;margin:auto;width:50px;height:50px;text-align:center;color:white;background:#201b17b0;border-radius:50%;font:20px/50px system-ui}
+#director .pic-frame label{display:block;margin:12px 0}
+.pic-frame input[type=range]{display:block;width:100%;accent-color:var(--accent)}
+#recTime{font-variant-numeric:tabular-nums}
+#record:has(.rec.on) .top{box-shadow:inset 0 -3px var(--bad)}
+#record:has(.rec.on) #recTime{color:var(--bad);font-weight:700}
+#record.focus .trail,#record.focus .keys,#record.focus #over,#record.focus #recMic{display:none}
+.lines p{cursor:pointer}.lines p.cued{box-shadow:-4px 0 var(--accent);background:#ffffff09;padding-left:14px}
+.listen-review{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.listen-review summary{cursor:pointer;color:var(--accent);font-size:18px}
+.listen-review .btn{margin:6px 0}.listen-review .cue{border-top:1px solid var(--line);padding-top:14px}
 </style>
 </head>
 <body>
@@ -685,10 +717,11 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
         <h1>Sacristan</h1>
         <p class="sub" id="cartTitle"></p>
         <div class="row acts">
+          <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
           <button id="startBtn" class="btn">Open my folders</button>
         </div>
-        <p class="small faint hm-note">Press Open my folders and pick Sacristy. Your cartridges show here, by shelf; pick one to open its page, which shows how it's built and what to do next. Your work is saved as you go in Studio, and finished cartridges go to Cartridges, the folder you share. Nothing is uploaded.</p>
+        <p class="small faint hm-note">Choose your Sacristy folder to continue. Sacristan saves your work in the folder you choose.</p>
       </div>
       <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin:14px 0 18px"></div>
       <div id="fdBox" class="hidden"></div>
@@ -820,6 +853,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     <div>
       <div class="where" id="where"></div>
       <div class="dots" id="dots"></div>
+      <button class="btn small" id="focusRead" aria-pressed="false">Focus</button>
     </div>
     <div><div class="meter" id="m3"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
       <div class="small faint" id="recTime" style="margin-top:6px">&nbsp;</div>
@@ -3940,9 +3974,9 @@ if (typeof module !== "undefined") module.exports = Readings;
 // pictures/<id>.jpg. Only a picture whose licence says public domain (or CC0) is fetched from Commons.
 // No browser APIs here, so it runs in Node too (test/pictures.test.js).
 const Pictures = (() => {
-  const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus"];
+  const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus", "zoom", "tone", "original", "alt"];
   const HEAD = "# One picture for each part of the cartridge, all by one artist. The Pictures page in the director's view keeps this file.\n" +
-    "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\n";
+    "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\tzoom\ttone\toriginal\talt\n";
   const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   const COVER = /^(the )?cartridge$|^cover$/;
   const isCover = (f) => COVER.test(norm(f));
@@ -4036,7 +4070,7 @@ const Pictures = (() => {
       const cover = isCover(r.for), hit = cover ? null : byName.get(norm(r.for));
       if (!cover && !hit) { problems.push(`Nothing in the cartridge is called “${r.for}”, so its picture is left out.`); continue; }
       const p = { id, src: `pictures/${id}.jpg`, square: `pictures/${id}-square.jpg`, title: r.picture || undefined, artist: r.artist || undefined,
-        year: r.year || undefined, alt: r.picture ? `${r.picture}${r.artist ? `, by ${r.artist}` : ""}` : undefined, focus: focusOf(r.focus) || undefined,
+        year: r.year || undefined, alt: r.alt || (r.picture ? `${r.picture}${r.artist ? `, by ${r.artist}` : ""}` : undefined), focus: focusOf(r.focus) || undefined,
         source: r.source || (isOwn(r.file) ? "Chosen by hand" : undefined), licence: r.licence || undefined };
       pics.push(p);
       if (cover) { man.cover = id; continue; }
@@ -6529,6 +6563,9 @@ function renderPart() {
   for (const l of p.lines) {
     const el = document.createElement("p"); if (l.kind === "prayer") el.className = "prayer";
     for (const [k, t] of l.spans) { const s = document.createElement(k === "q" ? "q" : "span"); s.textContent = t; el.appendChild(s); }
+    el.tabIndex = 0;
+    el.onclick = () => { for (const p of box.children) p.classList.toggle("cued", p === el && !p.classList.contains("cued")); };
+    el.onkeydown = e => { if (e.key === "Enter") el.click(); };
     box.appendChild(el);
   }
   closeReview();
@@ -6855,7 +6892,7 @@ async function buildDisc(say) {
 // One page to check instead of listening to everything: Finished › Quality report.html, rewritten at every Pack.
 async function writeReport() {
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const rows = [], redo = [], look = [];
+  const rows = [], redo = [], look = [], good = [];
   for (const d of DAYS) {
     const m = state.manifests[d.id] || await readJSON(manPath(d), null), q = m && m.finishedAt && m.qc;
     if (!q) continue;
@@ -6866,17 +6903,21 @@ async function writeReport() {
     for (const f of q.fixed || []) notes.push(`<span class="ok">Taken out:</span> ${esc(f)}`);
     if ((q.redo || []).length) redo.push(d.title); else if (notes.some((n) => n.includes("Worth a listen"))) look.push(d.title);
     const loudOk = Math.abs(loud + 18) <= 1, peakOk = peak <= -3;
-    rows.push(`<tr><td>${esc(d.title)}<div class="t">${esc(d.theme || "")}</div></td><td>${Lib.clock(q.durationS)}</td>` +
+    if (m.review?.issue) notes.unshift(`<b class="bad">Flagged for review</b>`);
+    (notes.length || !loudOk || !peakOk ? rows : good).push(`<tr><td>${esc(d.title)}<div class="t">${reviewed(d,m) ? "Approved" : "Awaiting review"}</div><div class="t">${esc(d.theme || "")}</div></td><td>${Lib.clock(q.durationS)}</td>` +
       `<td class="${loudOk ? "" : "warn"}">${loud} LUFS</td><td class="${peakOk ? "" : "warn"}">${peak} dB</td>` +
       `<td>${notes.length ? notes.join("<br>") : '<span class="ok">Good</span>'}</td></tr>`);
   }
-  const head = !rows.length ? "Nothing finished yet." : redo.length ? `Redo something in ${redo.join(", ")}.` : look.length ? `All good. Worth a listen: ${look.join(", ")}.` : `All ${rows.length} finished recordings are good.`;
+  const total = rows.length + good.length;
+  const head = !total ? "Nothing finished yet." : `${total} finished · ${rows.length} with notes · ${redo.length} to redo`;
+  const table = list => `<div style="overflow:auto"><table><tr><th>Recording</th><th>Length</th><th>Loudness</th><th>Peak</th><th>Notes</th></tr>${list.join("")}</table></div>`;
   const html = `<!doctype html><meta charset="utf-8"><title>Quality report · ${esc(DATA.title)}</title>
-<style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 18px;color:#222}h1{font-size:22px;margin:0}
+<style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 18px;color:#29211d;background:#f6f2eb}h1{font:32px Georgia,serif;margin:0}summary{cursor:pointer;margin:22px 0;color:#792e24}@media print{body{background:white}details::details-content{content-visibility:visible}}
 p.top{font-size:18px;margin:10px 0 18px}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #ddd}
 th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}</style>
 <h1>${esc(DATA.title)}: quality report</h1><p class="top">${esc(head)}</p>
-<table><tr><th>Recording</th><th>Length</th><th>Loudness</th><th>Peak</th><th>Notes</th></tr>${rows.join("\n")}</table>
+${rows.length ? table(rows) : ""}
+${good.length ? `<details open><summary>Within targets, without notes (${good.length})</summary>${table(good)}</details>` : ""}
 <p><small>Made ${new Date().toLocaleString()} by Sacristan. Loudness aims at -18 LUFS (within 1 is right). Peaks stay at -3 dB or below. A red line means redo that part, then press Finish again.</small></p>`;
   await writeFile("Finished/Quality report.html", new Blob([html], { type: "text/html" }));
 }
@@ -6973,7 +7014,7 @@ window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy
 /* ---------- keys ---------- */
 document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });
 document.addEventListener("keydown", (e) => {
-  if (e.target && (e.target.tagName === "SELECT" || e.target.tagName === "INPUT")) return;
+  if (e.target && (["SELECT","INPUT","TEXTAREA"].includes(e.target.tagName) || e.target.isContentEditable)) return;
   if (e.code === "Space" && e.repeat) { e.preventDefault(); return; }   // holding Space must not stop and start again
   if (e.shiftKey && (e.code === "ArrowLeft" || e.code === "ArrowRight")) { e.preventDefault(); scrubNudge(activeScrub(), e.code === "ArrowLeft" ? -3 : 3); return; }
   if (state.screen === "setup" && e.code === "Space" && !$("s-level").classList.contains("hidden")) { e.preventDefault(); levelToggle(); return; }
@@ -6984,6 +7025,10 @@ document.addEventListener("keydown", (e) => {
   else if (e.code === "KeyP") playPause();
   else if (e.code === "Enter" && state.review) { e.preventDefault(); keepTake(); }
 });
+$("focusRead").onclick = () => {
+  const on = $("record").classList.toggle("focus");
+  $("focusRead").setAttribute("aria-pressed", String(on)); $("focusRead").textContent = on ? "Exit focus" : "Focus";
+};
 $("recBtn").onclick = toggleRecord;
 $("keepBtn").onclick = keepTake;
 $("redoBtn").onclick = redo;
@@ -8137,17 +8182,22 @@ function picForget(id) { for (const n of [`${id}.jpg`, `${id}-square.jpg`]) { co
 const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("The picture couldn't be made."))), "image/jpeg", q));
 // A picture's bytes → { full, square } as JPEGs: at most 1400 px on its long side, and a 640 px square around focus.
 // A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
-async function picMake(blob, focus) {
+async function picOriginal(blob) {
+  const name = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("") + ".image";
+  await writeFile(`${PIC.dir}/Originals/${name}`, blob);
+  return name;
+}
+async function picMake(blob, focus, zoom = 1, tone = "auto", preview) {
   let bmp;
   try { bmp = await createImageBitmap(blob); } catch (e) { throw new Error("That file isn't a picture this browser can open (a .jpg or .png works)."); }
   const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
   const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h);
+  const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
   const im = g.getImageData(0, 0, w, h), d = im.data;
   let sat = 0, n = 0;
   for (let i = 0; i < d.length; i += 4 * 31) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); sat += mx ? (mx - mn) / mx : 0; n++; }
   const mono = sat / Math.max(1, n) < 0.14;
-  if (mono) {
+  if (tone === "warm" || (tone !== "original" && mono)) {
     const hist = new Uint32Array(256), L = new Uint8Array(w * h);
     for (let i = 0, j = 0; i < d.length; i += 4, j++) { const l = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; L[j] = l; hist[l]++; }
     const at = (f) => { let s = 0; for (let v = 0; v < 256; v++) { s += hist[v]; if (s >= f * w * h) return v; } return 255; };
@@ -8158,12 +8208,18 @@ async function picMake(blob, focus) {
     }
     g.putImageData(im, 0, 0);
   }
+  if (preview) return preview(c);
   const full = await picBlob(c, 0.84);
-  const [fx, fy] = focus || [50, 35], side = Math.min(w, h);
-  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
-  const s = document.createElement("canvas"); s.width = s.height = Math.min(640, side);
-  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  const s = picSquare(c, focus, zoom);
   return { full, square: await picBlob(s, 0.86), mono, width: w, height: h, from: [bmp.width, bmp.height] };
+}
+function picSquare(c, focus, zoom) {
+  const w = c.width, h = c.height;
+  const [fx, fy] = focus || [50, 35], side = Math.min(w, h) / Math.max(1, Math.min(3, Number(zoom) || 1));
+  const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
+  const s = document.createElement("canvas"); s.width = s.height = Math.max(1, Math.round(Math.min(640, side)));
+  s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
+  return s;
 }
 async function picKeep(id, made) {
   await writeFile(`${PIC.dir}/${id}.jpg`, made.full); await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square);
@@ -8209,7 +8265,9 @@ async function picFetch(say, again = false) {
       try { blob = await picGet(it.thumb, "blob"); }
       catch (e) { if (e.slow) throw e; if (/\/1280px-/.test(it.thumb)) { try { blob = await picGet(it.thumb.replace("/1280px-", "/960px-"), "blob"); } catch (e2) { if (e2.slow) throw e2; } } }
       if (!blob) { out.failed.push(r.for); continue; }
-      await picKeep(Pictures.idOf(r), await picMake(blob, Pictures.focusOf(r.focus)));
+      const made = await picMake(blob, Pictures.focusOf(r.focus), r.zoom, r.tone);
+      r.original = await picOriginal(blob);
+      await picKeep(Pictures.idOf(r), made);
       out.got++;
       await picWait(900);
     }
@@ -8271,8 +8329,8 @@ function picSheet(ctx) {
   }
 
   // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
-  const s1 = dvSection(sh, "Ask an LLM", !rows.length, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
-  if (rows.length) { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", "Ask an LLM again"), b1); s1.append(fold); } else s1.append(b1);
+  const s1 = dvSection(sh, "Picture suggestions", false, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
+  { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", rows.length ? "Ask an LLM again" : "Ask an LLM"), b1); s1.append(fold); }
   const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like John Tenniel's drawings for Alice (1865)";
   const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
@@ -8316,7 +8374,7 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  else sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
+  sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -8344,7 +8402,7 @@ function picCard(r, ctx, opts) {
   else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
   card.append(fig);
   const body = dvEl("div", "pic-body");
-  body.append(dvEl("div", "pic-for", cover ? "The cartridge" : r.for));
+  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : r.for));
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");
@@ -8354,11 +8412,11 @@ function picCard(r, ctx, opts) {
   else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
   body.append(st);
   const acts = dvEl("div", "pic-acts");
-  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
   acts.append(ch);
   if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
   else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
-  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
+  if (r.file) { const rm = dvEl("a", "e", "Remove"); rm.href = "#"; rm.addEventListener("click", e => e.preventDefault()); rm.onclick = () => picRemove(r, ctx); acts.append(rm); }
   body.append(acts);
   card.append(body);
   if (PIC.edit === id) card.append(picEditor(r, ctx, opts));
@@ -8393,30 +8451,103 @@ function picEditor(r, ctx, opts) {
     const f = pick.files && pick.files[0]; if (!f) return;
     try {
       const made = await picMake(f, Pictures.focusOf(r.focus));
+      const original = await picOriginal(f);
       await picKeep(id, made);
       const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
-      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", focus: r.focus || "" });
-      await picSave(next); PIC.edit = null; ctx.render();
+      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
+      await picSave(next); PIC.edit = id; ctx.render();
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
-      if (Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
+      if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
     } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
   };
   row.append(ok, no);
-  const more = dvEl("div", "edrow"); more.append(ask, mine, pick);
+  const more = dvEl("div", "edrow"); more.append(mine, pick, ask);
   box.append(dvEl("div", "k", "Where it comes from"), file, chk, dvEl("div", "k", "Its name"), title, dvEl("div", "k", "Why it fits"), why, err, row, more);
-  if (picHas(id)) {   // where the square crop sits: click the picture
-    const img = dvEl("img", "pic-focus"); img.alt = "Click where the circle's centre should be";
-    picUrl(`${id}.jpg`).then((u) => (img.src = u), () => {});
-    img.onclick = async (e) => {
-      const b = img.getBoundingClientRect(), fx = Math.round(((e.clientX - b.left) / b.width) * 100), fy = Math.round(((e.clientY - b.top) / b.height) * 100);
-      try {
-        const made = await picMake(new Blob([await readFile(`${PIC.dir}/${id}.jpg`)], { type: "image/jpeg" }), [fx, fy]);
-        await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square); picForget(id);
-        await picSave(PIC.rows.map((x) => (Pictures.idOf(x) === id ? Object.assign({}, x, { focus: `${fx}% ${fy}%` }) : x)));
-        toast("The circle now centres there."); ctx.render();
-      } catch (e2) { toast(e2.message || String(e2)); }
+  box.prepend(more);
+  if (picHas(id)) {
+    const frame = dvEl("div", "pic-frame"), map = dvEl("div", "pic-map"), img = dvEl("img", "pic-focus"), dot = dvEl("span");
+    img.alt = "Choose the centre of the player picture, or use the sliders below";
+    img.draggable = false; map.append(img, dot);
+    const strip = dvEl("div", "pic-strip"), player = dvEl("div", "pic-player");
+    const views = ["Square cover", "Player with Play", "Shelf thumbnail"].map((name, i) => {
+      const canvas = dvEl("canvas"); canvas.setAttribute("aria-label", name); canvas.setAttribute("role", "img");
+      if (i === 1) { player.append(canvas); strip.append(player); } else strip.append(canvas);
+      return canvas;
+    });
+    const save = dvEl("button", "btn primary", "Save framing"), reset = dvEl("button", "btn", "Reset framing");
+    const tone = dvEl("select", "dv-input"), alt = dvEl("input", "dv-input");
+    for (const [value, label] of [["auto","Automatic"],["original","Original colours"],["warm","Warm engraving"]]) {
+      const o = dvEl("option", "", label); o.value = value; tone.append(o);
+    }
+    tone.value = r.tone || "auto"; alt.value = r.alt || ""; alt.placeholder = "Describe the scene for someone who cannot see it";
+    const [fx,fy] = Pictures.focusOf(r.focus) || [50,35];
+    const blends = dvEl("div","pic-blends");
+    const headers = ["Light","Dark"].map(mode => {
+      const figure = dvEl("figure"), photo = dvEl("img");
+      photo.alt = mode+" header preview";
+      figure.append(photo,dvEl("figcaption","",Pictures.isCover(r.for) ? (typeof DATA !== "undefined" && DATA?.title || "Cartridge cover") : r.for));
+      blends.append(figure); return photo;
+    });
+    const field = (name, control) => { const label = dvEl("label", "k", name); label.append(control); frame.append(label); };
+    const slider = (name, value, min=0, max=100) => {
+      const s = dvEl("input"); s.type = "range"; s.min = min; s.max = max; s.value = value;
+      s.oninput = () => draw(); field(name,s); return s;
     };
-    box.append(dvEl("div", "k", "The circle: click where its centre goes"), img);
+    frame.append(dvEl("p", "meta", "Choose the focus on the full picture. See how it fades into the page in light and dark mode."), map, blends, dvEl("p","meta","Zoom adjusts the square, player and shelf only."), strip);
+    const x = slider("Horizontal",fx), y = slider("Vertical",fy), z = slider("Zoom (%)",100*(Number(r.zoom)||1),100,300);
+    field("Colour",tone); field("Image description",alt);
+    let source, full, version = 0;
+    const focus = () => [+x.value,+y.value];
+    function draw() {
+      dot.style.left = x.value+"%"; dot.style.top = y.value+"%";
+      for (const photo of headers) photo.style.objectPosition = x.value+"% "+y.value+"%";
+      if (!full) return;
+      const crop = picSquare(full, focus(), z.value/100);
+      for (const v of views) { v.width = v.height = crop.width; v.getContext("2d").drawImage(crop,0,0); }
+    }
+    const fail = e => { err.textContent = e.message || String(e); err.classList.remove("hidden"); };
+    async function render() {
+      const current = ++version;
+      try {
+        await picMake(source,focus(),1,tone.value, canvas => {
+          if (version !== current) return;
+          full = canvas; img.src = canvas.toDataURL("image/jpeg",.88); for (const photo of headers) { photo.src = img.src; photo.classList.toggle("portrait",canvas.height > canvas.width); } draw();
+        });
+      } catch(e) { fail(e); }
+    }
+    tone.onchange = render;
+    reset.onclick = () => { x.value = 50; y.value = 35; z.value = 100; tone.value = "auto"; draw(); render(); };
+    img.onclick = e => {
+      const b = img.getBoundingClientRect();
+      x.value = Math.round(100*(e.clientX-b.left)/b.width); y.value = Math.round(100*(e.clientY-b.top)/b.height); draw();
+    };
+    img.onpointerdown = e => { img.setPointerCapture(e.pointerId); img.onclick(e); };
+    img.onpointermove = e => { if (img.hasPointerCapture(e.pointerId)) img.onclick(e); };
+    save.disabled = true;
+    (async () => {
+      const original = /^[a-f0-9]{32}\.image$/.test(r.original);
+      source = new Blob([await readFile(`${PIC.dir}/${original ? "Originals/"+r.original : id+".jpg"}`)]);
+      file.oninput(); draw(); await render();
+    })().catch(fail);
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        const data = { focus: `${x.value}% ${y.value}%`, zoom: z.value/100, tone: tone.value, alt: alt.value.trim(), picture:title.value.trim(), why:why.value.trim() };
+        const made = await picMake(source,focus(),data.zoom,data.tone);
+        if (!/^[a-f0-9]{32}\.image$/.test(r.original)) data.original = await picOriginal(source);
+        await picKeep(id,made);
+        await picSave(PIC.rows.map(a => Pictures.idOf(a) === id ? {...a,...data} : a));
+        PIC.edit = null; ctx.render(); toast("Framing saved. Pack again to update Verger.");
+      } catch(e) { fail(e); save.disabled = false; }
+    };
+    save.classList.add("pic-save"); frame.append(save, reset); box.prepend(frame);
+    ok.textContent = "Replace from Commons";
+    ok.disabled = true;
+    file.oninput = () => {
+      paint();
+      const changed = file.value.trim() && Pictures.commonsName(file.value) !== Pictures.commonsName(r.file);
+      ok.disabled = !changed; save.disabled = !!changed || !source;
+    };
   }
   return box;
 }
@@ -9651,6 +9782,13 @@ function dvSheet() {
     if (m && m.finished) { const a = dvEl("a", "mlink", "▶ Hear it finished"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   sh.append(meta);
+  if (/^https?:$/.test(location.protocol)) {
+    const preview = dvEl("details","piece"), ph = dvEl("p","meta","Loading preview…"), cap = dvEl("p","meta");
+    preview.append(dvEl("summary","","Preview this step in Verger"),ph,cap); sh.append(preview);
+    preview.ontoggle = () => {
+      if (preview.open && !preview.querySelector("iframe")) olVerger(preview,ph,cap,dvVerger,DISC.steps.findIndex(s => s.id === d.id));
+    };
+  }
   reviewPanel(sh, d, m);
   const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
   if (warns.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + warns.join(" ")));
@@ -10409,6 +10547,7 @@ async function saveReview(d, changes) {
   if (changes.keepPauses != null && changes.keepPauses !== !!m.review?.keepPauses) next.finishedAt = null;
   await writeJSON(manPath(d), next);
   Object.assign(m, next);
+  try { await writeReport(); } catch (err) { toast("Review saved. Could not update the quality report."); }
 }
 function courseSummary() {
   const days = DAYS.filter(d => d.parts);
@@ -10424,7 +10563,8 @@ function courseSummary() {
 }
 function reviewPanel(sh, d, m) {
   if (!m?.finished) return;
-  const section = dvEl("details", "piece"), q = m.qc || {}, r = m.review || {};
+  const section = dvEl("details", "piece listen-review"), q = m.qc || {}, r = m.review || {};
+  section.open = !reviewed(d) && !dv.edit;
   section.append(dvEl("summary", "", reviewed(d) ? "Approved · review again" : r.issue ? "Flagged for review" : "Review recording"));
   const action = (text, run) => {
     const button = dvEl("button", "btn", text);
@@ -10437,12 +10577,18 @@ function reviewPanel(sh, d, m) {
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
   if (m.finishedAt) {
-    for (const note of [...(q.warnings || []), ...(q.fixed || [])]) section.append(dvEl("p", "meta", note));
+    section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
+    action("Play finished recording", () => hearFinished(d));
+    for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {
+      section.append(dvEl("p", "meta", message));
+      for (const [,min,sec] of message.matchAll(/\b(\d+):([0-5]\d)\b/g))
+        action("Listen at "+min+":"+sec, () => hearFinished(d, Math.max(0,60*Number(min)+Number(sec)-2)));
+    }
     for (const item of q.redo || []) section.append(dvEl("p", "dv-warn", "Part " + item.part + " · " + item.why));
     for (const part of partsOf(d)) {
       const t = q.recording?.timeline?.find(e => e.k === "voice" && e.part === part.p);
       const keep = m.parts[part.id]?.keep;
-      section.append(dvEl("p", "meta", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
+      section.append(dvEl("p", "meta cue", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
       if (keep) action("Original take", () => dvHearTake(d, part, keep));
       if (t) action("Finished join", () => hearFinished(d, Math.max(0, t.at - 2)));
     }
@@ -10459,6 +10605,12 @@ function reviewPanel(sh, d, m) {
   action("Save note", () => update({ note: note.value }));
   if (dayStatus(d).cls === "sent" && !r.issue)
     action(reviewed(d) ? "Withdraw approval" : "Approve recording", () => update({ note: note.value, approved: !reviewed(d) }));
+  const next = DAYS.slice(dv.di+1).concat(DAYS.slice(0,dv.di)).find(x => x.parts && state.manifests[x.id]?.finishedAt && !reviewed(x));
+  if (next && dayStatus(d).cls === "sent" && !r.issue && !reviewed(d))
+    action("Approve and continue", async () => {
+      await saveReview(d, { note: note.value, approved: true });
+      dv.di = DAYS.indexOf(next); dvGo({});
+    });
   sh.append(section);
 }
 
@@ -10746,21 +10898,38 @@ async function olFileAt(path, base) {
   try { const parts = path.split("/").filter(Boolean), name = parts.pop(); let d = base || state.root; for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(name)).getFile(); }
   catch (e) { return null; }
 }
-function olVerger(side, ph, cap, build) {
+function olVerger(side, ph, cap, build, step = null) {
   if (!/^https?:$/.test(location.protocol) || !state.root) return;
   for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
   const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
   let files = new Map();
   window.vergerPreview = {
+    step, theme: "light",
     disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
     names: () => [...files.keys()],
     media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
     ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Verger, as the phone will show it, from what's here now. Nothing you do here reaches a phone."; },
     failed: () => wrap.remove(),
-    hash: (h) => OLV.hash.set(key, h),
+    hash: (h) => { if (step == null) OLV.hash.set(key, h); },
   };
   fr.title = "Verger, as the phone will show it";
-  fr.src = `../verger/index.html?preview${OLV.hash.get(key) || ""}`;
+  const tools = dvEl("div", "row"), theme = dvEl("button","btn small","Dark preview"), size = dvEl("button","btn small","Small phone");
+  fr.style.colorScheme = "light";
+  theme.onclick = () => {
+    const dark = fr.style.colorScheme === "light"; fr.style.colorScheme = dark ? "dark" : "light";
+    window.vergerPreview.theme = fr.style.colorScheme;
+    const night = fr.contentDocument?.getElementById("night");
+    if (night) night.media = dark ? "all" : "not all";
+    theme.textContent = dark ? "Light preview" : "Dark preview";
+  };
+  size.onclick = () => {
+    const small = fr.style.width !== "320px";
+    fr.style.width = small ? "320px" : ""; fr.style.height = small ? "568px" : "";
+    fr.style.transform = small ? "scale(.9375)" : ""; wrap.style.height = small ? "553px" : "";
+    size.textContent = small ? "Standard phone" : "Small phone";
+  };
+  tools.append(theme,size); side.insertBefore(tools,cap);
+  fr.src = `../verger/index.html?preview${step == null ? OLV.hash.get(key) || "" : "#/step/"+step}`;
   wrap.append(fr); side.insertBefore(wrap, cap);
 }
 // One place: its name and how the phone plays it, then its groups, each a heading (renamed in place) and its items.
@@ -10961,6 +11130,24 @@ async function olReadCj(h) {
   catch (e) { return null; }
 }
 let olCardsAt = 0, olRows = [], olOpen = null;
+function olCover(r, large = false) {
+  const art = dvEl("span", "hm-art", Array.from(r.title.trim())[0]?.toUpperCase() || "·");
+  art.setAttribute("aria-hidden","true");
+  (async () => {
+    const list = await olFileAt("Source/pictures.tsv",r.c);
+    if (!list) return;
+    const cover = Pictures.parse(await list.text()).rows.find(row => Pictures.isCover(row.for));
+    if (!cover) return;
+    const file = await olFileAt("Source/Pictures/cartridge"+(large ? "" : "-square")+".jpg",r.c);
+    if (!file || !art.isConnected) return;
+    const image = dvEl("img"); image.alt = "";
+    if (large) image.style.objectPosition = (Pictures.focusOf(cover.focus) || [50,35]).map(v => v+"%").join(" ");
+    const url = URL.createObjectURL(file);
+    try { image.src = url; await image.decode(); art.replaceChildren(image); }
+    finally { URL.revokeObjectURL(url); }
+  })().catch(() => {});
+  return art;
+}
 async function olHomeCards(carts, open) {
   const box = $("cartPick"), me = ++olCardsAt;   // built whole, then shown at once: a second call (Home shown again) wins
   const got = (p) => p.catch(() => null);
@@ -10997,7 +11184,7 @@ async function olHomeCards(carts, open) {
       b.onclick = (e) => { e.stopPropagation(); open(r.c); };
       card.onclick = () => olPick(r);
       card.ondblclick = () => open(r.c);
-      card.append(dot, t, b); r.card = card; r.sec = sec; list.append(card);
+      card.append(dot, olCover(r), t, b); r.card = card; r.sec = sec; list.append(card);
     }
     sec.append(head, list); all.push(sec);
   }
@@ -11016,7 +11203,7 @@ function olPick(r, quiet) {
   if (!quiet) { kv.set("hmSel", r.c.name).catch(() => {}); r.card.focus({ preventScroll: true }); }
   if (r.card.scrollIntoView) r.card.scrollIntoView({ block: "nearest" });
   const d = $("hmDetail"); d.innerHTML = "";
-  d.append(dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
+  d.append(olCover(r,true), dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
   const brief = (r.cj && r.cj.brief) || {};
   for (const [k, v] of [["For", brief.for], ["Why", brief.why]]) if (String(v || "").trim()) {
     const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);
@@ -13198,7 +13385,7 @@ async function fdFromPicked(picked) {
   if (await hasDir(picked, "Sources")) return (await oldLayout(picked)) ? { why: `“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.` } : { home: null, lib: picked, out: picked, due: true };
   if (await fdLooksLikeOut(picked)) return { why: `“${picked.name}” is the folder you share, with the finished cartridges. Pick ${name}, the folder it's in: Sacristan finds both folders there.` };
   const f = await fdFromHome(picked);
-  if (!f) return { why: `“${picked.name}” isn't a ${FD.home} folder: there's no ${FD.studio} or ${FD.out} in it. Pick the folder that holds them. New here? Press Choose where on Home.` };
+  if (!f) return { why: `“${picked.name}” isn't a ${FD.home} folder: there's no ${FD.studio} or ${FD.out} in it. Pick the folder that holds them. New here? Press Set up Sacristy on Home.` };
   if (!f.why && await oldLayout(f.lib)) return { why: `“${f.lib.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.` };
   return f;
 }
@@ -13305,6 +13492,7 @@ const fdSize = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${M
 const fdHow = (near) => `In the window that opens, go to the folder that holds ${near}, press New Folder, name it, then press Open. When Chrome asks whether Sacristan may save there, say yes.`;
 async function fdHome() {
   const box = $("fdBox"); if (!box) return;
+  $("setupHome").classList.add("hidden");
   box.replaceChildren(); box.classList.add("hidden");
   const home = state.home || await kv.get("home").catch(() => null), lib = state.lib || await kv.get("lib").catch(() => null);
   if (!home && !lib) return fdNewCard(box);
@@ -13326,17 +13514,17 @@ function fdStep(list, n, name, what) {
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
   const sec = fdCard(box, "Start here: your folders", "Core");
-  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Choose where it goes, and Sacristan makes all three.`));
+  sec.append(fdEl("p", "fd-lead", `Sacristan keeps your work in one folder, ${FD.home}, with two folders inside. Set up Sacristy it goes, and Sacristan makes all three.`));
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
   fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
   fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
-  const b = fdEl("button", "btn primary", "Choose where"); sec.append(b);
+  const b = $("setupHome"); b.classList.remove("hidden");
   sec.append(fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
     let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
     const made = await fdMakeHome(picked); if (!made) return;
-    b.replaceWith(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
+    b.classList.add("hidden"); sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
     toast("Your folders are ready. Start with + New cartridge.");
     setTimeout(() => fdHome(), 1200);
   };

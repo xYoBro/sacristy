@@ -2,7 +2,7 @@
 // The page is fetched fresh whenever the internet is there (so updates arrive on their own), and kept as the fallback.
 // Recordings and cartridges never pass through here: they live in the Cartridges folder on the Mac.
 // The listener's engine (listen/) is kept the same way, fresh when it can be; its speech model is kept by the engine itself.
-const CACHE = "sacristan-v3";
+const CACHE = "sacristan-v4";
 const SHELL = ["./", "index.html", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

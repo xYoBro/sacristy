@@ -13,9 +13,9 @@
 // pictures/<id>.jpg. Only a picture whose licence says public domain (or CC0) is fetched from Commons.
 // No browser APIs here, so it runs in Node too (test/pictures.test.js).
 const Pictures = (() => {
-  const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus"];
+  const COLS = ["for", "picture", "file", "why", "artist", "year", "licence", "source", "focus", "zoom", "tone", "original", "alt"];
   const HEAD = "# One picture for each part of the cartridge, all by one artist. The Pictures page in the director's view keeps this file.\n" +
-    "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\n";
+    "# for\tpicture\tfile\twhy\tartist\tyear\tlicence\tsource\tfocus\tzoom\ttone\toriginal\talt\n";
   const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   const COVER = /^(the )?cartridge$|^cover$/;
   const isCover = (f) => COVER.test(norm(f));
@@ -109,7 +109,7 @@ const Pictures = (() => {
       const cover = isCover(r.for), hit = cover ? null : byName.get(norm(r.for));
       if (!cover && !hit) { problems.push(`Nothing in the cartridge is called “${r.for}”, so its picture is left out.`); continue; }
       const p = { id, src: `pictures/${id}.jpg`, square: `pictures/${id}-square.jpg`, title: r.picture || undefined, artist: r.artist || undefined,
-        year: r.year || undefined, alt: r.picture ? `${r.picture}${r.artist ? `, by ${r.artist}` : ""}` : undefined, focus: focusOf(r.focus) || undefined,
+        year: r.year || undefined, alt: r.alt || (r.picture ? `${r.picture}${r.artist ? `, by ${r.artist}` : ""}` : undefined), focus: focusOf(r.focus) || undefined,
         source: r.source || (isOwn(r.file) ? "Chosen by hand" : undefined), licence: r.licence || undefined };
       pics.push(p);
       if (cover) { man.cover = id; continue; }
