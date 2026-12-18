@@ -86,7 +86,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
 (async () => {
   await sleep(50);
   { // before a cartridge is open: no words filled in yet, and a folder without cartridge.json is refused plainly
-    ok(S("DATA") === null && $("cartTitle").textContent === "", "opens with no cartridge built in");
+    ok(S("DATA") === null && !/Sacristan ·/.test(doc.title) && /^Build a cartridge/.test($("cartTitle").textContent), "opens with no cartridge built in (the first line says what Sacristan is for)");
     pickFolder = new FDir("Some folder"); $("startBtn").click(); await until(() => !$("cartErr").classList.contains("hidden"), "no cartridge error");
     ok(/isn.t a Sacristy folder/.test($("cartErr").textContent) && S("state.screen") === "home", "a folder with no cartridge.json is refused: " + $("cartErr").textContent);
     const bad = new FDir("Broken"), bj = new FFile("cartridge.json"), bs = new FFile("scripts.txt");
