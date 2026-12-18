@@ -112,10 +112,28 @@ function orAdd(box) {
   acts.append(...(n ? [orBtn("Next", "primary", () => orGo("ask")), add] : [add]));
   card.append(acts);
   card.append(orEl("p", "small faint", `Adding copies them into ${libName()} › Inbox; your originals stay where they are. You can also drag files into that folder yourself, or on an iPhone use Share › Save to Files.`));
+  card.append(orTips());
   box.append(card);
   if (OR.draft && n) acts.append(orBtn("Carry on with the arrangement you started", "", () => orGo("draft")));
   const by = orEl("p", "small faint or-byhand"); by.append("Rather file each recording yourself? ", Object.assign(orEl("a", "", "Open the Inbox"), { onclick: () => { WH.back = null; openInbox(); } }), ".");
   box.append(by);
+}
+// For a first-timer recording on a phone or a laptop before bringing the files in. Folded: nobody has to read it.
+function orTips() {
+  const d = orEl("details", "or-tips"), sm = orEl("summary", "", "Still to record? Tips for a good recording ");
+  sm.append(orEl("span", "tag", "Optional")); d.append(sm);
+  const ol = orEl("ol", "rubrics");
+  for (const [b, t] of [
+    ["A soft, quiet room.", "Curtains, a sofa or a rug sound better than a kitchen or a bare hall. Fans, the TV and the washing machine off."],
+    ["The phone close.", "About a hand's width from your mouth, a little to one side. Rest it on a folded towel, not straight on a table."],
+    ["No interruptions.", "Do Not Disturb on, so no call or alert cuts in."],
+    ["The best quality.", "On an iPhone: Settings › Apps › Voice Memos › Audio Quality › Lossless. Other apps have a similar setting."],
+    ["One story or chapter to a recording.", "Name each one for what's in it, if you can. A date in the name, like 2026-12-10, is used."],
+    ["Stumbled?", "Pause, then say the sentence again, or record it again. Nothing is lost, and you choose what goes in."]]) {
+    const li = orEl("li"); li.append(orEl("b", "", b), " " + t); ol.append(li);
+  }
+  d.append(ol, orEl("p", "small faint", "Reading from a script at this computer? Sacristan can record you itself, part by part: make a new cartridge from Home."));
+  return d;
 }
 // Copies picked files into the Inbox (loose), each read back. Their own names are kept.
 async function orPick() {
@@ -227,8 +245,11 @@ function orKeepTitle(d) {
   if (into && d && !(d.pin && d.pin.title)) { d.title = into.title; d.pin = Object.assign({}, d.pin, { title: true }); }
   return d;
 }
+// Undo: the drafts before each change, kept while this tab is open (the newest last, 40 at most).
+function orRemember() { if (!OR.draft) return; (OR.undo = OR.undo || []).push(OR.draft); if (OR.undo.length > 40) OR.undo.shift(); }
 function orTake(r, only, sectionId) {
   const clone = (x) => JSON.parse(JSON.stringify(x));
+  orRemember();
   if (sectionId) OR.draft = Producer.regenerate(OR.draft, r.draft, sectionId);
   else if (OR.draft) { OR.draft = Producer.regenerate(OR.draft, r.draft); OR.first = clone(r.draft); }
   else { OR.draft = r.draft; OR.first = clone(r.draft); }
@@ -269,9 +290,9 @@ function orDraft(box) {
   $("orTitle").textContent = d.by === "hand" ? "Arrange your recordings" : "Here's a suggested arrangement";
   $("orSub").textContent = d.by === "hand" ? "Name it, make sections, and put the recordings in the order they should be heard." : "Change anything: names, sections, order, dates. Asking again keeps what you changed.";
   const grid = orEl("div", "or-grid"), main = orEl("div", "or-main"), side = orEl("aside", "or-side");
-  const set = (next) => { OR.draft = next; orSave(); orPaint(); };
+  const set = (next) => { if (next !== OR.draft) orRemember(); OR.draft = next; orSave(); orPaint(); };
   // typing in a field saves without redrawing the page, so the button pressed next still gets its press
-  const keep = (next) => { OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
+  const keep = (next) => { if (next !== OR.draft) { orRemember(); const u = document.querySelector(".or-undo"); if (u) u.disabled = false; } OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
   const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(e.message || String(e)); } };
 
   // the whole
@@ -349,8 +370,10 @@ function orDraft(box) {
   const n = d.sections.reduce((a, s) => a + s.items.length, 0);
   const next = orBtn("Review the changes", "primary", () => orGo("review")); next.disabled = !n;
   acts.append(next);
+  const undo = orBtn("Undo", "", () => { if (!(OR.undo && OR.undo.length)) return; OR.draft = OR.undo.pop(); orSave(); orPaint(); });
+  undo.classList.add("or-undo"); undo.disabled = !(OR.undo && OR.undo.length); undo.title = "Put back the arrangement as it was before your last change"; acts.append(undo);
   if (OR.helper !== "paste") acts.append(orBtn(d.by === "hand" ? "Suggest an arrangement" : "Suggest again (keeps your changes)", "", () => (OR.helper === "claude" ? orConfirmSend() : orSuggest())));
-  acts.append(orBtn("Start over", "", async () => { if (!confirm("Throw away this arrangement and start again? Your recordings stay where they are.")) return; OR.draft = null; OR.first = null; orGo("ask"); }));
+  acts.append(orBtn("Start over", "", async () => { if (!confirm("Throw away this arrangement and start again? Your recordings stay where they are.")) return; OR.draft = null; OR.first = null; OR.undo = []; orGo("ask"); }));
   main.append(acts, orEl("div", "small muted or-prog", ""));
   if (!n) main.append(orEl("p", "small faint", "Put at least one recording in a section to go on."));
 
@@ -475,7 +498,7 @@ async function orApply() {
     await orRecord(cc.h, Producer.helpRecord(d, OR.first, { provider: OR.first ? OR.first.by : "hand", model: OR.first && OR.first.by === "claude" ? Helpers.CLAUDE_MODEL : "" }));
     const missing = items.filter(({ it }) => !map[it.src]).length;
     OR.result = { h: cc.h, title: next.title, filed: Object.keys(map).length, sections: d.sections.filter((s) => s.items.length).length, waiting: d.unsure.length + d.out.length, problems: kept, missing };
-    OR.applied = null; OR.draft = null; OR.first = null; OR.note = null; OR.stage = "done"; await kv.set("organize", null).catch(() => {});
+    OR.applied = null; OR.draft = null; OR.first = null; OR.undo = []; OR.note = null; OR.stage = "done"; await kv.set("organize", null).catch(() => {});
     whInboxButtons();
     orPaint(); window.scrollTo(0, 0);
   } catch (e) {

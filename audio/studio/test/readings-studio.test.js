@@ -188,7 +188,7 @@ async function rememberedSacristy() {
   ok(new RegExp(`It replaces ${cj.code}\\.verger\\.zip and ${cj.code}\\.verger 2\\.zip`).test($("rdRes").textContent), "the result says what it replaced: " + $("rdRes").textContent);
   const z = unzip(zipF.data), man = JSON.parse(new TextDecoder().decode(z["verger.json"].data));
   ok(Object.values(z).every((x) => x.ok), "every file in the zip reads back whole (sizes and CRCs)");
-  ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 7, `3 days, 6 tracks, ${Object.keys(z).length - 1} audio files`);
+  ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 8 && !!z["How this was made.txt"], `3 days, 6 tracks, ${Object.keys(z).filter((k) => k.startsWith("audio/") || /\.mp3$/.test(k)).length} audio files, and How this was made`);
   ok(man.steps[1].tracks.length === 3 && man.steps[1].tracks.map((id) => man.tracks.find((t) => t.id === id).title).join(", ") === "Genesis 2, Psalm 1:4-6, Proverbs 1:1-7", "day 2 plays its three readings in order");
   ok(man.tracks.every((t) => z[t.src] && t.seconds > 0), "every track's audio is in the zip, with its length");
   const shelf = man.collection ? man.collection.sections.filter((s) => s.title !== "Stories") : [];

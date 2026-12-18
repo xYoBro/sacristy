@@ -195,7 +195,10 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(pieces.length === 3 && pieces.every((p) => Math.abs(p.loudnessLUFS + 18) <= 1 && p.truePeakDb <= -3), "every one at -18 LUFS, peaks under -3 dB");
   ok(Object.keys(walk(home)).filter((p) => p.startsWith("Recordings/")).every((p) => walk(home)[p].writes <= 1), "the filed copies are never written again");
   const z = unzip(all["Home life.verger.zip"].data), man = JSON.parse(new TextDecoder().decode(z["verger.json"].data));
-  ok(Object.values(z).every((x) => x.ok) && Object.keys(z).length === 4, "the zip reads back whole: verger.json and 3 recordings");
+  ok(Object.values(z).every((x) => x.ok) && Object.keys(z).length === 5, "the zip reads back whole: verger.json, 3 recordings and How this was made");
+  { const how = new TextDecoder().decode(z["How this was made.txt"].data);
+    ok(/^How this was made\nHome life\n/.test(how) && /brought into Sacristan from files/.test(how) && /unverified at capture/.test(how) && /holds 3 recordings/.test(how) && !/AI helped/.test(how),
+      "it says its recordings came from files, unverified at capture, and claims no AI help it didn't have"); }
   const vc = VC.check(man, new Set(Object.keys(z)));
   ok(!vc.errors.length, "Verger's own check takes it: " + vc.errors.join("; "));
   ok((!man.steps || !man.steps.length) && man.collection.sections.map((s) => s.title).join("|") === "Christmas 2025|2026" || man.collection.sections.map((s) => s.title).join("|") === "2026|Christmas 2025", "a shelf alone, in its two sections: " + man.collection.sections.map((s) => s.title).join(", "));

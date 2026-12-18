@@ -127,6 +127,9 @@ const keyOf = (name) => Object.entries(ids()).find(([, k]) => k.endsWith(name))[
   ok(/Organize my recordings/.test(doc.querySelector("#organize .trail").textContent), "the bar says where you are");
   ok(!$("organize").classList.contains("hidden") && $("home").classList.contains("hidden"), "the Organize screen itself shows, and Home steps aside");
   ok(btn("Open the Inbox"), "filing by hand is one press away");
+  { const t = doc.querySelector("#orBody details.or-tips");
+    ok(t && !t.open && /Still to record\?/.test(t.querySelector("summary").textContent) && /Optional/.test(t.querySelector("summary").textContent) && t.querySelectorAll("li").length === 6 && /hand's width/.test(t.textContent),
+      "tips for a first recording sit folded, marked optional"); }
 
   btn("Next").click(); await until(() => stage() === "ask", "ask");
   ok($("orTitle").textContent === "Who is this for?", "step 2 asks one question");
@@ -181,6 +184,16 @@ const keyOf = (name) => Object.entries(ids()).find(([, k]) => k.endsWith(name))[
   [...doc.querySelectorAll(".or-view")].find((b) => b.textContent.startsWith("Like a book")).click(); await sleep(10);
   ok(S("OR.draft.view") === "chapters" && doc.querySelector(".or-check input").checked, "switched to a book, still browsable freely");
   ok(/Chapter 1/.test(doc.querySelector(".or-phone").textContent), "the preview shows the path");
+  // Undo puts back the arrangement before the last change, one change at a time
+  ok(btn("Undo") && !btn("Undo").disabled, "Undo is there once something changed");
+  const secsBefore = S("OR.draft.sections.length"), split = [...doc.querySelectorAll("button")].find((x) => x.textContent === "New section from here");
+  if (split) { split.click(); await sleep(10); }
+  ok(split && S("OR.draft.sections.length") === secsBefore + 1, "New section from here splits a section in two");
+  btn("Undo").click(); await sleep(10);
+  ok(S("OR.draft.sections.length") === secsBefore && S("OR.draft.view") === "chapters", "Undo takes back the split and keeps the change before it");
+  btn("Undo").click(); await sleep(10);
+  ok(S("OR.draft.view") !== "chapters", "Undo again takes back the change before that");
+  [...doc.querySelectorAll(".or-view")].find((b) => b.textContent.startsWith("Like a book")).click(); await sleep(10);
 
   // asking again declined: nothing sent
   const before = sent.length;

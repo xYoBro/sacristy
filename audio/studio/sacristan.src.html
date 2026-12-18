@@ -321,7 +321,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .sec{margin-top:42px}
 #director .sl{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 #director .sl .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
-#director .tag{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--faint)}
+#director .tag{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--faint);white-space:nowrap}
 #director .tag.core{border-color:var(--accent);color:var(--accent)}
 #director .sl .why{font-size:13px;color:var(--faint);margin-left:auto}
 #director .piece{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
@@ -644,6 +644,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .or-play{min-width:38px}
 .or-acts{margin:16px 0 0;flex-wrap:wrap}
 .or-byhand{margin-top:22px}
+.or-tips{margin-top:16px;font-size:14px;color:var(--soft)}.or-tips summary{cursor:pointer;color:var(--ink2,var(--soft))}.or-tips .tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}.or-tips ol{margin:10px 0 6px;padding-left:20px}.or-tips li{margin:6px 0;line-height:1.45}.or-tips li b{color:var(--ink,inherit)}
 .or-byhand a,.or-key a{color:var(--accent);cursor:pointer}
 .or-f{display:block;margin:0 0 14px}
 .or-f>span{display:block;font-size:13px;color:var(--soft);margin:0 0 6px}
@@ -877,7 +878,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <div id="hmStart">
         <p class="sc">Sacristy · the studio</p>
         <h1>Sacristan</h1>
-        <p class="sub" id="cartTitle">Build a cartridge, a collection of recordings or readings you can share in Verger.</p>
+        <p class="sub" id="cartTitle">Build a cartridge, a collection of recordings or readings you can share in Verger, the listening app for phones.</p>
         <div class="row acts">
           <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
@@ -947,7 +948,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <div id="s-mic" class="card hidden">
     <div class="label">Step 1 of 3</div>
     <h2>Microphone</h2>
-    <p class="muted">Pick your podcast mic and say a few words.</p>
+    <p class="muted">Pick the microphone you'll read into and say a few words. A USB microphone sounds best; the computer's own works too.</p>
     <div class="row" style="margin:18px 0"><select id="micSel"></select></div>
     <div class="meter" id="m1"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
     <div class="result" id="micState"></div>
@@ -1813,7 +1814,7 @@ async function setupMic() {
   $("micRetry").classList.add("hidden");
   let perm = ""; try { perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
   const opening = openMic();                 // the default input first: this is what asks for permission
-  if (perm !== "granted") micState("Chrome is asking to use your mic, at the top left. Pick your podcast mic in its list (its little meter moves when you talk), then press Allow.", "warn");
+  if (perm !== "granted") micState("Chrome is asking to use your mic, at the top left. Pick your microphone in its list (its little meter moves when you talk), then press Allow.", "warn");
   if (!(await opening)) return;
   const devs = await listInputs();
   fillMicList(devs);
@@ -1867,16 +1868,16 @@ async function micDiag() {
 function micWatch() {
   if (state.screen !== "setup" || $("s-mic").classList.contains("hidden") || !eng.ctx) return;
   if (eng.heardAt) $("micDiag").classList.add("hidden");
-  if (eng.heardAt && micEnv.hidden) { micState(`Hearing you on ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked in Chrome"}. If that isn't your podcast mic, press Choose another mic and pick it in Chrome's list.`, NOT_PODCAST_MIC.test(eng.deviceLabel) ? "warn" : "good"); $("micNext").disabled = false; $("micPick").classList.remove("hidden"); }
+  if (eng.heardAt && micEnv.hidden) { micState(`Hearing you on ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked in Chrome"}. If that isn't the mic you mean to read into, press Choose another mic and pick it in Chrome's list.`, NOT_PODCAST_MIC.test(eng.deviceLabel) ? "warn" : "good"); $("micNext").disabled = false; $("micPick").classList.remove("hidden"); }
   else if (eng.heardAt) { micState("Hearing you.", "good"); $("micNext").disabled = false; }
   else if (performance.now() - eng.openedAt > 4000) {
     const tr = eng.stream && eng.stream.getAudioTracks()[0];
     if (eng.ctx.state !== "running") { micState("Click anywhere on this page to start the mic.", "warn"); micDiag(); return; }
     if (!eng.frames) { micState("Chrome opened the mic, but no audio is reaching the page. Reload the page and try again.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
-    if (tr && (tr.muted || tr.readyState === "ended") && !eng.everNonZero) { micState("Your Mac is giving Chrome no sound. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome. Also check System Settings, Sound, Input: pick your podcast mic and raise its input volume.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
+    if (tr && (tr.muted || tr.readyState === "ended") && !eng.everNonZero) { micState("Your Mac is giving Chrome no sound. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome. Also check System Settings, Sound, Input: pick your microphone and raise its input volume.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
     const block = " If every mic is silent, your Mac is blocking Chrome: System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome.";
     const lid = /macbook|built-in/i.test(eng.deviceLabel) && !eng.everNonZero ? " A MacBook's own mic is off while its lid is closed." : "";
-    if (micEnv.hidden) micState(`No voice is coming from ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked"}.${lid} Press Choose another mic, and when Chrome asks, pick your podcast mic in its list. If Chrome's little meter doesn't move for any mic, turn on Google Chrome in System Settings, Privacy & Security, Microphone, then quit and reopen Chrome.`, "bad");
+    if (micEnv.hidden) micState(`No voice is coming from ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked"}.${lid} Press Choose another mic, and when Chrome asks, pick your microphone in its list. If Chrome's little meter doesn't move for any mic, turn on Google Chrome in System Settings, Privacy & Security, Microphone, then quit and reopen Chrome.`, "bad");
     else if (!eng.everNonZero) micState(`Chrome is getting no sound at all from ${eng.deviceLabel || "this input"}. Pick your mic in the list.` + lid + block, "bad");
     else micState("Nothing loud enough is coming in. Pick your mic in the list, or turn up its gain.", "warn");
     if (micEnv.hidden) $("micPick").classList.remove("hidden");

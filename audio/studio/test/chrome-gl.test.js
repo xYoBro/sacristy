@@ -17,7 +17,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); i
     });
     await p.goto("http://127.0.0.1:8765/Sacristan.html"); await p.click("#startBtn"); await p.waitForSelector("#s-mic:not(.hidden)"); await p.waitForTimeout(4500);
     const before = await p.textContent("#micState");
-    ok(/^Chrome is asking to use your mic, at the top left\. Pick your podcast mic in its list/.test(before), "while Chrome's prompt is open, the page says what to do there: " + before);
+    ok(/^Chrome is asking to use your mic, at the top left\. Pick your microphone in its list/.test(before), "while Chrome's prompt is open, the page says what to do there: " + before);
     await p.evaluate(() => __grant()); await p.waitForTimeout(wav.includes("zero") ? 5000 : 2500);
     const r = { opt: await p.$eval("#micSel", (s) => s.options[0] && s.options[0].text), dis: await p.isDisabled("#micSel"), msg: await p.textContent("#micState"), pick: await p.isVisible("#micPick"), next: !(await p.isDisabled("#micNext")), diag: await p.textContent("#micDiag") };
     console.log(JSON.stringify(r));

@@ -85,10 +85,14 @@ const COMMONS = {
   "087.King Solomon in Old Age.jpg": { licence: "Public domain", artist: "Gustave Doré", date: "1866" },
   "109.Ezra Reads the Law to the People.jpg": { licence: "Public domain", artist: "Gustave Doré", date: "1866" },
 };
-const asked = []; let clip = "";
-async function fakeFetch(url) {
+const asked = [], toClaude = []; let clip = "", claudeSays = null;
+async function fakeFetch(url, init) {
   asked.push(String(url));
   const u = new URL(url);
+  if (u.hostname === "api.anthropic.com") {   // a stand-in Claude: nothing leaves this test
+    toClaude.push({ headers: init.headers, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(claudeSays) }] }) };
+  }
   if (u.hostname === "commons.wikimedia.org" && u.pathname === "/w/api.php") {
     if (u.searchParams.get("origin") !== "*") return { ok: false, status: 403 };
     const pages = u.searchParams.get("titles").split("|").map((t) => {
@@ -233,6 +237,33 @@ const B = "Sources/Bible readings/";
   ok(!res.errors.length && !res.warnings.some((x) => /picture/i.test(x)), "Verger's own check finds nothing wrong: " + res.errors.concat(res.warnings).join(" | "));
   $("rdDirector").click(); await sleep(40);
   ok(/^✓/.test($("dvState").textContent), "and the top bar agrees");
+
+  // How this was made: the recordings came from files, so it says they're unverified at capture, and tells the pasted picture help
+  const how = z["How this was made.txt"] ? new TextDecoder().decode(z["How this was made.txt"]) : "";
+  ok(/brought into Sacristan from files/.test(how) && /unverified at capture/.test(how) && /4 suggestions in all \(an AI the maker chose/.test(how) && !/sk-ant|Source\/|\.m4a/.test(how),
+    "the cartridge says how it was made, with the AI help the maker accepted:\n" + how);
+
+  // Find pictures for me: Claude, with the person's own key; what would be sent is shown first, and is only names
+  [...rail().querySelectorAll(".srow")].find((r) => r.textContent === "Pictures").click(); await until(() => !!$("picFind"), "the Pictures page again");
+  ok($("picFind").textContent === "Find new pictures" && /sends text to Anthropic \(api\.anthropic\.com\)/.test(sheet().textContent) && /No recordings, no pictures/.test(sheet().textContent), "Find new pictures says plainly what goes where before anything is sent");
+  const shown = sheet().querySelector(".pic-find-text").value;
+  ok(/Genesis\nPsalms\nProverbs/.test(shown) && !/m4a|Chapters\/|Sources|sk-ant/.test(shown), "what would be sent is shown in full: names, never a path or a key");
+  $("picFind").click(); await until(() => /key first/.test($("picFindSays").textContent), "asks for a key");
+  ok(toClaude.length === 0, "with no key, nothing is sent");
+  S(`window.__kv = {}; kv.get = async (k) => (k in __kv ? __kv[k] : null); kv.set = async (k, v) => { __kv[k] = v; };`);   // jsdom has no IndexedDB
+  { const kr = sheet().querySelector(".pic-key"); type(kr.querySelector("input"), "sk-ant-test-0000"); btn(kr, "Keep it here").click(); await until(() => /ending …0000/.test(kr.textContent), "the key kept"); }
+  ok(S("__kv.helperKey") === "sk-ant-test-0000" && !Object.keys(walk(library)).some((k) => new TextDecoder().decode(walk(library)[k].data.subarray(0, 4000)).includes("sk-ant-test")), "the key is kept in this browser only, never in the folders");
+  claudeSays = { pictures: [{ for: "Psalms", picture: "King Solomon in Old Age", file: "File:087.King Solomon in Old Age.jpg", why: "A king who sang.", artist: "Gustave Doré", year: "1866" },
+    { for: "Not a book", picture: "x", file: "File:x.jpg", why: "", artist: "", year: "" }] };
+  $("picFind").click(); await until(() => /Suggested by Claude/.test(($("picLine") || {}).textContent || "") || /rdv-bad/.test($("picFindSays").className), "Claude's suggestions");
+  ok(/Suggested by Claude/.test($("picLine").textContent), "Claude's suggestions are in: " + $("picLine").textContent + " " + $("picFindSays").textContent);
+  ok(toClaude.length === 1 && toClaude[0].body.messages[0].content === shown && toClaude[0].headers["x-api-key"] === "sk-ant-test-0000" && toClaude[0].body.output_config.format.type === "json_schema",
+    "exactly the shown text is sent, with the person's own key, asking for a fixed shape");
+  ok(/\nPsalms\tKing Solomon in Old Age\tFile:087/.test(text(B + "Source/pictures.tsv")) && !/Not a book/.test(text(B + "Source/pictures.tsv")) && /Genesis\tThe Creation of Light/.test(text(B + "Source/pictures.tsv")),
+    "the suggestion is checked like a pasted answer, joins the picks, and nothing else changes");
+  ok(/Not fetched yet/.test(card("Psalms").textContent) && !walk(library)[B + "Source/Pictures/psalms.jpg"], "nothing is fetched until Get the pictures: " + $("picLine").textContent);
+  const helped = JSON.parse(text(B + "Source/helped.json"));
+  ok(helped.length === 2 && helped[0].helper === "paste" && helped[1].helper === "claude" && helped[1].suggested === 1 && !JSON.stringify(helped).includes("King"), "the help is noted for How this was made: who and how many, nothing more");
   console.log(results.join("\n"));
   w.close();
 })().catch((e) => { console.log(results.join("\n")); console.log("FAIL " + (e.stack || e)); process.exit(1); });

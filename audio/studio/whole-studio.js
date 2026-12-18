@@ -163,6 +163,7 @@ async function whPack(say) {
     const blocksOf = [...(m.library || []), ...(m.steps || []), ...(m.steps || []).flatMap((s) => s.panels || [])].flatMap((x) => x.blocks || []);
     for (const b of blocksOf) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "") && !inZip.has(b.src)) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
+    await MBH.plain(state.root, WH.cart.title, m.tracks.length, add);   // How this was made: brought in from files, and any AI help (madebyhand-studio.js)
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }

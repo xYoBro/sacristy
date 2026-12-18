@@ -34,7 +34,7 @@ async function run(wav, perm, url) {
   ok(!errs.length, "no page errors " + errs.join()); await b.close();
   ({ b, p, r, errs } = await run("/tmp/rc/voice.wav", "prompt", url));
   console.log(JSON.stringify(r));
-  ok(/^Hearing you on Fake Default Audio Input\. If that isn.t your podcast mic, press Choose another mic/.test(r.msg) && r.next && r.pick, "hidden but hearing: can go on, told to check it's the podcast mic");
+  ok(/^Hearing you on Fake Default Audio Input\. If that isn.t the mic you mean to read into, press Choose another mic/.test(r.msg) && r.next && r.pick, "hidden but hearing: can go on, told to check it's the podcast mic");
   await b.close();
   ({ b, p, r } = await run("/tmp/rc/silence.wav", "granted", url));
   ok(/Choose another mic/.test(r.msg), "granted but one input: same advice: " + r.msg);

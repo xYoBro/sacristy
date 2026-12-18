@@ -55,6 +55,23 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
   ok(/2 takes were read aloud live through a microphone \(Shure MV7\)/.test(sum) && /1 take was set aside/.test(sum) && /can't prove whose voice/.test(sum) && sum.includes(M.showId(k.id)),
     "the summary says what happened, and what it can't show:\n" + sum.split("\n").slice(0, 8).join("\n"));
   ok(!/Andy|Knott|xYoBro/i.test(sum.replace("https://example.test/check/", "")), "the summary names no one");
+
+  // AI help the maker accepted: said plainly in the summary and in the note for cartridges brought in from files
+  const help = [{ what: "organized", helper: "claude", model: "m", suggested: 12, accepted: 10, edited: 2, byHand: 1, view: "chapters", sections: 3, at: "2026-12-18T00:00:00Z" },
+    { what: "organized", helper: "local", suggested: 4, accepted: 4, edited: 0 }, { what: "organized", helper: "hand", suggested: 0, byHand: 3 },
+    { what: "pictures", helper: "claude", suggested: 7 }, { what: "pictures", helper: "paste", suggested: 2 }];
+  const hl = M.helpLines(help).join("\n");
+  ok(/where 12 recordings go/.test(hl) && /kept 10 as suggested and changed 2/.test(hl) && /9 suggestions in all \(7 from Claude, by Anthropic; 2 from an AI the maker chose/.test(hl) && /shown to the maker to keep or change/.test(hl) && /made no recording and changed no sound/.test(hl),
+    "accepted AI help is told in plain words:\n" + hl);
+  ok(!/4 recordings|chapters|\bm\b|2026/.test(hl), "Sacristan's own suggestions and work by hand aren't AI help, and no model, view or date is told");
+  ok(M.helpLines([]).length === 0 && M.helpLines([{ what: "organized", helper: "hand", byHand: 4 }]).length === 0, "with no AI help, nothing is said");
+  const sum2 = M.summary(v.entries, "The Example", [{ name: "audio/X-D01.mp3", sha256: "d".repeat(64) }], null, help);
+  ok(sum2.includes(hl) && sum2.indexOf(hl) < sum2.indexOf("What this shows"), "the signed record's summary carries the AI help");
+  const nt = M.note("Home Recordings", 3, help);
+  ok(/^How this was made\nHome Recordings/.test(nt) && /brought into Sacristan from files/.test(nt) && /unverified at capture/.test(nt) && /holds 3 recordings/.test(nt) && nt.includes(hl),
+    "a cartridge brought in from files says so, unverified at capture, with its AI help:\n" + nt);
+  ok(!/prompt|api\.anthropic|sk-ant|\/|Source/.test(nt.replace("How this was made", "")), "the note carries no prompt, key or path");
+  ok(/1 recording\. /.test(M.note("One", 1, [])) && /it was recorded/.test(M.note("One", 1, [])) && !/AI/.test(M.note("One", 1, [])), "one recording and no help reads right");
   ok(/Studio key [0-9A-F ]{19}/.test(M.keyText(v.entries)) && !/"d":/.test(M.keyText(v.entries)), "key.txt holds the public key only");
   ok(Array.isArray(M.RECIPE[Finish.VERSION]) && M.RECIPE[Finish.VERSION].length > 0, `Finish version ${Finish.VERSION} has its recipe in plain words (madebyhand.js RECIPE)`);
 

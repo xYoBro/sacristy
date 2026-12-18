@@ -5,7 +5,7 @@
    Packing puts them in the cartridge (picPack). Source/pictures.tsv holds the choices; the earlier file is kept in
    Source › Older versions. Nothing here touches a recording. */
 const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", rows: [], problems: [], have: new Set(), urls: new Map(),
-  artist: "", want: "", answer: "", edit: null, busy: false, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
+  artist: "", want: "", answer: "", edit: null, busy: false, finding: null, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
 const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
 
 async function picLoad() {
@@ -33,6 +33,11 @@ async function picSave(rows) {
   await writeFile(PIC.path, next);
   PIC.text = next; const p = Pictures.parse(next); PIC.rows = p.rows; PIC.problems = p.problems;
   if (PIC.ctx && PIC.ctx.saved) PIC.ctx.saved(next);
+}
+// AI help with pictures, for How this was made (madebyhand.js helpLines): which AI and how many it suggested, nothing more.
+async function picHelped(helper, count) {
+  try { const list = await readJSON("Source/helped.json", []); const next = Array.isArray(list) ? list : [];
+    next.push({ what: "pictures", at: new Date().toISOString(), helper, suggested: count }); await writeJSON("Source/helped.json", next); } catch (e) { /* the pictures are fine without it */ }
 }
 async function picUrl(name) {   // a fetched picture, shown from its own file
   if (PIC.urls.has(name)) return PIC.urls.get(name);
@@ -191,6 +196,10 @@ function picSheet(ctx) {
     sh.append(nx);
   }
 
+  // 0. Find pictures for me: Claude, with the person's own key, chooses; they keep or change each before anything is fetched
+  const s0 = dvSection(sh, rows.length ? "Find new pictures" : "Find pictures for me", false, "Claude suggests one for each, with why");
+  s0.append(picFinder(ctx, rows.length));
+
   // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
   const s1 = dvSection(sh, "Picture suggestions", false, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
   { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", rows.length ? "Ask an LLM again" : "Ask an LLM"), b1); s1.append(fold); }
@@ -221,7 +230,7 @@ function picSheet(ctx) {
   use.onclick = async () => {
     const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
     PIC.busy = true; use.disabled = true;
-    try { await picSave(Pictures.merge(PIC.rows, a.rows)); PIC.answer = ""; PIC.line = ""; }
+    try { await picSave(Pictures.merge(PIC.rows, a.rows)); await picHelped("paste", a.rows.length); PIC.answer = ""; PIC.line = ""; }
     catch (e) { toast(`Couldn't save: ${e.message || e}`); }
     finally { PIC.busy = false; }
     ctx.render();
@@ -237,7 +246,8 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
+  sh.insertBefore(s2, rows.length ? s0 : s1); // the cards come right after the next step; finding new ones and asking again after them
+  if (!rows.length) sh.insertBefore(s0, s2);
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -439,4 +449,65 @@ async function picRun(ctx, get, stop, line, again) {
   } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
   finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
   ctx.render();
+}
+
+/* ---------- Find pictures for me ----------
+   Claude, by Anthropic, with the person's own key (the same one Organize my recordings uses, kept in this browser
+   only), reads the cartridge's name and the names of its parts and suggests one public-domain Commons picture for
+   each. Its answer goes through Pictures.readAnswer like a pasted one; nothing is fetched until Get the pictures, which
+   still turns away anything that isn't public domain. Exactly what is sent shows before the press. */
+const PIC_SCHEMA = { type: "object", additionalProperties: false, required: ["pictures"], properties: { pictures: { type: "array", items: {
+  type: "object", additionalProperties: false, required: ["for", "picture", "file", "why", "artist", "year"],
+  properties: { for: { type: "string" }, picture: { type: "string" }, file: { type: "string" }, why: { type: "string" }, artist: { type: "string" }, year: { type: "string" } } } } } };
+// Claude's answer (JSON in that shape) as the tab-separated lines Pictures.readAnswer reads.
+function picFromJson(raw) {
+  let j; try { j = JSON.parse(String(raw || "").replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { return ""; }
+  const clean = (x) => String(x == null ? "" : x).replace(/[\t\r\n]+/g, " ").trim();
+  return ((j && j.pictures) || []).map((r) => ["for", "picture", "file", "why", "artist", "year"].map((k) => clean(r[k])).join("\t")).join("\n");
+}
+const picFindText = (o) => Pictures.prompt(o).replace("Answer with only these lines, one a row, the parts separated by tabs:", "Answer in the JSON shape given, one entry a row, with these parts:");
+function picFinder(ctx, has) {
+  const box = dvEl("div", "rbox editing pic-find");
+  const names = ctx.names(), opts = () => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows });
+  box.append(dvEl("p", "small", `Claude, by Anthropic, suggests one picture for each ${ctx.unit} and one for the cartridge, all by one artist, from old public-domain art on Wikimedia Commons. You keep or change each one before anything is fetched.`));
+  box.append(dvEl("p", "small warn", `This sends text to Anthropic (api.anthropic.com), using your own key: the cartridge's name and the names of its ${ctx.units}${PIC.artist || PIC.want.trim() ? ", and what you wrote about the artist and what you want" : ""}. No recordings, no pictures, nothing else.`));
+  const det = dvEl("details", "small muted"), pre = dvEl("textarea"); pre.rows = 8; pre.readOnly = true; pre.className = "pic-find-text"; pre.value = picFindText(opts());
+  det.append(dvEl("summary", "", "See exactly what would be sent"), pre); box.append(det);
+  const keyRow = dvEl("div", "edrow pic-key");
+  const paintKey = async () => {
+    keyRow.innerHTML = ""; const key = (await kv.get("helperKey").catch(() => null)) || "";
+    if (key) { keyRow.append(dvEl("span", "small muted", `Your Anthropic key is kept in this browser only (ending …${key.slice(-4)}). `)); const f = dvEl("a", "small", "Forget it"); f.onclick = async () => { await kv.set("helperKey", null).catch(() => {}); paintKey(); }; keyRow.append(f); return; }
+    const i = dvEl("input", "dv-input"); i.type = "password"; i.autocomplete = "off"; i.placeholder = "Your Anthropic key, sk-ant-…"; i.setAttribute("aria-label", "Your Anthropic key");
+    const k = dvEl("button", "btn small", "Keep it here"); k.onclick = async () => { const v = i.value.trim(); if (!/^sk-ant-/.test(v)) return toast("A key starts with sk-ant-."); await kv.set("helperKey", v).catch(() => {}); paintKey(); };
+    keyRow.append(i, k, dvEl("p", "small faint", "Make one at console.anthropic.com under API keys. It stays in this browser and is never put in your folders or cartridges. Using it may cost a little on your Anthropic account. No key? Use Ask an LLM below with any AI you like, or choose by hand."));
+  };
+  paintKey(); box.append(keyRow);
+  const row = dvEl("div", "edrow"), go = dvEl("button", "btn" + (has ? "" : " primary"), has ? "Find new pictures" : "Find pictures for me"), stop = dvEl("button", "btn hidden", "Stop");
+  go.id = "picFind"; const say = dvEl("div", "rdv-says"); say.id = "picFindSays";
+  row.append(go, stop); box.append(row, say);
+  go.disabled = !names.length || PIC.busy;
+  go.onclick = async () => {
+    const key = (await kv.get("helperKey").catch(() => null)) || "";
+    if (!key) { say.className = "rdv-says rdv-warn"; say.textContent = "Enter your Anthropic key first, above."; return; }
+    if (PIC.busy) return;
+    PIC.busy = true; go.disabled = true; stop.classList.remove("hidden"); stop.disabled = false;
+    const ac = new AbortController(); PIC.finding = ac; stop.onclick = () => { ac.abort(); stop.disabled = true; };
+    const text = picFindText(opts()), progress = (m) => { say.className = "rdv-says"; say.textContent = m; };
+    try {
+      const raw = await Helpers.askClaude(text, { key, schema: PIC_SCHEMA, signal: ac.signal, progress, waiting: "Waiting for Claude's suggestions. This can take a minute or two…",
+        refused: "Claude declined to suggest pictures for these. Choose them by hand, or ask another AI below.", cutoff: "Claude's answer was cut off. Try again." });
+      const a = Pictures.readAnswer(picFromJson(raw), names);
+      if (!a.rows.length) throw new Error((a.problems[0] || "Claude's answer had no pictures in it.") + " Nothing was changed. Try again, or choose by hand.");
+      await picSave(Pictures.merge(PIC.rows, a.rows));
+      await picHelped("claude", a.rows.length);
+      PIC.line = `${a.summary} Suggested by Claude. Look over each below: keep it, or press Change. Then press Get the pictures.` + (a.problems.length ? " " + a.problems.slice(0, 3).join(" ") : "");
+      PIC.lineCls = a.problems.length ? "warn" : "ok";
+      PIC.busy = false; ctx.render();
+      const top = $("dvSheet"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" });
+      return;
+    } catch (e) {
+      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (e.message || String(e));
+    } finally { PIC.busy = false; PIC.finding = null; go.disabled = false; stop.classList.add("hidden"); }
+  };
+  return box;
 }

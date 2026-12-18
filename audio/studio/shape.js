@@ -88,7 +88,7 @@ const Shape = (() => {
     s += "How a cartridge works\n" +
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
-      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can stand behind two or more doors (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
+      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can have two or more ways in (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
       "- The library: pages to come back to, like a poem, the rules of a game or a how-to.\n" +
       "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +
@@ -112,7 +112,7 @@ const Shape = (() => {
       "The path (leave it out for a shelf alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
       "AIM <one or two sentences>\nREAD <a line shown on the step> (repeat for more)\nPAGE <title> | <a few words shown beside it>\nTEXT <a line of that page> (repeat)\n" +
       "MOVE <name> | <one line> (a guided move through that page; repeat)\nASK <a question afterwards> (repeat)\nCARRY <the line to sit with until tomorrow> (pace daily only)\nLINK <a library page's title>\n\n" +
-      "The shelf (leave it out for a path alone):\nDOOR <title> | <one item> | <several items> (only for two or more ways in)\nSECTION <heading> | <its door's title, if there are doors>\n" +
+      "The shelf (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
       "ITEM <title> | <recording ids> | <date like 2026-12-10, 2026-12, 2026 or none> | <a short note, or leave this out>\nSTART HERE <an item's title>\n\n" +
       "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a text to learn by heart)\n\n" +
       "To correct a recording's own title (optional):\nNAME <recording id> | <title>\n\n" +

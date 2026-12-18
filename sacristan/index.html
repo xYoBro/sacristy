@@ -321,7 +321,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .sec{margin-top:42px}
 #director .sl{display:flex;align-items:center;gap:10px;margin:0 0 14px}
 #director .sl .name{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-weight:600}
-#director .tag{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--faint)}
+#director .tag{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--faint);white-space:nowrap}
 #director .tag.core{border-color:var(--accent);color:var(--accent)}
 #director .sl .why{font-size:13px;color:var(--faint);margin-left:auto}
 #director .piece{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
@@ -644,6 +644,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .or-play{min-width:38px}
 .or-acts{margin:16px 0 0;flex-wrap:wrap}
 .or-byhand{margin-top:22px}
+.or-tips{margin-top:16px;font-size:14px;color:var(--soft)}.or-tips summary{cursor:pointer;color:var(--ink2,var(--soft))}.or-tips .tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}.or-tips ol{margin:10px 0 6px;padding-left:20px}.or-tips li{margin:6px 0;line-height:1.45}.or-tips li b{color:var(--ink,inherit)}
 .or-byhand a,.or-key a{color:var(--accent);cursor:pointer}
 .or-f{display:block;margin:0 0 14px}
 .or-f>span{display:block;font-size:13px;color:var(--soft);margin:0 0 6px}
@@ -877,7 +878,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <div id="hmStart">
         <p class="sc">Sacristy · the studio</p>
         <h1>Sacristan</h1>
-        <p class="sub" id="cartTitle">Build a cartridge, a collection of recordings or readings you can share in Verger.</p>
+        <p class="sub" id="cartTitle">Build a cartridge, a collection of recordings or readings you can share in Verger, the listening app for phones.</p>
         <div class="row acts">
           <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
@@ -947,7 +948,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <div id="s-mic" class="card hidden">
     <div class="label">Step 1 of 3</div>
     <h2>Microphone</h2>
-    <p class="muted">Pick your podcast mic and say a few words.</p>
+    <p class="muted">Pick the microphone you'll read into and say a few words. A USB microphone sounds best; the computer's own works too.</p>
     <div class="row" style="margin:18px 0"><select id="micSel"></select></div>
     <div class="meter" id="m1"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
     <div class="result" id="micState"></div>
@@ -5104,7 +5105,7 @@ const Shape = (() => {
     s += "How a cartridge works\n" +
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
-      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can stand behind two or more doors (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
+      "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can have two or more ways in (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
       "- The library: pages to come back to, like a poem, the rules of a game or a how-to.\n" +
       "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +
@@ -5128,7 +5129,7 @@ const Shape = (() => {
       "The path (leave it out for a shelf alone):\nPART <title> (the steps after it are in this part)\nSTEP <title> | <recording ids, in the order they play, or Done>\n" +
       "AIM <one or two sentences>\nREAD <a line shown on the step> (repeat for more)\nPAGE <title> | <a few words shown beside it>\nTEXT <a line of that page> (repeat)\n" +
       "MOVE <name> | <one line> (a guided move through that page; repeat)\nASK <a question afterwards> (repeat)\nCARRY <the line to sit with until tomorrow> (pace daily only)\nLINK <a library page's title>\n\n" +
-      "The shelf (leave it out for a path alone):\nDOOR <title> | <one item> | <several items> (only for two or more ways in)\nSECTION <heading> | <its door's title, if there are doors>\n" +
+      "The shelf (leave it out for a path alone):\nDOOR <a way in's title> | <one item> | <several items> (only for two or more ways in; DOOR is just the keyword)\nSECTION <heading> | <the title of its way in, if there are ways in>\n" +
       "ITEM <title> | <recording ids> | <date like 2026-12-10, 2026-12, 2026 or none> | <a short note, or leave this out>\nSTART HERE <an item's title>\n\n" +
       "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a text to learn by heart)\n\n" +
       "To correct a recording's own title (optional):\nNAME <recording id> | <title>\n\n" +
@@ -5888,7 +5889,7 @@ const Helpers = (() => {
     };
   }
   // fetchFn: window.fetch (or a stand-in in tests). Retries twice when Claude is busy or the network drops.
-  async function askClaude(text, { key, schema, signal, progress, model, fetchFn } = {}) {
+  async function askClaude(text, { key, schema, signal, progress, model, fetchFn, waiting, refused, cutoff } = {}) {
     if (!key || !/^sk-ant-/.test(key)) throw plain(new Error("Enter your Anthropic key first. It starts with sk-ant-."));
     const go = fetchFn || (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
     const body = JSON.stringify(claudeBody(text, schema, model));
@@ -5898,15 +5899,15 @@ const Helpers = (() => {
       if (i) { if (progress) progress(`Claude is busy. Trying again (${i + 1} of 3)…`); await sleep(i * 4000, signal); }
       let r;
       try {
-        if (progress && !i) progress("Waiting for Claude's suggestion. This can take a minute or two for many recordings…");
+        if (progress && !i) progress(waiting || "Waiting for Claude's suggestion. This can take a minute or two for many recordings…");
         r = await go(CLAUDE_URL, { method: "POST", signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true" }, body });
       } catch (e) { if (signal && signal.aborted) throw stopped(); last = new Error("Couldn't reach Claude. Check the internet connection."); continue; }
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.status === 401 || r.status === 403) throw plain(new Error("Claude didn't accept that key. Check it in your Anthropic account, then enter it again."));
       if (r.status === 429 || r.status >= 500) { last = new Error(r.status === 429 ? "Claude is busy or this key has reached its limit." : "Claude had a problem on its side."); continue; }
       if (!r.ok) throw plain(new Error(`Claude couldn't answer: ${(j && j.error && j.error.message) || `error ${r.status}`}.`));
-      if (j && j.stop_reason === "refusal") throw plain(new Error("Claude declined to suggest an arrangement for these. Arrange them on this computer instead."));
-      if (j && j.stop_reason === "max_tokens") throw plain(new Error("Claude's answer was cut off: too many recordings at once. Ask about one section at a time."));
+      if (j && j.stop_reason === "refusal") throw plain(new Error(refused || "Claude declined to suggest an arrangement for these. Arrange them on this computer instead."));
+      if (j && j.stop_reason === "max_tokens") throw plain(new Error(cutoff || "Claude's answer was cut off: too many recordings at once. Ask about one section at a time."));
       const out = ((j && j.content) || []).filter((b) => b.type === "text").map((b) => b.text).join("");
       if (!out) throw plain(new Error("Claude sent an empty answer. Try again."));
       return out;
@@ -7027,7 +7028,7 @@ async function setupMic() {
   $("micRetry").classList.add("hidden");
   let perm = ""; try { perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
   const opening = openMic();                 // the default input first: this is what asks for permission
-  if (perm !== "granted") micState("Chrome is asking to use your mic, at the top left. Pick your podcast mic in its list (its little meter moves when you talk), then press Allow.", "warn");
+  if (perm !== "granted") micState("Chrome is asking to use your mic, at the top left. Pick your microphone in its list (its little meter moves when you talk), then press Allow.", "warn");
   if (!(await opening)) return;
   const devs = await listInputs();
   fillMicList(devs);
@@ -7081,16 +7082,16 @@ async function micDiag() {
 function micWatch() {
   if (state.screen !== "setup" || $("s-mic").classList.contains("hidden") || !eng.ctx) return;
   if (eng.heardAt) $("micDiag").classList.add("hidden");
-  if (eng.heardAt && micEnv.hidden) { micState(`Hearing you on ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked in Chrome"}. If that isn't your podcast mic, press Choose another mic and pick it in Chrome's list.`, NOT_PODCAST_MIC.test(eng.deviceLabel) ? "warn" : "good"); $("micNext").disabled = false; $("micPick").classList.remove("hidden"); }
+  if (eng.heardAt && micEnv.hidden) { micState(`Hearing you on ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked in Chrome"}. If that isn't the mic you mean to read into, press Choose another mic and pick it in Chrome's list.`, NOT_PODCAST_MIC.test(eng.deviceLabel) ? "warn" : "good"); $("micNext").disabled = false; $("micPick").classList.remove("hidden"); }
   else if (eng.heardAt) { micState("Hearing you.", "good"); $("micNext").disabled = false; }
   else if (performance.now() - eng.openedAt > 4000) {
     const tr = eng.stream && eng.stream.getAudioTracks()[0];
     if (eng.ctx.state !== "running") { micState("Click anywhere on this page to start the mic.", "warn"); micDiag(); return; }
     if (!eng.frames) { micState("Chrome opened the mic, but no audio is reaching the page. Reload the page and try again.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
-    if (tr && (tr.muted || tr.readyState === "ended") && !eng.everNonZero) { micState("Your Mac is giving Chrome no sound. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome. Also check System Settings, Sound, Input: pick your podcast mic and raise its input volume.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
+    if (tr && (tr.muted || tr.readyState === "ended") && !eng.everNonZero) { micState("Your Mac is giving Chrome no sound. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome. Also check System Settings, Sound, Input: pick your microphone and raise its input volume.", "bad"); $("micRetry").classList.remove("hidden"); micDiag(); return; }
     const block = " If every mic is silent, your Mac is blocking Chrome: System Settings, Privacy & Security, Microphone, turn on Google Chrome, then quit and reopen Chrome.";
     const lid = /macbook|built-in/i.test(eng.deviceLabel) && !eng.everNonZero ? " A MacBook's own mic is off while its lid is closed." : "";
-    if (micEnv.hidden) micState(`No voice is coming from ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked"}.${lid} Press Choose another mic, and when Chrome asks, pick your podcast mic in its list. If Chrome's little meter doesn't move for any mic, turn on Google Chrome in System Settings, Privacy & Security, Microphone, then quit and reopen Chrome.`, "bad");
+    if (micEnv.hidden) micState(`No voice is coming from ${eng.deviceLabel && eng.deviceLabel !== "Microphone" ? eng.deviceLabel : "the mic you picked"}.${lid} Press Choose another mic, and when Chrome asks, pick your microphone in its list. If Chrome's little meter doesn't move for any mic, turn on Google Chrome in System Settings, Privacy & Security, Microphone, then quit and reopen Chrome.`, "bad");
     else if (!eng.everNonZero) micState(`Chrome is getting no sound at all from ${eng.deviceLabel || "this input"}. Pick your mic in the list.` + lid + block, "bad");
     else micState("Nothing loud enough is coming in. Pick your mic in the list, or turn up its gain.", "warn");
     if (micEnv.hidden) $("micPick").classList.remove("hidden");
@@ -8035,6 +8036,7 @@ async function rdPack(say) {
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(man.tracks.length)}`, i / man.tracks.length);
     }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
+    await MBH.plain(state.root, RD.cart.title, man.tracks.length, add);   // How this was made: brought in from files, and any AI help (madebyhand-studio.js)
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
@@ -8981,7 +8983,7 @@ function rdvLlmSheet() {
    Packing puts them in the cartridge (picPack). Source/pictures.tsv holds the choices; the earlier file is kept in
    Source › Older versions. Nothing here touches a recording. */
 const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", rows: [], problems: [], have: new Set(), urls: new Map(),
-  artist: "", want: "", answer: "", edit: null, busy: false, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
+  artist: "", want: "", answer: "", edit: null, busy: false, finding: null, stop: false, line: "", lineCls: "", ctx: null, loaded: false };
 const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
 
 async function picLoad() {
@@ -9009,6 +9011,11 @@ async function picSave(rows) {
   await writeFile(PIC.path, next);
   PIC.text = next; const p = Pictures.parse(next); PIC.rows = p.rows; PIC.problems = p.problems;
   if (PIC.ctx && PIC.ctx.saved) PIC.ctx.saved(next);
+}
+// AI help with pictures, for How this was made (madebyhand.js helpLines): which AI and how many it suggested, nothing more.
+async function picHelped(helper, count) {
+  try { const list = await readJSON("Source/helped.json", []); const next = Array.isArray(list) ? list : [];
+    next.push({ what: "pictures", at: new Date().toISOString(), helper, suggested: count }); await writeJSON("Source/helped.json", next); } catch (e) { /* the pictures are fine without it */ }
 }
 async function picUrl(name) {   // a fetched picture, shown from its own file
   if (PIC.urls.has(name)) return PIC.urls.get(name);
@@ -9167,6 +9174,10 @@ function picSheet(ctx) {
     sh.append(nx);
   }
 
+  // 0. Find pictures for me: Claude, with the person's own key, chooses; they keep or change each before anything is fetched
+  const s0 = dvSection(sh, rows.length ? "Find new pictures" : "Find pictures for me", false, "Claude suggests one for each, with why");
+  s0.append(picFinder(ctx, rows.length));
+
   // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
   const s1 = dvSection(sh, "Picture suggestions", false, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
   { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", rows.length ? "Ask an LLM again" : "Ask an LLM"), b1); s1.append(fold); }
@@ -9197,7 +9208,7 @@ function picSheet(ctx) {
   use.onclick = async () => {
     const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
     PIC.busy = true; use.disabled = true;
-    try { await picSave(Pictures.merge(PIC.rows, a.rows)); PIC.answer = ""; PIC.line = ""; }
+    try { await picSave(Pictures.merge(PIC.rows, a.rows)); await picHelped("paste", a.rows.length); PIC.answer = ""; PIC.line = ""; }
     catch (e) { toast(`Couldn't save: ${e.message || e}`); }
     finally { PIC.busy = false; }
     ctx.render();
@@ -9213,7 +9224,8 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  sh.insertBefore(s2, s1); // the cards come right after the next step; asking again comes after them
+  sh.insertBefore(s2, rows.length ? s0 : s1); // the cards come right after the next step; finding new ones and asking again after them
+  if (!rows.length) sh.insertBefore(s0, s2);
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -9415,6 +9427,67 @@ async function picRun(ctx, get, stop, line, again) {
   } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
   finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
   ctx.render();
+}
+
+/* ---------- Find pictures for me ----------
+   Claude, by Anthropic, with the person's own key (the same one Organize my recordings uses, kept in this browser
+   only), reads the cartridge's name and the names of its parts and suggests one public-domain Commons picture for
+   each. Its answer goes through Pictures.readAnswer like a pasted one; nothing is fetched until Get the pictures, which
+   still turns away anything that isn't public domain. Exactly what is sent shows before the press. */
+const PIC_SCHEMA = { type: "object", additionalProperties: false, required: ["pictures"], properties: { pictures: { type: "array", items: {
+  type: "object", additionalProperties: false, required: ["for", "picture", "file", "why", "artist", "year"],
+  properties: { for: { type: "string" }, picture: { type: "string" }, file: { type: "string" }, why: { type: "string" }, artist: { type: "string" }, year: { type: "string" } } } } } };
+// Claude's answer (JSON in that shape) as the tab-separated lines Pictures.readAnswer reads.
+function picFromJson(raw) {
+  let j; try { j = JSON.parse(String(raw || "").replace(/^```(?:json)?\s*|\s*```$/g, "")); } catch (e) { return ""; }
+  const clean = (x) => String(x == null ? "" : x).replace(/[\t\r\n]+/g, " ").trim();
+  return ((j && j.pictures) || []).map((r) => ["for", "picture", "file", "why", "artist", "year"].map((k) => clean(r[k])).join("\t")).join("\n");
+}
+const picFindText = (o) => Pictures.prompt(o).replace("Answer with only these lines, one a row, the parts separated by tabs:", "Answer in the JSON shape given, one entry a row, with these parts:");
+function picFinder(ctx, has) {
+  const box = dvEl("div", "rbox editing pic-find");
+  const names = ctx.names(), opts = () => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows });
+  box.append(dvEl("p", "small", `Claude, by Anthropic, suggests one picture for each ${ctx.unit} and one for the cartridge, all by one artist, from old public-domain art on Wikimedia Commons. You keep or change each one before anything is fetched.`));
+  box.append(dvEl("p", "small warn", `This sends text to Anthropic (api.anthropic.com), using your own key: the cartridge's name and the names of its ${ctx.units}${PIC.artist || PIC.want.trim() ? ", and what you wrote about the artist and what you want" : ""}. No recordings, no pictures, nothing else.`));
+  const det = dvEl("details", "small muted"), pre = dvEl("textarea"); pre.rows = 8; pre.readOnly = true; pre.className = "pic-find-text"; pre.value = picFindText(opts());
+  det.append(dvEl("summary", "", "See exactly what would be sent"), pre); box.append(det);
+  const keyRow = dvEl("div", "edrow pic-key");
+  const paintKey = async () => {
+    keyRow.innerHTML = ""; const key = (await kv.get("helperKey").catch(() => null)) || "";
+    if (key) { keyRow.append(dvEl("span", "small muted", `Your Anthropic key is kept in this browser only (ending …${key.slice(-4)}). `)); const f = dvEl("a", "small", "Forget it"); f.onclick = async () => { await kv.set("helperKey", null).catch(() => {}); paintKey(); }; keyRow.append(f); return; }
+    const i = dvEl("input", "dv-input"); i.type = "password"; i.autocomplete = "off"; i.placeholder = "Your Anthropic key, sk-ant-…"; i.setAttribute("aria-label", "Your Anthropic key");
+    const k = dvEl("button", "btn small", "Keep it here"); k.onclick = async () => { const v = i.value.trim(); if (!/^sk-ant-/.test(v)) return toast("A key starts with sk-ant-."); await kv.set("helperKey", v).catch(() => {}); paintKey(); };
+    keyRow.append(i, k, dvEl("p", "small faint", "Make one at console.anthropic.com under API keys. It stays in this browser and is never put in your folders or cartridges. Using it may cost a little on your Anthropic account. No key? Use Ask an LLM below with any AI you like, or choose by hand."));
+  };
+  paintKey(); box.append(keyRow);
+  const row = dvEl("div", "edrow"), go = dvEl("button", "btn" + (has ? "" : " primary"), has ? "Find new pictures" : "Find pictures for me"), stop = dvEl("button", "btn hidden", "Stop");
+  go.id = "picFind"; const say = dvEl("div", "rdv-says"); say.id = "picFindSays";
+  row.append(go, stop); box.append(row, say);
+  go.disabled = !names.length || PIC.busy;
+  go.onclick = async () => {
+    const key = (await kv.get("helperKey").catch(() => null)) || "";
+    if (!key) { say.className = "rdv-says rdv-warn"; say.textContent = "Enter your Anthropic key first, above."; return; }
+    if (PIC.busy) return;
+    PIC.busy = true; go.disabled = true; stop.classList.remove("hidden"); stop.disabled = false;
+    const ac = new AbortController(); PIC.finding = ac; stop.onclick = () => { ac.abort(); stop.disabled = true; };
+    const text = picFindText(opts()), progress = (m) => { say.className = "rdv-says"; say.textContent = m; };
+    try {
+      const raw = await Helpers.askClaude(text, { key, schema: PIC_SCHEMA, signal: ac.signal, progress, waiting: "Waiting for Claude's suggestions. This can take a minute or two…",
+        refused: "Claude declined to suggest pictures for these. Choose them by hand, or ask another AI below.", cutoff: "Claude's answer was cut off. Try again." });
+      const a = Pictures.readAnswer(picFromJson(raw), names);
+      if (!a.rows.length) throw new Error((a.problems[0] || "Claude's answer had no pictures in it.") + " Nothing was changed. Try again, or choose by hand.");
+      await picSave(Pictures.merge(PIC.rows, a.rows));
+      await picHelped("claude", a.rows.length);
+      PIC.line = `${a.summary} Suggested by Claude. Look over each below: keep it, or press Change. Then press Get the pictures.` + (a.problems.length ? " " + a.problems.slice(0, 3).join(" ") : "");
+      PIC.lineCls = a.problems.length ? "warn" : "ok";
+      PIC.busy = false; ctx.render();
+      const top = $("dvSheet"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" });
+      return;
+    } catch (e) {
+      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (e.message || String(e));
+    } finally { PIC.busy = false; PIC.finding = null; go.disabled = false; stop.classList.add("hidden"); }
+  };
+  return box;
 }
 
 /* ---------- workouts: a cartridge of training days made from a lifting program, with no recordings ----------
@@ -9787,7 +9860,7 @@ const MadeByHand = (() => {
   const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
   /* The plain-words summary that goes in the cartridge beside the record. files: the cartridge's audio, hashed. */
-  function summary(entries, title, files, checker) {
+  function summary(entries, title, files, checker, help) {
     const takes = entries.filter((e) => e.what === "recorded"), aside = entries.filter((e) => e.what === "set aside").length;
     const over = entries.filter((e) => e.what === "started over").length;
     const keys = [...new Set(entries.filter((e) => e.what === "key").map((e) => e.by))];
@@ -9814,8 +9887,9 @@ const MadeByHand = (() => {
     if (files && files.length) {
       L.push(`- This cartridge holds ${plural(files.length, "recording", "recordings")}: ${acc.made.length.toLocaleString("en-US")} made in this record from start to end` +
         `${acc.before.length ? `, ${acc.before.length.toLocaleString("en-US")} finished here from takes made before the record began` : ""}` +
-        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"}` : ""}.`);
+        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"} (unverified at capture)` : ""}.`);
     }
+    L.push(...helpLines(help));
     L.push("", "What this shows, and what it doesn't", "");
     L.push(`It shows that each recording came in live, in real time, through the input named above, at the times written, and that nothing changed it afterwards but the cleaning listed above. ` +
       `The takes themselves stay with the maker; each one's sound print is in the record, so they can be matched if anyone asks.`, "");
@@ -9825,13 +9899,47 @@ const MadeByHand = (() => {
     L.push(`The record itself is log.jsonl, beside this file: one line per take, in plain text. key.txt holds the studio's public key.`);
     return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
   }
+  /* AI help the maker accepted, in plain words: what it helped with, which AI, and how much the maker kept.
+     From Source/organized.json and Source/helped.json. Never what was sent, never a prompt, a path or a key.
+     Sacristan's own suggestions (local) and work done by hand are not AI help and say nothing here. */
+  const AI_NAME = { claude: "Claude, by Anthropic", chrome: "the AI built into Chrome", paste: "an AI the maker chose, whose answer the maker pasted in" };
+  function helpLines(list) {
+    const seen = (list || []).filter((x) => x && AI_NAME[x.helper]);
+    if (!seen.length) return [];
+    const bits = [], n = (k, one, many) => plural(k || 0, one, many);
+    const org = seen.filter((x) => x.what === "organized" && x.suggested);
+    for (const by of [...new Set(org.map((x) => x.helper))]) {
+      const mine = org.filter((x) => x.helper === by), sug = mine.reduce((a, x) => a + (x.suggested || 0), 0);
+      const kept = mine.reduce((a, x) => a + (x.accepted || 0), 0), changed = mine.reduce((a, x) => a + (x.edited || 0), 0);
+      bits.push(`where ${n(sug, "recording goes", "recordings go")} and what ${sug === 1 ? "it is" : "they are"} called (${AI_NAME[by]}; the maker kept ${kept.toLocaleString("en-US")} as suggested and changed ${changed.toLocaleString("en-US")})`);
+    }
+    const pics = seen.filter((x) => x.what === "pictures" && x.suggested);
+    if (pics.length) {
+      const by = [...new Set(pics.map((x) => x.helper))], sum = (h) => pics.filter((x) => !h || x.helper === h).reduce((a, x) => a + (x.suggested || 0), 0);
+      const from = by.length === 1 ? AI_NAME[by[0]] : by.map((h) => `${sum(h).toLocaleString("en-US")} from ${AI_NAME[h]}`).join("; ");
+      bits.push(`which public-domain pictures to use, ${n(sum(), "suggestion", "suggestions")} in all (${from}); each was shown to the maker to keep or change before it was fetched`);
+    }
+    if (!bits.length) return [];
+    return [`- An AI helped prepare this cartridge, and the maker chose what to keep. It suggested ${bits.join("; and ")}. ` +
+      `It made no recording and changed no sound.`];
+  }
+  /* The plain note for a cartridge with no signed record: its recordings were brought in from files, so nothing
+     here can say how they were recorded. It goes at the top of the cartridge as "How this was made.txt". */
+  function note(title, count, help) {
+    const L = [`How this was made`, title ? String(title) : "", ""];
+    L.push(`The ${count === 1 ? "recording" : "recordings"} in this cartridge ${count === 1 ? "was" : "were"} brought into Sacristan from files. Sacristan didn't see ${count === 1 ? "it" : "them"} made, so nothing here can say how, when or by whom ${count === 1 ? "it was" : "they were"} recorded: ${count === 1 ? "it is" : "they are"} unverified at capture.`, "");
+    if (count) L.push(`- This cartridge holds ${plural(count, "recording", "recordings")}. Sacristan's Finish cleaned and levelled each one the same way, then packed it.`);
+    L.push(...helpLines(help));
+    L.push("", `A cartridge whose recordings are read aloud in Sacristan carries a signed record of each take instead, in its "Made by hand" folder.`);
+    return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
   function keyText(entries) {
     const keys = entries.filter((e) => e.what === "key");
     return keys.map((e) => `Studio key ${showId(e.by)}\nMade ${day(e.made || e.at)}\nPublic key (JWK): ${JSON.stringify(e.key)}\n`).join("\n") ||
       "No studio key yet.\n";
   }
 
-  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, keyText, dec };
+  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, helpLines, note, keyText, dec };
 })();
 if (typeof module !== "undefined") module.exports = MadeByHand;
 /* Made by hand, in the studio: Sacristan keeps the record (madebyhand.js) as it records, finishes and packs.
@@ -9931,6 +10039,19 @@ const MBH = (() => {
   async function has(root) { if (!M.can() || !root) return false; await queue; return !!(await readLog(root)); }
   /* Packing: note what went in, then put the record, the key and the summary in the cartridge's "Made by hand" folder.
      files: [{ name, sha256 }] for every audio file packed. add(name, data, size, crc, method) is the packer's own. */
+  // The AI help the maker accepted for this cartridge (organize-studio.js and pictures-studio.js keep it in Source).
+  async function help(root) {
+    const out = [];
+    for (const name of ["organized.json", "helped.json"]) {
+      try { const j = JSON.parse(M.dec.decode(await (await (await (await root.getDirectoryHandle("Source")).getFileHandle(name)).getFile()).arrayBuffer())); if (Array.isArray(j)) out.push(...j); } catch (e) {}
+    }
+    return out;
+  }
+  // A cartridge of recordings brought in from files has no signed record: it carries a plain note instead, at its top.
+  async function plain(root, title, count, add) {
+    const u = new TextEncoder().encode(M.note(title, count, root ? await help(root) : []));
+    await add(M.SUMMARY, u, u.length, Finish.crcEnd(Finish.crc32(u)), 0);
+  }
   async function pack(root, title, files, add) {
     if (!(await has(root))) return false;
     await note(root, { what: "packed", cartridge: title, files });
@@ -9939,12 +10060,13 @@ const MBH = (() => {
     const put = async (name, s) => { const u = new TextEncoder().encode(s); await add(`${M.DIR}/${name}`, u, u.length, Finish.crcEnd(Finish.crc32(u)), 0); };
     await put(M.LOG, text);
     await put(M.KEY, M.keyText(entries));
-    await put(M.SUMMARY, M.summary(entries, title, files, CHECKER));
-    try { await writeText(await folderOf(root, true), M.SUMMARY, M.summary(entries, title, files, CHECKER)); } catch (e) {}
+    const said = M.summary(entries, title, files, CHECKER, await help(root));
+    await put(M.SUMMARY, said);
+    try { await writeText(await folderOf(root, true), M.SUMMARY, said); } catch (e) {}
     return true;
   }
   const idle = () => queue;
-  return { key, note, recorded, roomTone, setAside, startedOver, watch, finished, has, pack, idle, CHECKER };
+  return { key, note, recorded, help, plain, roomTone, setAside, startedOver, watch, finished, has, pack, idle, CHECKER };
 })();
 
 // The director's view: changes to a cartridge's scripts.txt, made one line at a time.
@@ -12589,6 +12711,7 @@ async function whPack(say) {
     const blocksOf = [...(m.library || []), ...(m.steps || []), ...(m.steps || []).flatMap((s) => s.panels || [])].flatMap((x) => x.blocks || []);
     for (const b of blocksOf) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "") && !inZip.has(b.src)) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
+    await MBH.plain(state.root, WH.cart.title, m.tracks.length, add);   // How this was made: brought in from files, and any AI help (madebyhand-studio.js)
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
@@ -14424,10 +14547,28 @@ function orAdd(box) {
   acts.append(...(n ? [orBtn("Next", "primary", () => orGo("ask")), add] : [add]));
   card.append(acts);
   card.append(orEl("p", "small faint", `Adding copies them into ${libName()} › Inbox; your originals stay where they are. You can also drag files into that folder yourself, or on an iPhone use Share › Save to Files.`));
+  card.append(orTips());
   box.append(card);
   if (OR.draft && n) acts.append(orBtn("Carry on with the arrangement you started", "", () => orGo("draft")));
   const by = orEl("p", "small faint or-byhand"); by.append("Rather file each recording yourself? ", Object.assign(orEl("a", "", "Open the Inbox"), { onclick: () => { WH.back = null; openInbox(); } }), ".");
   box.append(by);
+}
+// For a first-timer recording on a phone or a laptop before bringing the files in. Folded: nobody has to read it.
+function orTips() {
+  const d = orEl("details", "or-tips"), sm = orEl("summary", "", "Still to record? Tips for a good recording ");
+  sm.append(orEl("span", "tag", "Optional")); d.append(sm);
+  const ol = orEl("ol", "rubrics");
+  for (const [b, t] of [
+    ["A soft, quiet room.", "Curtains, a sofa or a rug sound better than a kitchen or a bare hall. Fans, the TV and the washing machine off."],
+    ["The phone close.", "About a hand's width from your mouth, a little to one side. Rest it on a folded towel, not straight on a table."],
+    ["No interruptions.", "Do Not Disturb on, so no call or alert cuts in."],
+    ["The best quality.", "On an iPhone: Settings › Apps › Voice Memos › Audio Quality › Lossless. Other apps have a similar setting."],
+    ["One story or chapter to a recording.", "Name each one for what's in it, if you can. A date in the name, like 2026-12-10, is used."],
+    ["Stumbled?", "Pause, then say the sentence again, or record it again. Nothing is lost, and you choose what goes in."]]) {
+    const li = orEl("li"); li.append(orEl("b", "", b), " " + t); ol.append(li);
+  }
+  d.append(ol, orEl("p", "small faint", "Reading from a script at this computer? Sacristan can record you itself, part by part: make a new cartridge from Home."));
+  return d;
 }
 // Copies picked files into the Inbox (loose), each read back. Their own names are kept.
 async function orPick() {
@@ -14539,8 +14680,11 @@ function orKeepTitle(d) {
   if (into && d && !(d.pin && d.pin.title)) { d.title = into.title; d.pin = Object.assign({}, d.pin, { title: true }); }
   return d;
 }
+// Undo: the drafts before each change, kept while this tab is open (the newest last, 40 at most).
+function orRemember() { if (!OR.draft) return; (OR.undo = OR.undo || []).push(OR.draft); if (OR.undo.length > 40) OR.undo.shift(); }
 function orTake(r, only, sectionId) {
   const clone = (x) => JSON.parse(JSON.stringify(x));
+  orRemember();
   if (sectionId) OR.draft = Producer.regenerate(OR.draft, r.draft, sectionId);
   else if (OR.draft) { OR.draft = Producer.regenerate(OR.draft, r.draft); OR.first = clone(r.draft); }
   else { OR.draft = r.draft; OR.first = clone(r.draft); }
@@ -14581,9 +14725,9 @@ function orDraft(box) {
   $("orTitle").textContent = d.by === "hand" ? "Arrange your recordings" : "Here's a suggested arrangement";
   $("orSub").textContent = d.by === "hand" ? "Name it, make sections, and put the recordings in the order they should be heard." : "Change anything: names, sections, order, dates. Asking again keeps what you changed.";
   const grid = orEl("div", "or-grid"), main = orEl("div", "or-main"), side = orEl("aside", "or-side");
-  const set = (next) => { OR.draft = next; orSave(); orPaint(); };
+  const set = (next) => { if (next !== OR.draft) orRemember(); OR.draft = next; orSave(); orPaint(); };
   // typing in a field saves without redrawing the page, so the button pressed next still gets its press
-  const keep = (next) => { OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
+  const keep = (next) => { if (next !== OR.draft) { orRemember(); const u = document.querySelector(".or-undo"); if (u) u.disabled = false; } OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
   const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(e.message || String(e)); } };
 
   // the whole
@@ -14661,8 +14805,10 @@ function orDraft(box) {
   const n = d.sections.reduce((a, s) => a + s.items.length, 0);
   const next = orBtn("Review the changes", "primary", () => orGo("review")); next.disabled = !n;
   acts.append(next);
+  const undo = orBtn("Undo", "", () => { if (!(OR.undo && OR.undo.length)) return; OR.draft = OR.undo.pop(); orSave(); orPaint(); });
+  undo.classList.add("or-undo"); undo.disabled = !(OR.undo && OR.undo.length); undo.title = "Put back the arrangement as it was before your last change"; acts.append(undo);
   if (OR.helper !== "paste") acts.append(orBtn(d.by === "hand" ? "Suggest an arrangement" : "Suggest again (keeps your changes)", "", () => (OR.helper === "claude" ? orConfirmSend() : orSuggest())));
-  acts.append(orBtn("Start over", "", async () => { if (!confirm("Throw away this arrangement and start again? Your recordings stay where they are.")) return; OR.draft = null; OR.first = null; orGo("ask"); }));
+  acts.append(orBtn("Start over", "", async () => { if (!confirm("Throw away this arrangement and start again? Your recordings stay where they are.")) return; OR.draft = null; OR.first = null; OR.undo = []; orGo("ask"); }));
   main.append(acts, orEl("div", "small muted or-prog", ""));
   if (!n) main.append(orEl("p", "small faint", "Put at least one recording in a section to go on."));
 
@@ -14787,7 +14933,7 @@ async function orApply() {
     await orRecord(cc.h, Producer.helpRecord(d, OR.first, { provider: OR.first ? OR.first.by : "hand", model: OR.first && OR.first.by === "claude" ? Helpers.CLAUDE_MODEL : "" }));
     const missing = items.filter(({ it }) => !map[it.src]).length;
     OR.result = { h: cc.h, title: next.title, filed: Object.keys(map).length, sections: d.sections.filter((s) => s.items.length).length, waiting: d.unsure.length + d.out.length, problems: kept, missing };
-    OR.applied = null; OR.draft = null; OR.first = null; OR.note = null; OR.stage = "done"; await kv.set("organize", null).catch(() => {});
+    OR.applied = null; OR.draft = null; OR.first = null; OR.undo = []; OR.note = null; OR.stage = "done"; await kv.set("organize", null).catch(() => {});
     whInboxButtons();
     orPaint(); window.scrollTo(0, 0);
   } catch (e) {

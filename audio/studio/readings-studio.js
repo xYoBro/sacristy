@@ -281,6 +281,7 @@ async function rdPack(say) {
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(man.tracks.length)}`, i / man.tracks.length);
     }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
+    await MBH.plain(state.root, RD.cart.title, man.tracks.length, add);   // How this was made: brought in from files, and any AI help (madebyhand-studio.js)
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }

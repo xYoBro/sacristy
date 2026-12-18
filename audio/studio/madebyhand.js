@@ -143,7 +143,7 @@ const MadeByHand = (() => {
   const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
   /* The plain-words summary that goes in the cartridge beside the record. files: the cartridge's audio, hashed. */
-  function summary(entries, title, files, checker) {
+  function summary(entries, title, files, checker, help) {
     const takes = entries.filter((e) => e.what === "recorded"), aside = entries.filter((e) => e.what === "set aside").length;
     const over = entries.filter((e) => e.what === "started over").length;
     const keys = [...new Set(entries.filter((e) => e.what === "key").map((e) => e.by))];
@@ -170,8 +170,9 @@ const MadeByHand = (() => {
     if (files && files.length) {
       L.push(`- This cartridge holds ${plural(files.length, "recording", "recordings")}: ${acc.made.length.toLocaleString("en-US")} made in this record from start to end` +
         `${acc.before.length ? `, ${acc.before.length.toLocaleString("en-US")} finished here from takes made before the record began` : ""}` +
-        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"}` : ""}.`);
+        `${acc.unknown.length ? `, ${acc.unknown.length.toLocaleString("en-US")} not made in Sacristan, so the record says nothing about ${acc.unknown.length === 1 ? "it" : "them"} (unverified at capture)` : ""}.`);
     }
+    L.push(...helpLines(help));
     L.push("", "What this shows, and what it doesn't", "");
     L.push(`It shows that each recording came in live, in real time, through the input named above, at the times written, and that nothing changed it afterwards but the cleaning listed above. ` +
       `The takes themselves stay with the maker; each one's sound print is in the record, so they can be matched if anyone asks.`, "");
@@ -181,12 +182,46 @@ const MadeByHand = (() => {
     L.push(`The record itself is log.jsonl, beside this file: one line per take, in plain text. key.txt holds the studio's public key.`);
     return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
   }
+  /* AI help the maker accepted, in plain words: what it helped with, which AI, and how much the maker kept.
+     From Source/organized.json and Source/helped.json. Never what was sent, never a prompt, a path or a key.
+     Sacristan's own suggestions (local) and work done by hand are not AI help and say nothing here. */
+  const AI_NAME = { claude: "Claude, by Anthropic", chrome: "the AI built into Chrome", paste: "an AI the maker chose, whose answer the maker pasted in" };
+  function helpLines(list) {
+    const seen = (list || []).filter((x) => x && AI_NAME[x.helper]);
+    if (!seen.length) return [];
+    const bits = [], n = (k, one, many) => plural(k || 0, one, many);
+    const org = seen.filter((x) => x.what === "organized" && x.suggested);
+    for (const by of [...new Set(org.map((x) => x.helper))]) {
+      const mine = org.filter((x) => x.helper === by), sug = mine.reduce((a, x) => a + (x.suggested || 0), 0);
+      const kept = mine.reduce((a, x) => a + (x.accepted || 0), 0), changed = mine.reduce((a, x) => a + (x.edited || 0), 0);
+      bits.push(`where ${n(sug, "recording goes", "recordings go")} and what ${sug === 1 ? "it is" : "they are"} called (${AI_NAME[by]}; the maker kept ${kept.toLocaleString("en-US")} as suggested and changed ${changed.toLocaleString("en-US")})`);
+    }
+    const pics = seen.filter((x) => x.what === "pictures" && x.suggested);
+    if (pics.length) {
+      const by = [...new Set(pics.map((x) => x.helper))], sum = (h) => pics.filter((x) => !h || x.helper === h).reduce((a, x) => a + (x.suggested || 0), 0);
+      const from = by.length === 1 ? AI_NAME[by[0]] : by.map((h) => `${sum(h).toLocaleString("en-US")} from ${AI_NAME[h]}`).join("; ");
+      bits.push(`which public-domain pictures to use, ${n(sum(), "suggestion", "suggestions")} in all (${from}); each was shown to the maker to keep or change before it was fetched`);
+    }
+    if (!bits.length) return [];
+    return [`- An AI helped prepare this cartridge, and the maker chose what to keep. It suggested ${bits.join("; and ")}. ` +
+      `It made no recording and changed no sound.`];
+  }
+  /* The plain note for a cartridge with no signed record: its recordings were brought in from files, so nothing
+     here can say how they were recorded. It goes at the top of the cartridge as "How this was made.txt". */
+  function note(title, count, help) {
+    const L = [`How this was made`, title ? String(title) : "", ""];
+    L.push(`The ${count === 1 ? "recording" : "recordings"} in this cartridge ${count === 1 ? "was" : "were"} brought into Sacristan from files. Sacristan didn't see ${count === 1 ? "it" : "them"} made, so nothing here can say how, when or by whom ${count === 1 ? "it was" : "they were"} recorded: ${count === 1 ? "it is" : "they are"} unverified at capture.`, "");
+    if (count) L.push(`- This cartridge holds ${plural(count, "recording", "recordings")}. Sacristan's Finish cleaned and levelled each one the same way, then packed it.`);
+    L.push(...helpLines(help));
+    L.push("", `A cartridge whose recordings are read aloud in Sacristan carries a signed record of each take instead, in its "Made by hand" folder.`);
+    return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
   function keyText(entries) {
     const keys = entries.filter((e) => e.what === "key");
     return keys.map((e) => `Studio key ${showId(e.by)}\nMade ${day(e.made || e.at)}\nPublic key (JWK): ${JSON.stringify(e.key)}\n`).join("\n") ||
       "No studio key yet.\n";
   }
 
-  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, keyText, dec };
+  return { DIR, LOG, KEY, SUMMARY, RECIPE, C2PA, can, sha256, soundPrint, keyId, showId, newKey, makeLine, keyBody, linesOf, verify, account, summary, helpLines, note, keyText, dec };
 })();
 if (typeof module !== "undefined") module.exports = MadeByHand;

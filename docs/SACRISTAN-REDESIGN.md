@@ -1,6 +1,6 @@
 # Sacristan redesign: Organize my recordings
 
-The redesign from FABLE-SACRISTAN.md, first phase. Everything Sacristan did before still works the same way;
+The redesign from FABLE-SACRISTAN.md. Everything Sacristan did before still works the same way;
 this adds one calm route for someone who has recordings and no idea about audio, file names or cartridges.
 
 ## The new route, step by step
@@ -8,7 +8,8 @@ this adds one calm route for someone who has recordings and no idea about audio,
 Home opens with **Organize my recordings** (also in the top bar beside Inbox and + New cartridge).
 
 1. **Bring them in.** Add recordings, or use what's already waiting in Studio › Inbox. Each one is listed with a
-   play button. Adding copies files into the Inbox; originals stay where they were.
+   play button. Adding copies files into the Inbox; originals stay where they were. **Still to record?** (folded,
+   optional) gives six plain tips for recording on a phone or laptop first.
 2. **One question.** "Who is this for, and what is it?" Skippable. Then the maker picks a helper (below) and
    sees, in plain words, what stays on this computer and what would leave it. **Arrange them myself** sits
    beside **Help me organize this**, so the by-hand way is always there.
@@ -16,7 +17,8 @@ Home opens with **Organize my recordings** (also in the top bar beside Inbox and
    A guided series, Browse freely), sections, order, titles, dates. Anything the helper wasn't sure of waits
    under **Not sure yet** and stays in the Inbox unless moved into a section. Sections can be moved, joined,
    added, removed or asked about again on their own; a recording can be left out. Asking again keeps every change the maker made.
-   A phone sketch on the right shows what a listener sees, as they edit.
+   **New section from here** splits a section in two at any recording, and **Undo** takes back the last change
+   (up to 40 of them) until Review is pressed. A phone sketch on the right shows what a listener sees, as they edit.
 4. **Review.** Every change listed before anything happens: what's made, what's filed, what stays.
 5. **Done.** The cartridge's file name, where it goes (Sacristy › Cartridges), and the next steps:
    pictures (optional), look it over, **Finish and pack**, and how to open it in Verger.
@@ -37,9 +39,32 @@ or delete anything.
   Anthropic's server-side fallback switched on, so a declined request is retried on another Claude model.
 - **Copy and paste with any AI**: the maker sees every word of the question before it goes anywhere.
 
+## Find pictures for me
+
+Every Pictures page (all four kinds) now opens with **Find pictures for me**: Claude, with the same key the maker
+keeps for Organize, suggests one public-domain Commons picture for each part and the cover. The page says what is
+sent (the cartridge's name and its parts' names, and what the maker wrote about the artist) and shows the exact
+text under "See exactly what would be sent". The answer goes through the same `Pictures.readAnswer` check as a
+pasted one, joins the picks, and nothing is fetched until **Get the pictures**, which still keeps only public
+domain and CC0. Without a key, the copy-and-paste way and choosing by hand sit right below.
+
+## How this was made, with AI help
+
+- What a helper suggested and the maker accepted is noted in Source: `organized.json` (Organize) and
+  `helped.json` (pictures: which AI and how many, nothing more).
+- A cartridge with a signed record gets a line in `Made by hand/How this was made.txt` naming the AI, what it
+  suggested, how much the maker kept, and that it made no recording and changed no sound. Sacristan's own rules and
+  work by hand are not counted as AI help. No prompt, path, key or private note goes in.
+- A cartridge of recordings brought in from files (Organize, Inbox, readings) now carries `How this was made.txt`
+  at its top: the recordings are unverified at capture, how many there are, and the same AI-help line. Verger
+  still shows its "How this was made" page only for a signed record, so this file is read by unzipping.
+
 ## Plainer words elsewhere
 
 - The shelf's "doors" are now **ways in**, edited as labeled fields instead of a pipe-separated line.
+- The microphone step no longer assumes a podcast mic ("Pick the microphone you'll read into").
+- Home's first line says what Verger is: "the listening app for phones".
+- The shape prompt that goes to an LLM speaks of "ways in", keeping DOOR only as its keyword.
 - Help's reference names the new route ("Arrange new recordings with help") and shows "How it was arranged".
 
 ## Tests
@@ -51,13 +76,14 @@ or delete anything.
   `SHOTS=/some/folder` saves a picture of each step.
 - `node tools/browser-smoke.js` as before.
 
-## Not done yet (next phases)
+## Limits, as of this change
 
-- **Find pictures for me** in one press: pictures still use the existing prompt, paste and Get the pictures.
-- A listener-facing line in Verger's "How this was made" for an AI-suggested arrangement (needs a Verger change).
-- Splitting a section in two (move recordings into a new section instead), and an Undo after Review is pressed.
-- Recording-screen guidance for first-timers (the space-bar recording itself is unchanged on purpose).
-- Claude and Chrome's built-in model have not been tried live: no key was used and no private material sent.
-- Renaming in the draft changes the title listeners see, not the file names on disk.
+- Claude, Chrome's built-in model and Find pictures for me have not been tried live: no key was used and no
+  private material sent. They are tested against a stand-in that answers in Claude's shape.
+- Renaming in the draft changes the title listeners see, not the file names on disk (the originals keep their
+  names in Inbox › Filed, so nothing is lost or broken; a real rename would touch the maker's files).
+- Verger's own "How this was made" page shows only a signed record; the AI-help line and the note for recordings
+  brought in from files are in the cartridge but seen by unzipping it (showing them needs a Verger change).
 - "Already filed" detection compares length and size, so an edited copy can look new.
 - The first line listeners read isn't rewritten after manual moves; the maker edits it.
+- Undo lasts while the tab is open, and ends at Review.

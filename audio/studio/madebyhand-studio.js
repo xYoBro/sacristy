@@ -95,6 +95,19 @@ const MBH = (() => {
   async function has(root) { if (!M.can() || !root) return false; await queue; return !!(await readLog(root)); }
   /* Packing: note what went in, then put the record, the key and the summary in the cartridge's "Made by hand" folder.
      files: [{ name, sha256 }] for every audio file packed. add(name, data, size, crc, method) is the packer's own. */
+  // The AI help the maker accepted for this cartridge (organize-studio.js and pictures-studio.js keep it in Source).
+  async function help(root) {
+    const out = [];
+    for (const name of ["organized.json", "helped.json"]) {
+      try { const j = JSON.parse(M.dec.decode(await (await (await (await root.getDirectoryHandle("Source")).getFileHandle(name)).getFile()).arrayBuffer())); if (Array.isArray(j)) out.push(...j); } catch (e) {}
+    }
+    return out;
+  }
+  // A cartridge of recordings brought in from files has no signed record: it carries a plain note instead, at its top.
+  async function plain(root, title, count, add) {
+    const u = new TextEncoder().encode(M.note(title, count, root ? await help(root) : []));
+    await add(M.SUMMARY, u, u.length, Finish.crcEnd(Finish.crc32(u)), 0);
+  }
   async function pack(root, title, files, add) {
     if (!(await has(root))) return false;
     await note(root, { what: "packed", cartridge: title, files });
@@ -103,10 +116,11 @@ const MBH = (() => {
     const put = async (name, s) => { const u = new TextEncoder().encode(s); await add(`${M.DIR}/${name}`, u, u.length, Finish.crcEnd(Finish.crc32(u)), 0); };
     await put(M.LOG, text);
     await put(M.KEY, M.keyText(entries));
-    await put(M.SUMMARY, M.summary(entries, title, files, CHECKER));
-    try { await writeText(await folderOf(root, true), M.SUMMARY, M.summary(entries, title, files, CHECKER)); } catch (e) {}
+    const said = M.summary(entries, title, files, CHECKER, await help(root));
+    await put(M.SUMMARY, said);
+    try { await writeText(await folderOf(root, true), M.SUMMARY, said); } catch (e) {}
     return true;
   }
   const idle = () => queue;
-  return { key, note, recorded, roomTone, setAside, startedOver, watch, finished, has, pack, idle, CHECKER };
+  return { key, note, recorded, help, plain, roomTone, setAside, startedOver, watch, finished, has, pack, idle, CHECKER };
 })();

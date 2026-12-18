@@ -59,7 +59,7 @@ const Helpers = (() => {
     };
   }
   // fetchFn: window.fetch (or a stand-in in tests). Retries twice when Claude is busy or the network drops.
-  async function askClaude(text, { key, schema, signal, progress, model, fetchFn } = {}) {
+  async function askClaude(text, { key, schema, signal, progress, model, fetchFn, waiting, refused, cutoff } = {}) {
     if (!key || !/^sk-ant-/.test(key)) throw plain(new Error("Enter your Anthropic key first. It starts with sk-ant-."));
     const go = fetchFn || (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
     const body = JSON.stringify(claudeBody(text, schema, model));
@@ -69,15 +69,15 @@ const Helpers = (() => {
       if (i) { if (progress) progress(`Claude is busy. Trying again (${i + 1} of 3)…`); await sleep(i * 4000, signal); }
       let r;
       try {
-        if (progress && !i) progress("Waiting for Claude's suggestion. This can take a minute or two for many recordings…");
+        if (progress && !i) progress(waiting || "Waiting for Claude's suggestion. This can take a minute or two for many recordings…");
         r = await go(CLAUDE_URL, { method: "POST", signal, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true" }, body });
       } catch (e) { if (signal && signal.aborted) throw stopped(); last = new Error("Couldn't reach Claude. Check the internet connection."); continue; }
       let j = null; try { j = await r.json(); } catch (e) {}
       if (r.status === 401 || r.status === 403) throw plain(new Error("Claude didn't accept that key. Check it in your Anthropic account, then enter it again."));
       if (r.status === 429 || r.status >= 500) { last = new Error(r.status === 429 ? "Claude is busy or this key has reached its limit." : "Claude had a problem on its side."); continue; }
       if (!r.ok) throw plain(new Error(`Claude couldn't answer: ${(j && j.error && j.error.message) || `error ${r.status}`}.`));
-      if (j && j.stop_reason === "refusal") throw plain(new Error("Claude declined to suggest an arrangement for these. Arrange them on this computer instead."));
-      if (j && j.stop_reason === "max_tokens") throw plain(new Error("Claude's answer was cut off: too many recordings at once. Ask about one section at a time."));
+      if (j && j.stop_reason === "refusal") throw plain(new Error(refused || "Claude declined to suggest an arrangement for these. Arrange them on this computer instead."));
+      if (j && j.stop_reason === "max_tokens") throw plain(new Error(cutoff || "Claude's answer was cut off: too many recordings at once. Ask about one section at a time."));
       const out = ((j && j.content) || []).filter((b) => b.type === "text").map((b) => b.text).join("");
       if (!out) throw plain(new Error("Claude sent an empty answer. Try again."));
       return out;
