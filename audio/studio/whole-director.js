@@ -218,7 +218,7 @@ function whvPicCtx() {
   const c = WH.cart, parts = (c.groups || []).length, items = whvSecs().some((s) => (s.items || []).length);
   const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {});
   const [unit, units] = parts && items ? ["part", "parts"] : parts ? [w.group.toLowerCase(), w.groups.toLowerCase()] : items ? ["recording", "recordings"] : [w.step.toLowerCase(), w.steps.toLowerCase()];
-  return { title: c.title, unit, units, what: "a set of recordings", page: items,
+  return { title: c.title, unit, units, what: "a set of recordings", page: items, brief: c.brief,
     cover: "The cartridge's own picture shows wherever nothing has one of its own.",
     names: () => Pictures.names(WH.cart), render: () => whvRender(), saved: () => {}, busy: (on) => { whv.busy = on; } };
 }

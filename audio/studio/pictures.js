@@ -121,16 +121,23 @@ const Pictures = (() => {
   }
 
   /* ---------- asking an LLM ---------- */
-  // opts: { title, unit, units, what, page, names: [names in order], artist, want, rows: the pictures already chosen, only: [names] }
+  // opts: { title, unit, units, what, page, names: [names in order], artist, want, rows: the pictures already chosen, only: [names],
+  //        brief: { for, why } from the cartridge, when it has one }
   // what: what the cartridge is ("a set of recordings"); page: false when nothing it names has a page of its own.
   function prompt(opts) {
     const only = opts.only && opts.only.length ? opts.only : null, names = only || opts.names;
     const artist = (opts.artist || "").trim();
+    // Who it's for and why, from the cartridge's own brief when it has one, so the tone comes from the maker, not from us.
+    const b = opts.brief || {}, bf = (b.for || "").trim(), bw = (b.why || "").trim();
+    const end = (t) => t.replace(/[.!?]+$/, "") + ".";
+    const about = [bf && `Who it's for: ${end(bf)}`, bw && `Why they'll listen: ${end(bw)}`].filter(Boolean).join(" ");
     const kept = (opts.rows || []).filter((r) => commonsName(r.file) && !(only || []).some((n) => norm(n) === norm(r.for)));
     const lines = [
-      `I'm making “${opts.title}”, ${opts.what || "a set of recordings"} to listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture, shown small in a circle while it plays${opts.page === false ? "" : " and larger at the top of its page"}. The pictures should be reverent and beautiful, fit for children, and feel like one set.`,
+      `I'm making “${opts.title}”, ${opts.what || "a set of recordings"} to listen to on a phone, one ${opts.unit || "book"} at a time. Each ${opts.unit || "book"} needs one picture. It fills the whole phone screen behind the player${opts.page === false ? "" : " and behind its page"}, so the phone crops it to a tall shape, and a small square of it shows on the lock screen. Choose pictures whose main subject sits near the middle and still reads when the edges are cut away.`,
+      ...(about ? [about] : []),
+      "The pictures should be beautiful and calm, suit the people who will listen, and feel like one set.",
       "",
-      artist ? `Use only works by ${artist}, from one series if you can, so every picture matches.` : "Choose one artist (or one series of engravings or paintings) for the whole set and keep to it, so every picture matches. Name the artist in every row.",
+      artist ? `Use only works by ${artist}, from one series if you can, so every picture matches.` : "Choose one artist, or one series of works, for the whole set and keep to it, so every picture matches. Name the artist in every row.",
       "Rules:",
       "- Only pictures that are truly in the public domain (the artist died more than 100 years ago, or the file is marked CC0), and only files on Wikimedia Commons.",
       "- Give each file name exactly as Wikimedia Commons spells it, with its ending (.jpg, .png, .tif). Don't guess at a name: if you aren't sure one exists, choose another you are sure of.",

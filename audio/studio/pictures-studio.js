@@ -208,7 +208,7 @@ function picSheet(ctx) {
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
   const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
   const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "picCopy";
-  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
+  const opts = (only) => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, brief: ctx.brief, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows, only });
   const paintPrompt = () => { pre.value = Pictures.prompt(opts()); };
   artist.oninput = () => { PIC.artist = artist.value; paintPrompt(); };
   want.oninput = () => { PIC.want = want.value; paintPrompt(); };
@@ -468,9 +468,9 @@ function picFromJson(raw) {
 const picFindText = (o) => Pictures.prompt(o).replace("Answer with only these lines, one a row, the parts separated by tabs:", "Answer in the JSON shape given, one entry a row, with these parts:");
 function picFinder(ctx, has) {
   const box = dvEl("div", "rbox editing pic-find");
-  const names = ctx.names(), opts = () => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows });
+  const names = ctx.names(), opts = () => ({ title: ctx.title, unit: ctx.unit, units: ctx.units, what: ctx.what, page: ctx.page, brief: ctx.brief, names, artist: PIC.artist, want: PIC.want.trim(), rows: PIC.rows });
   box.append(dvEl("p", "small", `Claude, by Anthropic, suggests one picture for each ${ctx.unit} and one for the cartridge, all by one artist, from old public-domain art on Wikimedia Commons. You keep or change each one before anything is fetched.`));
-  box.append(dvEl("p", "small warn", `This sends text to Anthropic (api.anthropic.com), using your own key: the cartridge's name and the names of its ${ctx.units}${PIC.artist || PIC.want.trim() ? ", and what you wrote about the artist and what you want" : ""}. No recordings, no pictures, nothing else.`));
+  box.append(dvEl("p", "small warn", `This sends text to Anthropic (api.anthropic.com), using your own key: the cartridge's name and the names of its ${ctx.units}${ctx.brief && (ctx.brief.for || ctx.brief.why) ? ", who it's for and why (from its brief)" : ""}${PIC.artist || PIC.want.trim() ? ", and what you wrote about the artist and what you want" : ""}. No recordings, no pictures, nothing else.`));
   const det = dvEl("details", "small muted"), pre = dvEl("textarea"); pre.rows = 8; pre.readOnly = true; pre.className = "pic-find-text"; pre.value = picFindText(opts());
   det.append(dvEl("summary", "", "See exactly what would be sent"), pre); box.append(det);
   const keyRow = dvEl("div", "edrow pic-key");
