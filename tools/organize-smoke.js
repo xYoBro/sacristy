@@ -31,6 +31,7 @@ const server = http.createServer((req, res) => {
       const home = await root.getDirectoryHandle("Sacristy", { create: true });
       const lib = await home.getDirectoryHandle("Studio", { create: true }), out = await home.getDirectoryHandle("Cartridges", { create: true });
       for (const d of ["Sources", "Inbox"]) await lib.getDirectoryHandle(d, { create: true });
+      await fdWrite(lib, "READ ME FIRST.txt", FD_MARK + "\n");   // what makes a folder Sacristan's studio
       const inbox = await (await lib.getDirectoryHandle("Inbox")).getDirectoryHandle("Grandpa", { create: true });
       const wav = (sec, hz) => { const sr = 8000, n = sr * sec, b = new DataView(new ArrayBuffer(44 + n * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
         s(0, "RIFF"); b.setUint32(4, 36 + n * 2, true); s(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
