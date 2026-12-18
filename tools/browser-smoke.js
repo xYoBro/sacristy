@@ -118,15 +118,23 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     await page.click('[aria-label="Zoom in"]'); await see("150%");
     await page.keyboard.press("Escape"); await page.waitForSelector(".art-view",{state:"detached"});
     await page.click(".edition .btn");
+    await page.waitForSelector('#app[data-scene="feature"] .front');
     for (const colorScheme of ["light","dark"]) {
       await page.emulateMedia({colorScheme});
-      for (const [width,height] of [[320,568],[375,667],[390,844],[768,1024]]) {
+      for (const [width,height] of [[320,568],[375,667],[390,844],[768,1024],[1280,800]]) {
         await page.setViewportSize({width,height});
         await page.waitForTimeout(120);
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        assert(await page.evaluate(()=>{
+          const scene=document.querySelector("#scene img"), play=document.querySelector(".play button");
+          return scene.naturalWidth > 0 && scene.clientWidth === innerWidth &&
+            play.getBoundingClientRect().bottom <= document.querySelector("#tabs").getBoundingClientRect().top;
+        }), "art and Play fit at "+width);
         if(process.env.DESIGN_SHOTS) await page.screenshot({path:process.env.DESIGN_SHOTS+"/"+colorScheme+width+".png"});
       }
     }
+    await page.click("a.trail");
+    await page.waitForSelector('#app[data-scene="journey"] .stages');
     await page.goto(base+"/check/");
     await page.setInputFiles("#file",{name:"art.zip",mimeType:"application/zip",buffer:art});
     await page.waitForSelector("#cover:visible"); await see("No record");
