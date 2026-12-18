@@ -71,7 +71,7 @@ async function picMake(blob, focus) {
   const sx = Math.min(w - side, Math.max(0, (fx / 100) * w - side / 2)), sy = Math.min(h - side, Math.max(0, (fy / 100) * h - side / 2));
   const s = document.createElement("canvas"); s.width = s.height = Math.min(640, side);
   s.getContext("2d").drawImage(c, sx, sy, side, side, 0, 0, s.width, s.height);
-  return { full, square: await picBlob(s, 0.86), mono, width: w, height: h };
+  return { full, square: await picBlob(s, 0.86), mono, width: w, height: h, from: [bmp.width, bmp.height] };
 }
 async function picKeep(id, made) {
   await writeFile(`${PIC.dir}/${id}.jpg`, made.full); await writeFile(`${PIC.dir}/${id}-square.jpg`, made.square);
@@ -305,6 +305,8 @@ function picEditor(r, ctx, opts) {
       const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
       next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", focus: r.focus || "" });
       await picSave(next); PIC.edit = null; ctx.render();
+      // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
+      if (Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
     } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
   };
   row.append(ok, no);

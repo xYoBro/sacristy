@@ -1116,7 +1116,7 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 const $ = (id) => document.getElementById(id);
 const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox"];
 function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); navShown(id); }
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+function toast(msg, ms = 2600) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); }
 
 // The key that starts a take clicks, and the mic hears it. A take keeps nothing from before the key is let go,
 // plus this much after (at least this much after the press, for a mouse click on the button).
