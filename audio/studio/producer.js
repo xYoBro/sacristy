@@ -133,7 +133,7 @@ const Producer = (() => {
     }
     for (const s of live) if (s.dateFrom === "file" && view !== "timeline") flags.push({ src: s.key, text: `The date ${s.date} comes from the file, which may be when it was copied, not when it was made.` });
     const who = clean(intent.for), title = clean(intent.title) || (batches.length === 1 && !generic(batches[0]) ? batches[0] : who ? `For ${who}` : "My recordings");
-    return { v: 1, by: "local", made: new Date().toISOString(), title: cut(title, MAX_TITLE), for: who, about: aboutOf(view, sections, live.length), view, browse: true,
+    return { v: 1, by: "local", made: new Date().toISOString(), title: cut(title, MAX_TITLE), for: who, about: aboutOf(view, sections, sections.reduce((a, s) => a + s.items.length, 0)), view, browse: true,
       basis: basisOf(src), sections: sections.filter((s) => s.items.length), unsure, out: [], flags, pin: {} };
   }
   function aboutOf(view, sections, n) {

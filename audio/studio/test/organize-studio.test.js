@@ -125,6 +125,7 @@ const keyOf = (name) => Object.entries(ids()).find(([, k]) => k.endsWith(name))[
   ok(doc.querySelectorAll("#orBody .or-src .or-play").length === 5, "each recording has its own play button");
   ok(/Nothing is deleted/.test($("orSub").textContent), "it says up front that nothing is deleted");
   ok(/Organize my recordings/.test(doc.querySelector("#organize .trail").textContent), "the bar says where you are");
+  ok(!$("organize").classList.contains("hidden") && $("home").classList.contains("hidden"), "the Organize screen itself shows, and Home steps aside");
   ok(btn("Open the Inbox"), "filing by hand is one press away");
 
   btn("Next").click(); await until(() => stage() === "ask", "ask");

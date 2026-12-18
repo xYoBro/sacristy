@@ -270,21 +270,23 @@ function orDraft(box) {
   $("orSub").textContent = d.by === "hand" ? "Name it, make sections, and put the recordings in the order they should be heard." : "Change anything: names, sections, order, dates. Asking again keeps what you changed.";
   const grid = orEl("div", "or-grid"), main = orEl("div", "or-main"), side = orEl("aside", "or-side");
   const set = (next) => { OR.draft = next; orSave(); orPaint(); };
-  const tryset = (f) => { try { set(f()); } catch (e) { toast(e.message || String(e)); } };
+  // typing in a field saves without redrawing the page, so the button pressed next still gets its press
+  const keep = (next) => { OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
+  const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(e.message || String(e)); } };
 
   // the whole
   const top = orEl("div", "card or-card");
   const tl = orEl("label", "or-f"); tl.append(orEl("span", "", "Its name"));
-  const ti = document.createElement("input"); ti.className = "nc-in or-name"; ti.value = d.title; ti.onchange = () => tryset(() => Producer.edit.title(OR.draft, ti.value));
+  const ti = document.createElement("input"); ti.className = "nc-in or-name"; ti.value = d.title; ti.onchange = () => tryset(() => Producer.edit.title(OR.draft, ti.value), true);
   tl.append(ti);
   const al = orEl("label", "or-f"); al.append(orEl("span", "", "What listeners read first"));
-  const ai = document.createElement("textarea"); ai.className = "nc-in"; ai.rows = 2; ai.value = d.about; ai.onchange = () => tryset(() => Producer.edit.about(OR.draft, ai.value));
+  const ai = document.createElement("textarea"); ai.className = "nc-in"; ai.rows = 2; ai.value = d.about; ai.onchange = () => tryset(() => Producer.edit.about(OR.draft, ai.value), true);
   al.append(ai);
   top.append(tl, al, orEl("div", "label", "How it's heard"));
   const views = orEl("div", "or-views");
   for (const v of Producer.VIEWS) {
     const b = orEl("button", "or-view", null); b.type = "button"; b.setAttribute("aria-pressed", String(v === d.view));
-    b.append(orEl("b", "", { timeline: "By date", chapters: "Like a book", series: "A guided series", browse: "Browse freely" }[v]), orEl("span", "", Producer.VIEW_WORDS[v]));
+    b.append(orEl("b", "", { timeline: "By date", chapters: "Like a book", series: "A guided series", browse: "Browse freely" }[v]), orEl("span", "", Producer.VIEW_WORDS[v].replace(/^[^:]+:\s*/, "").replace(/^./, (x) => x.toUpperCase())));
     b.onclick = () => tryset(() => Producer.edit.view(OR.draft, v)); views.append(b);
   }
   top.append(views);
@@ -315,7 +317,7 @@ function orDraft(box) {
     const card = orEl("div", "card or-sec");
     const head = orEl("div", "or-sh");
     const st = document.createElement("input"); st.className = "or-stitle"; st.value = s.title; st.placeholder = "Section name"; st.setAttribute("aria-label", "Section name");
-    st.onchange = () => tryset(() => Producer.edit.section(OR.draft, s.id, { title: st.value }));
+    st.onchange = () => tryset(() => Producer.edit.section(OR.draft, s.id, { title: st.value }), true);
     const tools = orEl("div", "or-tools");
     const up = orBtn("↑", "small", () => tryset(() => Producer.edit.nudgeSection(OR.draft, s.id, -1))); up.disabled = !si; up.title = "Move this section up";
     const dn = orBtn("↓", "small", () => tryset(() => Producer.edit.nudgeSection(OR.draft, s.id, 1))); dn.disabled = si === d.sections.length - 1; dn.title = "Move this section down";
@@ -325,7 +327,7 @@ function orDraft(box) {
     if (!s.items.length) tools.append(orBtn("Remove", "small", () => tryset(() => Producer.edit.removeSection(OR.draft, s.id))));
     head.append(st, tools); card.append(head);
     const note = document.createElement("input"); note.className = "or-snote"; note.value = s.note; note.placeholder = "A line about this section, for listeners (optional)";
-    note.onchange = () => tryset(() => Producer.edit.section(OR.draft, s.id, { note: note.value })); card.append(note);
+    note.onchange = () => tryset(() => Producer.edit.section(OR.draft, s.id, { note: note.value }), true); card.append(note);
     if (!s.items.length) card.append(orEl("p", "small faint", "Empty. Move recordings here, or remove it."));
     s.items.forEach((it, ii) => card.append(orItem(it, ii, s, moveSel, tryset)));
     main.append(card);
@@ -359,16 +361,16 @@ function orDraft(box) {
 }
 const orTitleOf = (src) => { const d = OR.draft; for (const x of [...d.sections.flatMap((s) => s.items), ...d.unsure, ...d.out]) if (x.src === src) return x.title; return ""; };
 function orItem(it, ii, s, moveSel, tryset) {
-  const r = orEl("div", "or-item");
+  const r = orEl("div", "or-item or-placed");
   r.append(orEl("span", "or-n", String(ii + 1)), orPlay(it.src));
   const t = orEl("div", "or-t");
   const ti = document.createElement("input"); ti.className = "or-ititle"; ti.value = it.title; ti.setAttribute("aria-label", "Title");
-  ti.onchange = () => tryset(() => Producer.edit.item(OR.draft, it.src, { title: ti.value }));
+  ti.onchange = () => tryset(() => Producer.edit.item(OR.draft, it.src, { title: ti.value }), true);
   const src = OR.src.find((x) => x.key === it.src);
   const meta = orEl("span", "or-why", [src && src.name !== it.title ? `file: ${src.name}` : "", src && src.seconds ? Lib.clock(Math.round(src.seconds)) : "", ...(it.why || [])].filter(Boolean).join(" · "));
   t.append(ti, meta);
   const di = document.createElement("input"); di.className = "or-date"; di.value = it.date || ""; di.placeholder = "Date"; di.setAttribute("aria-label", "Date, like 2026-12-10");
-  di.onchange = () => tryset(() => Producer.edit.item(OR.draft, it.src, { date: di.value }));
+  di.onchange = () => tryset(() => Producer.edit.item(OR.draft, it.src, { date: di.value }), true);
   const tools = orEl("div", "or-tools");
   const up = orBtn("↑", "small", () => tryset(() => Producer.edit.nudge(OR.draft, it.src, -1))); up.disabled = !ii; up.title = "Earlier";
   const dn = orBtn("↓", "small", () => tryset(() => Producer.edit.nudge(OR.draft, it.src, 1))); dn.disabled = ii === s.items.length - 1; dn.title = "Later";
