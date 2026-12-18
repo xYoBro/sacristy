@@ -1,7 +1,7 @@
 /* ---------- the cartridge's own page: one outline for every kind ----------
    Opening a cartridge opens its page. Every kind (a course of scripts, a reading plan, a one-file cartridge) lays the
    page out the same way, in the order the phone shows it:
-     How it's built · Name and pace · Pictures
+     This cartridge · Name and pace · Pictures
      The path (in order) · The shelf (any time) · The library (pages)
      Bring in from outside · Help
    A kind shows only the parts it has. The top bar holds the one next step (olBar), and what it says is kept for the
@@ -21,7 +21,7 @@ function olRow(name, on, go, cls) {
 // The top of every rail: the map, then the cartridge's name and pace, then its pictures.
 function olTop(rail, at, go) {
   const g = dvEl("div", "grp"); g.style.marginTop = "0";
-  g.append(olRow("How it's built", at === "built", go.built),
+  g.append(olRow("This cartridge", at === "built", go.built),
     olRow("Name and pace", at === "cart", go.cart),
     olRow("Pictures", at === "pics", go.pics));
   rail.append(g);
@@ -44,6 +44,7 @@ function olBar(line, { cls = "", buttons = [], next = "" } = {}) {
     el.onclick = b.go; st.append(el);
   });
   olKeep(line, next);
+  olBarNow = { root: state.root && state.root.name, line, buttons, next }; olNextPaint();
 }
 // What the bar says, kept by cartridge folder for Home.
 function olKeep(line, next) {
@@ -51,43 +52,276 @@ function olKeep(line, next) {
   kv.set(`summary:${state.root.name}`, { title: navTitle(), line, next, at: Date.now() }).catch(() => {});
 }
 
-/* ---------- How it's built: the map of this cartridge ----------
-   m = { kind, path, shelf, library, made: [[what, how]], change: [[I want to, where]] }
-   path, shelf, library: { count, what, go } or null when this cartridge has none (shown quiet, so the map is always
-   the same three boxes). */
-function olBuilt(sh, m) {
+/* ---------- This cartridge: the phone beside the material, every piece of it to press ----------
+   Opening a cartridge opens this page. On the left, the phone, drawn from what's here now (phone.js): its tabs can be
+   pressed, and nothing on it changes the cartridge. On the right, each place on the phone that holds something, in the
+   phone's order, as a list to work in: ▶ to hear a piece, its title (and date, where it has one) fixed in place, and
+   its own page one press away. A place that holds nothing is one quiet line with the way to start it. Under them, the
+   one next step (the top bar's, olBar). What each piece is made of and where each change is made is on Help (olRef).
+   m = { kind, title, line, phone: { tabs, on, draw(tab) }, places: [P], notes: [[text, link, go]], ref: { made, change } }
+   P = { key, name, how, groups: [G] | null, empty, start: { text, go } | null, adds: [{ text, go }], open }
+   G = { title, rename(v) -> why | "", count, items: [R], open }   (a group with no title is a plain run of items)
+   R = { title, sub, date, setTitle(v), setDate(v), chip: { text, cls }, play() -> url | null, open } */
+const OL_FOLD = 14;                      // more items than this, in two or more groups: each group folds to one row
+const olOpenGrp = new Map();             // the groups opened here, by cartridge and place, while Sacristan is open
+let olRefNow = null, olBarNow = null, olAu = null;
+function olPage(sh, m) {
   sh.innerHTML = "";
-  sh.append(dvEl("div", "eyebrow", m.kind));
-  sh.append(dvEl("h1", "", "How it's built"));
-  sh.append(dvEl("p", "meta", "Every cartridge has the same three places on the phone. This is what's in each one here. Press a place to open it."));
-  const map = dvEl("div", "ol-map");
-  for (const [key, name, how] of [["path", "The path", "In order"], ["shelf", "The shelf", "Any time"], ["library", "The library", "Pages"]]) {
-    const p = m[key], box = dvEl(p && p.go ? "button" : "div", "ol-box" + (p ? "" : " none"));
-    box.append(dvEl("span", "ol-k", name), dvEl("span", "ol-how", how));
-    box.append(dvEl("span", "ol-n", p ? p.count : "Not used"));
-    box.append(dvEl("span", "ol-w", p ? p.what : { path: "Nothing plays in order here.", shelf: "Nothing on a shelf here.", library: "No pages to come back to." }[key]));
-    if (p && p.go) { box.onclick = p.go; box.append(dvEl("span", "ol-go", "Open ›")); }
-    map.append(box);
+  olRefNow = { root: state.root && state.root.name, ref: m.ref || null };
+  const pg = dvEl("div", "olp");
+  pg.append(dvEl("div", "eyebrow", m.kind), dvEl("h1", "", m.title));
+  if (m.line) pg.append(dvEl("p", "meta", m.line));
+  const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
+  // the phone: what a listener sees, from what's here now; a tab pressed shows that screen
+  const ph = dvEl("div", "phone olp-phone"), at = { tab: m.phone.on };
+  const paint = () => {
+    phoneDraw(ph, m.phone.draw(at.tab), m.phone.tabs, at.tab);
+    ph.querySelectorAll(".ph-tabs span").forEach((sp, k) => { sp.tabIndex = 0; sp.setAttribute("role", "tab"); sp.onclick = () => { at.tab = m.phone.tabs[k]; paint(); }; sp.onkeydown = (e) => { if (e.key === "Enter") sp.onclick(); }; });
+  };
+  paint();
+  const cap = dvEl("p", "olp-cap", "What the phone will show, from what's here now. Press a tab to see that screen.");
+  side.append(ph, cap);
+  if (m.verger) olVerger(side, ph, cap, m.verger);
+  // the places, as lists to work in; empty ones as quiet lines at the foot
+  const full = m.places.filter((p) => p.groups && p.groups.some((g) => g.items.length || g.title)), empty = m.places.filter((p) => !full.includes(p));
+  const card = dvEl("div", "olp-card");
+  for (const p of full) card.append(olPlace(p));
+  if (empty.length) {
+    const q = dvEl("div", "olp-empty");
+    for (const p of empty) {
+      const r = dvEl("div", "olp-er");
+      r.append(dvEl("span", "olp-en", p.name), dvEl("span", "olp-how", p.how), dvEl("span", "olp-ew", p.empty));
+      if (p.start) { const a = dvEl("a", "olp-add", p.start.text); a.onclick = p.start.go; r.append(a); } else r.append(dvEl("span"));
+      q.append(r);
+    }
+    card.append(q);
   }
-  sh.append(map);
-  if (m.made && m.made.length) {
-    const s = dvSection(sh, "What each one is made of", true);
-    const rows = dvRows(s);
-    for (const [k, v] of m.made) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); rows.append(r); }
+  main.append(card);
+  for (const [text, link, go] of m.notes || []) {
+    const n = dvEl("p", "olp-note", text + " "); if (link) { const a = dvEl("a", "", link); a.onclick = go; n.append(a); } main.append(n);
   }
-  if (m.change && m.change.length) {
-    const s = dvSection(sh, "How to change it", false, "Where each change is made");
-    const rows = dvRows(s);
-    for (const [k, v] of m.change) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); rows.append(r); }
-  }
+  const nx = dvEl("div", "olp-next"); nx.id = "olNext"; main.append(nx); olNextPaint();
+  const help = dvEl("p", "olp-help", "What each piece is made of, and where every change is made: ");
+  const ha = dvEl("a", "", "Help"); ha.onclick = m.help; help.append(ha); main.append(help);
+  grid.append(side, main); pg.append(grid); sh.append(pg);
 }
+/* The phone, as Verger itself: Verger's own page in a preview (verger/index.html?preview), given this cartridge as
+   it stands, with its finished recordings and pictures read from the folder as Verger asks for them. Nothing is packed
+   and nothing is kept. Until Verger says it's ready (and wherever it can't open, like a page opened from a file),
+   the drawn phone stays. build() gives { manifest, files: Map of name → a File, or a function that finds one }. */
+const OLV = { hash: new Map() };
+async function olFileAt(path, base) {
+  try { const parts = path.split("/").filter(Boolean), name = parts.pop(); let d = base || state.root; for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(name)).getFile(); }
+  catch (e) { return null; }
+}
+function olVerger(side, ph, cap, build) {
+  if (!/^https?:$/.test(location.protocol) || !state.root) return;
+  for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
+  const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
+  let files = new Map();
+  window.vergerPreview = {
+    disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
+    names: () => [...files.keys()],
+    media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
+    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Verger, as the phone will show it, from what's here now. Nothing you do here reaches a phone."; },
+    failed: () => wrap.remove(),
+    hash: (h) => OLV.hash.set(key, h),
+  };
+  fr.title = "Verger, as the phone will show it";
+  fr.src = `../verger/index.html?preview${OLV.hash.get(key) || ""}`;
+  wrap.append(fr); side.insertBefore(wrap, cap);
+}
+// One place: its name and how the phone plays it, then its groups, each a heading (renamed in place) and its items.
+function olPlace(p) {
+  const box = dvEl("section", "olp-place");
+  const hd = dvEl("div", "olp-ph");
+  const nm = dvEl(p.open ? "a" : "span", "olp-pn", p.name); if (p.open) nm.onclick = p.open;
+  hd.append(nm, dvEl("span", "olp-how", p.how));
+  const ad = dvEl("span", "olp-adds"); for (const x of p.adds || []) { const a = dvEl("a", "olp-add", x.text); a.onclick = x.go; ad.append(a); } hd.append(ad);
+  box.append(hd);
+  const n = p.groups.reduce((a, g) => a + g.items.length, 0), fold = n > OL_FOLD && p.groups.filter((g) => g.title).length > 1;
+  const key = `${state.root && state.root.name}|${p.key}`;
+  if (!olOpenGrp.has(key)) olOpenGrp.set(key, new Set(p.groups.map((g, k) => (g.open ? k : -1)).filter((k) => k >= 0)));
+  const opened = olOpenGrp.get(key);
+  p.groups.forEach((g, k) => {
+    const gr = dvEl("div", "olp-g");
+    if (g.title) {
+      const gh = dvEl("div", "olp-gh");
+      if (fold) {
+        const t = dvEl("button", "olp-fold", ""); t.type = "button"; t.setAttribute("aria-expanded", String(opened.has(k)));
+        t.append(dvEl("span", "olp-ar", opened.has(k) ? "▾" : "▸"), dvEl("span", "olp-gt", g.title), dvEl("span", "olp-gc", g.count || `${g.items.length}`));
+        t.onclick = () => { if (opened.has(k)) opened.delete(k); else opened.add(k); box.replaceWith(olPlace(p)); };
+        gh.append(t);
+      } else gh.append(dvEl("span", "olp-gt", g.title));
+      if (g.rename) olInline(gh, g.title, g.rename, "rename", "olp-rn");
+      gr.append(gh);
+    }
+    if (!fold || !g.title || opened.has(k)) {
+      const list = dvEl("div", "olp-items");
+      for (const it of g.items) list.append(olItem(it));
+      if (!g.items.length) list.append(dvEl("p", "olp-none", "Nothing here yet."));
+      gr.append(list);
+    }
+    box.append(gr);
+  });
+  return box;
+}
+// One item: ▶, its title and what it is, its date, where it stands, and ⋯ for its own page.
+function olItem(it) {
+  const r = dvEl("div", "olp-r");
+  if (it.play) {
+    const b = dvEl("button", "olp-play", ""); b.type = "button"; b.setAttribute("aria-label", `Hear ${it.title}`);
+    b.onclick = () => olHear(b, it); r.append(b);
+  } else r.append(dvEl("span", "olp-noplay"));
+  const t = dvEl("div", "olp-t");
+  const tt = dvEl("div", "olp-tt");
+  if (it.setTitle) olInline(tt, it.title, it.setTitle, null, "olp-title"); else tt.append(dvEl("span", "olp-title", it.title));
+  t.append(tt); if (it.sub) t.append(dvEl("span", "olp-sub", it.sub));
+  r.append(t);
+  const d = dvEl("div", "olp-d");
+  if (it.setDate) olInline(d, it.date || "", it.setDate, null, "olp-date", "No date"); else if (it.date) d.append(dvEl("span", "olp-date ro", it.date));
+  r.append(d);
+  r.append(it.chip ? dvEl("span", "olp-chip " + (it.chip.cls || ""), it.chip.text) : dvEl("span"));
+  if (it.open) { const o = dvEl("button", "olp-more", "⋯"); o.type = "button"; o.title = "Its own page"; o.setAttribute("aria-label", `Open ${it.title}`); o.onclick = it.open; r.append(o); } else r.append(dvEl("span"));
+  return r;
+}
+// Text fixed in place: press it, change it, Enter saves (or Escape leaves it). save(v) returns why it can't, or "".
+// With a word (like "rename"), the text stays as it is and the word beside it opens the field.
+function olInline(box, value, save, word, cls, blank) {
+  const show = () => {
+    box.querySelectorAll(".olp-in, .olp-err").forEach((x) => x.remove());
+    const el = dvEl(word ? "a" : "button", word ? "olp-rn" : cls + " olp-fix", word ? "✎ " + word : value || blank || "");
+    if (!word) { el.type = "button"; el.title = "Press to change"; if (!value) el.classList.add("blank"); }
+    el.onclick = edit; box.append(el);
+  };
+  const edit = () => {
+    box.querySelectorAll(".olp-fix, .olp-rn").forEach((x) => x.remove());
+    const i = dvEl("input", "olp-in " + cls); i.value = value; i.setAttribute("aria-label", word ? "New name" : "Change it");
+    const err = dvEl("span", "olp-err");
+    let done = false;
+    const leave = () => { if (done) return; done = true; i.remove(); err.remove(); show(); };
+    i.onkeydown = async (e) => {
+      if (e.key === "Escape") { e.preventDefault(); leave(); }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (i.value.trim() === String(value).trim()) return leave();
+      i.disabled = true; const why = await save(i.value);
+      if (why) { i.disabled = false; err.textContent = why; i.focus(); return; }
+      done = true;   // a saved change paints the page again
+    };
+    i.onblur = () => setTimeout(() => { if (!i.disabled && !err.textContent) leave(); }, 120);
+    box.append(i, err); i.focus(); i.select();
+  };
+  show();
+}
+// ▶ on an item: one plays at a time, and a second press stops it.
+async function olHear(b, it) {
+  if (olAu) { const was = olAu._btn; olAu.pause(); URL.revokeObjectURL(olAu.src); olAu = null; if (was) was.classList.remove("on"); if (was === b) return; }
+  let url = null;
+  try { url = await it.play(); } catch (e) { toast(`${it.title} won't play here.`); return; }
+  if (!url) return;   // it plays in its own player
+  const a = new Audio(url); a._btn = b; olAu = a; b.classList.add("on");
+  a.onended = () => { b.classList.remove("on"); if (olAu === a) olAu = null; };
+  a.play().catch(() => { b.classList.remove("on"); olAu = null; toast("Chrome can't play this one here. It's probably Apple Lossless, as Voice Memos saves; Finish and pack still reads it."); });
+}
+// The next step on this page: the top bar's first button, with what the bar says.
+function olNextPaint() {
+  const box = $("olNext"); if (!box) return;
+  box.innerHTML = ""; const b = olBarNow && state.root && olBarNow.root === state.root.name ? olBarNow : null;
+  if (!b) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const first = b.buttons[0], t = dvEl("div", "olp-nt");
+  box.classList.toggle("ok", !first);
+  t.append(dvEl("b", "", first ? `Next: ${first.text}` : b.line), dvEl("span", "", first ? b.line : "Nothing waits. A change here shows on the top bar."));
+  box.append(t);
+  if (first) { const go = dvEl("button", "btn primary", first.text); go.type = "button"; go.onclick = first.go; box.append(go); }
+}
+// What each piece is made of and where each change is made, for Help, while it's this cartridge's.
+const olRef = () => (olRefNow && state.root && olRefNow.root === state.root.name ? olRefNow.ref : null);
+// The phone's screens, in Verger's words: a step to play today, and a list of headings and rows (a few of each).
+const OL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function olDay(d) {   // a date as Verger writes it under a shelf item: "December 12", "March 2025", "2024"
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(String(d || "").trim()); if (!m) return d || "";
+  return m[3] ? `${OL_MONTHS[+m[2] - 1]} ${+m[3]}` : m[2] ? `${OL_MONTHS[+m[2] - 1]} ${m[1]}` : m[1];
+}
+function olPhToday(eyebrow, no, name, aim, more) {
+  return `<div class="ph-eb">${phEsc(eyebrow)}</div>${no ? `<div class="ph-no">${phEsc(no)}</div>` : ""}<div class="ph-h">${phEsc(name)}</div>` +
+    (aim ? `<p class="ph-p">${phEsc(aim)}</p>` : "") + `<div class="ph-play"></div>${more || ""}`;
+}
+function olPhList(eyebrow, head, groups, lead) {   // groups: [{ t, rows: [[left, right, cls]] }]; at most 4 groups, 6 rows each
+  const g = groups.slice(0, 4).map((x) => `${x.t ? `<div class="ph-g">${phEsc(x.t)}</div>` : ""}${phRows(x.rows.slice(0, 6))}${x.rows.length > 6 ? `<p class="ph-cap">and ${fmtN(x.rows.length - 6)} more</p>` : ""}`).join("");
+  return `<div class="ph-eb">${phEsc(eyebrow)}</div><div class="ph-h">${phEsc(head)}</div>${lead || ""}${g || `<p class="ph-p">Nothing here yet.</p>`}` +
+    (groups.length > 4 ? `<p class="ph-cap">and ${fmtN(groups.length - 4)} more</p>` : "");
+}
+const olPhCarts = (title) => `<div class="ph-eb">On this phone</div><div class="ph-h">Cartridges</div>${phRows([[title, "Open", "on"]])}`;
+
+// A recording on disk, ready to hear.
+async function olFileUrl(path) { return URL.createObjectURL(new Blob([await readFile(path)])); }
 
 /* ---------- Home: the studio's cartridges, by shelf, and the one picked ----------
    Each row is a .hm-card: its title (b), where it stands, and an Open button. A press on the row picks it and shows it
    on the right, with its next step and one big Open; a double press, Enter, or the row's own Open opens its page.
    ↑ and ↓ move between rows. Shelves fold, and stay folded on this Mac. Where it stands is what its page said last
    time it was open on this Mac (olKeep), so a cartridge not opened here yet says so instead of guessing. */
-const OL_SHELVES = ["Faith", "Training", "Family", "Stories"];   // Verger's own order (whole.js); any other shelf after them
+const OL_SHELVES = ["Family", "Stories", "Training", "Faith"];   // the studio's order (whole.js); any other shelf after them
+/* One shelf box, on every kind's page and on New cartridge. The list holds the four starters, then any other shelf a
+   cartridge here sits on (read when Home last showed), so a shelf nothing sits on any more goes away by itself. A new
+   name that differs from one there only in capitals or spaces joins that one. Past six, a quiet line suggests one you
+   have, because a phone reads best with a few. */
+let OL_INUSE = [];   // the shelves of the cartridges at Home, as olHomeCards read them
+const OL_NEW = "\u0001new";
+const olShelfTidy = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim();
+const olShelfKey = (s) => olShelfTidy(s).toLowerCase().replace(/\s/g, "");
+function olShelves(also) {
+  const out = [];
+  for (const s of [...OL_SHELVES, ...OL_INUSE, also]) { const t = olShelfTidy(s); if (t && !out.some((x) => olShelfKey(x) === olShelfKey(t))) out.push(t); }
+  return out;
+}
+// A typed name, as it will be saved: one there already if it matches apart from capitals and spaces.
+function olShelfName(typed) { const t = olShelfTidy(typed); return t ? olShelves().find((x) => olShelfKey(x) === olShelfKey(t)) || t : ""; }
+// The box itself: .value is the shelf to save ("" for none). Its select and its field send change and input as usual.
+function olShelfPick(value, { none = true } = {}) {
+  const box = dvEl("div", "ol-shelf"), sel = dvEl("select", "dv-input"), inp = dvEl("input", "dv-input hidden"), hint = dvEl("small", "ol-shelf-h muted hidden");
+  const list = olShelves(value), now = olShelfName(value);
+  for (const s of list) sel.append(new Option(s, s));
+  if (none) sel.append(new Option("None", ""));
+  sel.append(new Option("New shelf…", OL_NEW));
+  sel.value = now || (none ? "" : list[0]);
+  inp.placeholder = "Its name, a word or two"; inp.maxLength = 40;
+  const paint = () => {
+    const isNew = sel.value === OL_NEW, t = olShelfTidy(inp.value), hit = t && list.find((x) => olShelfKey(x) === olShelfKey(t));
+    inp.classList.toggle("hidden", !isNew);
+    hint.textContent = !isNew ? "" : hit ? `That's your ${hit} shelf, so it goes there.`
+      : list.length >= 6 ? `There are ${list.length} shelves already. A phone reads best with a few, so one of them may fit.` : "";
+    hint.classList.toggle("hidden", !hint.textContent);
+  };
+  sel.addEventListener("change", () => { paint(); if (sel.value === OL_NEW) setTimeout(() => inp.focus(), 0); });
+  inp.addEventListener("input", paint);
+  Object.defineProperty(box, "value", { get: () => (sel.value === OL_NEW ? olShelfName(inp.value) : sel.value) });
+  box.pick = sel; box.field = inp;
+  box.append(sel, inp, hint); paint();
+  return box;
+}
+// A shelf just given to a cartridge is offered on the next page too, before Home reads them again.
+function olShelfUsed(name) { if (name && !OL_INUSE.some((x) => olShelfKey(x) === olShelfKey(name))) OL_INUSE.push(name); }
+// The box with Save and Cancel, for a row that is being edited. save(name) answers why it can't, or nothing.
+function olShelfEditor(box, value, save, done) {
+  const pick = olShelfPick(value), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
+  const ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const tip = dvEl("span", "tip", "Phones holding many cartridges group them by shelf.");
+  ok.onclick = async () => {
+    if (pick.pick.value === OL_NEW && !pick.value) { err.textContent = "Give the new shelf a name."; err.classList.remove("hidden"); return; }
+    ok.disabled = true; ok.textContent = "Saving…";
+    const why = await save(pick.value);
+    if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
+    olShelfUsed(pick.value); done();
+  };
+  no.onclick = () => done(true);
+  pick.field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ok.onclick(); } if (e.key === "Escape") no.onclick(); });
+  row.append(ok, no, tip);
+  box.classList.add("editing"); box.append(pick, err, row);
+  setTimeout(() => pick.pick.focus(), 0);
+}
 const olKindOf = (cj) => !cj ? "Cartridge" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Written, then read aloud";
 async function olReadCj(h) {
@@ -104,6 +338,7 @@ async function olHomeCards(carts, open) {
   }));
   const [folded, picked, last, home] = await Promise.all([got(kv.get("hmFold")), got(kv.get("hmSel")), got(kv.get("cart")), got(kv.get("home"))]);
   if (me !== olCardsAt) return;
+  OL_INUSE = [...new Set(rows.map((r) => r.shelf).filter(Boolean))];
   const fold = new Set(Array.isArray(folded) ? folded : []);
   const order = (n) => (n === "" ? 1e3 : OL_SHELVES.includes(n) ? OL_SHELVES.indexOf(n) : 100);
   const shelves = [...new Set(rows.map((r) => r.shelf))].sort((x, y) => order(x) - order(y) || x.localeCompare(y));

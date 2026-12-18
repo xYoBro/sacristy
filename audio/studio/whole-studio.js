@@ -606,7 +606,7 @@ async function whMakeRecordings(lib, { title, shelf, brief }) {
 }
 async function makeNewRecordings(say) {
   let made;
-  try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncRShelf").value }); }
+  try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncShelf").value }); }
   catch (e) { return say(e.message || String(e)); }
   const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});

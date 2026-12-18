@@ -52,7 +52,7 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   await until(() => S("state.screen") === "workouts" && !$("wkPack").disabled, "workouts screen");
   ok(S("state.workouts") === true && S("state.readings") === false, "a workouts cartridge opens its own screen: no mic step, no readings");
   ok($("wkTitle").textContent === "Example Workouts" && /4 days over 2 weeks, from program\.liftoscript/.test($("wkSub").textContent), "title and count: " + $("wkSub").textContent);
-  ok(/Push: Bench Press 3×, Overhead Press 3×, Plank 3×/.test($("wkDays").textContent), "the days listed with their exercises");
+  ok(/Push\s*Bench Press 3×, Overhead Press 3×, Plank 3×/.test($("wkDays").textContent), "the days listed with their exercises");
   ok(/^\/\/\/ Made from program\.liftoscript/.test(text(cart, "Source/workouts.txt") || ""), "the plain workouts file is written from the program");
   $("wkPack").click();
   await until(() => /Packed/.test($("wkRes").textContent) || /bad/.test($("wkRes").className), "packed");

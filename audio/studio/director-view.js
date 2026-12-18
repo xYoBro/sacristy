@@ -480,7 +480,7 @@ const dvLibLinks = (pg) => DAYS.filter((d) => (d.guide || "").split("|").map((x)
 function dvLibEditor(box, pg) {
   const L = W.library || "Library", others = (DISC.library || []).filter((x) => !pg || x.id !== pg.id);
   const cueBox = dvEl("label", "dv-check"), cue = dvEl("input"); cue.type = "checkbox"; cue.checked = !!(pg && pg.cue);
-  cueBox.append(cue, document.createTextNode(" Offer First letters: each prayer shown by the first letter of each word, to learn it by heart"));
+  cueBox.append(cue, document.createTextNode(" Offer First letters: each set-apart passage shown by the first letter of each word, to learn it by heart"));
   const shortL = dvEl("label", "edlabel"), short = dvEl("input", "dv-input"); short.value = (pg && pg.short) || ""; short.placeholder = "Optional";
   shortL.append(document.createTextNode("A short name, for where the full one won't fit"), short);
   const after = [], linked = dvLibLinks(pg);
@@ -647,32 +647,75 @@ function dvAskBox() {
 }
 
 /* ---------- the cartridge itself ---------- */
-// How it's built: the map of this course (outline.js), and where each change is made.
+// This cartridge: the phone beside every step, by part (outline.js). A step's name is fixed in place here, saved the
+// same way as on its own page; ▶ plays a finished step, as its own page's Hear it finished does.
+// The phone on the cartridge page, as Verger itself (outline.js olVerger): the cartridge as packing would make it, with
+// each finished day's MP3 and the pictures read from the folder only when Verger asks for them.
+async function dvVerger() {
+  const man = JSON.parse(JSON.stringify(DISC)), files = new Map();
+  for (const st of man.steps) {
+    const d = DAYS.find((x) => x.id === st.id); if (!d) continue;
+    const f = await olFileAt(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`);
+    if (f) files.set(`audio/${st.id}.mp3`, f);
+  }
+  pagePreview(man, files); await picPreview(man, files);
+  return { manifest: man, files };
+}
 function dvBuiltSheet() {
   const sh = $("dvSheet"), lib = DISC.library || [], rec = DAYS.filter((d) => d.parts).length, after = CART.afterPanel || "Afterwards";
   const daily = CART.pace === "daily", libName = W.library === "Library" ? "the library" : `${W.library} (the library)`;
-  olBuilt(sh, {
-    kind: `${DATA.title} · ${fmtN(DAYS.length)} ${T.steps} you read aloud and record`,
-    path: { count: `${DAYS.length} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}`,
-      what: daily ? `Heard in order. One opens each day; the next stays locked until tomorrow.` : "Heard in order, all open.",
-      go: () => { dv.di = 0; dvGo({}); } },
-    shelf: null,
-    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}${W.library !== "Library" ? `, called ${W.library}` : ""}`,
-      what: `On their own tab, any time, like ${lib[0].title}.`, go: () => dvGo({ lib: lib[0].id }) } : null,
-    made: [
-      [`Each ${T.step} gives the listener`, `Its name and what it's for, then the recording. After it: ${after.toLowerCase()} questions${daily ? ", a line to carry into the day" : ""}, and any pages of its own.`],
-      ["How it's made", rec ? `Words you read aloud, in short parts. Press Record, read a part with Space, keep it with →. Finish cleans the parts and joins them.` : "Words to read."],
-      ["Words only", `A ${T.step} can be words to read instead, with nothing to record. It shows a square dot in the list.`],
-      ["Only for you", "Reading notes and sources. Never shown to the listener."]],
-    change: [
-      ["Record", `Record at the top of the page, or on any ${T.step}'s own page.`],
-      ["Change the words", `Open the ${T.step} in the list, then Edit beside the part.`],
-      [`Add a ${T.step}`, `+ Add a ${T.step} under its ${T.group} in the list, or + New ${T.group} below them.`],
-      [`Move or remove a ${T.step}`, `Open it, then Move or remove at its top right.`]]
-      .concat(lib.length ? [[`Change a page of ${libName}`, `Open it in the list, under ${W.library}.`]] : [])
-      .concat([["Rename it, or change its pace", "Name and pace, at the top of the list."],
-      ["Use a script made elsewhere", "Bring in from outside. You see every change before it's saved."],
-      ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]),
+  const nx = dvNextRec();
+  const CHIP = { fin: ["Finished", "ok"], rec: ["Not finished", "warn"], again: ["Finish again", "warn"], half: ["Partly recorded", "warn"], "": ["Not recorded", ""], redo: ["Record again", "bad"], read: ["To read", ""] };
+  const groups = DATA.stages.map((g) => ({
+    title: `${W.group} ${g.n} · ${g.name}`,
+    count: `${DAYS.filter((x) => x.stage === g.n).length} ${T.steps}`,
+    open: nx ? nx.stage === g.n : g === DATA.stages[0],
+    items: DAYS.filter((x) => x.stage === g.n).map((d) => {
+      const di = DAYS.indexOf(d), m = state.manifests[d.id], [ct, cc] = CHIP[dvDot(d)] || CHIP[""];
+      return { title: d.theme, sub: `${d.n === 0 ? "Intro" : d.title}${d.parts ? ` · ${d.parts} ${d.parts === 1 ? "part" : "parts"}` : ""}${d.aim ? ` · ${d.aim}` : ""}`,
+        setTitle: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })).then((why) => { if (!why) dvRender(); return why; }) : "Give it a name.",
+        chip: { text: ct, cls: cc }, play: m && m.finishedAt ? async () => { await hearFinished(d); return null; } : null,
+        open: () => { dv.di = di; dv.bring = null; dvGo({}); } };
+    }),
+  }));
+  const libG = [{ title: "", items: lib.map((pg) => ({ title: pg.title, sub: pg.cue ? "With First letters, to learn it by heart" : "", open: () => dvGo({ lib: pg.id }) })) }];
+  const first = DAYS[0], tabs = ["Today", W.steps].concat(lib.length ? [W.library] : []).concat(["Cartridges"]);
+  const draw = (tab) => tab === "Today" ? olPhToday(DATA.title, first.n === 0 ? "" : first.title, first.theme, first.aim || "")
+    : tab === W.steps ? olPhList(DATA.title, W.steps, DATA.stages.map((g, k) => ({ t: `${W.group} ${g.n} · ${g.name}`,
+      rows: DAYS.filter((x) => x.stage === g.n).map((d, j) => [d.n === 0 ? d.theme : `${d.title} · ${d.theme}`, k === 0 && j === 0 ? "Today" : daily ? "Opens later" : "", k === 0 && j === 0 ? "on" : ""]) })))
+    : tab === W.library ? olPhList(DATA.title, W.library, [{ t: "", rows: lib.map((x) => [x.title, ""]) }])
+    : olPhCarts(DATA.title);
+  const last = DATA.stages[DATA.stages.length - 1];
+  olPage(sh, {
+    kind: `${CART.shelf ? `${CART.shelf} shelf` : "No shelf yet"} · Written, then read aloud`,
+    title: DATA.title,
+    line: `${fmtN(DAYS.length)} ${DAYS.length === 1 ? T.step : T.steps} in ${DATA.stages.length} ${DATA.stages.length === 1 ? T.group : T.groups}. ` +
+      (daily ? "Heard in order: one opens each day, and the next stays locked until tomorrow." : "Heard in order, all open."),
+    phone: { tabs, on: "Today", draw }, verger: dvVerger,
+    places: [
+      { key: "path", name: "The path", how: daily ? "In order, one a day" : "In order", groups, empty: "Nothing plays in order.",
+        adds: last ? [{ text: `+ Add a ${T.step}`, go: () => dvAsk({ kind: "add", at: DAYS.indexOf(DAYS.filter((x) => x.stage === last.n).pop()) + 1, group: last }) }] : [],
+        open: () => { dv.di = 0; dvGo({}); } },
+      { key: "shelf", name: "The shelf", how: "Any time", groups: null, empty: "Nothing on a shelf. A written cartridge plays in order.", start: null },
+      { key: "library", name: W.library === "Library" ? "The library" : W.library, how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.",
+        start: { text: "+ Add a page", go: () => dvGo({ lib: "+" }) }, adds: [{ text: "+ Add a page", go: () => dvGo({ lib: "+" }) }], open: () => dvGo({ lib: lib[0].id }) },
+    ],
+    help: () => dvGo({ help: true }),
+    ref: {
+      made: [
+        [`Each ${T.step} gives the listener`, `Its name and what it's for, then the recording. After it: ${after.toLowerCase()} questions${daily ? ", a line to carry into the day" : ""}, and any pages of its own.`],
+        ["How it's made", rec ? `Words you read aloud, in short parts. Press Record, read a part with Space, keep it with →. Finish cleans the parts and joins them.` : "Words to read."],
+        ["Words only", `A ${T.step} can be words to read instead, with nothing to record. It shows a square dot in the list.`],
+        ["Only for you", "Reading notes and sources. Never shown to the listener."]],
+      change: [
+        ["Record", `Record at the top of the page, or on any ${T.step}'s own page.`],
+        ["Change the words", `Open the ${T.step} in the list, then Edit beside the part.`],
+        [`Add a ${T.step}`, `+ Add a ${T.step} under its ${T.group} in the list, or + New ${T.group} below them.`],
+        [`Move or remove a ${T.step}`, `Open it, then Move or remove at its top right.`]]
+        .concat(lib.length ? [[`Change a page of ${libName}`, `Open it in the list, under ${W.library}.`]] : [])
+        .concat([["Rename it, or change its pace", "Name and pace, at the top of the list."],
+        ["Use a script made elsewhere", "Bring in from outside. You see every change before it's saved."],
+        ["Send it to the phones", "Finish, then Update the cartridge: each shows on the top bar when it's due. Then AirDrop the .verger.zip."]]) },
   });
 }
 function dvCartSheet() {
@@ -706,8 +749,8 @@ function dvCartSheet() {
     no.onclick = () => { dv.edit = null; dvRender(); };
     row.append(ok, no); b.append(sel, tip, err, row);
   });
-  dvRow(rows, "shelf", "Shelf", CART.shelf || "", (b) => dvEditor(b, { value: CART.shelf || "", input: true, tip: "One word for its kind, like Faith, Training or Family. Phones holding many cartridges group them by it",
-    save: (v) => cj((c) => { const w = v.trim().replace(/\s+/g, " "); if (w) c.shelf = w; else delete c.shelf; }) }));
+  dvRow(rows, "shelf", "Shelf", CART.shelf || "", (b) => olShelfEditor(b, CART.shelf || "",
+    (v) => cj((c) => { if (v) c.shelf = v; else delete c.shelf; }), () => { dv.edit = null; dvRender(); }));
   dvRow(rows, "narrator", "Read by", CART.narrator, (b) => dvEditor(b, { value: CART.narrator || "", input: true, tip: "Written into each MP3", save: (v) => cj((c) => (c.narrator = v.trim())) }));
   const end = CART.end || {};
   dvRow(rows, "endT", "When it's all done", end.title ? `${end.title} ${end.text || ""}` : "", (b) => dvEditor(b, { value: [end.title || "", end.text || ""].join("\n").trim(), rows: 2, tip: "First line big, the rest under it",
@@ -850,7 +893,21 @@ async function dvHearTake(d, p, file) {
 async function openNewCartridge() {
   $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
   nc.files = null; nc.from = ""; $("ncRdSum").textContent = "";
+  nc.shelfSet = false;
   ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
+}
+// New cartridge's shelf box (outline.js olShelfPick), made fresh each time so it lists the shelves in use now.
+// The shelf chosen, on a new written or reading cartridge (recordings and workouts take it as they're made).
+function ncShelfOn(made) { const v = $("ncShelf").value; if (v) made.cart.shelf = v; else delete made.cart.shelf; made.json = JSON.stringify(made.cart, null, 2) + "\n"; olShelfUsed(v); }
+// It starts on the shelf the kind most often sits on, until it's changed by hand.
+const NC_SHELF = { recordings: "Family", workouts: "Training", readings: "Stories", scripts: "" };
+function ncShelfMount() {
+  const host = $("ncShelf"), start = NC_SHELF[$("ncKind").value] ?? "";
+  host.replaceChildren(olShelfPick(start));
+  if (!Object.getOwnPropertyDescriptor(host, "value")) {
+    Object.defineProperty(host, "value", { get: () => (host.firstChild ? host.firstChild.value : "") });
+    host.addEventListener("change", () => (nc.shelfSet = true)); host.addEventListener("input", () => (nc.shelfSet = true));
+  }
 }
 // Workouts: the program is pasted here, and what Sacristan reads in it shows under the box as it is typed.
 function ncKindShown() {
@@ -862,6 +919,7 @@ function ncKindShown() {
     ? "Name it and paste the program. Then it opens on its days, ready to pack for Verger. Nothing to record."
     : rdg ? "Name it and choose the folder of recordings. Sacristan reads the books and chapters from the file names and sets out a first plan. Then Finish and pack, as for any readings."
     : "A few words about it. Then it opens on its own page with its first one ready to write, and records like any other.";
+  if (!nc.shelfSet) ncShelfMount();
   if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
 function ncProgSum() {
@@ -899,7 +957,7 @@ function ncRdSummary() {
   const days = books.length ? Readings.starterPlan(books, per).length : 0;
   const lines = [books.length
     ? `From “${nc.from}”: ${fmtN(books.length)} ${books.length === 1 ? "book" : "books"}, ${fmtN(chapters)} ${chapters === 1 ? "chapter" : "chapters"}, ${fmtN(days)} ${days === 1 ? "day" : "days"} at ${per} a day. First ${books.slice(0, 3).map((b) => b.name).join(", ")}${books.length > 3 ? ", …" : "."}`
-    : `Nothing in “${nc.from}” is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.`];
+    : `Nothing in “${nc.from}” is named like a chapter yet: “Emma 1”, “Emma 2”, or a book of one file like “Afterword”.`];
   if (unplaced.length) {
     lines.push(`${fmtN(unplaced.length)} ${unplaced.length === 1 ? "file isn't" : "files aren't"} named like a chapter, so ${unplaced.length === 1 ? "it stays" : "they stay"} out: ` + unplaced.slice(0, 6).map((p) => p.replace(/^Chapters\//, "")).join(", ") + (unplaced.length > 6 ? `, and ${fmtN(unplaced.length - 6)} more.` : "."));
     lines.push("To bring one in, rename it like the others and choose the folder again.");
@@ -926,6 +984,7 @@ async function makeNewCartridge() {
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
   catch (e) { return say(e.message); }
+  ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
@@ -967,6 +1026,7 @@ async function makeNewReadings(say) {
   let made;
   try { made = Readings.newCartridge({ title: $("ncName").value, narrator: $("ncRNarr").value.trim(), step: $("ncRStep").value, perDay: $("ncPerDay").value, files: nc.files }); }
   catch (e) { return say(e.message); }
+  ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);

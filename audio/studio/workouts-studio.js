@@ -38,18 +38,64 @@ async function showWorkouts() {
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
-  const box = $("wkDays"); box.innerHTML = "";
-  let week = null;
-  for (const d of Workouts.outline(r.program)) {
-    if (d.week !== week && r.program.weeks.length > 1) { week = d.week; const h = document.createElement("div"); h.className = "label"; h.style.marginTop = box.children.length ? "14px" : "0"; h.textContent = week; box.append(h); }
-    const p = document.createElement("p"); p.style.margin = "4px 0";
-    const b = document.createElement("b"); b.textContent = d.day; p.append(b, document.createTextNode(d.exercises.length ? ": " + d.exercises.join(", ") : ": rest"));
-    box.append(p);
-  }
+  wkDaysPaint(r);
   const notes = r.warnings.slice();
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
   wkNotes(notes);
   $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+}
+// The days, as the cartridge page shows the other kinds (outline.js): the phone beside the list, by week.
+function wkDaysPaint(r) {
+  const box = $("wkDays"); box.innerHTML = ""; box.className = "olp";
+  const days = Workouts.outline(r.program), weeks = [];
+  for (const d of days) { let g = weeks[weeks.length - 1]; if (!g || g.title !== d.week) weeks.push((g = { title: d.week, items: [] })); g.items.push(d); }
+  const many = r.program.weeks.length > 1, ex = (d) => (d.exercises.length ? d.exercises.join(", ") : "Rest");
+  const groups = weeks.map((g, k) => ({ title: many ? g.title : "", count: `${g.items.length} ${g.items.length === 1 ? T.step : T.steps}`, open: k === 0,
+    items: g.items.map((d) => ({ title: d.day, sub: ex(d), open: wkOpenEdit })) }));
+  const first = days[0], tabs = ["Today", W.steps, "Cartridges"];
+  const draw = (tab) => tab === "Today" ? olPhToday(WK.cart.title, first ? `${W.step} 1` : "", first ? first.day : "No days yet", first ? ex(first) : "")
+    : tab === W.steps ? olPhList(WK.cart.title, W.steps, weeks.map((g, k) => ({ t: many ? g.title : "", rows: g.items.map((d, j) => [d.day, k === 0 && j === 0 ? "Today" : "", k === 0 && j === 0 ? "on" : ""]) })))
+    : olPhCarts(WK.cart.title);
+  const grid = dvEl("div", "olp-grid"), side = dvEl("div", "olp-side"), main = dvEl("div", "olp-main");
+  const ph = dvEl("div", "phone olp-phone"), at = { tab: "Today" };
+  const paint = () => {
+    phoneDraw(ph, draw(at.tab), tabs, at.tab);
+    ph.querySelectorAll(".ph-tabs span").forEach((sp, k) => { sp.tabIndex = 0; sp.setAttribute("role", "tab"); sp.onclick = () => { at.tab = tabs[k]; paint(); }; sp.onkeydown = (e) => { if (e.key === "Enter") sp.onclick(); }; });
+  };
+  paint();
+  const cap = dvEl("p", "olp-cap", "What the phone will show, from what's here now. Press a tab to see that screen.");
+  side.append(ph, cap);
+  // the phone as Verger itself (outline.js olVerger): the workouts as packed, their pictures read only when asked for
+  if (r.manifest) olVerger(side, ph, cap, async () => {
+    const man = JSON.parse(JSON.stringify(r.manifest)), files = new Map();
+    for (const src of r.images || []) files.set(src, () => olFileAt("Source/" + src));
+    await picPreview(man, files);
+    return { manifest: man, files };
+  });
+  const card = dvEl("div", "olp-card");
+  card.append(olPlace({ key: "path", name: "The path", how: `In order, one a ${T.step}`, groups, adds: [{ text: "Edit the workouts", go: wkOpenEdit }] }));
+  main.append(card, wkShelfRow()); grid.append(side, main); box.append(grid);
+}
+// Which shelf it sits on among the cartridges on a phone: the one shelf box every kind has (outline.js olShelfPick).
+function wkShelfRow(editing) {
+  const r = dvEl("div", "olp-shelf");
+  r.append(dvEl("span", "k", "On the shelf"));
+  if (!editing) {
+    r.append(WK.cart.shelf ? dvEl("b", "", WK.cart.shelf) : dvEl("span", "none", "None"));
+    const e = dvEl("a", "e", WK.cart.shelf ? "Edit" : "Add"); e.onclick = () => r.replaceWith(wkShelfRow(true)); r.append(e);
+    return r;
+  }
+  const b = dvEl("div", "rbox"); r.append(b);
+  olShelfEditor(b, WK.cart.shelf || "", async (name) => {
+    try {
+      const cj = await readJSON("cartridge.json", null); if (!cj) return "Couldn't read cartridge.json.";
+      if (name) cj.shelf = name; else delete cj.shelf;
+      await writeJSON("cartridge.json", cj);
+      if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
+      toast("Saved. Pack for Verger to send it to the phones.");
+    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  }, () => showWorkouts());
+  return r;
 }
 // Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
 async function wkPageFiles() {

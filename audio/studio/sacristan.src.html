@@ -84,6 +84,9 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 .phone .ph-tabs{position:absolute;left:0;right:0;bottom:0;height:52px;border-top:1px solid var(--vl);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--vb)}
 .phone .ph-tabs span{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--vi3)}
 .phone .ph-tabs span.on{color:var(--va);font-weight:600}
+.phone .ph-doors{display:flex;gap:3px;margin:12px 0 10px;padding:3px;border-radius:9px;background:var(--vl)}
+.phone .ph-doors span{flex:1;text-align:center;padding:6px 0;border-radius:7px;font-size:11px;color:var(--vi2)}
+.phone .ph-doors span.on{background:var(--vc);color:var(--vi);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.10)}
 .phone .ph-img{height:120px;border-radius:10px;background:linear-gradient(135deg,#E7DFD2,#D6CBBB);margin:12px 0;display:grid;place-items:center;color:var(--vi3);font-size:12px}
 .phone .ph-img img{width:100%;height:100%;object-fit:cover;border-radius:10px}
 .phone .ph-cap{font-size:12px;color:var(--vi3);margin:-6px 0 12px}
@@ -93,8 +96,9 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 /* one page editor (page-editor.js): the page a block at a time, the phone beside it */
 .pe{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:30px;align-items:start}
 #director .sheet:has(.pe){max-width:none}
+#director:has(.olp) .dv-grid,#director:has(.olp) .dv-top .in{max-width:1460px}
 .pe .edrow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}.pe .ederr{font-size:13px;color:var(--bad);margin:8px 0 0}.pe .ederr.hidden{display:none}.pe .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}.pe .edlabel{font-size:13px;color:var(--soft)}.pe .dv-check{font-size:14px;color:var(--soft)}
-#workouts:has(.pe){max-width:1180px}
+#workouts:has(.pe),#workouts:has(.olp-grid){max-width:1180px}
 .wk-pg{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.wk-pg:first-of-type{border-top:0}.wk-pg b{font-weight:600}.wk-pg span{flex:1;color:var(--soft);font-size:14px}.wk-pg a{cursor:pointer;font-size:14px}
 #director .r:has(.pe){display:block;padding:18px 20px 20px}#director .r:has(.pe)>.k{margin:0 0 12px;font-weight:600}
 .pe .label{margin-top:4px}
@@ -422,7 +426,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 /* one guide line per place, the rail's Next line, and Help (director-help.js) */
 #director .guide{font-size:15px;color:var(--soft);margin:10px 0 0;line-height:1.6;max-width:640px}
 #director .guide .mlink{white-space:nowrap;font-weight:600}
-#director .srow .next{grid-column:3;font-size:12px;color:var(--accent);margin-top:-5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#director .srow .next{grid-column:3;font-size:12px;line-height:1.3;color:var(--accent);margin-top:-2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #director .srow.plain .next{grid-column:2}
 #director .tag.start{margin-left:10px;vertical-align:2px}
 #director .whv-newsec{margin-top:16px}
@@ -479,17 +483,74 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 /* the cartridge's own page: one outline for every kind (outline.js) */
 #director .rail h4.ol-h{display:flex;align-items:baseline;gap:8px}
 #director .rail h4 .ol-how{font-size:11px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)}
-#director .ol-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 8px}
-#director .ol-box{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;min-height:150px}
-#director button.ol-box{cursor:pointer}
-#director button.ol-box:hover{border-color:var(--accent)}
-#director .ol-box.none{background:transparent;border-style:dashed;color:var(--faint)}
-#director .ol-box .ol-k{font:500 19px/1.2 var(--serif)}
-#director .ol-box .ol-how{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
-#director .ol-box .ol-n{font-size:15px;margin-top:10px}
-#director .ol-box .ol-w{font-size:13px;color:var(--soft);line-height:1.45}
-#director .ol-box.none .ol-w{color:var(--faint)}
-#director .ol-box .ol-go{margin-top:auto;padding-top:10px;font-size:13px;color:var(--accent)}
+#director .sheet:has(.olp){max-width:none}
+.olp-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:40px;align-items:start;margin-top:26px}
+.olp-side{position:sticky;top:100px}
+.olp-phone{width:300px;height:600px}
+.olp-phone .ph-tabs span{cursor:pointer}
+.olp-vg{width:320px;height:669px;background:#F6F2EB}
+.olp-vg iframe{display:block;border:0;width:390px;height:844px;transform:scale(.7692);transform-origin:0 0}
+.olp-cap{font-size:12px;color:var(--faint);text-align:center;margin:12px 6px 0;line-height:1.45}
+.olp-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 26px 10px}
+.olp-place{padding:18px 0 8px}
+.olp-place+.olp-place{border-top:1px solid var(--line)}
+.olp-ph{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.olp-pn{font:400 24px/1.2 var(--serif);color:var(--ink)}
+a.olp-pn{cursor:pointer;text-decoration:none}
+a.olp-pn:hover{color:var(--accent)}
+.olp-how{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint)}
+.olp-adds{margin-left:auto;display:flex;gap:18px}
+.olp-add{font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.olp-g{margin:10px 0 4px}
+.olp-gh{display:flex;align-items:baseline;gap:12px;margin:12px 0 6px}
+.olp-gt{font:600 13px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.olp-fold{display:flex;align-items:baseline;gap:10px;font:inherit;background:none;border:0;padding:4px 0;color:inherit;cursor:pointer;flex:1;text-align:left}
+.olp-ar{color:var(--faint);width:12px}
+.olp-gc{margin-left:auto;font-size:13px;color:var(--faint)}
+.olp-rn{font-size:13px;color:var(--faint);cursor:pointer;text-decoration:none}
+.olp-rn:hover{color:var(--accent)}
+.olp-items{display:flex;flex-direction:column;gap:2px}
+.olp-r{display:grid;grid-template-columns:40px minmax(0,1fr) auto 122px 24px;align-items:center;gap:12px;padding:8px 10px;border-radius:12px}
+.olp-r:hover{background:var(--panel2)}
+.olp-play{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);cursor:pointer;display:grid;place-items:center;padding:0}
+.olp-play::after{content:"";border-left:12px solid var(--accent-ink);border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
+.olp-play.on::after{border:0;width:11px;height:11px;background:var(--accent-ink);margin:0;border-radius:2px}
+.olp-noplay{width:40px}
+.olp-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.olp-title{font:400 18px/1.3 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olp-fix{background:none;border:1px dashed transparent;border-radius:6px;padding:1px 4px;margin-left:-5px;text-align:left;cursor:text;max-width:100%}
+.olp-fix:hover,.olp-fix:focus-visible{border-color:var(--line);outline:0}
+.olp-sub{font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olp-date{font:14px/1 var(--mono);color:var(--soft)}
+.olp-d .olp-fix{border:1px dashed var(--line);padding:6px 10px;margin:0}
+.olp-d .olp-fix.blank{color:var(--faint);font-family:var(--sans)}
+.olp-date.ro{padding:6px 0}
+.olp-in{font:inherit;background:var(--deep);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:4px 8px;width:100%;box-sizing:border-box}
+.olp-in.olp-date{font:14px/1 var(--mono);padding:7px 10px}
+.olp-gh .olp-in{max-width:260px;font-size:14px}
+.olp-err{display:block;font-size:12px;color:var(--accent);margin-top:4px}
+.olp-chip{justify-self:start;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.olp-chip.warn{border-color:#c9a227;color:#e2c15a}
+.olp-chip.ok{border-color:rgba(120,170,120,.5);color:#9cc79c}
+.olp-chip.bad{border-color:var(--accent);color:var(--accent)}
+.olp-more{background:none;border:0;color:var(--faint);font-size:20px;cursor:pointer;padding:0;line-height:1}
+.olp-more:hover{color:var(--accent)}
+.olp-none{color:var(--faint);font-size:14px;margin:4px 10px}
+.olp-empty{border-top:1px solid var(--line);margin-top:8px}
+.olp-er{display:grid;grid-template-columns:150px 90px minmax(0,1fr) auto;align-items:baseline;gap:14px;padding:14px 6px;border-bottom:1px solid var(--line)}
+.olp-er:last-child{border-bottom:0}
+.olp-en{font:400 19px/1.2 var(--serif);color:var(--ink)}
+.olp-ew{color:var(--soft);font-size:14px}
+.olp-note{font-size:14px;color:var(--soft);margin:14px 4px 0}
+.olp-next{display:flex;align-items:center;gap:24px;margin-top:22px;padding:20px 24px;border:1px solid var(--red);background:rgba(138,43,34,.14);border-radius:16px}
+.olp-next.ok{border-color:var(--line);background:transparent}
+.olp-nt{display:flex;flex-direction:column;gap:4px;flex:1}
+.olp-nt b{font:400 21px/1.25 var(--serif);color:var(--ink)}
+.olp-nt span{color:var(--soft);font-size:14px}
+.olp-help{font-size:14px;color:var(--faint);margin:16px 4px 0}
+.olp-help a{cursor:pointer;font-weight:600}
+@media (max-width:1200px){.olp-r{grid-template-columns:40px minmax(0,1fr) auto 24px}.olp-r .olp-chip{display:none}}
+@media (max-width:1050px){.olp-grid{grid-template-columns:1fr}.olp-side{position:static;display:flex;flex-direction:column;align-items:center}}
 #director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
 /* Home: the studio's front desk (outline.js olHomeCards). A bar across the top, the cartridges by shelf down the
    left, the one picked on the right, and a status line at the foot. */
@@ -590,6 +651,9 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
 #inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
 #newcart select{max-width:100%}
+.olp-shelf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 2px 0;font-size:15px}.olp-shelf .k{color:var(--soft);font-size:14px;min-width:96px}.olp-shelf .none{color:var(--soft)}.olp-shelf .e{color:var(--accent);cursor:pointer;font-size:14px}.olp-shelf .rbox{flex-basis:100%}.olp-shelf .edrow{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}.olp-shelf .ederr{color:var(--bad);font-size:13px;margin-top:6px}.olp-shelf .ederr.hidden{display:none}.olp-shelf .tip{font-size:13px;color:var(--soft)}
+.ol-shelf{display:flex;flex-direction:column;gap:8px;max-width:460px}.ol-shelf select,.ol-shelf input{width:100%;box-sizing:border-box;min-width:0;margin:0}
+.ol-shelf input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);outline:0}.ol-shelf input:focus{border-color:var(--accent)}.ol-shelf input.hidden,.ol-shelf .hidden{display:none}.ol-shelf-h{font-size:13px;line-height:1.45}
 #inbox .btn.small{padding:5px 12px;font-size:13px}
 #whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
@@ -667,7 +731,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
         <ol class="rubrics">
           <li><b>Slower than talking.</b>Read as if to one person sitting near you.</li>
           <li><b>Quotations.</b>A small pause before and after each one.</li>
-          <li><b>Lines you know by heart.</b>A prayer or a poem gets the same care as new words.</li>
+          <li><b>Lines you know by heart.</b>A poem, a pledge or a song gets the same care as new words.</li>
           <li><b>Before a silence.</b>Let the last words settle. Breathe, then stop.</li>
           <li><b>Stumbled?</b>Just record the part again. Only the take you keep is used.</li>
         </ol>
@@ -878,7 +942,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <h1 id="wkTitle"></h1>
   <p class="sub" id="wkSub"></p>
   <div id="wkMain">
-    <div class="card"><div id="wkDays" class="small"></div></div>
+    <div id="wkDays"></div>
     <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
       <p class="small faint" style="margin:10px 0 0">To show a page during an exercise's rests, put <code>/// page: Its name.md</code> on the line above that exercise, in Edit the workouts.</p>
       <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
@@ -941,7 +1005,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <div class="label">Start from</div>
   <div class="nc-kinds" id="ncKinds" role="radiogroup" aria-label="Start from">
     <button type="button" role="radio" data-k="scripts"><b>Words you write, then read aloud</b><span>Days to go through in order, or a book you read to someone. You write each one here, then record it a part at a time.</span></button>
-    <button type="button" role="radio" data-k="readings"><b>A book you've already recorded</b><span>One file per chapter, like a year through the Bible. Set out a few chapters a day.</span></button>
+    <button type="button" role="radio" data-k="readings"><b>A book you've already recorded</b><span>One file per chapter, like an audiobook you read aloud. Set out a few chapters a day.</span></button>
     <button type="button" role="radio" data-k="recordings"><b>Recordings you already have</b><span>Family audio, game nights, talks. Filed onto a shelf by year, newest first.</span></button>
     <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Workouts from a lifting program, with timed rests. Nothing to record.</span></button>
   </div>
@@ -965,7 +1029,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     </div>
     <div id="ncRdg" class="hidden">
       <div class="label" style="margin-top:22px">The recordings</div>
-      <p class="hint" style="margin:4px 0 8px">One file per chapter, named for it: “Genesis 1”, “Ruth 3”. A book of one chapter can be just its name, like “Jude”. Part of a chapter adds its verses after a line: “Proverbs 1_1-7”. Books go in the order their files sort, so number the folders to keep an order: “01 Genesis”, “02 Exodus”. Your files are copied in and never changed.</p>
+      <p class="hint" style="margin:4px 0 8px">One file per chapter, named for it: “Emma 1”, “Emma 2”. A book of one chapter can be just its name, like “Afterword”. Part of a chapter adds where it starts and ends after a line: “Emma 3_1-40”. Books go in the order their files sort, so number the folders to keep an order: “01 Emma”, “02 Persuasion”. Your files are copied in and never changed.</p>
       <button class="btn" id="ncPick" type="button">Choose the recordings folder</button>
       <div class="hint" id="ncRdSum" style="margin-top:8px;white-space:pre-line"></div>
       <div class="label" style="margin-top:22px">Each one is called a</div>
@@ -977,9 +1041,6 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <input id="ncRNarr" class="nc-in" placeholder="Your name">
     </div>
     <div id="ncRec" class="hidden">
-      <div class="label" style="margin-top:22px">On the shelf</div>
-      <p class="hint nc-h">Where it sits among the cartridges on the phone.</p>
-      <select id="ncRShelf"><option>Family</option><option>Stories</option><option>Faith</option><option>Training</option><option value="">None</option></select>
       <p class="hint" style="margin:4px 0 0">It starts as an open shelf in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
@@ -995,9 +1056,10 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <p class="hint" style="margin:4px 0 8px">For a program of a few days you repeat, like Day A and Day B, say how many workouts to write out. They take turns: A, B, A, B. Leave it empty to keep the program's own days.</p>
       <input id="ncSess" class="nc-in" inputmode="numeric" style="min-width:0;width:110px" placeholder="36"> workouts,
       <select id="ncPer" style="width:auto;min-width:0"><option value="2">2 a week</option><option value="3" selected>3 a week</option><option value="4">4 a week</option><option value="5">5 a week</option><option value="6">6 a week</option></select>
-      <div class="label" style="margin-top:22px">On the shelf</div>
-      <input id="ncShelf" class="nc-in" value="Training">
     </div>
+    <div class="label" style="margin-top:22px">On the shelf</div>
+    <p class="hint nc-h">Where it sits among the cartridges on the phone. Change it any time on its page.</p>
+    <div id="ncShelf" class="nc-shelf"></div>
   </div>
   <div class="row"><button class="btn primary" id="ncMake">Make it</button></div>
   <div class="result bad hidden" id="ncErr"></div>

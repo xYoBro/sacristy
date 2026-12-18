@@ -69,7 +69,7 @@ function soCheck() {
   if (bad) parts.push(`${bad} the answer couldn't place`);
   let line = parts.length ? parts.join(", ") + "." : "Nothing in the answer matches what's in the Inbox now.";
   const fresh = res.carts.new.filter((k) => res.cards.some((c) => !SO.keep.has(c.rec.path) && (c.kind === "whole" ? c.to.isNew && Sort.key(c.to.cart) === Sort.key(k.title) : c.kind === "split" && c.parts.some((p) => p.isNew && Sort.key(p.cart) === Sort.key(k.title)))));
-  for (const k of fresh) line += `\nNew cartridge: ${k.title}, on the ${k.shelf} shelf${k.guessedShelf ? " (the answer named no shelf)" : ""}. For ${k.brief.for || "?"}; ${k.brief.why || "?"}; ${k.brief.way || "?"}.`;
+  for (const k of fresh) line += `\nNew cartridge: ${k.title}, ${k.shelf ? `on the ${k.shelf} shelf` : "on no shelf"}${k.guessedShelf ? " (the answer named no shelf)" : ""}. For ${k.brief.for || "?"}; ${k.brief.why || "?"}; ${k.brief.way || "?"}.`;
   for (const b of res.carts.briefs) line += `\n${b.title} gets the brief it didn't have: for ${b.brief.for || "?"}; ${b.brief.why || "?"}; ${b.brief.way || "?"}.`;
   for (const t of res.notes) line += "\n" + t;
   say.textContent = line; say.className = "small " + (whole || split ? "ok" : bad ? "bad" : "");

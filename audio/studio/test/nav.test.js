@@ -131,7 +131,7 @@ function barOk(want, what) {
   await pick("Daily course"); await until(() => scr() === "director", "the course's page");
   const T = S("DATA.title");
   barOk(`Sacristan › ${T}`, "a course opens on its own page, named as the cartridge");
-  ok(!!$("dvSheet").querySelector(".ol-map"), "the page opens on how it's built");
+  ok(!!$("dvSheet").querySelector(".olp-grid"), "the page opens on this cartridge");
   S("dvGo('day', DAYS[1])"); await sleep(40);
   const rec = $("dvSheet").querySelector("button.dv-rec");
   ok(rec && /^Record|Carry on recording|Record again/.test(rec.textContent), "a day's page has its Record button: " + (rec && rec.textContent));

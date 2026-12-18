@@ -14,11 +14,11 @@
      save: async ({ name, blocks }) => why | "",   cancel: () => {} })
    Pictures: written to Source/pages/<file> in the cartridge's folder; a block's src is pages/<file>. */
 const PE_KINDS = [
-  ["p", "Paragraph", "md"], ["lead", "Opening line", "full"], ["h", "Heading", "md"], ["prayer", "Prayer, set apart", "md"],
+  ["p", "Paragraph", "md"], ["lead", "Opening line", "full"], ["h", "Heading", "md"], ["prayer", "Set apart", "md"],
   ["ul", "List", "md"], ["ol", "Numbered steps", "md"], ["questions", "Questions", "md"], ["note", "Note, small", "full"],
   ["source", "Where it's from", "full"], ["facts", "Facts, label and value", "full"], ["image", "Picture", "md"], ["link", "Link to a page", "md"]];
 const PE_LINES = new Set(["ul", "ol", "questions"]), PE_TEXT = new Set(["p", "lead", "h", "prayer", "note", "source"]);
-const PE_HINT = { p: "", lead: "A line set larger, to open the page.", h: "A heading starts a new part of the page.", prayer: "Set apart, for a prayer or a text to learn by heart.",
+const PE_HINT = { p: "", lead: "A line set larger, to open the page.", h: "A heading starts a new part of the page.", prayer: "Set apart, for a poem, a pledge or lines to learn by heart.",
   ul: "One a line.", ol: "One a line. They're numbered for you.", questions: "One a line.", note: "Small, set under what it's about.", source: "Small: where the words come from.",
   facts: "One a line, as Label: what it says." };
 
@@ -132,7 +132,7 @@ function pageEditor(box, o) {
   const add = (label, make) => { const a = dvEl("button", "btn small", label); a.type = "button"; a.onclick = make; adds.append(a); };
   add("+ Paragraph", () => addRow({ t: "p", text: "" }));
   add("+ Heading", () => addRow({ t: "h", text: "" }));
-  add("+ Prayer", () => addRow({ t: "prayer", text: "" }));
+  add("+ Set apart", () => addRow({ t: "prayer", text: "" }));
   add("+ List", () => addRow({ t: "ul", items: [] }));
   add("+ Questions", () => addRow({ t: "questions", items: [] }));
   if (links.length) add("+ Link to a page", () => addRow({ t: "link", to: links[0][0], text: links[0][1] }));

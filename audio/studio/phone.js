@@ -14,14 +14,14 @@ function ncPreview() {
   const kind = $("ncKind").value, name = $("ncName").value.trim() || "Its name";
   if (kind === "readings") {
     const step = $("ncRStep").value, per = +$("ncPerDay").value || 1;
-    let first = per === 1 ? "Genesis 1" : `Genesis 1-${per}`;
-    if (nc.files) { try { const { books } = Readings.booksFromFiles(nc.files); const p = books.length && Readings.starterPlan(books, per)[0]; if (p) first = p.readings.join(", "); } catch (e) {} }
+    let first = per === 1 ? "Emma 1" : `Emma 1-${per}`, shelfRows = [["Emma", "Start here"], ["Persuasion", ""], ["Afterword", ""]];
+    if (nc.files) { try { const { books } = Readings.booksFromFiles(nc.files); const p = books.length && Readings.starterPlan(books, per)[0]; if (p) first = p.readings.join(", "); if (books.length) shelfRows = books.slice(0, 3).map((b, k) => [b[0], k ? "" : "Start here"]); } catch (e) {} }
     return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(first)}</div>
       <p class="ph-p">${fmtN(per)} ${per === 1 ? "chapter" : "chapters"} today</p><div class="ph-play"></div>
-      <div class="ph-g">Or any book, any time</div>${phRows([["Genesis", "Start here"], ["Exodus", ""], ["Ruth", ""]])}`, ["Today", phPlural(step), "Books", "Cartridges"], "Today");
+      <div class="ph-g">Or any book, any time</div>${phRows(shelfRows)}`, ["Today", phPlural(step), "Books", "Cartridges"], "Today");
   }
   if (kind === "recordings") {
-    const shelf = $("ncRShelf").value, y = new Date().getFullYear();
+    const shelf = $("ncShelf").value, y = new Date().getFullYear();
     return phoneDraw(box, `<div class="ph-eb">${phEsc(shelf || "Cartridges")}</div><div class="ph-h">${phEsc(name)}</div>
       <p class="ph-p">Any recording, any time, newest first.</p>
       <div class="ph-g">${y}</div>${phRows([["A recording's title", "Dec 12"], ["Another one", "Nov 3"]])}
@@ -50,5 +50,5 @@ $("ncKinds").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
   $("ncKind").value = b.dataset.k; ncKindShown();
 });
-for (const id of ["ncName", "ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncRShelf", "ncWStep", "ncAdv", "ncProg"]) $(id).addEventListener("input", () => ncPreview());
-for (const id of ["ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncRShelf", "ncWStep", "ncAdv"]) $(id).addEventListener("change", () => ncPreview());
+for (const id of ["ncName", "ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncShelf", "ncWStep", "ncAdv", "ncProg"]) $(id).addEventListener("input", () => ncPreview());
+for (const id of ["ncStep", "ncGroup", "ncPace", "ncRStep", "ncPerDay", "ncShelf", "ncWStep", "ncAdv"]) $(id).addEventListener("change", () => ncPreview());

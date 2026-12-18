@@ -34,7 +34,7 @@ function rdvPlace(refs) {   // { ids, bad, miss, secs }
   return Object.assign(p, { secs: p.ids.reduce((a, id) => a + ((done[id] && done[id].seconds) || 0), 0) });
 }
 function rdvSays(refs) {   // one line: what it plays, or what's wrong
-  if (!refs.length) return { cls: "bad", text: "Write the readings, like Luke 15 or Psalm 23; Psalm 103." };
+  if (!refs.length) return { cls: "bad", text: "Write the readings, like Emma 3 or Emma 1-2; Persuasion 4." };
   const p = rdvPlace(refs);
   if (p.bad.length) return { cls: "bad", text: p.bad.join(" ") };
   const titles = p.ids.map((id) => RD.r.tracks.find((t) => t.id === id).title);
@@ -147,7 +147,7 @@ function rdvSheet() {
   const hr = dvEl("div", "headrow");
   if (rdv.edit === "name") {
     const b = dvEl("div", "piece"); hr.append(b);
-    rdvLine(b, s.title, "Its heading on the shelf, like Wisdom or Parables of Jesus." + (s.items.length ? "" : " A list is saved with its first entry."), async (v) => {
+    rdvLine(b, s.title, "Its heading on the shelf, like Favourites or Short ones." + (s.items.length ? "" : " A list is saved with its first entry."), async (v) => {
       v = v.trim().replace(/\s+/g, " ");
       if (!v) return "Give it a name.";
       if (S.some((x, j) => j !== k && x.title === v)) return `There's already a list called ${v}.`;
@@ -222,7 +222,7 @@ function rdvEntryEditor(box, s, k, j) {
   const it = j >= 0 ? s.items[j] : { title: "", readings: [] };
   const t = dvEl("input", "dv-input"), rd = dvEl("input", "dv-input");
   t.value = it.title; t.placeholder = "Title, like The Prodigal Son";
-  rd.value = it.readings.join("; "); rd.placeholder = "Readings, like Luke 15 or Psalm 23; Psalm 103";
+  rd.value = it.readings.join("; "); rd.placeholder = "Readings, like Emma 3 or Emma 1-2; Persuasion 4";
   const lt = dvEl("div", "k", "Title"), lr = dvEl("div", "k", "Readings");
   const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
   const paint = () => { const says = rdvSays(rdvRefs(rd.value)); chk.textContent = rd.value.trim() ? says.text : ""; chk.className = "rdv-says rdv-" + says.cls; err.classList.add("hidden"); };
@@ -354,8 +354,8 @@ function rdvPlanSheet() {
 function rdvDayEditor(box, i, p) {
   const d = i >= 0 ? rdv.P[i] : { part: p.name, readings: [], question: "" }, n = i >= 0 ? i + 1 : rdv.P.length + 1;
   const rd = dvEl("input", "dv-input"), q = dvEl("input", "dv-input");
-  rd.value = d.readings.join("; "); rd.placeholder = "Readings, like Genesis 1-2; Psalm 19";
-  q.value = d.question; q.placeholder = "A question to carry, like Where have you seen God keep a promise?";
+  rd.value = d.readings.join("; "); rd.placeholder = "Readings, like Emma 1-2; Persuasion 4";
+  q.value = d.question; q.placeholder = "A question to carry, like What would you have done in their place?";
   const chk = dvEl("div", "rdv-says"), err = dvEl("div", "ederr hidden"), row = dvEl("div", "edrow");
   const paint = () => { const says = rdvSays(rdvRefs(rd.value)); chk.textContent = rd.value.trim() ? says.text : ""; chk.className = "rdv-says rdv-" + says.cls; err.classList.add("hidden"); };
   rd.oninput = paint; q.oninput = () => err.classList.add("hidden");
@@ -363,7 +363,7 @@ function rdvDayEditor(box, i, p) {
   const fail = (why) => { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; };
   ok.onclick = async () => {
     const refs = rdvRefs(rd.value);
-    if (!refs.length) return fail(`Write the ${T.step}'s readings, like Genesis 1-2; Psalm 19.`);
+    if (!refs.length) return fail(`Write the ${T.step}'s readings, like Emma 1-2; Persuasion 4.`);
     const says = rdvSays(refs); if (says.cls === "bad") return fail(says.text);
     ok.disabled = true; ok.textContent = "Saving…";
     const next = rdvPlanCopy(), e = { part: i >= 0 ? d.part : p.name, readings: refs, question: q.value };
@@ -408,29 +408,81 @@ function rdvAskSplit(p, at) {
 }
 
 /* ---------- the cartridge itself ---------- */
-// How it's built: the map of this reading plan (outline.js), and where each change is made.
+// This cartridge: the phone beside the plan, by period, and the lists on the shelf (outline.js). Each opens its own
+// page, where what's typed is checked against the recordings.
+// The phone on the cartridge page, as Verger itself (outline.js olVerger): the plan and the shelf as packing would make
+// them, with each finished chapter's MP3 and the pictures read from the folder only when Verger asks for them.
+async function rdvVerger() {
+  // Every book and day shows, recorded or not; only finished pieces have sound, so the rest read "Not recorded yet".
+  const done = rdDone(), all = Object.assign(Object.fromEntries(RD.r.tracks.map((t) => [t.id, { seconds: 0 }])), done);
+  const man = JSON.parse(JSON.stringify(Readings.manifest(RD.cart, RD.r, all))), files = new Map(), byId = {};
+  for (const rec of RD.r.recordings) if (rdIsDone(rec)) for (const p of RD.log.recordings[rec.key].pieces) byId[p.id] = p;
+  const home = await rdOut();
+  const rawOf = new Map(RD.r.tracks.filter((t) => t.rec && t.rec.pieces && t.rec.pieces.length === 1 && t.rec.file).map((t) => [t.id, t.rec.file]));
+  for (const t of man.tracks) {   // finished: its MP3; recorded but not finished (and not split): the recording as it is
+    const p = byId[t.id], f = rawOf.get(t.id);
+    if (p) files.set(t.src, () => olFileAt(p.place.join("/"), home));
+    else if (f) files.set(t.src, () => (f.handle ? f.handle.getFile() : olFileAt(f.path)));
+  }
+  await picPreview(man, files);
+  return { manifest: man, files };
+}
 function rdvBuiltSheet() {
   const sh = $("dvSheet"), books = new Set(RD.r.recordings.map((x) => x.b)).size, L = rdv.L.sections, n = rdv.P.length, per = rdvPeriods();
-  olBuilt(sh, {
-    kind: `${RD.cart.title} · recordings you already have, on a plan`,
-    path: { count: `${fmtN(n)} ${n === 1 ? T.step : T.steps}${per.length ? ` in ${per.length} ${per.length === 1 ? T.group : T.groups}` : ""}`,
-      what: `Heard in order, one a ${T.step}. Each ${T.step} plays the readings the plan gives it.`,
-      go: () => { rdv.view = "plan"; rdv.per = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
-    shelf: { count: `${L.length} ${L.length === 1 ? "list" : "lists"}, then ${books} books`,
-      what: `On the ${rdvShelf()} tab, never locked. What's heard is ticked everywhere.`,
-      go: () => { rdv.view = "list"; rdv.list = 0; rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } },
-    library: null,
-    made: [
-      [`Each ${T.step} gives the listener`, `Its readings, each one recording of yours, played in order, then a question to carry when it has one.`],
-      ["How it's made", "From recordings you already have, one file a chapter. Nothing new to record: Finish cleans each one once, then packs."],
-      ["A list on the shelf", "Names and readings, like Psalm 23. Each entry plays the same recordings as the books."]],
-    change: [
-      [`Change a ${T.step}'s readings`, `Open its ${T.group} under The path, then Edit beside the ${T.step}.`],
-      [`Add a ${T.group}`, `+ New ${T.group} under The path.`],
-      ["Add a list to the shelf", "+ New list under The shelf."],
-      ["Questions or a whole plan from an LLM", "Bring in from outside. Every line is checked against your recordings first."],
-      ["Rename it, or how it moves", "Name and pace, at the top of the list."],
-      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  const CHIP = { bad: ["Needs a fix", "bad"], warn: ["Not recorded yet", "warn"], ok: null };
+  const go = (view, set) => () => { rdv.view = view; set(); rdv.edit = null; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); };
+  const at = rdv.P.findIndex((d) => rdvSays(d.readings).cls !== "ok");
+  const days = per.filter((p) => !p.fresh).map((p, k) => ({
+    title: p.name || `${W.group} ${k + 1}`, count: `${fmtN(p.to - p.from + 1)} ${p.to === p.from ? T.step : T.steps}`, open: at >= p.from && at <= p.to,
+    items: rdv.P.slice(p.from, p.to + 1).map((d, j) => { const says = rdvSays(d.readings), c = CHIP[says.cls];
+      return { title: d.readings.join("; ") || "No readings yet", sub: `${W.step} ${p.from + j + 1}${d.question ? ` · ${d.question}` : ""}`,
+        chip: c ? { text: c[0], cls: c[1] } : null, open: go("plan", () => (rdv.per = k)) }; }),
+  }));
+  const lists = L.map((s2, k) => ({ title: s2.title || "New list", count: `${s2.items.length} ${s2.items.length === 1 ? "reading" : "readings"}`, open: k === 0,
+    items: s2.items.map((it) => { const says = rdvSays(it.readings), c = CHIP[says.cls];
+      return { title: it.title, sub: it.readings.join("; "), chip: c ? { text: c[0], cls: c[1] } : null, open: go("list", () => (rdv.list = k)) }; }) }));
+  const shelf = rdvShelf(), ds = Readings.doorsOf(RD.cart), first = rdv.P[0];
+  const tabs = ["Today", W.steps, shelf, "Cartridges"];
+  const doorBar = L.length && ds.length > 1 ? `<div class="ph-doors">${ds.map((d, k) => `<span class="${k === 0 ? "on" : ""}">${phEsc(d.title)}</span>`).join("")}</div>` : "";
+  const firstN = first ? first.readings.length : 0;
+  const draw = (tab) => tab === "Today" ? olPhToday(RD.cart.title, `${W.step} 1`, first ? first.readings.join(", ") || "No readings yet" : "No readings yet", first && first.question ? first.question : `${fmtN(firstN)} ${firstN === 1 ? "reading" : "readings"} today`)
+    : tab === W.steps ? olPhList(RD.cart.title, W.steps, per.filter((p) => !p.fresh).map((p, k) => ({ t: p.name || `${W.group} ${k + 1}`,
+      rows: rdv.P.slice(p.from, p.to + 1).map((d, j) => [`${W.step} ${p.from + j + 1} · ${d.readings.join(", ")}`, k === 0 && j === 0 ? "Today" : "", k === 0 && j === 0 ? "on" : ""]) })))
+    : tab === shelf ? olPhList(RD.cart.title, shelf, (ds.length > 1 && ds[0].id === "books" || !L.length)
+        ? [{ t: "Every book", rows: [...new Map(RD.r.recordings.map((x) => [x.b, x.b])).values()].map((b) => [String(b && b.name || b), ""]) }]
+        : [{ t: "", rows: L.map((s2) => [s2.title || "New list", `${s2.items.length}`]) }], doorBar)
+    : olPhCarts(RD.cart.title);
+  olPage(sh, {
+    kind: `${RD.cart.shelf ? `${RD.cart.shelf} shelf` : "No shelf yet"} · A book already recorded, on a plan`,
+    title: RD.cart.title,
+    line: `${fmtN(n)} ${n === 1 ? T.step : T.steps}${per.length ? ` in ${per.length} ${per.length === 1 ? T.group : T.groups}` : ""}, heard in order, one a ${T.step}. Every book is on the ${shelf} tab too, never locked.`,
+    phone: { tabs, on: "Today", draw }, verger: rdvVerger,
+    places: [
+      { key: "path", name: "The path", how: `In order, one a ${T.step}`, groups: n ? days : null, empty: `No ${T.steps} yet.`,
+        start: { text: `+ New ${T.group}`, go: () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); } },
+        adds: [{ text: `+ New ${T.group}`, go: () => { rdv.view = "plan"; rdv.fresh = { name: "" }; rdv.per = rdvPeriods().length; rdv.edit = "pname"; rdv.ask = null; rdvRender(false); } }],
+        open: go("plan", () => (rdv.per = 0)) },
+      { key: "shelf", name: "The shelf", how: `Any time, on the ${shelf} tab`, groups: L.length ? lists : null, empty: `Every book, from your recordings. No lists before them yet.`,
+        start: { text: "+ New list", go: () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); } },
+        adds: [{ text: "+ New list", go: () => { rdv.view = "list"; rdv.L.sections.push({ title: "", items: [] }); rdv.list = rdv.L.sections.length - 1; rdv.edit = "name"; rdv.ask = null; rdvRender(false); } }]
+          .concat(L.length ? [{ text: Readings.doorsOf(RD.cart).length > 1 ? "Doors" : "+ Add a door", go: () => { rdv.view = "cart"; rdv.edit = "doors"; rdv.ask = null; rdvRender(false); window.scrollTo(0, 0); } }] : []),
+        open: go("list", () => (rdv.list = 0)) },
+      { key: "library", name: "The library", how: "Pages", groups: null, empty: "No pages to come back to. A reading plan has none.", start: null },
+    ],
+    notes: L.length ? [[`Then every book: ${fmtN(books)}, made from your recordings, so there's nothing to change for them here. Which comes first, the lists or every book, is under`, "Name and pace", go("cart", () => {})]] : [],
+    help: go("help", () => {}),
+    ref: {
+      made: [
+        [`Each ${T.step} gives the listener`, `Its readings, each one recording of yours, played in order, then a question to carry when it has one.`],
+        ["How it's made", "From recordings you already have, one file a chapter. Nothing new to record: Finish cleans each one once, then packs."],
+        ["A list on the shelf", "Names and readings, like Emma 3. Each entry plays the same recordings as the books."]],
+      change: [
+        [`Change a ${T.step}'s readings`, `Open its ${T.group} under The path, then Edit beside the ${T.step}.`],
+        [`Add a ${T.group}`, `+ New ${T.group} under The path.`],
+        ["Add a list to the shelf", "+ New list under The shelf."],
+        ["Questions or a whole plan from an LLM", "Bring in from outside. Every line is checked against your recordings first."],
+        ["Rename it, or how it moves", "Name and pace, at the top of the list."],
+        ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
   });
 }
 function rdvCartSheet() {
@@ -440,6 +492,7 @@ function rdvCartSheet() {
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
   sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
+  rows.append(rdvShelfRow());
   const SEEK = [["shelf", `${W.steps} heard straight through the first time; the ${rdvShelf()} tab free to move`],
     ["nowhere", "Heard straight through everywhere (finished steps can still be moved around)"], ["anywhere", "Free to move everywhere"]];
   const now = ["anywhere", "shelf", "nowhere"].includes(RD.cart.seek) ? RD.cart.seek : "shelf";
@@ -472,6 +525,30 @@ function rdvCartSheet() {
   rows.append(rdvDoorsRow());
 }
 
+// Which shelf it sits on among the cartridges on a phone: the one shelf box every kind has (outline.js olShelfPick).
+function rdvShelfRow() {
+  const r = dvEl("div", "r" + (rdv.edit === "shelf" ? " open" : "")); r.append(dvEl("div", "k", "Shelf"));
+  const v = dvEl("div", "v"); r.append(v);
+  if (rdv.edit !== "shelf") {
+    if (RD.cart.shelf) v.textContent = RD.cart.shelf; else v.append(dvEl("span", "none", "None"));
+    const e = dvEl("a", "e", RD.cart.shelf ? "Edit" : "Add"); e.onclick = () => { rdv.edit = "shelf"; rdvRender(); }; r.append(e);
+    return r;
+  }
+  const b = dvEl("div", "rbox"); v.append(b);
+  olShelfEditor(b, RD.cart.shelf || "", async (name) => {
+    if (rdv.busy) return "Still saving the last change.";
+    rdv.busy = true;
+    try {
+      const raw = JSON.parse(await rdText("cartridge.json"));
+      await writeFile(`Source/Older versions/cartridge ${dvStamp()}.json`, JSON.stringify(raw, null, 2) + "\n");
+      if (name) raw.shelf = name; else delete raw.shelf;
+      await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
+      if (name) RD.cart.shelf = name; else delete RD.cart.shelf;
+    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+    finally { rdv.busy = false; }
+  }, () => { rdv.edit = null; rdvRender(); });
+  return r;
+}
 /* The shelf's doors: the lists and every book behind a two-way switch (either first), or one plain list; each door's
    name and the words it counts its rows in. Kept in cartridge.json as readings.doors (Readings.doorsOf reads it). */
 function rdvDoorsRow() {
@@ -570,7 +647,7 @@ function rdvLlmSheet() {
   { const o = dvEl("option", "", `Every ${T.step}: 1–${rdv.P.length}`); o.value = "all"; scope.append(o); }
   scope.value = p && L.scope === "per" ? "per" : "all"; L.scope = scope.value;
   const want = dvEl("textarea"); want.id = "rdvAskWant"; want.rows = 2; want.value = L.want;
-  want.placeholder = { questions: "Optional: what kind of question, like short ones a teenager would answer honestly", plan: `What to change, like spread it over 90 ${T.steps}, a Gospel and a psalm each ${T.step}`, list: "What the list is, like ten psalms for a hard day" }[L.kind];
+  want.placeholder = { questions: "Optional: what kind of question, like short ones a teenager would answer honestly", plan: `What to change, like spread it over 90 ${T.steps}, two chapters each ${T.step}`, list: "What the list is, like ten favourite chapters for a hard day" }[L.kind];
   const pre = dvEl("textarea"); pre.id = "rdvAskPrompt"; pre.rows = 8; pre.readOnly = true;
   const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);
   const copy = dvEl("button", "btn primary", "Copy the prompt"); copy.id = "rdvAskCopy";

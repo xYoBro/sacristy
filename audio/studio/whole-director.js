@@ -104,30 +104,95 @@ function whvSheet() {
   ({ what: whvWhat, path: whvPath, shelf: whvShelf, library: whvLibrary, recordings: whvRecordings })[whv.place](sh);
 }
 
-// How it's built: the map of this cartridge (outline.js), and where each change is made.
+// This cartridge: the phone beside every piece of it (outline.js). Titles, dates and headings are fixed in place
+// here, saved the same way as on their own place's page.
+// The phone on the cartridge page, as Verger itself (outline.js olVerger): what packing would make now, with each
+// finished recording and the pictures read from the folder only when Verger asks for them.
+async function whvVerger() {
+  // Not finished yet plays as it was filed, so the shelf shows whole; finished plays its MP3.
+  const done = whDone(), all = Object.assign(Object.fromEntries((WH.cart.recordings || []).map((r) => [r.id, { seconds: 0 }])), done);
+  const { manifest } = Whole.manifest(WH.cart, all), man = JSON.parse(JSON.stringify(manifest)), files = new Map();
+  const home = await dir(whMP3s(), false).catch(() => null);
+  for (const t of man.tracks) {
+    const e = done[t.id] && WH.log && WH.log.recordings[t.id], p = e && e.pieces && e.pieces[0], r = whvRec(t.id);
+    if (p && home) files.set(t.src, () => olFileAt(p.place.join("/"), home));
+    else if (r && r.file) files.set(t.src, () => olFileAt(r.file));
+  }
+  pagePreview(man, files); await picPreview(man, files);
+  return { manifest: man, files };
+}
 function whvBuiltSheet(sh) {
-  const c = WH.cart, secs = whvSecs(), items = secs.reduce((a, s) => a + (s.items || []).length, 0), steps = (c.steps || []).length, lib = c.library || [];
-  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts" }, c.words || {}), lw = (x) => x.toLowerCase();
-  const go = (key) => () => { whv.place = key; whv.edit = null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
-  const recs = (c.recordings || []).length;
-  olBuilt(sh, {
-    kind: `${c.title} · recordings, filed from the Inbox`,
-    path: steps ? { count: `${fmtN(steps)} ${lw(steps === 1 ? w.step : w.steps)}${(c.groups || []).length ? ` in ${(c.groups || []).length} ${lw((c.groups || []).length === 1 ? w.group : w.groups)}` : ""}`,
-      what: c.pace === "daily" ? "Heard in order, one a day." : "Heard in order, at any pace.", go: go("path") } : null,
-    shelf: items ? { count: `${fmtN(items)} ${items === 1 ? "item" : "items"} in ${secs.length} ${secs.length === 1 ? "section" : "sections"}`,
-      what: "Played any time, never locked, like a shelf of albums.", go: go("shelf") } : null,
-    library: lib.length ? { count: `${lib.length} ${lib.length === 1 ? "page" : "pages"}`, what: `On their own tab, any time, like ${lib[0].title}.`, go: go("library") } : null,
-    made: [
-      ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
-      ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs)} filed so far.`]],
-    change: [
-      ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
-      [`Put them in order`, `The path. Leave it empty for a shelf alone.`],
-      ["Group them to play any time", "The shelf: sections and items."],
-      ["A page to come back to", "The library."],
-      ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
-      ["Rename it, or how it opens", "Name and pace, at the top of the list."],
-      ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]],
+  const c = WH.cart, secs = whvSecs(), steps = c.steps || [], groups = c.groups || [], lib = c.library || [];
+  const w = Object.assign({ step: "Step", steps: "Steps", group: "Part", groups: "Parts", library: "Library" }, c.words || {}), lw = (x) => x.toLowerCase();
+  const go = (key, edit) => () => { whv.place = key; whv.edit = edit || null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
+  const recs = c.recordings || [], word = (c.collection && c.collection.word) || "Recordings";
+  const fin = (ids) => !WH.log ? null : (ids || []).every((id) => { const r = whvRec(id); return r && whIsDone(r); });
+  const chipOf = (ids) => !(ids || []).length ? { text: "Plays nothing", cls: "bad" } : fin(ids) === false ? { text: "Not finished", cls: "warn" } : fin(ids) ? { text: "Finished", cls: "ok" } : null;
+  const hear = (ids) => (ids || []).length ? async () => { const x = WH.files && WH.files[ids[0]]; if (x && x.f) return URL.createObjectURL(x.f); const r = whvRec(ids[0]); return olFileUrl(r.file); } : null;
+  const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `from the Inbox, ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
+  const save = (change) => { const n = whvCopy(); const why = change(n); return why || whvSave(n).then((x) => { if (!x) whvRender(); return x; }); };
+  const title = (pick) => (v) => { const t = Whole.clean(v); if (!t) return "Give it a title."; return save((n) => { pick(n).title = t; }); };
+  const date = (pick) => (v) => { const d = Whole.clean(v); if (d && !Whole.DATE.test(d)) return "Write it like 2026-12-10, 2026-12 or 2026."; return save((n) => { const x = pick(n); if (d) x.date = d; else delete x.date; }); };
+  const shelfG = secs.map((sc, k) => ({
+    title: sc.title || "",
+    count: `${(sc.items || []).length} ${(sc.items || []).length === 1 ? "item" : "items"}`,
+    open: k === 0,
+    rename: sc.title ? (v) => { const t = Whole.clean(v); if (!t) return "Give it a heading."; if (secs.some((x, j) => j !== k && x.title === t)) return `There's already a section called ${t}.`; return save((n) => { n.collection.sections[k].title = t; }); } : null,
+    items: (sc.items || []).map((it, j) => ({
+      title: it.title, date: it.date || "",
+      sub: [(it.tracks || []).length > 1 ? `${it.tracks.length} recordings` : (it.tracks || []).length && (whvRec(it.tracks[0]) || {}).title !== it.title ? `Plays ${whvPlays(it.tracks)}` : "", (it.tracks || []).length ? filedOn(it.tracks[0]) : "", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" · "),
+      setTitle: title((n) => n.collection.sections[k].items[j]), setDate: date((n) => n.collection.sections[k].items[j]),
+      chip: chipOf(it.tracks), play: hear(it.tracks), open: go("shelf", it.id),
+    })),
+  }));
+  const gname = (id) => (groups.find((g) => g.id === id) || {}).title;
+  const pathG = (groups.length ? groups.map((g) => ({ id: g.id, title: g.title })) : []).concat(steps.some((s) => !s.group || !gname(s.group)) ? [{ id: null, title: groups.length ? "Not in a part" : "" }] : [])
+    .map((g, k) => ({ title: g.title, open: k === 0,
+      rename: g.id ? (v) => { const t = Whole.clean(v); if (!t) return "Give it a title."; return save((n) => { n.groups.find((x) => x.id === g.id).title = t; }); } : null,
+      items: steps.map((st, i) => [st, i]).filter(([st]) => (g.id ? st.group === g.id : !st.group || !gname(st.group))).map(([st, i]) => ({
+        title: st.title, sub: `${w.step} ${i + 1}${st.aim ? ` · ${st.aim}` : ""}`,
+        setTitle: title((n) => n.steps[i]), chip: (st.tracks || []).length ? chipOf(st.tracks) : { text: "Done button", cls: "" },
+        play: hear(st.tracks), open: go("path", st.id) })) }));
+  const libG = [{ title: "", items: lib.map((pg, k) => ({ title: pg.title, sub: pg.cue ? "With First letters, to learn it by heart" : "", setTitle: title((n) => n.library[k]), open: go("library", pg.id) })) }];
+  // the phone: Verger's own tabs for this cartridge, each drawn from what's here now
+  const shelfOnly = !steps.length, tabs = (shelfOnly ? [] : ["Today", w.steps]).concat(secs.some((x) => (x.items || []).length) || shelfOnly ? [word] : []).concat(lib.length ? [w.library] : []).concat(["Cartridges"]);
+  const pg = (st, i) => olPhToday(c.title, `${w.step} ${i + 1}`, st.title, st.aim || "");
+  const draw = (tab) => tab === "Today" ? pg(steps[0], 0)
+    : tab === w.steps ? olPhList(c.title, w.steps, pathG.map((g) => ({ t: g.title, rows: g.items.map((x, k) => [x.title, k === 0 && g === pathG[0] ? "Today" : c.pace === "daily" ? "Opens later" : "", k === 0 && g === pathG[0] ? "on" : ""]) })))
+    : tab === word ? olPhList(c.title, word, secs.filter((x) => (x.items || []).length).map((x) => ({ t: x.title, rows: x.items.map((it) => [it.title, it.date ? olDay(it.date) : ""]) })),
+      `<p class="ph-p">${fmtN(secs.reduce((a, x) => a + (x.items || []).length, 0))} ${secs.reduce((a, x) => a + (x.items || []).length, 0) === 1 ? lw(word).replace(/s$/, "") : lw(word)}</p>`)
+    : tab === w.library ? olPhList(c.title, w.library, [{ t: "", rows: lib.map((x) => [x.title, ""]) }])
+    : olPhCarts(c.title);
+  const unused = recs.filter((r) => !Whole.usedBy(c, r.id).length);
+  olPage(sh, {
+    kind: `${c.shelf ? `${c.shelf} shelf` : "No shelf yet"} · Recordings, filed from the Inbox`,
+    title: c.title,
+    line: steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a shelf beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a shelf beside it" : ""}.`)
+      : "Plays any time, never locked, like a shelf of albums.",
+    phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
+    places: [
+      { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
+        adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
+      { key: "shelf", name: "The shelf", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing on a shelf.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
+        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Doors" : "+ Add a door", go: go("shelf", "doors") }], open: go("shelf") },
+      { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
+        adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
+    ],
+    notes: [!recs.length ? ["Nothing filed yet. Put recordings in the Inbox, inside Studio in your Sacristy folder, then file them.", "Open the Inbox", () => { WH.back = "whole"; openInbox(); }] : null,
+      unused.length ? [`${fmtN(unused.length)} ${unused.length === 1 ? "recording isn't" : "recordings aren't"} on the path or the shelf, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`, "Recordings", go("recordings")] : null].filter(Boolean),
+    help: () => whvHelp(),
+    ref: {
+      made: [
+        ["Each one gives the listener", "Its title and date, its picture, and the recording, with any words or questions written for it."],
+        ["How it's made", `From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs.length)} filed so far.`]],
+      change: [
+        ["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
+        ["Put them in order", "The path. Leave it empty for a shelf alone."],
+        ["Group them to play any time", "The shelf: sections and items."],
+        ["A page to come back to", "The library."],
+        ["A first shape from an LLM", "Bring in from outside. You see it before anything is saved."],
+        ["Rename it, or how it opens", "Name and pace, at the top of the list."],
+        ["Send it to the phones", "Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
   });
 }
 
@@ -232,8 +297,8 @@ function whvWhat(sh) {
   const s1 = dvSection(sh, "On the phone", true), r1 = dvRows(s1);
   whvRow(r1, "title", "Name", c.title, (box) => whvForm(box, [{ key: "v", label: "Its name, on the phone and on the cartridge's file", value: c.title }], (v) => {
     const t = Whole.clean(v.v); if (!t) return "Give it a name."; const n = whvCopy(); n.title = t; return whvSave(n); }));
-  whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => whvForm(box, [{ key: "v", label: "Which shelf it sits on in Verger's Cartridges list", kind: "select", value: c.shelf || "", options: Whole.SHELVES.map((s) => [s, s]).concat([["", "None"]]) }], (v) => {
-    const n = whvCopy(); n.shelf = v.v; return whvSave(n); }));
+  whvRow(r1, "shelf", "Shelf", c.shelf || "", (box) => olShelfEditor(box, c.shelf || "", (v) => {
+    const n = whvCopy(); n.shelf = v; return whvSave(n); }, () => { whv.edit = null; whvRender(); }));
   whvRow(r1, "pace", "Pace", (WHV_PACE.find((p) => p[0] === (c.pace || "free")) || WHV_PACE[0])[1], (box) => whvForm(box, [{ key: "v", label: "How the path opens. The shelf is never locked.", kind: "select", value: c.pace || "free", options: WHV_PACE }], (v) => {
     const n = whvCopy(); n.pace = v.v; return whvSave(n); }));
   whvRow(r1, "seek", "Moving through", (WHV_SEEK.find((p) => p[0] === (c.seek || "anywhere")) || WHV_SEEK[0])[1], (box) => whvForm(box, [{ key: "v", label: "Whether the listener can drag around the ring and skip", kind: "select", value: c.seek || "anywhere", options: WHV_SEEK }], (v) => {
@@ -253,7 +318,7 @@ function whvWhat(sh) {
   }));
   const end = c.end && (c.end.title || c.end.text) ? `${c.end.title || ""}${c.end.text ? ` ${c.end.text}` : ""}`.trim() : "";
   whvRow(r1, "end", "The closing line", end, (box) => whvForm(box, [
-    { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's Advent." },
+    { key: "t", label: `What Today shows when every ${T.step} is done`, value: (c.end && c.end.title) || "", placeholder: "That's the last one." },
     { key: "x", label: "A line under it", value: (c.end && c.end.text) || "", placeholder: `Every ${T.step} is still here.` },
   ], (v) => { const n = whvCopy(); n.end = { title: Whole.clean(v.t), text: Whole.clean(v.x) }; return whvSave(n); }));
   const s2 = dvSection(sh, "The brief", true), r2 = dvRows(s2);
@@ -303,7 +368,7 @@ function whvPath(sh) {
       [whvLink("Remove", () => { const n = whvCopy(); n.groups.splice(k, 1); for (const s of n.steps || []) if (s.group === g.id) delete s.group; whvDo(n, () => (whv.edit = null)); }, "rm")]));
   });
   if (whv.edit === "new-group") { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); r2.append(r);
-    whvForm(b, [{ key: "v", label: `A new ${T.group}: its title`, value: "", placeholder: "Advent" }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups = (n.groups || []).concat({ id: Whole.newId(n, "g"), title: t }); return whvSave(n); }); }
+    whvForm(b, [{ key: "v", label: `A new ${T.group}: its title`, value: "", placeholder: "Week one" }], (v) => { const t = Whole.clean(v.v); if (!t) return "Give it a title."; const n = whvCopy(); n.groups = (n.groups || []).concat({ id: Whole.newId(n, "g"), title: t }); return whvSave(n); }); }
   else if (!groups.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "None.")); r2.append(r); }
   if (whv.edit !== "new-group") whvAdd(s2, `+ Add a ${T.group}`, "new-group");
 }
@@ -315,7 +380,7 @@ function whvStepForm(box, s, k) {
     { key: "aim", label: "Its aim: one or two sentences on what it's for", value: (s && s.aim) || "" },
     { key: "tracks", label: "What it plays, one after another (none: a Done button)", kind: "recs", value: (s && s.tracks) || [] },
   ];
-  if (b !== null) fields.push({ key: "read", label: "Words to read on it (optional)", kind: "text", rows: 3, value: b || "", tip: "## a heading · - a list · > a prayer · ? a question · a blank line starts a paragraph" });
+  if (b !== null) fields.push({ key: "read", label: "Words to read on it (optional)", kind: "text", rows: 3, value: b || "", tip: "## a heading · - a list · > set apart · ? a question · a blank line starts a paragraph" });
   fields.push({ key: "qs", label: "Questions afterwards, one a line (optional)", kind: "text", rows: 2, value: s ? Whole.questionsOf(s).join("\n") : "" });
   if (c.pace === "daily") fields.push({ key: "carry", label: "The line to sit with until tomorrow (optional)", value: (s && s.carry) || "" });
   if ((c.library || []).length) fields.push({ key: "links", label: "Library pages it points to (optional)", kind: "picks", value: ((s && s.links) || []).filter((l) => /^library:/.test(l.to)).map((l) => l.to.slice(8)), options: c.library.map((p) => [p.id, p.title]) });
@@ -421,7 +486,7 @@ function whvShelf(sh) {
   const doors = (c.collection && c.collection.doors) || [];
   const ds = dvSection(sh, "Doors", false), dr = dvRows(ds);
   whvRow(dr, "doors", "Doors", doors.length ? doors.map((d) => d.title).join(" · ") : "", (box) => whvForm(box, [
-    { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Christmases | Christmas | Christmases\nEvery year | year | years" },
+    { key: "v", label: "One door a line, as Title | one item | several items", kind: "text", rows: 2, value: doors.map((d) => `${d.title} | ${d.item || "item"} | ${d.items || "items"}`).join("\n"), placeholder: "Birthdays | birthday | birthdays\nEvery year | year | years" },
     ...secs.map((s, k) => ({ key: "s" + k, label: `${s.title} stands behind`, kind: "select", value: s.door || "", options: [["", "The first door"]].concat(doors.map((d) => [d.id, d.title])) })),
   ], (v) => {
     const n = whvCopy(), lines = String(v.v).split("\n").map((l) => l.split("|").map(Whole.clean)).filter((p) => p[0]);
@@ -480,7 +545,7 @@ function whvPageForm(box, k) {
     after.push(whvLink("Remove", () => { const n = whvCopy(); n.library.splice(k, 1); whvDo(n, () => (whv.edit = null)); }, "rm"));
   }
   const cueBox = dvEl("label", "dv-check"), cue = dvEl("input"); cue.type = "checkbox"; cue.checked = !!(p && p.cue);
-  cueBox.append(cue, document.createTextNode(" Offer First letters: each prayer shown by the first letter of each word, to learn it by heart"));
+  cueBox.append(cue, document.createTextNode(" Offer First letters: each set-apart passage shown by the first letter of each word, to learn it by heart"));
   pageEditor(box, { name: p ? p.title : "", blocks: p ? p.blocks : [{ t: "p", text: "" }], full: true, nameLabel: `Its name, as the ${L} tab shows it`,
     links: (c.library || []).filter((x) => !p || x.id !== p.id).map((x) => ["library:" + x.id, x.title]), extra: [cueBox], after,
     cancel: () => { whv.edit = null; whvRender(); },

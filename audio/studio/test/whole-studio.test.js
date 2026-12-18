@@ -131,7 +131,12 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   btn(snow, "File it…").click();
   await until(() => S("state.screen") === "newcart", "new cartridge form");
   ok($("ncKind").value === "recordings" && !$("ncRec").classList.contains("hidden") && $("ncRead").classList.contains("hidden"), "the form opens set to Recordings, with its shelf choice");
-  $("ncName").value = "Home life"; $("ncRShelf").value = "Family"; $("ncMake").click();
+  const ncSel = $("ncShelf").querySelector("select");
+  ok([...ncSel.options].map((o) => o.textContent).join("|") === "Family|Stories|Training|Faith|None|New shelf…" && ncSel.value === "Family", "one shelf box: the four starters, None and New shelf…, set to Family for recordings");
+  ncSel.value = "\u0001new"; ncSel.dispatchEvent(new w.Event("change", { bubbles: true }));
+  const ncNew = $("ncShelf").querySelector("input"); ncNew.value = " family "; ncNew.dispatchEvent(new w.Event("input", { bubbles: true }));
+  ok(!ncNew.classList.contains("hidden") && /That's your Family shelf/.test($("ncShelf").textContent) && $("ncShelf").value === "Family", "a new name that differs only in capitals or spaces joins the shelf there");
+  $("ncName").value = "Home life"; $("ncMake").click();
   await until(() => S("state.screen") === "inbox" && !$("ibRes").classList.contains("hidden"), "back in the Inbox");
   ok(/Made “Home life”/.test($("ibRes").textContent), "made, and back in the Inbox: " + $("ibRes").textContent);
   const home = sources.e.get("Home life");
@@ -201,8 +206,8 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const row = (n) => [...doc.querySelectorAll("#dvRail .srow")].find((r) => { const t = r.querySelector(".th"); return t && t.textContent.split(" · ")[0] === n; });
   $("whDirector").click();
   await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow").length === 9, "director");
-  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "How it's built|Name and pace|Pictures|The path · in order|The shelf · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
-  ok($("dvSheet").querySelector("h1").textContent === "How it's built" && $("dvSheet").querySelectorAll(".ol-box").length === 3, "it opens on how it's built");
+  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "This cartridge|Name and pace|Pictures|The path · in order|The shelf · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
+  ok(!!$("dvSheet").querySelector(".olp-grid .olp-phone") && $("dvSheet").querySelectorAll(".olp-place, .olp-er").length === 3, "it opens on this cartridge: the phone beside the path, the shelf and the library");
   await until(() => /in the cartridge/.test($("dvState").textContent), "state");
   ok(/^✓/.test($("dvState").textContent), "it says the phone's copy is up to date: " + $("dvState").textContent);
   row("Name and pace").click(); await sleep(20);
@@ -217,6 +222,20 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(olders.length >= olderBefore && olders.length >= 1 && olders.every((p) => JSON.parse(txt(home, p)).title === "Home life"), "the earlier file is kept (one a minute, from before a run of changes)");
   await sleep(50);
   ok(doc.querySelector("#director .trail b").textContent === "Our Home" && /changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
+  // the shelf it sits on: one box, a new shelf typed, then offered by name
+  const shelfRow = () => [...doc.querySelectorAll("#dvSheet .r")].find((r) => r.querySelector(".k").textContent === "Shelf");
+  shelfRow().querySelector("a.e").click();
+  let sp = shelfRow().querySelector(".ol-shelf select");
+  ok(sp && sp.value === "Family", "Shelf opens the shelf box, on the shelf it sits on");
+  sp.value = "\u0001new"; sp.dispatchEvent(new w.Event("change", { bubbles: true }));
+  shelfRow().querySelector(".ol-shelf input").value = "Game   nights";
+  btn(shelfRow(), "Save").click();
+  await until(() => JSON.parse(txt(home, "cartridge.json")).shelf === "Game nights", "new shelf saved");
+  ok(JSON.parse(txt(home, "cartridge.json")).shelf === "Game nights", "a new shelf is saved as typed, spaces tidied");
+  shelfRow().querySelector("a.e").click(); sp = shelfRow().querySelector(".ol-shelf select");
+  ok([...sp.options].map((o) => o.textContent).includes("Game nights") && sp.value === "Game nights", "and is offered in the list from then on");
+  btn(shelfRow(), "Cancel").click();
+  ok(S('Whole.check(JSON.parse(' + JSON.stringify(JSON.stringify(JSON.parse(txt(home, "cartridge.json")))) + ')).warnings.every((w) => !/shelf “/.test(w))'), "a shelf of one's own is no warning");
   row("Recordings").click();
   ok(/2026-12-10/.test($("dvSheet").textContent) && /First snow/.test($("dvSheet").textContent) && /Carols/.test($("dvSheet").textContent), "Recordings lists every one with its date");
   row("The shelf").click();
@@ -237,7 +256,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   helpRow.click(); await sleep(30);
   ok(doc.querySelector("#dvSheet h1").textContent === "Help" && helpRow.isConnected === false && [...doc.querySelectorAll("#dvRail .srow")].pop().classList.contains("on"), "Help opens on the right, its row lit");
   const helpNames = [...doc.querySelectorAll("#dvSheet .sl .name")].map((x) => x.textContent).join("|");
-  ok(helpNames === "The screen|The order to make it in|The five places" && doc.querySelectorAll("#dvSheet .sl .tag.core").length === 3, "Help's core parts, in order: " + helpNames);
+  ok(helpNames === "The screen|The order to make it in|The five places|What each piece is made of|Where each change is made" && doc.querySelectorAll("#dvSheet .sl .tag.core").length === 3, "Help's core parts, in order: " + helpNames);
   ok(doc.querySelectorAll(".sh-list .sh-step").length === 6, "the maker's checklist, on Help, shows its six lines");
   ok(doc.querySelectorAll(".sh-list .sh-step.lit").length === 1, "one line lit at a time: " + (doc.querySelector(".sh-step.lit") || {}).textContent);
   ok([...doc.querySelectorAll("#dvSheet details.opt > summary .name")].map((x) => x.textContent).join("|") === "Shaping with an LLM|Questions" && [...doc.querySelectorAll("#dvSheet details.opt")].every((d) => !d.open && /Optional/.test(d.querySelector("summary").textContent)), "shaping and the questions are folded, marked Optional");

@@ -17,7 +17,7 @@ fetches itself fresh whenever there's internet (`sacristan/sw.js`). GitHub keeps
 Sacristan's Home shows each cartridge as a card with its next step. **+ New cartridge** starts one of four kinds:
 words you write, then read aloud (scripts); a book you've already recorded (readings); recordings you already have;
 a training program (workouts). Each kind's files are in `cartridges/README.md`. Opening a cartridge opens its own
-page, the director's view, with the same outline for every kind: How it's built (a map of the whole cartridge),
+page, the director's view, with the same outline for every kind: This cartridge (what the phone will show, beside every list to work in),
 Name and pace, Pictures; The path, The shelf, The library; Bring in from outside, Help. Code:
 `audio/studio/outline.js`.
 

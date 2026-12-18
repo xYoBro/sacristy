@@ -136,6 +136,19 @@ async function picPack(man) {
   return { files, problems: a.problems };
 }
 
+// The same pictures for the phone on the cartridge page (outline.js olVerger): into the manifest, their files read when asked.
+async function picPreview(man, files) {
+  if (!PIC.loaded) { try { await picLoad(); } catch (e) { return; } }
+  if (!PIC.rows.length) return;
+  Pictures.attach(man, PIC.rows, picHas);
+  for (const p of man.pictures || []) { files.set(p.src, () => olFileAt(`${PIC.dir}/${p.id}.jpg`)); files.set(p.square, () => olFileAt(`${PIC.dir}/${p.id}-square.jpg`)); }
+}
+// And the pictures on its pages, kept in Source/pages.
+function pagePreview(man, files) {
+  const blocks = [...(man.library || []), ...(man.steps || []), ...(man.steps || []).flatMap((st) => st.panels || [])].flatMap((x) => x.blocks || []);
+  for (const b of blocks) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "")) files.set(b.src, () => olFileAt(`Source/${b.src}`));
+}
+
 /* ---------- the page ---------- */
 function picSheet(ctx) {
   PIC.ctx = ctx;
@@ -168,7 +181,7 @@ function picSheet(ctx) {
   // 1. Ask an LLM (folded away once there are pictures: it's for asking again)
   const s1 = dvSection(sh, "Ask an LLM", !rows.length, rows.length ? "Ask again to change some" : "It suggests one for each, with why"), b1 = dvEl("div", "rbox editing rdv-llm pic-ask");
   if (rows.length) { const fold = dvEl("details", "pic-fold"); fold.append(dvEl("summary", "", "Ask an LLM again"), b1); s1.append(fold); } else s1.append(b1);
-  const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like Gustave Doré's Bible engravings (1866)";
+  const artist = dvEl("input", "dv-input"); artist.id = "picArtist"; artist.value = PIC.artist; artist.placeholder = "Optional: an artist, like John Tenniel's drawings for Alice (1865)";
   const want = dvEl("textarea"); want.id = "picWant"; want.rows = 2; want.value = PIC.want; want.placeholder = "Optional: anything else, like quiet scenes rather than battles";
   const pre = dvEl("textarea"); pre.id = "picPrompt"; pre.rows = 8; pre.readOnly = true;
   const det = dvEl("details"); det.append(dvEl("summary", "", "See the prompt"), pre);

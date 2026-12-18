@@ -106,7 +106,7 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Read, Stay, Speak, Rest. |
 | `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
 | `end` | | `{title, text}` that Verger shows when every step is done. |
-| `shelf` | | One word for the kind of cartridge (Faith, Training, Family or Stories; see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it under **Name and pace** › Shelf. |
+| `shelf` | | A word or two for the kind of cartridge, like Family, Stories, Training or Faith, or a shelf of your own (see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it under **Name and pace** › Shelf. |
 | `prayers` | | Openings of set texts said the same way each time (a prayer, a pledge, a poem known by heart). A line that starts with one is marked for the narrator. |
 | `levelCheck` | | The line Sacristan asks the narrator to read for the level check. Default: the opening of step 1's longest part. |
 | `bellSeconds` | | How long each bell rings. Default 6. |
@@ -379,7 +379,7 @@ all of it, and it packs the same way every time. Cartridges of scripts, readings
 - **library** is Verger's library (pages and First letters).
 - When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
 
-**The way in.** + New cartridge › Start from: **Recordings you already have**, with its shelf (Family, Stories, Faith, Training, or None).
+**The way in.** + New cartridge › Start from: **Recordings you already have**, with its shelf (one of the starters, one already in use, a new one, or None).
 Then put recordings in `Studio/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
 date and length; ▶ Hear it plays it. **File it…** asks the cartridge, the title and the date (both read from the
 file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the section (empty means its year). A folder
@@ -442,7 +442,7 @@ leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Aro
 and pack) is on the director's view's Help page, and its next step shows as a red Next line in the list. Code: `audio/studio/shape.js` (pure) and `shape-studio.js`;
 tests `shape.test.js` and `whole-studio.test.js`.
 
-Its page has the same outline as every kind: How it's built, Name and pace, Pictures; The path, The shelf, The
+Its page has the same outline as every kind: This cartridge, Name and pace, Pictures; The path, The shelf, The
 library, each with + Add; Recordings; then Bring in from outside (Shape it with an LLM) and Help. The top bar holds
 the one next step: Open the Inbox, **Finish and pack** (each recording once, the same cleanup as a reading), or
 Update the cartridge. Each place says one guide line, and

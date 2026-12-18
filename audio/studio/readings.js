@@ -370,7 +370,7 @@ const Readings = (() => {
     const t = String(title || "").replace(/\s+/g, " ").trim();
     if (!t) throw new Error("Give it a name.");
     const { books, unplaced } = booksFromFiles(files || []);
-    if (!books.length) throw new Error("None of the recordings is named like a chapter yet: “Genesis 1”, “Ruth 3”, or a book of one file like “Jude”.");
+    if (!books.length) throw new Error("None of the recordings is named like a chapter yet: “Emma 1”, “Emma 2”, or a book of one file like “Afterword”.");
     const words = t.split(" ").filter((w) => /[A-Za-z0-9]/.test(w));
     let code = (words.length > 1 ? words.slice(0, 4).map((w) => w.replace(/[^A-Za-z0-9]/g, "")[0] || "").join("") : t.replace(/[^A-Za-z0-9]/g, "").slice(0, 3)).toUpperCase();
     if (code.length < 2) code = (code + "RD").slice(0, 2);
@@ -399,9 +399,10 @@ const Readings = (() => {
   }
   function askPrompt(kind, o) {
     const step = o.step || "day", steps = o.steps || "days";
+    const bk = String(o.recorded || "").split("\n")[0].replace(/\s*[:(\t].*$/, "").replace(/\s+\d.*$/, "").trim() || "Book";
     const head = `I'm making “${o.title}”, a set of readings I've recorded, for a phone player called Verger. It plays them one ${step} at a time, in order, and after each ${step}'s readings it can ask one question to sit with.\n\n` +
       `These are the only recordings there are (book, then chapters):\n${o.recorded}\n\n` +
-      `Write readings the way my plan does: a chapter (“Luke 15”), a run of chapters (“Genesis 1-3”), or verses (“Psalm 119:1-88”). Use only the books and chapters above, spelled as they are there. Put “; ” between two readings.\n\n`;
+      `Write readings the way my plan does: a chapter (“${bk} 3”), a run of chapters (“${bk} 1-3”), or verses (“${bk} 2:1-20”). Use only the books and chapters above, spelled as they are there. Put “; ” between two readings.\n\n`;
     const tail = "\n\nAnswer with only those lines, in one code block, a tab between the columns. No headings, no notes.";
     if (kind === "questions") {
       const days = o.plan.filter((d) => d.day >= o.from && d.day <= o.to);

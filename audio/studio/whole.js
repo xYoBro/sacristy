@@ -13,14 +13,14 @@
          "date": "2026-12-10", "from": "Inbox/First snow.m4a", "filed": "2026-12-14T21:30:00Z" } ],
        "next": { "r": 2, "i": 2, "s": 1, "g": 1, "p": 1 } }
 
-   Older cartridges (a course's scripts.txt, the Bible's plan, a lifting program) keep their own files and screens.
+   Older cartridges (a course's scripts.txt, a readings plan, a lifting program) keep their own files and screens.
    No browser APIs here: it runs in Node too (test/whole.test.js). The page does the files (whole-studio.js). */
 const Whole = (() => {
   const VERSION = 2;
   const pad = (n, w = 4) => String(n).padStart(w, "0");
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const clean = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
-  const SHELVES = ["Faith", "Training", "Family", "Stories"];
+  const SHELVES = ["Family", "Stories", "Training", "Faith"];
   const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
   const plural = (w) => (/(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s");
   const is = (c) => !!(c && c.cartridge === VERSION);
@@ -39,7 +39,7 @@ const Whole = (() => {
     if (!t) throw new Error("Give it a name.");
     return { cartridge: VERSION, id: idFor(t), code: codeFor(t), title: t, start: "recordings",
       narrator: clean(narrator), language: "en", genre: "Spoken Word", kbps: 64,
-      shelf: SHELVES.includes(shelf) ? shelf : "", pace: "free", seek: "anywhere",
+      shelf: clean(shelf), pace: "free", seek: "anywhere",
       brief: { for: "", why: "", way: "" },
       words: { step: "Step", steps: "Steps", group: "Part", groups: "Parts", library: "Library", libraryTitle: "" },
       groups: [], steps: [], library: [],
@@ -129,7 +129,7 @@ const Whole = (() => {
     if (!/^[A-Z0-9]{2,6}$/.test(c.code || "")) errors.push("Its short code should be 2 to 6 capital letters or digits, like HL.");
     if (c.pace && !["free", "daily"].includes(c.pace)) errors.push(`Its pace can be free or daily, not ${c.pace}.`);
     if (c.seek && !["anywhere", "shelf", "nowhere"].includes(c.seek)) errors.push(`Moving through can be anywhere, shelf or nowhere, not ${c.seek}.`);
-    if (c.shelf && !SHELVES.includes(c.shelf)) warnings.push(`The shelf “${c.shelf}” isn't one of ${SHELVES.join(", ")}; it shows under Other.`);
+    if (c.shelf != null && typeof c.shelf !== "string") errors.push("Its shelf should be a name, like Family.");
     const recs = new Map(), files = new Set();
     for (const r of c.recordings || []) {
       if (!/^r-\d+$/.test(r.id || "") || recs.has(r.id)) errors.push(`Two recordings share the id ${r.id || "(none)"}.`);

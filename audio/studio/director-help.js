@@ -7,17 +7,20 @@
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "How it's built, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Bring in from outside and Help. A small red line under a place says what to do next."],
+    ["On the left", "This cartridge, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Bring in from outside and Help. A small red line under a place says what to do next."],
+    ["This cartridge", "The phone as a listener will see it, drawn from what's here now, beside every piece of the cartridge. Press ▶ to hear one, press a title or a date to fix it, press ⋯ for its own page. A place with nothing in it is one quiet line with the way to start it. The next step is under them."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "How it's built, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Bring in from outside and Help. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "This cartridge, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Bring in from outside and Help. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["This cartridge", "The phone as a listener will see it, beside every step by part. Press ▶ to hear a finished step, press a step's name to rename it, press ⋯ to open it. The next step is under them."],
     ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "How it's built, Name and pace and Pictures first. Then the days, by period, and the lists on the shelf's tab. At the foot, Bring in from outside and Help. A dot shows whether each one plays."],
+    ["On the left", "This cartridge, Name and pace and Pictures first. Then the days, by period, and the lists on the shelf's tab. At the foot, Bring in from outside and Help. A dot shows whether each one plays."],
+    ["This cartridge", "The phone as a listener will see it, beside the plan by period and the lists on the shelf. Press ⋯ to open one. The next step is under them."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
 };
@@ -34,8 +37,8 @@ const HP_PLACES = {
     "Start here is the first item of the first section. Move another to the top to change it.",
     "A recording filed from the Inbox lands here, in a section for its year.",
     "Folding needs nothing set. A shelf with more than 12 items in two or more sections folds on the phone: each section is one row with how many it holds, opened with a tap. A shorter shelf shows every item.",
-    "Doors (Optional): a switch at the top of a big shelf between two or more ways in, like Christmases and Every year. Each section stands behind one door, and a shelf with doors always folds. Add them only when one shelf needs two ways in."],
-  library: ["A page can show First letters, a switch for learning a prayer by heart.",
+    "Doors (Optional): a switch at the top of a big shelf between two or more ways in, like Birthdays and Every year. Each section stands behind one door, and a shelf with doors always folds. Add them only when one shelf needs two ways in."],
+  library: ["A page can show First letters, a switch for learning a poem or a passage by heart.",
     "A step on the path can point to a library page."],
   recordings: ["Copied in from the Inbox, and never changed or removed here.",
     "A recording on neither the path nor the shelf isn't packed. Put it on the shelf places it in its year."],
@@ -50,15 +53,16 @@ const HP_FAQ = [
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the shelf?", "The path is heard in order, and can open one a day. The shelf plays any time, in any order, and is never locked. A cartridge can have either or both.", "whole"],
   ["What's the difference between a section, a fold and a door?", "A section is a heading you make that groups items, like 2026 or one campaign. A fold is how the phone shows a long shelf: each section one row with how many it holds, opened with a tap. Verger folds by itself once a shelf has more than 12 items in two or more sections. A door is a switch at the top between two or more ways into the same shelf, like Selections and Every book; you add doors only when one shelf needs two ways in. Sections group, folds keep a long shelf to about one screen, doors choose the way in.", "whole scripts readings"],
+  ["How do I make a new shelf for the phone's Cartridges list?", "Press Edit beside Shelf on this cartridge's page, choose New shelf…, and type its name. It's offered on every other cartridge from then on, and goes away when nothing sits on it. Most cartridges fit Family, Stories, Training or Faith, and a phone reads best with a few shelves.", "whole scripts readings"],
   ["Where do odd or bonus recordings go?", "Into the Inbox, inside Studio in your Sacristy folder. From there, file each into the cartridge it belongs to, or keep it there for later.", "whole"],
   ["Can I delete a recording here?", "No. A filed recording is never changed or removed here. Remove from the shelf only takes it off the shelf; it stays in Recordings.", "whole"],
   ["Why isn't a recording on the phone?", "It's on neither the path nor the shelf, so it isn't packed. Open Recordings, press Put it on the shelf, then Update the cartridge.", "whole"],
   ["Where do the pictures come from?", "From Wikimedia Commons, and only pictures marked public domain (or CC0), free for anyone. Pictures, in the list on the left, gives you a prompt for an LLM: it suggests one picture for each book or part in one artist's style, with a reason for each. Paste its answer back, press Use these, keep or change each one, then press Get the pictures and pack the cartridge again. Each picture's artist, licence and page are kept with it.", "whole scripts readings"],
-  ["What gets a picture?", "Each book of a Bible, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
+  ["What gets a picture?", "Each book of a recorded book, each part of a course (every day in it shows that part's picture), each part and shelf item of a cartridge you made here, each workout of a training program, and the cartridge itself. Whatever has none shows the cartridge's own picture.", "whole scripts readings"],
   ["Can I choose the pictures myself?", "Yes. On Pictures, press Change on any one and paste the address of a picture's page on Commons, or choose a picture from this Mac. By hand, at the bottom, walks through it. An LLM only saves the looking.", "whole scripts readings"],
   ["Does a cartridge need pictures?", "No. Without them the phone looks exactly as before. With them, the picture of what's playing shows in the player's circle and on the phone's lock screen, and a book's or shelf item's picture shows at the top of its page.", "whole scripts readings"],
   ["What do Core and Optional mean?", "Core parts are the ones most cartridges need. Optional ones only some do: leave them empty and nothing shows on the phone.", "whole scripts readings"],
-  ["Why do some cartridges have a different list here?", "Ninety Days, the Bible and The Program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
+  ["Why do some cartridges have a different list here?", "A written course, a book you've already recorded and a training program keep their own files and screens, made before the five places. They read and pack exactly as before. A new cartridge uses the five places.", "whole scripts readings"],
 ];
 
 const hpKind = () => (state.whole ? "whole" : state.readings ? "readings" : "scripts");
@@ -92,6 +96,13 @@ function hpSheet(anchor) {
     const sp = hpFold(sh, "Shaping with an LLM", "hp-shape");
     sp.append(dvEl("p", "", "Shape it with an LLM writes a prompt that holds how Verger works, the cartridge as it is now and each recording's opening words. Paste it into Claude or any LLM, then paste its whole answer back. You see every change before anything is saved."),
       dvEl("p", "", "The answer sets out the whole path and the whole shelf. A step or item that plays the same recordings as before, or has the same title, keeps its place on the phones. What the answer leaves out around a step (an aim, a page, questions) stays as you wrote it, and so does a brief you've already written and any library page it doesn't name."));
+  }
+  // this cartridge, piece by piece: what each one is made of, and where each change is made (from its own page)
+  const ref = olRef();
+  if (ref) for (const [name, rows, why] of [["What each piece is made of", ref.made, "This cartridge"], ["Where each change is made", ref.change, "This cartridge"]]) {
+    if (!rows || !rows.length) continue;
+    const s = dvSection(sh, name, false, why), rr = dvRows(s);
+    for (const [k, v] of rows) { const r = dvEl("div", "r"); r.append(dvEl("div", "k", k), dvEl("div", "v", v)); rr.append(r); }
   }
   const q = hpFold(sh, "Questions", "hp-faq");
   for (const [ask, ans, kinds] of HP_FAQ) {

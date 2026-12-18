@@ -167,10 +167,10 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   }
   const before = text(get("Source/scripts.txt"));
 
-  // open Sacristy: the cartridge opens on its own page, at How it's built
+  // open Sacristy: the cartridge opens on its own page, This cartridge
   $("startBtn").click(); await until(() => S("state.screen") === "director", "director"); await sleep(30);
   ok(!$("newBtn").classList.contains("hidden"), "Home offers + New cartridge");
-  ok(doc.querySelector("#dvSheet h1").textContent === "How it's built" && doc.querySelectorAll("#dvSheet .ol-box").length === 3, "the cartridge's page opens on How it's built: the path, the shelf and the library");
+  ok(!!doc.querySelector("#dvSheet .olp .olp-phone .ph-tabs") && doc.querySelectorAll("#dvSheet .olp-place").length >= 1 && doc.querySelectorAll("#dvSheet .olp-er").length >= 1, "the cartridge's page opens on This cartridge: the phone beside the path, and the empty shelf as a quiet line");
   ok(doc.querySelector("#director .trail b").textContent === "A Short Pause" && doc.querySelectorAll("#dvRail .srow:not(.plain)").length === 3, "the cartridge's page is named by the cartridge, and lists every day of it, by week");
   const dots = [...doc.querySelectorAll("#dvRail .srow:not(.plain) .dot")].map((x) => x.className.replace("dot", "").replace("d-", "").trim());
   ok(dots[1] === "fin" && dots[2] === "rec" && dots[0] === "", "each day shows where it stands: finished, recorded, not recorded (" + dots.join(",") + ")");
@@ -328,7 +328,7 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   // bring in a scripts.txt edited elsewhere: a look first, then saved, recordings following their words
   click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in from outside")); await sleep(20);
   const railRows = [...doc.querySelectorAll("#dvRail .srow")].map((r) => r.textContent);
-  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in from outside" && railRows.slice(0, 3).join("|") === "How it's built|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Bring in from outside|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Bring in from outside", "the rail runs in the same order as every cartridge: How it's built, Name and pace, Pictures, the path, then Bring in from outside and Help: " + railRows.join(", "));
+  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in from outside" && railRows.slice(0, 3).join("|") === "This cartridge|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Bring in from outside|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Bring in from outside", "the rail runs in the same order as every cartridge: This cartridge, Name and pace, Pictures, the path, then Bring in from outside and Help: " + railRows.join(", "));
   ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 2 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet .dv-slot button", /Choose library\.json/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for each file by name, the library too now there is one, and waits for one before it looks");
   S(`dv.cartSheet = true; dv.bringSheet = false; dvRender()`); await sleep(20);
   ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside Name and pace");

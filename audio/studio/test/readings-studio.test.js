@@ -130,7 +130,7 @@ async function rememberedSacristy() {
   ok(picked === 0 && btns.join("|") === "Bible readings|Daily course", "Open something else lists the folder's cartridges without asking for the folder: " + btns.join(", "));
   $2("cartPick").querySelector(".hm-card button").click();
   await until(() => d2.window.eval("state.screen") === "director" && $2("dvState").querySelector("button"), "Bible opened");
-  ok($2("dvSheet").querySelector("h1").textContent === "How it's built" && /Finish and pack|Update the cartridge/.test($2("dvState").textContent), "picking the Bible opens its own page, how it's built, with its next step on top: " + $2("dvState").textContent);
+  ok(!!$2("dvSheet").querySelector(".olp-grid") && /Finish and pack|Update the cartridge/.test($2("dvState").textContent), "picking the Bible opens its own page, this cartridge, with its next step on top: " + $2("dvState").textContent);
   d2.window.close();
 }
 
@@ -222,7 +222,7 @@ async function rememberedSacristy() {
     const plan = () => new TextDecoder().decode(walk(library)["Sources/Bible readings/Source/plan.tsv"].data);
     const pathGrp = () => [...rail().querySelectorAll(".grp")].find((g) => /^The path/.test(g.textContent));
     $("rdDirector").click(); await sleep(40);
-    ok(S("state.screen") === "director" && sheet().querySelector("h1").textContent === "How it's built" && /The pathin order, one a day/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /The shelfany time, on the Books tab/.test(rail().textContent), "the Bible's page opens on how it's built, the days by period, then the shelf's lists: " + rail().textContent.slice(0, 120));
+    ok(S("state.screen") === "director" && !!sheet().querySelector(".olp-grid") && /The pathin order, one a day/.test(rail().textContent) && /Early World/.test(rail().textContent) && /Patriarchs/.test(rail().textContent) && /Stories/.test(rail().textContent) && /The shelfany time, on the Books tab/.test(rail().textContent), "the Bible's page opens on this cartridge, the days by period, then the shelf's lists: " + rail().textContent.slice(0, 120));
     ok(/^✓/.test($("dvState").textContent), "it knows the cartridge is up to date: " + $("dvState").textContent);
     srow(/Early World/).click(); await sleep(20);
     ok(/Day 1/.test(sheet().textContent) && /Plays Genesis 1, Psalm 1:1-3/.test(sheet().textContent) && /What did God make first\?/.test(sheet().textContent), "a period shows each day: its readings, what it plays, its question");

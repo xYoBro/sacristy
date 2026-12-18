@@ -9,7 +9,7 @@
      PACE free                              free or daily
      MOVING anywhere                        anywhere, shelf or nowhere
      WORDS Evening | Evenings | Week | Recordings | Library
-     END That's Advent. | Every evening is still here.
+     END That's the whole course. | Every evening is still here.
 
      PART Week 1                            the steps after it are in it
      STEP The first candle | r-0001 r-0002  plays these in a row; "| Done" plays nothing
@@ -89,7 +89,7 @@ const Shape = (() => {
       "- The path: steps in order, in parts if it helps (weeks, stages, campaigns). Pace free opens every step and shows the next; pace daily opens each the morning after the one before. A step plays one or more recordings in a row, or plays nothing and has a Done button.\n" +
       "- Around a step (all optional): an aim (one or two sentences on what it's for), words to read on it, pages (a reading, or a walk-through in moves like Read, Stay, Rest), questions afterwards, a line to sit with until tomorrow on a daily path, and links to library pages.\n" +
       "- The shelf: sections of items that play any time, never locked. The first item of the first section is shown as Start here, so put the best way in first. A big shelf can stand behind two or more doors (say, chosen ones and everything). On the phone a long shelf (more than 12 items in two or more sections) folds to one row per section, so give each section a clear heading.\n" +
-      "- The library: pages to come back to, like a prayer, the rules of a game or a how-to.\n" +
+      "- The library: pages to come back to, like a poem, the rules of a game or a how-to.\n" +
       "- A cartridge can be a shelf alone, a path alone, or a path with a shelf beside it. Every recording should be on one or the other, or both.\n\n";
     s += "Patterns (start from the nearest and change only what the recordings ask for)\n" +
       "- Archive: a shelf alone, in sections by year or occasion, each item a date and a title. Family recordings, game nights.\n" +
@@ -105,7 +105,7 @@ const Shape = (() => {
       s += r.words ? `  Its opening words (names may be spelled wrong): ${clean(r.words)}\n` : "  No words written down: go by its title and date.\n";
     }
     s += "\nHow to answer\nAnswer with only these lines, in plain text, nothing else. Your answer sets out the whole path and the whole shelf, so include every step and item that should stay. Name recordings by their ids, exactly as above.\n\n" +
-      "CARTRIDGE <its name>\nSHELF <Faith, Training, Family or Stories>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
+      "CARTRIDGE <its name>\nSHELF <the shelf it sits on: keep the one above, or a word or two like Family, Stories or Training>\nBRIEF <who it's for> | <why they'd open it> | <the way through> (keep the brief above if it's written; fill in any ?)\n" +
       "PACE <free or daily>\nMOVING <anywhere, shelf or nowhere> (whether the listener can skip around in a recording: anywhere, only on the shelf, or nowhere)\n" +
       "WORDS <one step> | <several steps> | <one part> | <the shelf's tab> | <the library's tab> (like Session | Sessions | Campaign | Recordings | Library)\n" +
       "END <a line for when every step is done> | <a line under it> (only with a path)\n\n" +
@@ -114,9 +114,9 @@ const Shape = (() => {
       "MOVE <name> | <one line> (a guided move through that page; repeat)\nASK <a question afterwards> (repeat)\nCARRY <the line to sit with until tomorrow> (pace daily only)\nLINK <a library page's title>\n\n" +
       "The shelf (leave it out for a path alone):\nDOOR <title> | <one item> | <several items> (only for two or more ways in)\nSECTION <heading> | <its door's title, if there are doors>\n" +
       "ITEM <title> | <recording ids> | <date like 2026-12-10, 2026-12, 2026 or none> | <a short note, or leave this out>\nSTART HERE <an item's title>\n\n" +
-      "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a prayer to learn by heart)\n\n" +
+      "The library (optional; pages you don't name stay as they are):\nLIBRARY <page title>\nTEXT <a line> (repeat)\nFIRST LETTERS (only for a text to learn by heart)\n\n" +
       "To correct a recording's own title (optional):\nNAME <recording id> | <title>\n\n" +
-      "In READ and TEXT lines, start a line with - for a list, > for a prayer, ? for a question, ## for a heading.\n" +
+      "In READ and TEXT lines, start a line with - for a list, > for a text set apart (a poem, a pledge, lines to learn by heart), ? for a question, ## for a heading.\n" +
       "Titles: plain and short, the way you'd say it, with no dates in them (dates are kept apart). Write for the listeners in the brief.\n";
     return s;
   }
@@ -198,9 +198,9 @@ const Shape = (() => {
     const T = A.top;
     if (T.CARTRIDGE != null) { const t = clean(T.CARTRIDGE); if (t && t !== c.title) { n.title = t; changes.push(`Name: ${c.title} → ${t}.`); } }
     if (T.SHELF != null) {
-      const sh = Wh.SHELVES.find((x) => key(x) === key(T.SHELF)) || (/^none$/i.test(T.SHELF) ? "" : null);
-      if (sh == null) warnings.push(`“${T.SHELF}” isn't one of the shelves (${Wh.SHELVES.join(", ")}), so the shelf stays ${c.shelf || "none"}.`);
-      else if (sh !== (c.shelf || "")) { n.shelf = sh; changes.push(`Shelf: ${sh || "none"}.`); }
+      const t = clean(T.SHELF), had = [c.shelf, ...Wh.SHELVES].filter(Boolean);
+      const sh = /^none$/i.test(t) ? "" : had.find((x) => key(x).replace(/\s/g, "") === key(t).replace(/\s/g, "")) || t;
+      if (sh !== (c.shelf || "")) { n.shelf = sh; changes.push(`Shelf: ${sh || "none"}${sh && !had.includes(sh) ? " (a new shelf)" : ""}.`); }
     }
     if (T.BRIEF != null) {
       const [f, y, ...w] = bars(T.BRIEF), got = { for: f, why: y, way: w.join(" | ") }, b = Object.assign({ for: "", why: "", way: "" }, c.brief), filled = [];

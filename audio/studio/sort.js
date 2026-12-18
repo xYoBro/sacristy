@@ -34,7 +34,7 @@ const Sort = (() => {
     m = /^(\d+(?:\.\d+)?)\s*s?$/.exec(t); if (m) return +m[1];
     return null;
   }
-  const SHELVES = ["Faith", "Training", "Family", "Stories"];
+  const SHELVES = ["Family", "Stories", "Training", "Faith"];
   const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 
   /* ---------- the words an LLM gets ---------- */
@@ -82,13 +82,13 @@ const Sort = (() => {
     return s;
   }
   const HOW_CART = "For each cartridge you file into that is new, or one of mine above with no brief yet, one block:\n" +
-    "CARTRIDGE <its title>\nSHELF <Faith, Training, Family or Stories> (new ones only)\nBRIEF <who it's for> | <why they'd open it> | <the way through>\n";
+    "CARTRIDGE <its title>\nSHELF <a shelf one of the cartridges above sits on, or Family, Stories, Training or Faith> (new ones only)\nBRIEF <who it's for> | <why they'd open it> | <the way through>\n";
   const HOW_NAMES = "Sections: on a shelf by year, the year it was recorded; otherwise a short heading, like a campaign or an occasion. " +
     "Titles: plain and short, the way you'd say it, with no date in them (the date is kept apart). " +
     "Name new cartridges for what they hold, like Home life or Game nights.\n";
   function prompt({ recs, carts }) {
     let s = "I'm filing new recordings into cartridges for a phone player called Verger. A cartridge is one thing a listener opens: " +
-      "a course, a book, the Bible, or a shelf of family recordings. Please say where each recording below goes, and give each a title.\n\n";
+      "a course, a book read aloud, or a shelf of family recordings. Please say where each recording below goes, and give each a title.\n\n";
     s += rule() + "A recording that holds several different things (a game, then a story at dinner, then a talk) is split by time, each part placed on its own; " +
       "a stretch that's worth nobody's time can be left out.\n\n";
     s += cartLines(carts) + "\nThe recordings\n";
@@ -156,8 +156,9 @@ const Sort = (() => {
         if (!had && br) briefs.push({ title: c.title, brief });
         continue;
       }
-      let shelf = clean(get("SHELF")); const sh = SHELVES.find((x) => x.toLowerCase() === shelf.toLowerCase());
-      made.set(k, { title: clean(b.name), shelf: sh || "Family", brief, guessedShelf: !sh });
+      const shelf = clean(get("SHELF")), known = [...SHELVES, ...carts.map((c) => clean(c.shelf)).filter(Boolean)];
+      const sh = /^none$/i.test(shelf) ? "" : known.find((x) => x.toLowerCase().replace(/\s/g, "") === shelf.toLowerCase().replace(/\s/g, "")) || shelf;
+      made.set(k, { title: clean(b.name), shelf: shelf ? sh : "Family", brief, guessedShelf: !shelf });
     }
     // where a place points: one of mine, a new one in this answer, or nowhere it can go
     const where = (p, date) => {
