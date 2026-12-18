@@ -220,10 +220,10 @@ screen and phone tests need Chrome and run on their own (`verger/test/look.test.
 ## How the pages are set
 
 The front page and Sacristan share one way of setting things, taken from how the best tabletop rulebooks and
-liturgical books teach a system without a teacher in the room:
+old hand-lettered books teach a system without a teacher in the room:
 
 - **Red is what you do; black is what it means.** Buttons, steps, what to press, and reading notes are red, as rubrics
-  are in a missal. Everything else is black. Red means nothing else (warnings and progress use other colors).
+  were in old manuscripts. Everything else is black. Red means nothing else (warnings and progress use other colors).
 - **Core first, reference folded.** What everyone needs, in order, is open; the rest is behind a fold marked
   Optional, and can be skipped.
 - **Find it by what you want to do.** Procedures start from the situation ("When you want to record"), not from the

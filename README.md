@@ -17,8 +17,8 @@
 
 <br>
 
-Some things are meant to be gone through slowly: a course in prayer, a book read aloud at bedtime, a year of
-Scripture, the family's own recordings, a training program. Sacristy is for the person who makes one of these for
+Some things are meant to be gone through slowly: a course, a book read aloud at bedtime, an audiobook in
+chapters, a year of daily readings, the family's own recordings, a training program. Sacristy is for the person who makes one of these for
 the people they love, in their own voice, and wants it heard well, one step at a time, long after it was made.
 
 It is two small apps and one kind of file.

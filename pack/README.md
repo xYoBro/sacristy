@@ -2,7 +2,7 @@
 
 Verger is the phone player (a separate, open-source project, the `verger/` submodule). It carries no
 material of its own. A cartridge goes onto each phone as one zip, `<title>.verger.zip`. Sacristan's Finish writes it;
-this packs a cartridge of scripts from the command line, as a backup: its steps, library and Bible text, and its
+this packs a cartridge of scripts from the command line, as a backup: its steps, library and verse-numbered text, and its
 finished MP3s. Sacristan packs every other kind, and a cartridge's pages, pictures and Made by hand record.
 
     python3 pack/build.py --cartridge PATH/cartridge.json                       # text only
@@ -16,6 +16,6 @@ added one at a time; a file is filed under the step whose id is in its name, e.g
 Loading a newer packed cartridge keeps each phone's place and its added recordings.
 
 - `build.py` reads the cartridge: its `scripts.txt` (steps, aims, readings, questions), its library
-  (an optional tab of reference pages), and its Bible text, if it names one, for each reading passage.
+  (an optional tab of reference pages), and its verse-numbered text, if it names one, for each reading passage.
   With `--qc DIR` each step also gets its recording's length, dates and timeline.
 - The packed-cartridge format is documented in Verger's `FORMAT.md`.

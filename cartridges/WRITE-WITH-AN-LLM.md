@@ -14,7 +14,7 @@ Then save its two files into a new cartridge folder (`cartridge.json`, and `scri
 (Sacristan runs the same check when it opens the folder, and lists anything that must be fixed.)
 
 Read every script aloud before recording. The model drafts; you decide what goes on the cartridge.
-For anything it quotes (Scripture, saints, poems), check the words against the source.
+For anything it quotes (a sacred text, a poem, a speech), check the words against the source.
 
 ---
 
@@ -51,7 +51,7 @@ FILE 1: cartridge.json
   "intro": "Before Day 1",
   "afterPanel": "Afterwards",
   "end": { "title": "<a short closing line>", "text": "<one sentence>" },
-  "prayers": [ "<the opening words of any set prayer the scripts say, like Our Father>" ],
+  "prayers": [ "<the opening words of any set text the scripts say the same way each time, like a prayer or a pledge>" ],
   "bellSeconds": 6,
   "kbps": 64
 }
@@ -64,7 +64,7 @@ One block per step, in order. An optional introduction comes first as step 0.
 @aim <one sentence: what this step is for>
 @reflect <question>|<question>
 @sources <what this step quotes, with the translation>
-@lectio <a reading to show beside the step, like Genesis 1–2 or Matthew 5:3–12; only if I give you a Bible file>
+@lectio <a reading to show beside the step, like Gita 2:47 or Mark 4:35–40; only if I give you a verse-numbered text file>
 @guide <the title of a reference page to link, or several split by |; only if I give you a library>
 * bell
 <spoken lines>
@@ -102,7 +102,7 @@ Rules for the writing (this is read aloud, by one person, alone in a room):
 - Repeat the same opening and closing shape every step, so the listener knows the way. Let each
   step add one new thing.
 - Never claim what the listener feels. Never promise results.
-- If a step needs a reference page (a prayer, a how-to), say so in a note to me at the end.
+- If a step needs a reference page (a set text, a how-to), say so in a note to me at the end.
 
 Give me cartridge.json, then scripts.txt, each in its own code block, then a short list of anything
 you were unsure of or that I should check (quotes, facts, pronunciations).

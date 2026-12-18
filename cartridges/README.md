@@ -47,10 +47,10 @@ Nothing else changes per cartridge: the code reads everything below.
     ├── cartridge.json    what the cartridge is and what it calls things
     ├── Source/
     │   ├── scripts.txt   every step's script
-    │   ├── library.json  optional: reference pages (prayers, how-tos), in Verger's library format
+    │   ├── library.json  optional: reference pages (set texts, how-tos), in Verger's library format
     │   ├── pages/        optional: a step's own pages and their pictures, written in Sacristan or by hand, for @page
     │   ├── Older versions/  earlier scripts.txt, kept by the director's view at every change
-    │   ├── <bible>.tsv   optional: Scripture text, for a reading panel per step
+    │   ├── <bible>.tsv   optional: a verse-numbered text, for a reading panel per step
     │   └── pictures.tsv, Pictures/  optional: the cartridge's pictures (see Pictures)
     ├── takes/            Sacristan's raw recordings: the kept take per part, as FLAC, once a step is finished
     ├── Made by hand/     the signed record of how each recording was made, packed into the cartridge
@@ -100,14 +100,14 @@ Paths in `cartridge.json` are relative to the folder (`"scripts": "Source/script
 | `seek` | | Whether a listener can drag around Verger's circle to go back and forward, and skip ahead. `nowhere`: heard straight through (going back 15 seconds still works). `anywhere`: free to move. `shelf`: only on a reading cartridge's Books tab, while each day is heard through. Default: heard straight through for a daily pace, free for any pace, and `shelf` for a reading cartridge. Set it under **Name and pace** › Moving through. |
 | `scripts` | required | The scripts file. |
 | `library` | | The file of reference pages (`"Source/library.json"`), a Verger `library` array. A step's `@guide` links to one by id or title. |
-| `bible` | | The Scripture file (`"Source/<bible>.tsv"`), tab-separated, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. |
+| `bible` | | A verse-numbered text, such as a scripture or a classic (`"Source/<bible>.tsv"`), tab-separated, one verse a line: `book, abbreviation, book number, chapter, verse, text`. With it, each step's `@lectio` becomes a reading panel. The key keeps its first name; any text in this shape works. |
 | `words` | | What things are called: `step`, `steps`, `group`, `groups`, `library`, `libraryTitle`. Defaults: Step, Steps, Section, Sections, Library. Sacristan and Verger use these words everywhere they'd say "day" or "stage". The `step` word is also how headings are read (`=== DAY 7` is step 7 when `step` is `Day`). |
 | `intro` | | The label for a step 0 (an introduction before step 1). |
-| `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Lectio's Read, Stay, Speak, Rest. |
+| `readingPanel` | | `{title, moves, end}`: the reading panel's name and its guided steps, like Read, Stay, Speak, Rest. |
 | `afterPanel` | | The name of the questions panel. Default `Afterwards`. |
 | `end` | | `{title, text}` that Verger shows when every step is done. |
 | `shelf` | | One word for the kind of cartridge (Faith, Training, Family or Stories; see Verger's FORMAT.md, "Shelf names"). A phone holding cartridges on two or more shelves groups them by it; set it under **Name and pace** › Shelf. |
-| `prayers` | | Openings of set prayers (`"Our Father"`). A line that starts with one is marked as a prayer for the narrator. |
+| `prayers` | | Openings of set texts said the same way each time (a prayer, a pledge, a poem known by heart). A line that starts with one is marked for the narrator. |
 | `levelCheck` | | The line Sacristan asks the narrator to read for the level check. Default: the opening of step 1's longest part. |
 | `bellSeconds` | | How long each bell rings. Default 6. |
 | `kbps` | | MP3 bit rate. Default 64 (mono speech). |
@@ -141,7 +141,7 @@ Plain text, one step after another. Blank lines don't matter.
 |---|---|
 | `@aim` | One sentence: what the step is for. Shown in Verger and written into the MP3. Required. |
 | `@reflect` | Questions for afterwards, separated by `\|`. |
-| `@lectio` | A Scripture reference (`Mark 4:35-40`), when the cartridge has a `bible`. |
+| `@lectio` | A passage in the cartridge's verse-numbered text (`Gita 2:47`, `Mark 4:35-40`), when it has a `bible`. |
 | `@sources` | What the script quotes, for the record. Not shown. |
 | `@guide` | A library page to link from the step, by id or title. Several: `@guide Rosary\|Confession`. |
 | `@carry` | A line to carry into the day, if you want it kept apart from the script. |
@@ -182,18 +182,18 @@ Verger ignores what it doesn't use yet, so a player can grow into them.
 
 ## Readings: recordings made before Sacristan
 
-Some cartridges are recordings that already exist, read along a plan, such as a Bible read along a
-yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` has a `readings` section in place of
+Some cartridges are recordings that already exist, read along a plan, such as a long book, a set of
+classics or a scripture read over a year. There is no mic and no takes. `cartridge.json` has a `readings` section in place of
 `scripts`, and Sacristan opens it on one screen with one button, **Finish and pack**.
 
-    Studio/Sources/A Bible plan/
+    Studio/Sources/A year of classics/
     ├── cartridge.json    with "readings": where the recordings and the three lists are
     ├── Source/
     │   ├── books.tsv     the books in order: name, how the files name it, how the plan names it, section, chapters
-    │   ├── plan.tsv      one line a day: day, period, readings ("Genesis 1-2; Psalm 19"), a question for afterwards
+    │   ├── plan.tsv      one line a day: day, period, readings ("Moby-Dick 1-2; Walden 1"), a question for afterwards
     │   ├── splits.tsv    chapters the plan reads over two days: verse count, and optionally where to cut (m:ss)
     │   └── lists.tsv     optional: the lists that open the shelf, one entry a line: list, title, readings
-    ├── Chapters/         the recordings, one file per chapter, in any folders ("Genesis 1.m4a", "Proverbs 1_1-7.m4a")
+    ├── Chapters/         the recordings, one file per chapter, in any folders ("Moby-Dick 1.m4a", "Walden 2_1-7.m4a")
     ├── Finished/         finished.json (what's done) and Quality report.html
     └── <title> - MP3s/   every chapter as a plain MP3, by book, and a playlist a day in The Year/
 
@@ -203,16 +203,16 @@ yearly plan (`bible/` is one). There is no mic and no takes. `cartridge.json` ha
   "books": "Source/books.tsv", "plan": "Source/plan.tsv", "splits": "Source/splits.tsv",
   "lists": "Source/lists.tsv",
   "shelfWord": "Books", "shelfTitle": "Every book, any time",
-  "translation": "World English Bible", "recorded": "2024",
+  "translation": "Penguin Classics", "recorded": "2024",
   "moves": [["Recall", "Which word or line stays with you?"], ["Ponder", "Turn the question over."], ["Rest", "Sit quietly for a moment."]]
 }
 ```
 
 **Starting one.** Home › **+ New cartridge** › Start from: **A book you've already recorded**. Name it, choose the folder of
-recordings, say how many chapters a day. Sacristan reads the books and chapters from the file names: "Genesis 1" is
-chapter 1 of Genesis, "Jude" a book of one file, "Proverbs 1_1-7" verses 1 to 7 of a chapter recorded in parts,
-"Sirach 0_ The Prologue" a prologue. Books go in the order their files sort, so number the folders ("01 Genesis",
-"02 Exodus"); a numbered folder above the books names a shelf section ("02 The Wisdom Books"). A file named any other
+recordings, say how many chapters a day. Sacristan reads the books and chapters from the file names: "Moby-Dick 1" is
+chapter 1 of Moby-Dick, "Bartleby" a book of one file, "Walden 2_1-7" verses (or paragraphs) 1 to 7 of a chapter
+recorded in parts, "Moby-Dick 0_ Etymology" a prologue. Books go in the order their files sort, so number the folders
+("01 Moby-Dick", "02 Walden"); a numbered folder above the books names a shelf section ("02 American Classics"). A file named any other
 way is listed and left out; rename it and choose the folder again. The recordings are copied into `Chapters/` (the
 folder chosen is never changed), with `Source/books.tsv` and a first `Source/plan.tsv` in book order, each book its own
 period. Then change the days in the Director's view and Finish and pack.
@@ -222,7 +222,7 @@ for a long reading: taps and handling trimmed, room tone evened, quiet strays in
 under -3 dB), writes each as a plain MP3 in `Studio/Sources/<cartridge>/<title> - MP3s/<NN Book>/`, adds a playlist a
 day in `The Year/`, then packs `<title>.verger.zip` with two doors: the days, one a day in the plan's order (each
 day plays its readings in a row, then a short guided panel with that day's question; its steps are the cartridge's
-`readings.moves`, e.g. Recall / Ponder / Pray / Rest), and
+`readings.moves`, e.g. Recall / Ponder / Rest), and
 the **Books** shelf, where any book plays any time and keeps its own place.
 
 **The days** are made in the same **Director's view**. On the left, the days by period; click one to see each
@@ -240,9 +240,9 @@ The prompt names every recording there is and the one shape to answer in. **Copy
 any LLM, and paste its whole answer back. Every line is checked against the recordings as it's pasted; **Use it**
 saves only an answer that plays, and keeps the earlier file in Source › Older versions.
 
-**Lists** (optional). The shelf can open with lists before the books, like Wisdom, Parables or Stories. Make them in
+**Lists** (optional). The shelf can open with lists before the books, like Favourites, Sea stories or Short reads. Make them in
 Sacristan: on the cartridge's page press **+ New list** under The shelf, and add entries, each a title and its
-readings as the plan writes them ("Luke 15", "Psalm 23; Psalm 103"). Each entry is checked against the recordings as
+readings as the plan writes them ("Moby-Dick 135", "Walden 2; Walden 18"). Each entry is checked against the recordings as
 it's typed: what it plays, what isn't recorded yet, or why it can't be read. They're kept in `Source/lists.tsv` (list,
 title, readings, a tab between), the earlier file in Source › Older versions. An entry plays the very same tracks as
 its books and days, so a chapter heard anywhere is ticked everywhere; a divided chapter plays the pieces it covers.
@@ -250,7 +250,7 @@ Until a listener has played anything from the shelf, Verger opens it on **Start 
 first list, so put the best way in at the top.
 
 **Pictures** (optional). A reading cartridge can carry one picture for each book and one for itself, all by one artist
-so they look like one set. Press **Pictures**, near the top of the list on the left: write the artist (for the Bible, Gustave Doré's
+so they look like one set. Press **Pictures**, near the top of the list on the left: write the artist (say, Gustave Doré's
 engravings) and **Copy the prompt** for an LLM, which suggests one public-domain picture from Wikimedia Commons for each
 book, with a reason. Paste its whole answer back and press **Use these**; each book shows as a card to keep or
 **Change** (paste another Commons page, or choose a picture from this Mac). **By hand**, at the bottom, walks through it
@@ -433,9 +433,9 @@ this shape, the same lines it uses to show the cartridge now:
     AIM / READ / ASK / CARRY / LINK <library page>     around the step
     PAGE Before you listen | 2 moves  TEXT ...  MOVE Read | Once, slowly.
     SECTION Bug Hunt                  ITEM Arrival | r-0001 | 2026-11-02 | a note        START HERE Arrival
-    LIBRARY How to play  TEXT ...     NAME r-0004 | Christmas Eve stories              END Title | Words
+    LIBRARY How to play  TEXT ...     NAME r-0004 | Summer stories                     END Title | Words
     DOOR Selections | reading | readings                 two or more ways into a big shelf
-    FIRST LETTERS                                      on a LIBRARY page: a prayer said by heart
+    FIRST LETTERS                                      on a LIBRARY page: a text said by heart   
 
 Steps and items keep their ids when their recordings (or else their titles) match; a path or shelf the answer
 leaves out is taken off, with a warning. The maker's checklist (Brief, Path, Around each step, Shelf, Check, Finish
