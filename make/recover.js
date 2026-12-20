@@ -5,6 +5,7 @@ async function inspectArchive(input){
  const entries=await readZip(file),entry=entries['verger.json']
  if(!entry||entry.size>12e6)throw Error()
  const m=JSON.parse(await (await entryBlob(file,'verger.json',entry)).text())
+ if(m.verger===1&&!m.deskLayout&&typeof m.id==='string'&&typeof m.title==='string'){input.value='';return showClassic(m,file,entries)}
  if(m.verger!==1||m.deskLayout?.version!==1||!m.steps.length||m.steps.length!==m.tracks.length||m.steps.some(s=>s.tracks.length!==1))throw Error()
  for(const a of [...m.tracks,...m.pictures])if(!entries[a.src]?.size||entries[a.src].size>500e6)throw Error()
  candidate={file,entries,m}

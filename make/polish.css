@@ -24,3 +24,5 @@ body .edit .chapterBar .flex .tool{color:#faf6ed}
 body .theatre .strip button.on,body .item.chapter.on{background:#55423b;color:#fff4dc}
 body .booth .sheet{border-color:#514e47}body .workspace .librarynav button{border-color:transparent}
 }
+/* A cartridge made in Classic Studio, opened to look through (classic.js): Desk's folds and rows. */
+.home.classic>h2{margin:52px 0 12px}.home.classic>h3{font:20px var(--book);color:var(--muted);margin:28px 0 4px}.classic details{border-top:1px solid var(--rule)}.classic details:last-of-type{border-bottom:1px solid var(--rule)}.classic summary{display:flex;align-items:baseline;gap:12px;padding:13px 4px;list-style:none;min-height:48px}.classic summary::-webkit-details-marker{display:none}.classic summary .group{margin:0}.classic summary:after{content:"›";margin-left:auto;font-size:21px;color:var(--muted);align-self:center}.classic details[open]>summary:after{transform:rotate(90deg)}.classic details .row{padding-left:18px}.classic details .row:last-child{border-bottom:0}.classic>.row:last-of-type{border-bottom:1px solid var(--rule)}.classic>p.muted{margin-top:34px}

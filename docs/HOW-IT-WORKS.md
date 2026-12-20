@@ -26,6 +26,14 @@ Stories, Training, Faith or one of your own); it shows as **On the shelf** at th
 **collection** is the recordings a listener can play any time, on their own tab. **Words it uses** (what a step and a
 group are called) can be changed after a cartridge is made, under Name and pace: headings change, ids don't.
 
+**Desk and Classic Studio's cartridges.** Desk (`make/`) opens cartridges made in Classic Studio to look through and
+play, and writes nothing to them (`make/classic.js`). Open existing… › Made in Classic Studio takes the Sacristy
+folder: Desk finds Studio and Cartridges by what they hold, as Classic Studio does, lists every cartridge in
+`Studio/Sources` joined to its `.verger.zip` by id, and shows the newest copy's days, shelf and pages. A Classic
+`.verger.zip` chosen under Recover a Desk ZIP opens the same way. Changing them in Desk comes kind by kind; until then
+the page links to Classic Studio. Checks: `tools/classic.test.js` (in `tools/test.sh`) and `tools/desk-classic.cjs`
+(in `tools/desk-journeys.js`, which needs Chrome).
+
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
 Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check

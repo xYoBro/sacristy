@@ -77,7 +77,7 @@ function emptyDesk(){
  return '<div class="home desk"><section class=resume><div>'+tag('Sacristan')+'<h1>'+(list.length?'Your work':'Begin a recording.')+'</h1>'+bar(btn('New work','create()','primary'),btn('Open existing…','openWork()'),btn('Inbox','inbox()','bare'))+'</div><img src="../coast.svg" alt=""></section>'+list.map(r=>row(r.title,r.dir.name,'reopen('+recent.indexOf(r)+')')).join('')+'<p><a href="../sacristan/">Classic Studio · Inbox, earlier sources, ZIP recovery and workouts</a></p></div>'
 }
 function openWork(){
- pop('Open existing work',row('Open Desk folder','Choose the folder containing Sacristan.json','openFolder()')+row('Recover a Desk ZIP','Create a separate project from a listening copy', "document.getElementById('openZip').click()")+'<input hidden type=file accept=".zip" id=openZip onchange="inspectArchive(this)">'+recent.map((r,i)=>row(r.title,r.dir.name,'reopen('+i+')')).join('')+'<p><a href="../sacristan/">Open a classic Studio folder or recover a finished book ZIP →</a></p><p class=muted>Classic projects open in their original editor. Desk folders are separate.</p>')
+ pop('Open existing work',row('Open Desk folder','Choose the folder containing Sacristan.json','openFolder()')+row('Recover a Desk ZIP','Create a separate project from a listening copy', "document.getElementById('openZip').click()")+row('Made in Classic Studio','Choose your Sacristy folder','openFolder()')+'<input hidden type=file accept=".zip" id=openZip onchange="inspectArchive(this)">'+recent.map((r,i)=>row(r.title,r.dir.name,'reopen('+i+')')).join('')+'<p><a href="../sacristan/">Open a classic Studio folder or recover a finished book ZIP →</a></p><p class=muted>Classic projects open in their original editor. Desk folders are separate.</p>')
 }
 async function reopen(i){
  const d=recent[i].dir
@@ -88,7 +88,7 @@ async function openFolder(d){
  d=d||await showDirectoryPicker({mode:'readwrite'})
  for(let w of works)if(await d.isSameEntry(folders.get(w)))return enter(works.indexOf(w))
  let raw
- try{raw=await (await readFile(d,'Sacristan.json')).text()}catch{throw Error('Select the project folder itself. For a Studio folder or finished ZIP, use Classic Studio.')}
+ try{raw=await (await readFile(d,'Sacristan.json')).text()}catch{return await openClassicPlace(d)}
  const w=JSON.parse(raw)
  validateSource(w)
  if(works.some(a=>a.uid===w.uid))throw Error('Another copy of this project is already open. Reload before switching copies.')

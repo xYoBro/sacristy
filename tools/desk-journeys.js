@@ -16,7 +16,7 @@ const server = http.createServer((req, res) => {
 server.listen(0, "127.0.0.1", async () => {
   const cwd = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "desk-tests-"));
   try {
-    for (const name of ["desk-browser", "desk-script", "desk-long", "desk-tabs", "desk-creation", "desk-safety", "desk-review"]) {
+    for (const name of ["desk-browser", "desk-script", "desk-long", "desk-tabs", "desk-creation", "desk-safety", "desk-review", "desk-classic"]) {
       const {stdout} = await run(process.execPath,[path.join(__dirname,name+".cjs")],{cwd,timeout:115000,env:{...process.env,DESK_BASE:"http://127.0.0.1:"+server.address().port+"/"}});
       process.stdout.write(stdout);
     }
