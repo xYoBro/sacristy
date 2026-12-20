@@ -1,7 +1,8 @@
 # How Sacristy works inside
 
-The reference for anyone changing or keeping up the code. To use the apps, start with the guide,
-**https://xyobro.github.io/sacristy/** (`index.html` here), which is written by hand first and kept current.
+The reference for anyone changing or keeping up the code. To use the apps, start with the front page,
+**https://xyobro.github.io/sacristy/** (`index.html` here), and the Classic Studio guide (`reference.html`). Both are
+written by hand and kept current.
 What the suite is for, and the rules that keep it that way: [VISION.md](https://github.com/xYoBro/verger/blob/main/VISION.md).
 The short tour is the [README](../README.md).
 
@@ -25,6 +26,23 @@ Two words are kept apart. A cartridge's **shelf** is where it's filed in the pho
 Stories, Training, Faith or one of your own); it shows as **On the shelf** at the top of every page, with Edit. Its
 **collection** is the recordings a listener can play any time, on their own tab. **Words it uses** (what a step and a
 group are called) can be changed after a cartridge is made, under Name and pace: headings change, ids don't.
+
+**Two studios, for now.** Since Sacristy 2.0 (December 20, 2026) Sacristan comes in two forms, and the front page's
+**Make** opens the newer one.
+
+- **Classic Studio** (`sacristan/`, built from `audio/studio/`) is everything this page describes: the four kinds,
+  the director's view, `cartridge.json` folders under `Studio/Sources/`, pages, Made by hand, Update the cartridge.
+  Every cartridge started here, including all made before December 20, stays here.
+- **Desk** (`make/`, edited by hand, no build step) is a simpler studio for books and chapters with a plan.
+  Each work is its own folder holding `Sacristan.json` and its takes; Share › Make listening copy writes the
+  `.verger.zip` into a `Cartridges` folder inside that work's folder, not the shared `Sacristy/Cartridges`.
+  It borrows Classic Studio's Finish (`audio/studio/finish.js`) and MP3 encoder. Its guide is `make/guide.html`, with the same words inside `make/index.html` (the
+  `guideTemplate`); change both together.
+
+What Desk can't do yet, so Classic Studio stays: open a Classic Studio folder or `cartridge.json`; readings
+(a plan built from a recorded book, such as a Bible); workouts; pages in the listening copy; the Made by hand
+signed record; and updating a cartridge already on a phone (each Desk work packs under its own new id,
+`desk-<work id>`, so Verger treats it as a different cartridge).
 
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
@@ -192,8 +210,10 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | Folder | Holds |
 |---|---|
 | `README.md` | The short tour GitHub shows |
-| `docs/` | This page, and the README's picture (`docs/pictures/`) |
-| `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
+| `docs/` | This page, the README's picture (`docs/pictures/`), and the release checklist (`WORKFLOW-COVERAGE.md`) |
+| `index.html` | The front page: Listen, Make (Desk), help for Desk, and the way to Classic Studio (edited by hand) |
+| `reference.html` | The Classic Studio guide, from nothing to a cartridge on a phone (edited by hand) |
+| `make/` | Desk, the newer studio (edited by hand) and its guide, `make/guide.html` |
 | `shots/` | The pictures the front page shows, taken from the real apps |
 | `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
 | `check/` | How this was made, built (`index.html`, never edit it by hand): reads a cartridge's Made by hand record |
@@ -221,6 +241,11 @@ and a readings cartridge. To run them on real cartridges, point `SACRISTY_FIXTUR
 fixtures read and pack; after a change you meant to make, `tools/test.sh --approve` writes it again. Verger's
 screen and phone tests need Chrome and run on their own (`verger/test/look.test.js`), and so does the listener's
 (`CHROME=<path> node audio/studio/test/listen-chrome.test.js`, after `npm install puppeteer-core`).
+
+`tools/test.sh` doesn't open Desk's pages. Its checks run in Chrome: `CHROME=<path> node tools/desk-journeys.js`, and
+`CHROME=<path> node tools/release-journeys.js` for the front page and Classic Studio journeys. The publish workflow
+runs `tools/test.sh` and both of these before anything goes live.
+Before a release, go through [the release checklist](WORKFLOW-COVERAGE.md).
 
 ## How the pages are set
 

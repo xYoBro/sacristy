@@ -1,5 +1,7 @@
 # Functional release review
 
+*For whoever changes the code. To use the apps, start with the [front page](https://xyobro.github.io/sacristy/).*
+
 Start with the things people want to do. A list generated from visible buttons cannot detect a missing button.
 
 For each release reconcile the guide and Help, the supported objects in the source and ZIP formats, and the expectations below. For each added capability name the starting screen, visible control and keyboard path, saved result, way back and correction. Add a test starting from the public entry point and a required outcome in tools/release-journeys.js. Review both directions. Each promised action needs a reachable control or a documented boundary. Each control must deliver its promise. Mark untested states explicitly. Block release on a missing promised path, silent loss, a false success or an inaccessible essential operation.
