@@ -706,12 +706,14 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .or-dlg h2{font:500 22px/1.3 var(--serif);margin:0 0 12px}
 @media (max-width:640px){.or-item{flex-wrap:wrap}.or-item.or-placed{grid-template-columns:22px 38px minmax(0,1fr)}.or-item.or-placed .or-date{grid-column:3}.or-item.or-placed .or-tools{grid-column:1 / 4}.or-views{grid-template-columns:1fr}}
 #inbox .ib-batch{margin:22px 0 0}
-#inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
+#inbox .ib-head{display:flex;flex-wrap:wrap;overflow-wrap:anywhere;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
 #inbox .ib-head b{color:var(--ink)}
-#inbox .ib-all{margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
+#inbox .ib-all{border:0;background:transparent;font:inherit;min-height:44px;margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
 #inbox .ib-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 8px}
 #inbox .ib-top{display:flex;align-items:center;gap:10px}
-#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+#inbox .ib-row:has(> .ib-form) .ib-launch,#inbox .ib-batch:has(> .ib-form) .ib-all{display:none}
+#inbox .ib-form .edition-note{overflow-wrap:anywhere}
 #inbox .ib-facts{font-size:13px;color:var(--soft);margin-top:2px}
 #inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
 #inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
@@ -952,6 +954,9 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 .artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .artReview button,.shelfDraft button{min-height:44px}
 .shelfDraft:not(:empty){display:grid;gap:10px;justify-items:start;padding:16px 0;max-width:100%;overflow:auto}
+dialog.draft-choice {color:var(--ink);background:var(--panel);width:min(42rem,90vw);max-height:85dvh;padding:1.3rem;border:1px solid var(--line);border-radius:14px;overflow:auto}
+dialog.draft-choice::backdrop {background:rgba(30,20,10,.4)}
+dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 </style>
 </head>
 <body>
@@ -992,7 +997,6 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
         <div class="row acts">
           <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
-          <button id="orgStart" class="btn primary">Organize my recordings</button>
           <button id="startBtn" class="btn">Open my folders</button>
         </div>
         <div id="setupStatus" class="small" role="status" aria-live="polite"></div>
@@ -1208,8 +1212,8 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
 <div id="inbox" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
-  <h1>Inbox</h1>
-  <p class="sub" id="ibSub"></p>
+  <div class="row"><h1 style="margin-right:auto">Inbox</h1><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
+  <p class="sub" id="ibSub" role="status"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
   <div id="ibList"></div>
@@ -1223,7 +1227,7 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
     <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" aria-label="Sorting prompt" class="ib-mix" rows="8" readonly></textarea></details>
     <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
       <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
-    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
+    <div class="small" id="ibsCheck" style="overflow-wrap:anywhere;white-space:pre-wrap;margin-top:8px"></div>
     <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
     <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
       <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
@@ -1340,7 +1344,7 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
     <p class="hint nc-h">Shown in Verger and used for the file name.</p>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <details id="ncRead" class="ol-more"><summary>Labels, pace and narrator<span id="ncDefaults"></span></summary>
-    <p class="hint">Labels are permanent. Pace can change later.</p>
+    <p class="hint">Match the label to your script headings. On a blank script, importing a file can change the label with your approval.</p>
     <div class="label" style="margin-top:22px">Each one is called a</div>
     <p class="hint nc-h">The word the phone uses: Day 1, Day 2.</p>
     <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
@@ -1717,6 +1721,24 @@ async function loadManifest(d) {
   if (!state.manifests[d.id]) state.manifests[d.id] = await readJSON(manPath(d), null) || emptyManifest(d);
   return state.manifests[d.id];
 }
+const finishedPath = d => "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
+// A missing render is repairable. Keep the original receipt so a partial pack
+// cannot silently drop a step and opening a backup never rewrites its history.
+const finishProblems = new WeakMap();
+function finishProblem(d) {
+  const m = state.manifests[d.id];
+  return m?.finishedAt && (finishProblems.get(m) || (m.qc?.mp3 && m.qc.mp3 !== finishedPath(d) ? "Title changed" : ""));
+}
+async function checkRenders() {
+  const root = state.root, manifests = state.manifests;
+  for (const d of DAYS) {
+    const m = manifests[d.id];
+    if (!d.parts || !m?.finishedAt || finishProblem(d)) continue;
+    const file = await olFileAt(finishedPath(d),root);
+    if (!file || !file.size || (m.qc?.bytes && file.size !== m.qc.bytes))
+      finishProblems.set(m, "MP3 missing or incomplete");
+  }
+}
 function dayStatus(d) {
   if (!d.parts) return { label: "To read", cls: "read" };   // a step to read: nothing to record
   const m = state.manifests[d.id];
@@ -1725,6 +1747,7 @@ function dayStatus(d) {
   if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "Started over" : "Not started", cls: "" };
   if (have < d.parts) return { label: `${have} of ${d.parts} parts`, cls: "part" };
   if (m.finishedAt) {
+    if (finishProblem(d)) return { label: finishProblem(d) + " · finish again", cls: "done" };
     // finished with an older recipe: offered again, so "Finish recorded" brings it up to date (takes stay as they are)
     if (((m.qc && m.qc.finishVersion) || 1) < Finish.VERSION) return { label: "Finished · newer cleanup ready", cls: "done" };
     const r = m.qc && m.qc.redo && m.qc.redo.length ? m.qc.redo : null;
@@ -2365,9 +2388,14 @@ async function listen(d, file) {
     scrubSeek(revScrub, 0, true);
   } catch (e) {}
 }
+function earlierWords(entry,take) {
+  return !!take && (take.beforeWordChange || (entry.changed && (!take.at || take.at <= entry.changed)));
+}
 async function useTake() {
   const d = state.day, e = state.manifests[d.id].parts[partsOf(d)[state.partIdx].id];
   if (!state.listen || !e || state.busy) return;
+  const take = e.takes.find(t => t.file === state.listen);
+  if (earlierWords(e,take) && !window.confirm("The words changed after this take. Use it for the current script?")) return;
   e.keep = state.listen; state.manifests[d.id].finishedAt = null; await saveManifest(d);
   $("useBtn").classList.add("hidden"); renderTakes(); renderDotsOnly(); renderOver();
 }
@@ -2480,7 +2508,8 @@ async function finishDay(d, say) {
   } catch (e) {}
   if (!readsBack) throw Error("The new MP3 could not be decoded. Previous files kept.");
   const stage = d.folder.split("/")[0];
-  const crc = Finish.crcEnd(Finish.crc32(new Uint8Array(await mp3.arrayBuffer())));
+  const encoded = new Uint8Array(await mp3.arrayBuffer());
+  const crc = Finish.crcEnd(Finish.crc32(encoded));
   await writeFile("Finished/" + stage + "/" + d.name + ".mp3", mp3);
   if (Finish.crcEnd(Finish.crc32(await readFile("Finished/" + stage + "/" + d.name + ".mp3"))) !== crc) throw Error("MP3 verification failed");
   if (!qc.recording.imported) await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
@@ -2488,15 +2517,27 @@ async function finishDay(d, say) {
   m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
     sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size, crc,
     recording: qc.recording };
+  await markAudio(m.qc,encoded,crc);
   await writeJSON(manPath(d), m);
+  finishProblems.delete(m);
   return qc;
+}
+// ID3 metadata changes on rename and renumber. This is a listening-place
+// hint only. Provenance and ZIP integrity still cover the original whole file.
+async function markAudio(item,data,crc) {
+  if (!globalThis.crypto?.subtle || data.length<10 || data[0]!==73 || data[1]!==68 || data[2]!==51) return;
+  const start=10+data.slice(6,10).reduce((n,b)=>n*128+b,0);
+  if(start>=data.length || data[5]&16 || data[start]!==255 || (data[start+1]&224)!==224)return;
+  item.audioIdentity={crc,frames:await MadeByHand.sha256(data.subarray(start))};
 }
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
+  const repair = DAYS.find(d => d.parts && finishProblem(d));
+  if (repair) throw Error(repair.title + " · " + repair.theme + " needs Finish again from the kept takes.");
   if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then pack.");
   const fin = (await fdFin()) || await dir("Finished"), entries = [];
-  const w = await beginEdition(fin,{signature:dvSig(), steps:releaseSteps(), count:DAYS.filter(d => state.manifests[d.id]?.finishedAt).length, unit:"recordings"});
+  const w = await beginEdition(fin,{signature:dvSig(), steps:releaseSteps(), count:DAYS.filter(d => d.parts && state.manifests[d.id]?.finishedAt).length, total:DAYS.filter(d => d.parts).length, unit:"recordings"});
   let off = 0;
   const put = async (bytes) => { if (off + bytes.length > 4.1e9 || entries.length >= 65535) throw Error("Cartridge exceeds ZIP limits"); await w.write(bytes); off += bytes.length; };
   let pics = { files: [] };
@@ -2507,15 +2548,29 @@ async function buildDisc(say) {
       const d = DAYS.find((x) => x.id === st.id); let m = null;
       m = d && await loadManifest(d);
       const r = m && m.finishedAt && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
-      steps.push(r ? Object.assign({}, st, { recording: r }, r.imported ? { provenance: "imported" } : {}) : st);
+      const copy = r ? { ...st, recording:r, ...(r.imported ? { provenance:"imported" } : {}) } : {...st};
+      // A planned recording is neither a missing file nor a text-only step.
+      if (d?.parts && !m?.finishedAt) {
+        delete copy.audio;
+        copy.pendingAudio = true;
+      }
+      if(m?.qc?.audioIdentity)copy.audioIdentity=m.qc.audioIdentity;
+      else if(d?.parts && m?.finishedAt && m.qc?.crc!=null){
+        // Older finished sources lack this hint. The normal pack loop below
+        // still validates the exact MP3 before committing this edition.
+        const bytes=await readFile(finishedPath(d)).catch(()=>null);
+        if(bytes)await markAudio(copy,bytes,m.qc.crc);
+      }
+      steps.push(copy);
     }
     const man = JSON.parse(JSON.stringify(Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps })));
     pics = await picPack(man);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
     applyStepIds(man); man.exportedAt = new Date().toISOString();
+    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+
     const json = new TextEncoder().encode(JSON.stringify(man));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
-    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     const ids = DISC.steps.map((s) => s.id); let i = 0;
     const plain = state.lib ? await plainCopy() : null;
@@ -2524,14 +2579,19 @@ async function buildDisc(say) {
       const d = DAYS.find((x) => x.id === sid); if (!d) continue;
       const m = state.manifests[d.id];
       if (!d.parts || !m?.finishedAt) continue;
-      const path = "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
-      const data = await readFile(path).catch(() => { throw Error("Cannot read " + path + ". Restore or finish this step again."); });
+      const path = finishedPath(d);
+      const fail = () => {
+        finishProblems.set(m,"MP3 could not be verified");
+        throw Error(d.title + " · " + d.theme + ": check " + path + " and finish again.");
+      };
+      const data = await readFile(path).catch(fail);
       if (!data.length || (m.qc?.bytes && m.qc.bytes !== data.length) ||
-          (m.qc?.crc != null && Finish.crcEnd(Finish.crc32(data)) !== m.qc.crc)) throw Error("Check " + path + " and finish again.");
+          (m.qc?.crc != null && Finish.crcEnd(Finish.crc32(data)) !== m.qc.crc)) fail();
       i++;
       if (say) say("Packing the cartridge for Verger", 0.93 + 0.06 * (i / ids.length));
       const stable = CART.stepIds?.[sid] || sid;
-      await add(`audio/${stable}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      const crc=Finish.crcEnd(Finish.crc32(data));
+      await add(`audio/${stable}.mp3`, data, data.length, crc, 0);
       if (kept) printed.push({ name: `audio/${stable}.mp3`, sha256: await MadeByHand.sha256(data) });
       if (plain) await plain.put(sid, data);
     }
@@ -2678,7 +2738,7 @@ async function packAll(e) {
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.
-window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- keys ---------- */
 document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });

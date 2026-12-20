@@ -163,6 +163,11 @@ function pageEditor(box, o) {
   };
   render();
   setTimeout(() => { const f = nm && !nm.value ? nm : list.querySelector("textarea"); if (f) f.focus(); at = -1; }, 0);   // nothing chosen yet: new rows go at the end
+  if (o.protectDraft) {
+    const snapshot = () => JSON.stringify([nm.value,rows,...Array.from(editor.querySelectorAll("input,textarea,select"), el => el.type === "checkbox" ? el.checked : el.value)]);
+    const initial = snapshot();
+    activeEdit = {field:nm, container:box, save:ok, cancel:no.onclick, changed:() => initial !== snapshot()};
+  }
   return { blocks: () => rows };
 }
 // A picture from the Mac, copied into the cartridge's Source/pages under a name of its own. Returns that name.

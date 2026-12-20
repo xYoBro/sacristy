@@ -29,17 +29,48 @@ async function soLines(x) {   // its words, read from the text file beside it
 const soRec = (x) => ({ id: x.path, name: x.path, path: x.path, date: whDefaults(x).date, seconds: x.seconds || null });
 
 /* ---------- the card ---------- */
+// A proposal belongs to one folder and one set of recordings. Filing some
+// can leave a reviewed split pending. Never apply it to new arrivals.
+function saveSortDraft(){
+  const data=SO.answer ? {answer:SO.answer, lib:state.lib, files:SO.files, keep:[...SO.keep]} : null;
+  SO.write=(SO.write||Promise.resolve()).then(()=>kv.set(soKey,data)).catch(()=>{});
+}
+function suspendSort(){
+  clearTimeout(SO._t);
+  ++soVersion;
+  SO.res=null; SO.carts=null;
+  $("ibsFile").classList.add("hidden");
+  $("ibsCheck").textContent="";
+  $("ibsAnswer").disabled=true;
+}
 async function soPaint(L, carts) {
   const box = $("ibSort"); if (!box) return;
   SO.wcarts = carts;
-  if (!SO.loaded) { SO.loaded = true; SO.answer = (await kv.get(soKey).catch(() => "")) || ""; $("ibsAnswer").value = SO.answer; }
+  const lib=state.lib;
+  const saved=SO.loaded ? {lib:SO.lib,files:SO.files,answer:SO.answer,keep:[...SO.keep]} : await kv.get(soKey).catch(()=>null);
+  const same=saved?.lib && (saved.lib===lib || await lib.isSameEntry?.(saved.lib).catch(()=>false));
+  if(L!==WH.inbox || state.screen!=="inbox" || lib!==state.lib)return;
+  const files=L.recs.map(x=>JSON.stringify([x.path,x.size,x.mtime,x.wordsName]));
+  const previous=new Set(saved?.files||[]);
+  const valid=same && files.length && files.every(f=>previous.has(f)) && (files.length===previous.size || !!L.afterFiling);
+  SO.files=files;SO.loaded=true;SO.lib=lib;
+  SO.answer=valid ? saved.answer : "";
+  SO.keep=new Set(valid ? saved.keep : []);
+  if(!valid){SO.mixed={};SO.cuts={};if(saved?.answer)saveSortDraft();}
+  else if(files.length!==previous.size)saveSortDraft();
+  $("ibsAnswer").value=SO.answer;
+  $("ibsAnswer").disabled=false;
+  $("ibsClear").classList.toggle("hidden",!SO.answer.trim());
   ++soVersion;
   $("ibsCopy").disabled = false;
   $("ibsPrompt").removeAttribute("aria-busy");
   $("ibsPrompt").value = "";
   box.classList.toggle("hidden", !L.recs.length);
   if (!L.recs.length) return;
-  try { SO.carts = await soCarts(state.lib); } catch (e) { SO.carts = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
+  let destinations;
+  try { destinations = await soCarts(state.lib); } catch (e) { destinations = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
+  if (WH.inbox !== L || state.screen !== "inbox") return;
+  SO.carts = destinations;
   const none = L.recs.filter((x) => !x.words).length;
   $("ibsLine").textContent = "Check filenames and transcripts before sharing with an LLM. Paste its answer below to review before filing." +
     (none ? ` ${none === 1 ? "One recording has" : `${fmtN(none)} recordings have`} no words yet. Only the filename will guide sorting for ${none === 1 ? "it" : "those recordings"}.` : "");
@@ -78,6 +109,21 @@ function soCheck() {
   for (const b of res.carts.briefs) line += `\n${b.title} gets the brief it didn't have: for ${b.brief.for || "?"}; ${b.brief.why || "?"}; ${b.brief.way || "?"}.`;
   for (const t of res.notes) line += "\n" + t;
   say.textContent = line; say.className = "small " + (whole || split ? "ok" : bad ? "bad" : "");
+  // Show the exact decisions next to the commit button, including the option to decline.
+  for(const c of res.cards){
+    if(c.kind!=="whole")continue;
+    const path=c.rec.path, keep=SO.keep.has(path);
+    const row=soEl("div","row"), toggle=soEl("button","btn small",keep?"Include":"Keep in Inbox");
+    toggle.setAttribute("aria-label",toggle.textContent+" · "+path);
+    toggle.onclick=()=>{
+      if(keep)SO.keep.delete(path);else SO.keep.add(path);
+      saveSortDraft();soCheck();
+      [...say.querySelectorAll("button")].find(b=>b.dataset.path===path)?.focus();
+    };
+    toggle.dataset.path=path;
+    row.append(soEl("span","",path+(keep?" · stays in Inbox":" → "+c.to.cart+" › "+c.to.section+" · “"+c.title+"”")),toggle);
+    say.append(row);
+  }
   file.classList.toggle("hidden", !whole);
   file.textContent = whole === 1 ? "File it" : `File all ${fmtN(whole)}`;
   for (const c of res.cards) { const x = L.recs.find((r) => r.path === c.rec.path); if (x && x.row) x.row.querySelector(".ib-top").after(soProp(x, c)); }
@@ -87,12 +133,12 @@ const soTo = (cart, section, isNew) => `➜ ${cart} › ${section}${isNew ? "  (
 function soProp(x, c) {
   const d = soEl("div", "ib-prop"), keep = SO.keep.has(x.path), btns = soEl("div", "row");
   const keepBtn = soEl("button", "btn small", keep ? "Sort this one too" : "Keep for later");
-  keepBtn.onclick = () => { if (keep) SO.keep.delete(x.path); else SO.keep.add(x.path); soCheck(); };
+  keepBtn.onclick = () => { if (keep) SO.keep.delete(x.path); else SO.keep.add(x.path); saveSortDraft(); soCheck(); };
   const change = soEl("button", "btn small", "Change");
   if (c.kind === "whole") {
     d.append(soEl("div", "ib-to", soTo(c.to.cart, c.to.section, c.to.isNew)), soEl("div", "ib-as", `as “${c.title}”, ${whWhen(c.date) || "no date"}`));
     if (c.why) d.append(soEl("div", "ib-why", c.why));
-    change.onclick = () => { SO.keep.add(x.path); soCheck(); whFileForm(x.row, x, SO.wcarts || [], { title: c.title, date: c.date, section: c.to.section, cart: c.to.cart }); };
+    change.onclick = () => { SO.keep.add(x.path); saveSortDraft(); soCheck(); whFileForm(x.row, x, SO.wcarts || [], { title: c.title, date: c.date, section: c.to.section, cart: c.to.cart }); };
     btns.append(change, keepBtn);
   } else if (c.kind === "split") {
     d.append(soEl("div", "ib-to", c.fromMixed ? `Holds several things (${c.fromMixed}), so it's split:` : "Holds several things, so it's split:"));
@@ -157,8 +203,8 @@ async function soPrepare(copy = false) {
 }
 $("ibsSee").ontoggle = () => { if ($("ibsSee").open && !$("ibsPrompt").value) soPrepare(); };
 $("ibsCopy").onclick = () => soPrepare(true);
-$("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; kv.set(soKey, SO.answer).catch(() => {}); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
-$("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); kv.set(soKey, "").catch(() => {}); soCheck(); };
+$("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; SO.res=null; $("ibsFile").classList.add("hidden"); saveSortDraft(); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
+$("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); saveSortDraft(); soCheck(); };
 
 /* ---------- making what an answer needs: a new cartridge, a brief ---------- */
 async function soCartFor(title) {   // { h, c } for a cartridge in this answer: one you have, or made now
@@ -170,9 +216,10 @@ async function soCartFor(title) {   // { h, c } for a cartridge in this answer: 
   SO.carts.push({ title: made.c.title, made: "recordings", shelf: made.c.shelf, brief: made.c.brief, h: made.h, c: made.c, sections: [] });
   return made;
 }
-async function soBriefs() {   // the briefs a cartridge didn't have: written once, never over one you wrote
+async function soBriefs(todo) {   // the briefs a cartridge didn't have: written once, never over one you wrote
   let n = 0;
   for (const b of SO.res.carts.briefs) {
+    if(todo && !todo.some(c=>c.to.cart===b.title))continue;
     const cc = await soCartFor(b.title), old = cc.c.brief || {};
     if (Whole.clean(old.for) || Whole.clean(old.why) || Whole.clean(old.way)) continue;
     const next = JSON.parse(JSON.stringify(cc.c)); next.brief = { for: Whole.clean(b.brief.for), why: Whole.clean(b.brief.why), way: Whole.clean(b.brief.way) };
@@ -185,13 +232,16 @@ async function soBriefs() {   // the briefs a cartridge didn't have: written onc
 
 /* ---------- File them: every whole one, in order ---------- */
 $("ibsFile").onclick = async () => {
-  if (state.busy || !SO.res) return;
+  if (!SO.res) return;
+  if(state.busy)return whIbResult("Another action is still running. Try filing again when it finishes.","warn");
   const todo = SO.res.cards.filter((c) => c.kind === "whole" && !SO.keep.has(c.rec.path));
   if (!todo.length) return;
-  state.busy = true; const b = $("ibsFile"); b.disabled = true;
+  state.busy = true; const b = $("ibsFile"); b.disabled = true; b.textContent="Filing…";
+  const locked = [...$("ibSort").querySelectorAll("button:not(:disabled),textarea:not(:disabled)"), ...$("ibList").querySelectorAll(".ib-prop button:not(:disabled)")];
+  for(const el of locked)el.disabled=true;
   const done = [], into = new Map(), notes = []; let k = 0, briefs = 0;
   try {
-    briefs = await soBriefs();
+    briefs = await soBriefs(todo);
     for (const c of todo) {
       b.textContent = `Filing ${++k} of ${todo.length}…`;
       const x = WH.inbox.recs.find((r) => r.path === c.rec.path); if (!x) continue;
@@ -204,7 +254,7 @@ $("ibsFile").onclick = async () => {
       `${done.length === 1 ? "The original is" : "The originals are"} in Inbox › Filed.${briefs ? ` ${briefs === 1 ? "A cartridge got its brief" : `${briefs} cartridges got their briefs`}.` : ""}${notes.length ? " " + notes.join(" ") : ""}`, cls: "good", open: into.size === 1 ? first : null });
   } catch (e) {
     await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${e.message || e} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
-  } finally { state.busy = false; b.disabled = false; }
+  } finally { state.busy = false; b.disabled = false; for(const el of locked)el.disabled=false; }
 };
 
 /* ---------- a split: the pauses, then lossless pieces ---------- */

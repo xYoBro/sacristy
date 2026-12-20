@@ -537,4 +537,3 @@ function orDone(box) {
 }
 
 $("orgBtn").onclick = () => { if (!state.busy) openOrganize(); };
-$("orgStart").onclick = () => { if (!state.busy) openOrganize(); };

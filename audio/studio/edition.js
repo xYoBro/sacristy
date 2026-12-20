@@ -39,8 +39,11 @@ async function editionInfo(root) {
     const f = out && await sourceFile(out,last.name).catch(() => null);
     const present = f && f.size === last.bytes && f.lastModified === last.modified;
     current = !pending && present && last.rev === await sourceRevision(root);
-    label = (current ? "Listening copy current" : present ? "Changed since export" : "Check listening copy") +
-      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + last.count + " " + last.unit + " packed");
+    const partial = last.count < last.total;
+    const packed = partial ? last.count + " of " + last.total + " recordings packed" :
+      last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
+    label = (current ? (partial ? "Partial listening copy" : "Listening copy current") : present ? "Changed since export" : "Check listening copy") +
+      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + packed);
   }
   if (pending) label = "Export unconfirmed · update before sharing. " + label;
   return { current, label, last, pending };
@@ -119,13 +122,14 @@ async function workSummary(root,cj) {
     for (const d of audio) {
       const m = JSON.parse(await sourceText(root,manPath(d),"null"));
       if (!m || !partsOf(d).every(p => m.parts[p.id]?.keep)) { missing ||= d; continue; }
-      const mp3 = m.finishedAt && await sourceFile(root,m.qc?.mp3 || `Finished/${d.folder.split("/")[0]}/${d.name}.mp3`).catch(() => null);
+      const path = finishedPath(d);
+      const mp3 = m.finishedAt && (!m.qc?.mp3 || m.qc.mp3 === path) && await sourceFile(root,path).catch(() => null);
       if (mp3 && m.qc?.finishVersion >= Finish.VERSION && mp3.size && (!m.qc.bytes || mp3.size === m.qc.bytes)) finished++;
       else ready++;
     }
     line += audio.length ? ` · ${finished} of ${audio.length} finished` : ` · ${days.length} to read`;
-    if (ready) next = "Finish " + ready;
-    else if (missing) next = "Record or import · " + missing.theme;
+    if (missing) next = "Record or import · " + missing.theme;
+    else if (ready) next = "Finish " + ready;
     const saved = await kv.get("editing:" + cj.id).catch(() => null);
     const day = days.find(d => (cj.stepIds?.[d.id] || d.id) === saved?.id);
     if (day) resume = {id:saved.id,title:day.theme};

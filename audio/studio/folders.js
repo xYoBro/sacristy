@@ -98,9 +98,19 @@ async function fdKnown(ask) {
   return null;
 }
 // The studio Sacristan knows, or Chrome's window to pick Sacristy. null when cancelled or the pick can't be used (said why).
-async function fdLib() {
+async function fdLib(forNew = false) {
   const known = await fdKnown(true); if (known) return known;
   let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
+  if (forNew && await fdEmpty(picked)) {
+    if (!window.confirm(`Create Studio for private work and Cartridges for listening copies inside “${picked.name}”?`)) {
+      $("setupStatus").textContent = "Cancelled. No folders were created.";
+      $("newBtn").focus();
+      return null;
+    }
+    const made = await fdMakeHome(picked);
+    if (made) await fdHome();
+    return made?.studio || null;
+  }
   const f = await fdFromPicked(picked); if (f.why) { toast(f.why); return null; }
   return fdUseHome(f);
 }
@@ -229,7 +239,7 @@ function fdNewCard(box) {
     if (state.busy || state.setup) return;
     const setup = state.setup = { create: false };
     const status = $("setupStatus"), next = $("newBtn");
-    const blocked = ["startBtn", "recoverOpen", "inboxBtn"].map($).filter(el => el && !el.disabled);
+    const blocked = ["startBtn", "recoverOpen", "inboxBtn", "orgBtn"].map($).filter(el => el && !el.disabled);
     blocked.forEach(el => el.disabled = true);
     b.setAttribute("aria-disabled", "true");
     status.textContent = "";

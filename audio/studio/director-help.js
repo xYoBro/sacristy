@@ -75,8 +75,8 @@ function hpFold(sh, name, id) {
 }
 
 // The Help page, written into the sheet. anchor: an id on the page to open and scroll to ("place-shelf", "shaping").
-function hpSheet(anchor) {
-  const sh = $("dvSheet"), kind = hpKind(); sh.innerHTML = "";
+function hpSheet(anchor, sh = $("dvSheet")) {
+  const kind = hpKind(); sh.innerHTML = "";
   sh.append(dvEl("h1", "", "Help"));
   sh.append(dvEl("p", "guide", kind === "whole" ? "Follow the checklist or open a topic for help." : "How this screen works, and answers to common questions."));
   const screen = dvSection(sh, "The screen", true), sr = dvRows(screen);

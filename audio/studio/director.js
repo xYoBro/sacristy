@@ -292,7 +292,10 @@ const Director = (() => {
         if (match[k] < 0) return;
         const op = oldParts[match[k]], e = JSON.parse(JSON.stringify(m.parts[op.id]));
         for (const t of e.takes) { const f2 = rename(t.file, op.id, np.id); if (f2 !== t.file) files.push([t.file, f2]); if (e.keep === t.file) e.keep = f2; t.file = f2; }
-        if (again.includes(k) && e.keep) { e.keep = null; e.changed = now; }
+        if (again.includes(k)) {
+          for (const take of e.takes) take.beforeWordChange = true;
+          e.keep = null; e.changed = now;
+        }
         m2.parts[np.id] = e;
       });
       // recorded parts with no place now: set aside, never deleted
@@ -303,7 +306,9 @@ const Director = (() => {
         (m2.setAside = m2.setAside || []).push(Object.assign({ was: op.id, words: partText(op), at: now }, e));
       });
       // a finished step whose sound or numbering changed is finished again (nothing to record unless words changed)
-      if ((shape || moved) && m2.finishedAt) m2.finishedAt = null;
+      // Finish writes the heading into the ID3 tags and uses it in the filename.
+      // Preserve the selected take, but regenerate the output even for a title-only edit.
+      if ((shape || moved || od.theme !== nd.theme || od.title !== nd.title) && m2.finishedAt) m2.finishedAt = null;
       out.push({ old: od, now: nd, from: od.folder, to: nd.folder, manifest: m2, files, again: again.map((k) => newParts[k].id),
         mp3: moved && m.finished ? [`Finished/${od.folder.split("/")[0]}/${od.name}.mp3`, `Finished/${nd.folder.split("/")[0]}/${nd.name}.mp3`] : null });
     });

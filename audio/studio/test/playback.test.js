@@ -269,6 +269,7 @@ const results = []; const ok = (c, msg) => { results.push((c ? "PASS " : "FAIL "
     while (v.getUint32(jo, true) === 0x04034b50) { const meth = v.getUint16(jo + 8, true), sz = v.getUint32(jo + 18, true), nl = v.getUint16(jo + 26, true), nm = new TextDecoder().decode(z.subarray(jo + 30, jo + 30 + nl));
       if (nm === "verger.json" && meth === 0) vj = JSON.parse(new TextDecoder().decode(z.subarray(jo + 30 + nl, jo + 30 + nl + sz))); jo += 30 + nl + sz; }
     if (vj) { const st = vj.steps.find((x) => x.id === day.id), r = st && st.recording;
+      ok(vj.steps.some(s=>s.pendingAudio) && vj.steps.every(s=>!s.audio || names.includes(s.audio)), "partial script declares only packed MP3s and identifies pending steps");
       ok(r && JSON.stringify(r) === JSON.stringify(rec), `packed step has its recording: ${r && r.seconds} s, ${r && r.timeline.length} events`);
       ok(vj.meta && vj.meta.narrator === JSON.parse(fs.readFileSync(cartDir + "/cartridge.json", "utf8")).narrator && vj.meta.language === "en", "the packed cartridge carries who and what language"); }
     const mp3 = all[`Finished/${day.folder.split("/")[0]}/${day.name}.mp3`].data, tagLen = 10 + ((mp3[6] << 21) | (mp3[7] << 14) | (mp3[8] << 7) | mp3[9]);

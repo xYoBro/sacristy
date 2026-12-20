@@ -144,7 +144,8 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   ok(cj0.cartridge === 2 && cj0.start === "recordings" && cj0.shelf === "Family" && cj0.recordings.length === 0 && home.e.get("Recordings"), "its cartridge.json is the one-file kind, an open shelf, nothing filed yet");
 
   // file the loose one, by year
-  const snow2 = rowOf("2026-12-10 First snow.m4a"); btn(snow2, "File it…").click();
+  const snow2 = rowOf("2026-12-10 First snow.m4a");
+  ok(!!snow2.querySelector(".ib-form"), "creating a destination resumes review on the original recording without another click");
   const form = snow2.querySelector(".ib-form"), inputs = form.querySelectorAll("input");
   ok(form.querySelector("select").value === "Home life", "the new cartridge is chosen");
   ok(inputs[0].value === "First snow" && inputs[1].value === "2026-12-10" && inputs[2].value === "" && /2026/.test(inputs[2].placeholder), "title and date from the file name, section by year");

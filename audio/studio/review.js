@@ -48,7 +48,7 @@ function reviewPanel(sh, d, m) {
     section.append(button, " ");
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
-  if (m.finishedAt) {
+  if (m.finishedAt && !finishProblem(d)) {
     section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
     action("Play finished recording", () => hearFinished(d));
     for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {

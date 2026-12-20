@@ -117,8 +117,10 @@ const keyOf = (name) => Object.entries(ids()).find(([, k]) => k.endsWith(name))[
 
 (async () => {
   await sleep(60);
-  ok($("orgBtn") && $("orgStart"), "Home offers Organize my recordings, at the top and in the start");
-  ok($("orgBtn").classList.contains("primary") && !$("newBtn").classList.contains("primary"), "Organize is Home's main button; New cartridge stays beside it");
+  ok($("orgBtn") && !$("orgStart"), "Home offers one Organize my recordings action");
+  const needsSetup = !$("setupHome").classList.contains("hidden");
+  ok($("orgBtn").classList.contains("primary") === !needsSetup && !$("newBtn").classList.contains("primary"), "Setup takes priority until the library is ready");
+  ok(!$("orgBtn").disabled && !$("newBtn").disabled, "both alternatives remain available");
   $("orgBtn").click();
   await until(() => S("state.screen") === "organize" && /waiting/.test(body()), "organize open");
   ok(stage() === "add" && /5 recordings waiting/.test(body()), "step 1 lists what's waiting: " + body().slice(0, 60));

@@ -40,13 +40,17 @@ const Shape = (() => {
 
   /* ---------- the cartridge as lines: shown in the prompt, and the shape an answer comes back in ---------- */
   const md = (blocks) => { const t = W().blocksText(blocks); return t == null ? [] : t.split("\n").filter((l) => l.trim()); };
-  function asLines(c) {
+  function asLines(c, preview = false) {
     const out = [], w = c.words || {}, b = c.brief || {}, recs = new Set((c.recordings || []).map((r) => r.id));
     const plays = (ids) => ((ids || []).filter((id) => recs.has(id)).join(" ") || "Done");
     out.push(`CARTRIDGE ${c.title}`, `SHELF ${c.shelf || "none"}`, `BRIEF ${clean(b.for) || "?"} | ${clean(b.why) || "?"} | ${clean(b.way) || "?"}`,
       `PACE ${c.pace || "free"}`, `MOVING ${c.seek || "anywhere"}`,
       `WORDS ${w.step || "Step"} | ${w.steps || "Steps"} | ${w.group || "Part"} | ${(c.collection && c.collection.word) || "Recordings"} | ${w.library || "Library"}`);
     if (c.end && (c.end.title || c.end.text)) out.push(`END ${c.end.title || ""} | ${c.end.text || ""}`);
+    if (preview) {
+      const fields = [["For",b.for],["Why",b.why],["Way through",b.way]].filter(([,v]) => clean(v) && clean(v) !== "?");
+      out.splice(2,1,...fields.map(([label,value]) => label + " · " + clean(value)));
+    }
     const gname = new Map((c.groups || []).map((g) => [g.id, g.title])); let g = null;
     const lib = new Map((c.library || []).map((p) => [p.id, p.title]));
     for (const s of c.steps || []) {
@@ -168,7 +172,21 @@ const Shape = (() => {
     // what the answer says, in order
     const A = { steps: [], groups: [], sections: [], doors: [], lib: [], names: [], start: "", top: {} };
     let step = null, page = null, lib = null, item = null, group = null, sec = null, last = null;
+    const placeholder = v => /^(?:[?]+|<[^<>]+>)$/.test(clean(v));
+    const seen = new Set();
     for (const [k, v] of L) {
+      if (["CARTRIDGE","SHELF","BRIEF","PACE","MOVING","WORDS","END","START HERE","NAME"].includes(k)) {
+        const [id, title] = bars(v);
+        const target = k === "NAME" ? "NAME " + id.toLowerCase().replace(/^r-0*(\d+)$/,(_,n)=>"r-"+n.padStart(4,"0")) : k;
+        if (seen.has(target)) problems.push(target + " appears twice. Keep just one instruction.");
+        seen.add(target);
+        if (k === "NAME" && (!title || !id)) problems.push(target + " needs a recording ID and title. Fill it in or remove the line.");
+        if (k === "START HERE" && !v) problems.push("Choose a starting item or remove the empty START HERE line.");
+      }
+      if (["CARTRIDGE","SECTION","STEP","ITEM","PART","DOOR","LIBRARY","PAGE","NAME","SHELF"].includes(k)) {
+        const label = bars(v)[k === "NAME" ? 1 : 0];
+        if (placeholder(label)) problems.push(k + " needs a real name. Replace “" + label + "” in the answer.");
+      }
       if (["CARTRIDGE", "SHELF", "BRIEF", "PACE", "MOVING", "WORDS", "END"].includes(k)) { A.top[k] = v; continue; }
       if (k === "PART") { group = { title: v }; A.groups.push(group); step = page = lib = null; last = "step"; continue; }
       if (k === "STEP") { const [t, p] = bars(v); step = { title: t, plays: p == null ? "" : p, group, read: [], pages: [], asks: [], links: [] }; A.steps.push(step); page = lib = null; last = "step"; continue; }
@@ -204,9 +222,15 @@ const Shape = (() => {
     }
     if (T.BRIEF != null) {
       const [f, y, ...w] = bars(T.BRIEF), got = { for: f, why: y, way: w.join(" | ") }, b = Object.assign({ for: "", why: "", way: "" }, c.brief), filled = [];
-      for (const x of ["for", "why", "way"]) { const v = clean(got[x]); if (!clean(b[x]) && v && v !== "?") { b[x] = v; filled.push(x); } }
-      n.brief = b;
-      if (filled.length) changes.push(`Brief: ${filled.length === 3 ? "written" : `its ${filled.map((x) => ({ for: "who it's for", why: "why", way: "way through" }[x])).join(" and ")} filled in`}: for ${b.for || "?"}; ${b.why || "?"}; ${b.way || "?"}.`);
+      const labels = {for:"Audience", why:"Purpose", way:"Way through"};
+      for (const x of Object.keys(labels)) {
+        const v = clean(got[x]);
+        if (!clean(b[x]) && v && !placeholder(v)) { b[x] = v; filled.push(labels[x] + " · " + v); }
+      }
+      if (filled.length) {
+        n.brief = b;
+        changes.push("Brief — " + filled.join(". "));
+      }
     }
     if (T.PACE != null) { const p = PACES[key(T.PACE)]; if (!p) problems.push(`PACE can be free or daily, not “${T.PACE}”.`); else if (p !== (c.pace || "free")) { n.pace = p; changes.push(p === "daily" ? "Pace: one a day, each opening the morning after the one before." : "Pace: any pace, every one open."); } }
     if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only in the collection", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }

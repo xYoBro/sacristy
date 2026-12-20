@@ -90,6 +90,12 @@ ok(again.next.steps[1].aim === "My own aim." && JSON.stringify(again.next.collec
 const noAim = Shape.check(Shape.asLines(n2).filter((l) => l !== "AIM My own aim.").join("\n"), n2);
 ok(noAim.next.steps[1].aim === "My own aim.", "an aim the answer leaves out is kept");
 
+const partial = Shape.check("BRIEF ? | Listen together | ?\nSECTION Walks\nITEM Why now? | r-0001",c);
+ok(partial.next && partial.next.brief.for === c.brief.for && partial.next.brief.why === "Listen together" && !partial.next.brief.way, "optional brief fields preserve existing text and leave gaps empty");
+ok(!partial.changes.join(" ").includes(" | ?") && !Shape.asLines(partial.next,true).some(x => x.includes("| ?") || x.endsWith("· ?")), "review hides empty optional brief fields");
+ok(!Shape.check("SECTION Walks\nITEM ? | r-0001",c).next, "a placeholder item cannot be saved");
+ok(!Shape.check("SECTION <heading>\nITEM Why now? | r-0001",c).next, "a template section cannot be saved");
+
 /* what can't be used */
 const bad = Shape.check("STEP One | r-0099\nPACE weekly\nSECTION 2026\nITEM Empty | none", c);
 ok(!bad.next && bad.problems.some((x) => /r-0099/.test(x)) && bad.problems.some((x) => /weekly/.test(x)) && bad.problems.some((x) => /Empty plays nothing/.test(x)), "unknown recordings, a wrong pace and an item with nothing are refused, in words");
@@ -112,5 +118,9 @@ const shelf = Whole.file(Object.assign(Whole.blank({ title: "Home" }), { brief: 
 L = Shape.checklist(shelf, false);
 ok(L[1].done && /collection alone/.test(L[1].note) && L[2].done, "a shelf alone needs no path and nothing around steps");
 
+for (const [text,reason] of [["START HERE One\nSTART HERE Two",/appears twice/],["NAME r-1 | A\nNAME r-0001 | B",/appears twice/],["NAME r-0001 | ",/needs a recording/]]) {
+  const r=Shape.check(text,c);
+  ok(!r.next && r.problems.some(p=>reason.test(p)),"reject conflicting or empty instruction "+text);
+}
 console.log(results.join("\n"));
 console.log(`\n${results.filter((x) => x.startsWith("PASS")).length}/${results.length} passed`);

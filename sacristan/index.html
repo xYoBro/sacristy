@@ -706,12 +706,14 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .or-dlg h2{font:500 22px/1.3 var(--serif);margin:0 0 12px}
 @media (max-width:640px){.or-item{flex-wrap:wrap}.or-item.or-placed{grid-template-columns:22px 38px minmax(0,1fr)}.or-item.or-placed .or-date{grid-column:3}.or-item.or-placed .or-tools{grid-column:1 / 4}.or-views{grid-template-columns:1fr}}
 #inbox .ib-batch{margin:22px 0 0}
-#inbox .ib-head{display:flex;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
+#inbox .ib-head{display:flex;flex-wrap:wrap;overflow-wrap:anywhere;align-items:baseline;gap:6px;font-size:15px;color:var(--soft);margin:0 0 8px}
 #inbox .ib-head b{color:var(--ink)}
-#inbox .ib-all{margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
+#inbox .ib-all{border:0;background:transparent;font:inherit;min-height:44px;margin-left:auto;color:var(--accent);cursor:pointer;font-size:14px}
 #inbox .ib-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 8px}
 #inbox .ib-top{display:flex;align-items:center;gap:10px}
-#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inbox .ib-name{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+#inbox .ib-row:has(> .ib-form) .ib-launch,#inbox .ib-batch:has(> .ib-form) .ib-all{display:none}
+#inbox .ib-form .edition-note{overflow-wrap:anywhere}
 #inbox .ib-facts{font-size:13px;color:var(--soft);margin-top:2px}
 #inbox .ib-hint{font-size:13px;color:var(--warn);margin-top:6px}
 #inbox .ib-note{font-size:14px;margin:12px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
@@ -952,6 +954,9 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 .artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .artReview button,.shelfDraft button{min-height:44px}
 .shelfDraft:not(:empty){display:grid;gap:10px;justify-items:start;padding:16px 0;max-width:100%;overflow:auto}
+dialog.draft-choice {color:var(--ink);background:var(--panel);width:min(42rem,90vw);max-height:85dvh;padding:1.3rem;border:1px solid var(--line);border-radius:14px;overflow:auto}
+dialog.draft-choice::backdrop {background:rgba(30,20,10,.4)}
+dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 </style>
 </head>
 <body>
@@ -992,7 +997,6 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
         <div class="row acts">
           <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
-          <button id="orgStart" class="btn primary">Organize my recordings</button>
           <button id="startBtn" class="btn">Open my folders</button>
         </div>
         <div id="setupStatus" class="small" role="status" aria-live="polite"></div>
@@ -1208,8 +1212,8 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
 <div id="inbox" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
-  <h1>Inbox</h1>
-  <p class="sub" id="ibSub"></p>
+  <div class="row"><h1 style="margin-right:auto">Inbox</h1><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
+  <p class="sub" id="ibSub" role="status"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
   <div id="ibList"></div>
@@ -1223,7 +1227,7 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
     <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" aria-label="Sorting prompt" class="ib-mix" rows="8" readonly></textarea></details>
     <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
       <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
-    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
+    <div class="small" id="ibsCheck" style="overflow-wrap:anywhere;white-space:pre-wrap;margin-top:8px"></div>
     <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
     <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
       <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
@@ -1340,7 +1344,7 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
     <p class="hint nc-h">Shown in Verger and used for the file name.</p>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <details id="ncRead" class="ol-more"><summary>Labels, pace and narrator<span id="ncDefaults"></span></summary>
-    <p class="hint">Labels are permanent. Pace can change later.</p>
+    <p class="hint">Match the label to your script headings. On a blank script, importing a file can change the label with your approval.</p>
     <div class="label" style="margin-top:22px">Each one is called a</div>
     <p class="hint nc-h">The word the phone uses: Day 1, Day 2.</p>
     <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
@@ -5195,13 +5199,17 @@ const Shape = (() => {
 
   /* ---------- the cartridge as lines: shown in the prompt, and the shape an answer comes back in ---------- */
   const md = (blocks) => { const t = W().blocksText(blocks); return t == null ? [] : t.split("\n").filter((l) => l.trim()); };
-  function asLines(c) {
+  function asLines(c, preview = false) {
     const out = [], w = c.words || {}, b = c.brief || {}, recs = new Set((c.recordings || []).map((r) => r.id));
     const plays = (ids) => ((ids || []).filter((id) => recs.has(id)).join(" ") || "Done");
     out.push(`CARTRIDGE ${c.title}`, `SHELF ${c.shelf || "none"}`, `BRIEF ${clean(b.for) || "?"} | ${clean(b.why) || "?"} | ${clean(b.way) || "?"}`,
       `PACE ${c.pace || "free"}`, `MOVING ${c.seek || "anywhere"}`,
       `WORDS ${w.step || "Step"} | ${w.steps || "Steps"} | ${w.group || "Part"} | ${(c.collection && c.collection.word) || "Recordings"} | ${w.library || "Library"}`);
     if (c.end && (c.end.title || c.end.text)) out.push(`END ${c.end.title || ""} | ${c.end.text || ""}`);
+    if (preview) {
+      const fields = [["For",b.for],["Why",b.why],["Way through",b.way]].filter(([,v]) => clean(v) && clean(v) !== "?");
+      out.splice(2,1,...fields.map(([label,value]) => label + " · " + clean(value)));
+    }
     const gname = new Map((c.groups || []).map((g) => [g.id, g.title])); let g = null;
     const lib = new Map((c.library || []).map((p) => [p.id, p.title]));
     for (const s of c.steps || []) {
@@ -5323,7 +5331,21 @@ const Shape = (() => {
     // what the answer says, in order
     const A = { steps: [], groups: [], sections: [], doors: [], lib: [], names: [], start: "", top: {} };
     let step = null, page = null, lib = null, item = null, group = null, sec = null, last = null;
+    const placeholder = v => /^(?:[?]+|<[^<>]+>)$/.test(clean(v));
+    const seen = new Set();
     for (const [k, v] of L) {
+      if (["CARTRIDGE","SHELF","BRIEF","PACE","MOVING","WORDS","END","START HERE","NAME"].includes(k)) {
+        const [id, title] = bars(v);
+        const target = k === "NAME" ? "NAME " + id.toLowerCase().replace(/^r-0*(\d+)$/,(_,n)=>"r-"+n.padStart(4,"0")) : k;
+        if (seen.has(target)) problems.push(target + " appears twice. Keep just one instruction.");
+        seen.add(target);
+        if (k === "NAME" && (!title || !id)) problems.push(target + " needs a recording ID and title. Fill it in or remove the line.");
+        if (k === "START HERE" && !v) problems.push("Choose a starting item or remove the empty START HERE line.");
+      }
+      if (["CARTRIDGE","SECTION","STEP","ITEM","PART","DOOR","LIBRARY","PAGE","NAME","SHELF"].includes(k)) {
+        const label = bars(v)[k === "NAME" ? 1 : 0];
+        if (placeholder(label)) problems.push(k + " needs a real name. Replace “" + label + "” in the answer.");
+      }
       if (["CARTRIDGE", "SHELF", "BRIEF", "PACE", "MOVING", "WORDS", "END"].includes(k)) { A.top[k] = v; continue; }
       if (k === "PART") { group = { title: v }; A.groups.push(group); step = page = lib = null; last = "step"; continue; }
       if (k === "STEP") { const [t, p] = bars(v); step = { title: t, plays: p == null ? "" : p, group, read: [], pages: [], asks: [], links: [] }; A.steps.push(step); page = lib = null; last = "step"; continue; }
@@ -5359,9 +5381,15 @@ const Shape = (() => {
     }
     if (T.BRIEF != null) {
       const [f, y, ...w] = bars(T.BRIEF), got = { for: f, why: y, way: w.join(" | ") }, b = Object.assign({ for: "", why: "", way: "" }, c.brief), filled = [];
-      for (const x of ["for", "why", "way"]) { const v = clean(got[x]); if (!clean(b[x]) && v && v !== "?") { b[x] = v; filled.push(x); } }
-      n.brief = b;
-      if (filled.length) changes.push(`Brief: ${filled.length === 3 ? "written" : `its ${filled.map((x) => ({ for: "who it's for", why: "why", way: "way through" }[x])).join(" and ")} filled in`}: for ${b.for || "?"}; ${b.why || "?"}; ${b.way || "?"}.`);
+      const labels = {for:"Audience", why:"Purpose", way:"Way through"};
+      for (const x of Object.keys(labels)) {
+        const v = clean(got[x]);
+        if (!clean(b[x]) && v && !placeholder(v)) { b[x] = v; filled.push(labels[x] + " · " + v); }
+      }
+      if (filled.length) {
+        n.brief = b;
+        changes.push("Brief — " + filled.join(". "));
+      }
     }
     if (T.PACE != null) { const p = PACES[key(T.PACE)]; if (!p) problems.push(`PACE can be free or daily, not “${T.PACE}”.`); else if (p !== (c.pace || "free")) { n.pace = p; changes.push(p === "daily" ? "Pace: one a day, each opening the morning after the one before." : "Pace: any pace, every one open."); } }
     if (T.MOVING != null) { const m = SEEKS.find((x) => x === key(T.MOVING)); if (!m) problems.push(`MOVING can be anywhere, shelf or nowhere, not “${T.MOVING}”.`); else if (m !== (c.seek || "anywhere")) { n.seek = m; changes.push(`Moving through: ${{ anywhere: "anywhere", shelf: "only in the collection", nowhere: "nowhere, everything heard straight through" }[m]}.`); } }
@@ -6954,6 +6982,24 @@ async function loadManifest(d) {
   if (!state.manifests[d.id]) state.manifests[d.id] = await readJSON(manPath(d), null) || emptyManifest(d);
   return state.manifests[d.id];
 }
+const finishedPath = d => "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
+// A missing render is repairable. Keep the original receipt so a partial pack
+// cannot silently drop a step and opening a backup never rewrites its history.
+const finishProblems = new WeakMap();
+function finishProblem(d) {
+  const m = state.manifests[d.id];
+  return m?.finishedAt && (finishProblems.get(m) || (m.qc?.mp3 && m.qc.mp3 !== finishedPath(d) ? "Title changed" : ""));
+}
+async function checkRenders() {
+  const root = state.root, manifests = state.manifests;
+  for (const d of DAYS) {
+    const m = manifests[d.id];
+    if (!d.parts || !m?.finishedAt || finishProblem(d)) continue;
+    const file = await olFileAt(finishedPath(d),root);
+    if (!file || !file.size || (m.qc?.bytes && file.size !== m.qc.bytes))
+      finishProblems.set(m, "MP3 missing or incomplete");
+  }
+}
 function dayStatus(d) {
   if (!d.parts) return { label: "To read", cls: "read" };   // a step to read: nothing to record
   const m = state.manifests[d.id];
@@ -6962,6 +7008,7 @@ function dayStatus(d) {
   if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "Started over" : "Not started", cls: "" };
   if (have < d.parts) return { label: `${have} of ${d.parts} parts`, cls: "part" };
   if (m.finishedAt) {
+    if (finishProblem(d)) return { label: finishProblem(d) + " · finish again", cls: "done" };
     // finished with an older recipe: offered again, so "Finish recorded" brings it up to date (takes stay as they are)
     if (((m.qc && m.qc.finishVersion) || 1) < Finish.VERSION) return { label: "Finished · newer cleanup ready", cls: "done" };
     const r = m.qc && m.qc.redo && m.qc.redo.length ? m.qc.redo : null;
@@ -7602,9 +7649,14 @@ async function listen(d, file) {
     scrubSeek(revScrub, 0, true);
   } catch (e) {}
 }
+function earlierWords(entry,take) {
+  return !!take && (take.beforeWordChange || (entry.changed && (!take.at || take.at <= entry.changed)));
+}
 async function useTake() {
   const d = state.day, e = state.manifests[d.id].parts[partsOf(d)[state.partIdx].id];
   if (!state.listen || !e || state.busy) return;
+  const take = e.takes.find(t => t.file === state.listen);
+  if (earlierWords(e,take) && !window.confirm("The words changed after this take. Use it for the current script?")) return;
   e.keep = state.listen; state.manifests[d.id].finishedAt = null; await saveManifest(d);
   $("useBtn").classList.add("hidden"); renderTakes(); renderDotsOnly(); renderOver();
 }
@@ -7717,7 +7769,8 @@ async function finishDay(d, say) {
   } catch (e) {}
   if (!readsBack) throw Error("The new MP3 could not be decoded. Previous files kept.");
   const stage = d.folder.split("/")[0];
-  const crc = Finish.crcEnd(Finish.crc32(new Uint8Array(await mp3.arrayBuffer())));
+  const encoded = new Uint8Array(await mp3.arrayBuffer());
+  const crc = Finish.crcEnd(Finish.crc32(encoded));
   await writeFile("Finished/" + stage + "/" + d.name + ".mp3", mp3);
   if (Finish.crcEnd(Finish.crc32(await readFile("Finished/" + stage + "/" + d.name + ".mp3"))) !== crc) throw Error("MP3 verification failed");
   if (!qc.recording.imported) await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
@@ -7725,15 +7778,27 @@ async function finishDay(d, say) {
   m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
     sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size, crc,
     recording: qc.recording };
+  await markAudio(m.qc,encoded,crc);
   await writeJSON(manPath(d), m);
+  finishProblems.delete(m);
   return qc;
+}
+// ID3 metadata changes on rename and renumber. This is a listening-place
+// hint only. Provenance and ZIP integrity still cover the original whole file.
+async function markAudio(item,data,crc) {
+  if (!globalThis.crypto?.subtle || data.length<10 || data[0]!==73 || data[1]!==68 || data[2]!==51) return;
+  const start=10+data.slice(6,10).reduce((n,b)=>n*128+b,0);
+  if(start>=data.length || data[5]&16 || data[start]!==255 || (data[start+1]&224)!==224)return;
+  item.audioIdentity={crc,frames:await MadeByHand.sha256(data.subarray(start))};
 }
 // The cartridge Verger plays: verger.json and every finished day's MP3, written straight into the folder a piece at a time.
 async function buildDisc(say) {
   DISC_TIDIED = [];
+  const repair = DAYS.find(d => d.parts && finishProblem(d));
+  if (repair) throw Error(repair.title + " · " + repair.theme + " needs Finish again from the kept takes.");
   if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then pack.");
   const fin = (await fdFin()) || await dir("Finished"), entries = [];
-  const w = await beginEdition(fin,{signature:dvSig(), steps:releaseSteps(), count:DAYS.filter(d => state.manifests[d.id]?.finishedAt).length, unit:"recordings"});
+  const w = await beginEdition(fin,{signature:dvSig(), steps:releaseSteps(), count:DAYS.filter(d => d.parts && state.manifests[d.id]?.finishedAt).length, total:DAYS.filter(d => d.parts).length, unit:"recordings"});
   let off = 0;
   const put = async (bytes) => { if (off + bytes.length > 4.1e9 || entries.length >= 65535) throw Error("Cartridge exceeds ZIP limits"); await w.write(bytes); off += bytes.length; };
   let pics = { files: [] };
@@ -7744,15 +7809,29 @@ async function buildDisc(say) {
       const d = DAYS.find((x) => x.id === st.id); let m = null;
       m = d && await loadManifest(d);
       const r = m && m.finishedAt && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
-      steps.push(r ? Object.assign({}, st, { recording: r }, r.imported ? { provenance: "imported" } : {}) : st);
+      const copy = r ? { ...st, recording:r, ...(r.imported ? { provenance:"imported" } : {}) } : {...st};
+      // A planned recording is neither a missing file nor a text-only step.
+      if (d?.parts && !m?.finishedAt) {
+        delete copy.audio;
+        copy.pendingAudio = true;
+      }
+      if(m?.qc?.audioIdentity)copy.audioIdentity=m.qc.audioIdentity;
+      else if(d?.parts && m?.finishedAt && m.qc?.crc!=null){
+        // Older finished sources lack this hint. The normal pack loop below
+        // still validates the exact MP3 before committing this edition.
+        const bytes=await readFile(finishedPath(d)).catch(()=>null);
+        if(bytes)await markAudio(copy,bytes,m.qc.crc);
+      }
+      steps.push(copy);
     }
     const man = JSON.parse(JSON.stringify(Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps })));
     pics = await picPack(man);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
     applyStepIds(man); man.exportedAt = new Date().toISOString();
+    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
+
     const json = new TextEncoder().encode(JSON.stringify(man));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
-    const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     const ids = DISC.steps.map((s) => s.id); let i = 0;
     const plain = state.lib ? await plainCopy() : null;
@@ -7761,14 +7840,19 @@ async function buildDisc(say) {
       const d = DAYS.find((x) => x.id === sid); if (!d) continue;
       const m = state.manifests[d.id];
       if (!d.parts || !m?.finishedAt) continue;
-      const path = "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
-      const data = await readFile(path).catch(() => { throw Error("Cannot read " + path + ". Restore or finish this step again."); });
+      const path = finishedPath(d);
+      const fail = () => {
+        finishProblems.set(m,"MP3 could not be verified");
+        throw Error(d.title + " · " + d.theme + ": check " + path + " and finish again.");
+      };
+      const data = await readFile(path).catch(fail);
       if (!data.length || (m.qc?.bytes && m.qc.bytes !== data.length) ||
-          (m.qc?.crc != null && Finish.crcEnd(Finish.crc32(data)) !== m.qc.crc)) throw Error("Check " + path + " and finish again.");
+          (m.qc?.crc != null && Finish.crcEnd(Finish.crc32(data)) !== m.qc.crc)) fail();
       i++;
       if (say) say("Packing the cartridge for Verger", 0.93 + 0.06 * (i / ids.length));
       const stable = CART.stepIds?.[sid] || sid;
-      await add(`audio/${stable}.mp3`, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
+      const crc=Finish.crcEnd(Finish.crc32(data));
+      await add(`audio/${stable}.mp3`, data, data.length, crc, 0);
       if (kept) printed.push({ name: `audio/${stable}.mp3`, sha256: await MadeByHand.sha256(data) });
       if (plain) await plain.put(sid, data);
     }
@@ -7915,7 +7999,7 @@ async function packAll(e) {
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.
-window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- keys ---------- */
 document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });
@@ -9367,8 +9451,10 @@ function picSheet(ctx) {
   go.append(get, stop);
   if (rows.length) {
     const nx = dvEl("div", "piece pic-next"), left = rows.length - have;
-    nx.append(dvEl("div", "pic-next-h", left ? `Next: get the ${left === 1 ? "picture" : `${left} pictures`}` : "Next: put them in the cartridge"),
-      dvEl("p", "small", left ? "Sacristan fetches each one from Wikimedia Commons and keeps it in Source › Pictures. Keep this tab open while it works; it takes a few minutes." : "All are fetched. Pack the cartridge again with the button at the top to put them in it, then send the new cartridge to the phones."),
+    nx.append(dvEl("div", "pic-next-h", left ? `Next: get the ${left === 1 ? "picture" : `${left} pictures`}` : "Pictures saved"),
+      dvEl("p", "small", left ? "Sacristan fetches each one from Wikimedia Commons and keeps it in Source › Pictures. Keep this tab open while it works; it takes a few minutes." : (!state.whole && !state.readings && DAYS.some(d => d.parts && dvAgain(d).length)
+        ? "Resolve the changed words and audio first. Finish will include these pictures in the ZIP."
+        : "Updated pictures go into the next listening copy. Check This cartridge before sharing.")),
       go, line);
     sh.append(nx);
   }
@@ -10592,7 +10678,10 @@ const Director = (() => {
         if (match[k] < 0) return;
         const op = oldParts[match[k]], e = JSON.parse(JSON.stringify(m.parts[op.id]));
         for (const t of e.takes) { const f2 = rename(t.file, op.id, np.id); if (f2 !== t.file) files.push([t.file, f2]); if (e.keep === t.file) e.keep = f2; t.file = f2; }
-        if (again.includes(k) && e.keep) { e.keep = null; e.changed = now; }
+        if (again.includes(k)) {
+          for (const take of e.takes) take.beforeWordChange = true;
+          e.keep = null; e.changed = now;
+        }
         m2.parts[np.id] = e;
       });
       // recorded parts with no place now: set aside, never deleted
@@ -10603,7 +10692,9 @@ const Director = (() => {
         (m2.setAside = m2.setAside || []).push(Object.assign({ was: op.id, words: partText(op), at: now }, e));
       });
       // a finished step whose sound or numbering changed is finished again (nothing to record unless words changed)
-      if ((shape || moved) && m2.finishedAt) m2.finishedAt = null;
+      // Finish writes the heading into the ID3 tags and uses it in the filename.
+      // Preserve the selected take, but regenerate the output even for a title-only edit.
+      if ((shape || moved || od.theme !== nd.theme || od.title !== nd.title) && m2.finishedAt) m2.finishedAt = null;
       out.push({ old: od, now: nd, from: od.folder, to: nd.folder, manifest: m2, files, again: again.map((k) => newParts[k].id),
         mp3: moved && m.finished ? [`Finished/${od.folder.split("/")[0]}/${od.name}.mp3`, `Finished/${nd.folder.split("/")[0]}/${nd.name}.mp3`] : null });
     });
@@ -10868,7 +10959,7 @@ async function dvApply(make, extra = {}) {
 const dvDay = () => DAYS[Math.min(dv.di, DAYS.length - 1)];
 function dvPart(d, p) {
   const m = state.manifests[d.id], e = m && m.parts[p.id];
-  if (e && e.keep) return m.finishedAt ? { cls: "sent", label: "Finished" } : { cls: "done", label: "Recorded" };
+  if (e && e.keep) return m.finishedAt && !finishProblem(d) ? { cls: "sent", label: "Finished" } : { cls: "done", label: "Recorded" };
   if (e && e.changed) return { cls: "redo", label: "Record again" };
   return { cls: "", label: d.parts ? "Not recorded" : "" };
 }
@@ -10896,12 +10987,16 @@ async function openDirector(d) {
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
-  try { await dvManifests(); } catch (error) { toast(error.message); return; }
+  try { await dvManifests(); await checkRenders(); } catch (error) { toast(error.message); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
 }
 async function dvRender(keepScroll = true) {
+  if (dv.importRoot !== state.root) {
+    dv.importRoot = state.root;
+    dv.bring = dv.bringPick = null;
+  }
   const y = window.scrollY;
   $("dvSheet").classList.remove("starter");
   dvState(); dvRail();
@@ -10946,6 +11041,11 @@ async function dvState() {
     return olBar(`${again.length} ${again.length === 1 ? "part" : "parts"} to record again`, { buttons: [{ text: "Record it", red: true, go: () => openDay(d, partsOf(d).indexOf(p)) }], next: `Record ${d.title} part ${p.p} again` });
   }
   const ready = DAYS.filter((d) => dayStatus(d).cls === "done");
+  const repair = ready.find(d => finishProblem(d));
+  if (repair) return olBar(`${repair.title} · ${repair.theme} — ${finishProblem(repair)}. Finish uses the kept takes and repacks the ZIP.`, {
+    buttons: [{text: ready.length === 1 ? "Finish " + repair.title : "Finish " + ready.length + " " + T.steps, go:packAll},
+      {text:"Review " + repair.title, go:() => { dv.di = DAYS.indexOf(repair); dvGo({}); }}]
+  });
   if (ready.length) return olBar(`${counted} · ${ready.length} not finished yet · Finish also packs the ZIP`, { buttons: [{ text: `Finish ${ready.length === 1 ? ready[0].title : `${ready.length} ${T.steps}`}`, go: packAll }].concat(recNx ? [recNx] : []), next: `Finish ${ready.length} ${ready.length === 1 ? T.step : T.steps}` });
   const finished = DAYS.some((d) => ["sent", "redo"].includes(dayStatus(d).cls)), packed = await dvPackedSig();
   if (version !== dvStateVersion) return;
@@ -11040,26 +11140,74 @@ function dvSection(sh, name, core, why) {
   s.append(l); sh.append(s); return s;
 }
 // An edit box in place: its words, a live check, Save and Cancel. save(value) returns a reason it can't, or "".
+// Keep the live editor mounted through Help. No private draft goes into browser storage.
+let activeEdit = null;
+function dvDirty() {
+  return state.screen === "director" && activeEdit?.field.isConnected && activeEdit.changed();
+}
+function editorChoice(edit, target) {
+  const panel = dvEl("dialog","draft-choice"), actions = dvEl("div","edrow");
+  const help = target?.closest(".hp-row");
+  panel.setAttribute("aria-label", help ? "Help" : "Unsaved changes");
+  const stay = dvEl("button","btn primary",help ? "Back to editing" : "Keep editing");
+  stay.onclick = () => panel.close();
+  panel.onclose = () => {
+    panel.remove();
+    if (edit.field.isConnected) edit.field.focus();
+  };
+  actions.append(stay);
+  if (help) {
+    const body = dvEl("div","sheet");
+    panel.append(actions,body);
+    hpSheet(null,body);
+  } else {
+    panel.append(dvEl("h2","","Unsaved changes"),dvEl("p","","Save this edit or discard it before leaving."),actions);
+    const save = dvEl("button","btn","Save and stay"), discard = dvEl("button","btn","Discard changes");
+    save.disabled = edit.save.disabled;
+    save.onclick = () => { panel.close(); edit.save.click(); };
+    discard.onclick = () => {
+      panel.close();
+      activeEdit = null;
+      if (target && target.isConnected) target.click();
+      if (edit.field.isConnected) edit.cancel();
+    };
+    actions.append(save,discard);
+  }
+  $("director").append(panel);
+  panel.showModal();
+}
+document.addEventListener("click", e => {
+  if (!dvDirty() || e.target.closest("dialog,#olMenu,.editing,summary,a[target='_blank']") || activeEdit.container?.contains(e.target)) return;
+  const target = e.target.closest("button,a,[role=button],.srow,.more .menu div");
+  if (!target || !$("director").contains(target)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!activeEdit.field.readOnly && !(activeEdit.container && activeEdit.save.disabled)) editorChoice(activeEdit,target);
+},true);
 function dvEditor(box, { value, rows = 3, note, live, save, tip, input }) {
   const ta = input ? dvEl("input", "dv-input") : dvEl("textarea");
   ta.value = value; if (!input) ta.rows = Math.max(rows, String(value).split("\n").length);
   const n = note ? dvEl("div", "ednote", note) : null, chk = dvEl("div", "edcheck"), err = dvEl("div", "ederr hidden");
   const row = dvEl("div", "edrow"), ok = dvEl("button", "btn primary", "Save"), no = dvEl("button", "btn", "Cancel");
+  const edit = activeEdit = { field: ta, save: ok, changed: () => ta.value !== String(value), cancel: () => no.onclick() };
   const paint = () => { const t = live ? live(ta.value) : ""; chk.textContent = t; chk.classList.toggle("hidden", !t); };
   ta.oninput = () => { if (!input) ta.rows = Math.max(rows, ta.value.split("\n").length); paint(); err.classList.add("hidden"); };
   ta.onkeydown = (e) => {
-    if (e.key === "Escape") { e.preventDefault(); no.onclick(); }
+    if (e.key === "Escape") { e.preventDefault(); if (ta.readOnly) return; if (edit.changed()) editorChoice(edit); else no.onclick(); }
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey || input)) { e.preventDefault(); ok.onclick(); }
   };
   ok.onclick = async () => {
-    ok.disabled = true; ok.textContent = "Saving…";
-    const why = await save(ta.value);
+    if (ok.disabled) return;
+    ok.disabled = no.disabled = ta.readOnly = true; ok.textContent = "Saving…";
+    let why;
+    try { why = await save(ta.value); }
+    catch (error) { why = error.message || "Couldn’t save. Your edit is still here."; }
+    no.disabled = ta.readOnly = false;
     if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
     const wrote=box.closest(".starter") && dv.edit==="script";
     dv.edit = null; dvRender();
     if(wrote)$("dvSheet").querySelector(".dv-rec")?.focus();
   };
-  no.onclick = () => { const start=box.closest(".starter"); dv.edit = null; dvRender(); if(start)$("dvSheet").querySelector("button.primary")?.focus(); };
+  no.onclick = () => { if (no.disabled) return; const start=box.closest(".starter"); dv.edit = null; dvRender(); if(start)$("dvSheet").querySelector("button.primary")?.focus(); };
   row.append(ok, no);
   if (tip) { const t = dvEl("span", "tip"); t.innerHTML = tip; row.append(t); }
   box.classList.add("editing"); box.append(ta);
@@ -11094,7 +11242,7 @@ function dvSheet() {
   const m = state.manifests[d.id], st = d.parts ? dayStatus(d) : { label: "To read, nothing to record" };
   sh.append(dvEl("div", "eyebrow", `${d.title} · ${W.group} ${d.stage}: ${d.stageName}`));
   const hr = dvEl("div", "headrow step-actions");
-  if (dv.edit === "theme") { const b = dvEl("div", "piece"); dvEditor(b, { value: d.theme, input: true, save: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })) : "Give it a name." }); hr.append(b); }
+  if (dv.edit === "theme") { const b = dvEl("div", "piece"); dvEditor(b, { value: d.theme, input: true, note:m?.finishedAt ? "Renaming keeps your takes. Finish again to update the MP3 title and ZIP." : "", save: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })) : "Give it a name." }); hr.append(b); }
   else { const h = dvEl("h1", "", d.theme); const e = dvEditLink("Rename", "theme"); e.className = "rn"; h.append(e); hr.append(h); }
   // Record, on the step itself: the mic checks come first when today's aren't done (openDay)
   if (d.parts && dv.edit !== "theme") {
@@ -11132,7 +11280,7 @@ function dvSheet() {
       dvEditor(b, { value: String(d.target), input: true, save: (v) => (/^\d+$/.test(v.trim()) ? dvSave((t) => Director.setHeading(t, di, { minutes: v.trim() })) : "A whole number of minutes.") });
     } else { const a = dvEl("a", "mlink", `${d.target} ${d.target === 1 ? "minute" : "minutes"} planned`); a.onclick = () => { dv.edit = "minutes"; dvRender(); }; meta.append(a); }
     meta.append(` · about ${est < 1 ? Math.max(5, Math.round(est * 12) * 5) + " seconds" : est.toFixed(1) + " minutes"} as written · ${st.label}`);
-    if (m && m.finished) { const a = dvEl("a", "mlink", m.finishedAt ? "▶ Hear it finished" : "▶ Hear previous finish"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
+    if (m && m.finished && !finishProblem(d)) { const a = dvEl("a", "mlink", m.finishedAt ? "▶ Hear it finished" : "▶ Hear previous finish"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   if(!starter || dv.edit==="minutes")sh.append(meta);
   else {
@@ -11308,7 +11456,7 @@ async function dvPageEditor(box, d, di, k) {
   afterBox.append(cb, document.createTextNode(d.parts ? " Open it by itself when the recording ends" : " Open it by itself when Done is tapped"));
   const after = [];
   if (p) { const rm = dvEl("a", "rm", "Take it off this " + T.step); rm.onclick = async () => { const why = await dvSave((t) => Director.setList(t, di, "page", d.pages.filter((_, j) => j !== k).map((x) => x.file + (x.after ? " | after" : "")))); if (!why) { dv.edit = null; dvRender(); } }; after.push(rm); }
-  pageEditor(box, { name, blocks, nameLabel: "Its name, as the row on the phone shows it", extra: [afterBox], after,
+  pageEditor(box, { protectDraft:true, name, blocks, nameLabel: "Its name, as the row on the phone shows it", extra: [afterBox], after,
     cancel: () => { dv.edit = null; dvRender(); },
     save: async ({ name: title, blocks: bl }) => {
       // a page kept as Markdown; one that was a picture or plain text becomes a Markdown page of its own
@@ -11350,7 +11498,7 @@ function dvLibEditor(box, pg) {
     };
     after.push(rm);
   }
-  pageEditor(box, { name: pg ? pg.title : "", blocks: pg ? pg.blocks : [{ t: "p", text: "" }], full: true, nameLabel: "Its name, as the " + L + " tab shows it",
+  pageEditor(box, { protectDraft:true, name: pg ? pg.title : "", blocks: pg ? pg.blocks : [{ t: "p", text: "" }], full: true, nameLabel: "Its name, as the " + L + " tab shows it",
     links: others.map((x) => ["library:" + x.id, x.title]), extra: [shortL, cueBox], after,
     cancel: () => { dv.edit = null; if (!pg) dvGo({}); else dvRender(); },
     save: async ({ name, blocks }) => {
@@ -11521,7 +11669,7 @@ async function dvVerger() {
   const man = JSON.parse(JSON.stringify(DISC)), files = new Map();
   for (const st of man.steps) {
     const d = DAYS.find((x) => x.id === st.id); if (!d) continue;
-    const f = await olFileAt(`Finished/${d.folder.split("/")[0]}/${d.name}.mp3`);
+    const f = finishProblem(d) ? null : await olFileAt(finishedPath(d));
     if (state.manifests[d.id]?.qc?.recording?.imported) st.provenance = "imported";
     const seconds=state.manifests[d.id]?.qc?.recording?.seconds;
     if(f && state.manifests[d.id]?.finishedAt && seconds>0)st.recording={seconds};
@@ -11543,7 +11691,7 @@ function dvBuiltSheet() {
       const di = DAYS.indexOf(d), m = state.manifests[d.id], [ct, cc] = reviewed(d) ? ["Approved", "ok"] : m?.review?.issue ? ["Flagged", "bad"] : CHIP[dvDot(d)] || CHIP[""];
       return { title: d.theme, sub: `${d.n === 0 ? "Intro" : d.title}${d.parts ? ` · ${d.parts} ${d.parts === 1 ? "part" : "parts"}` : ""}${d.aim ? ` · ${d.aim}` : ""}`,
         setTitle: (v) => v.trim() ? dvSave((t) => Director.setHeading(t, di, { theme: v })).then((why) => { if (!why) dvRender(); return why; }) : "Give it a name.",
-        chip: { text: ct, cls: cc }, play: m && m.finishedAt ? async () => { await hearFinished(d); return null; } : null,
+        chip: { text: ct, cls: cc }, play: m && m.finishedAt && !finishProblem(d) ? async () => { await hearFinished(d); return null; } : null,
         open: () => { dv.di = di; dv.bring = null; dvGo({}); } };
     }),
   }));
@@ -11682,10 +11830,12 @@ function dvWordsEditor(b, libOn) {
 // like a fresh open, shown step by step before anything is saved, then saved like any other change, so recorded takes
 // stay with their words (Director.bringIn). files: [{ name, text }].
 async function dvBringFiles(files) {
-  dv.bring = await dvBringRead(files);
+  const root=state.root, result=await dvBringRead(files,true);
+  if(root!==state.root || dv.importRoot!==root)return;
+  dv.bring = result;
   await dvRender();
 }
-async function dvBringRead(files) {
+async function dvBringRead(files, detectLabel=false) {
   const cart = Cartridge.settings(JSON.parse(await dvText("cartridge.json"))), over = {};
   for (const f of files) {
     if (/\.json$/i.test(f.name)) {
@@ -11697,6 +11847,25 @@ async function dvBringRead(files) {
     else return { err: `${f.name} isn't a scripts.txt or a library file.` };
   }
   if (!Object.keys(over).length) return { err: "Choose a scripts.txt or a library file." };
+  let labelChange, configBefore, mismatch;
+  if (over[cart.scripts]) {
+    const headings = [...over[cart.scripts].matchAll(/^===\s+([A-Za-z]+)\s+\d+\s*\|/gm)].map(x=>x[1].toLowerCase());
+    const label = ["Day","Session","Lesson","Chapter","Episode","Step"].find(x=>x.toLowerCase()===headings[0]);
+    if(label && new Set(headings).size===1 && label.toLowerCase()!==W.step.toLowerCase()){
+      if (!detectLabel || DAYS.length!==1 || !starterWords(DAYS[0])) {
+        mismatch = label;
+      } else {
+        configBefore=await dvText("cartridge.json");
+        const raw=JSON.parse(configBefore);
+        labelChange = "Change the label from "+W.step+" to "+label+" to match these headings.";
+        over["cartridge.json"]=JSON.stringify(Director.withWords(raw,{...raw.words,step:label,steps:label+"s"}),null,2)+"\n";
+      }
+    }
+  }
+  if (mismatch) {
+    const count = DAYS.filter(d=>d.n>0).length;
+    return {err:`This draft uses ${mismatch} headings. This cartridge uses ${W.step}. A heading like “${mismatch} 1” would be treated as an introduction and could replace ${count} existing ${count===1?T.step:T.steps}. Change the draft headings to ${W.step.toUpperCase()} 1, ${W.step.toUpperCase()} 2, etc., or import the file into a blank cartridge. Nothing was changed.`};
+  }
   let res; try { res = await dvLoad(over); } catch (e) { return { err: e.message }; }
   if (res.check.err.length) return { err: res.check.err.join(" ") };
   const b = Director.bringIn(DAYS, res.data.days, await dvManifests());
@@ -11708,14 +11877,14 @@ async function dvBringRead(files) {
       changed: now.filter((p) => byId.has(p.id) && JSON.stringify(byId.get(p.id)) !== JSON.stringify(p)).map((p) => p.title),
       gone: was.filter((p) => !now.some((q) => q.id === p.id)).map((p) => p.title) };
   }
-  return { over, before:await dvText(cart.scripts), sp: cart.scripts, rows: b.rows, nextDays:res.data.days, follow: b.follow, lib };
+  return { over, labels:res.data.cartridge.words, labelChange, configBefore, before:await dvText(cart.scripts), sp: cart.scripts, rows: b.rows, nextDays:res.data.days, follow: b.follow, lib };
 }
 // "Days 11 to 30, 61": step numbers as runs.
-function dvRuns(steps) {
+function dvRuns(steps,words=W) {
   const named = steps.filter((d) => d.n === 0).map((d) => d.title), ns = steps.filter((d) => d.n > 0).map((d) => d.n).sort((a, b) => a - b), runs = [];
   for (const n of ns) { const r = runs[runs.length - 1]; if (r && n === r[1] + 1) r[1] = n; else runs.push([n, n]); }
   const nums = runs.map(([a, b]) => (a === b ? `${a}` : `${a} to ${b}`)).join(", ");
-  return [...named, nums && `${ns.length === 1 ? W.step : W.steps} ${nums}`].filter(Boolean).join(", ");
+  return [...named, nums && `${ns.length === 1 ? words.step : words.steps} ${nums}`].filter(Boolean).join(", ");
 }
 // What bringing the file in would do, in plain lines.
 function dvBringLines(b) {
@@ -11729,9 +11898,9 @@ function dvBringLines(b) {
     out.push(t + ".");
   }
   const fresh = rows.filter((x) => x.kind === "changed" && !x.recorded).map((x) => x.step);
-  if (fresh.length) out.push(`New words, not recorded yet: ${dvRuns(fresh)}.`);
+  if (fresh.length) out.push(`New words, not recorded yet: ${dvRuns(fresh,b.labels)}.`);
   const added = rows.filter((x) => x.kind === "new").map((x) => x.step);
-  if (added.length) out.push(`New: ${dvRuns(added)}.`);
+  if (added.length) out.push(`New: ${dvRuns(added,b.labels)}.`);
   for (const r of rows.filter((x) => x.kind === "gone")) out.push(`${r.step.title}, ${r.step.theme}, isn't in the new file.` + (r.recorded ? " Its recordings go to takes › Set aside, nothing is deleted." : ""));
   if (b.lib) {
     const L = W.library || "Library";
@@ -11775,7 +11944,9 @@ function scriptBrief(sh){
     const result=await dvBringRead([{name:"scripts.txt",text:raw}]);
     if(state.root!==root||!section.isConnected)return;
     if(raw!==answer.value){answer.oninput();return;}
-    dv.bring={...result,assisted:true,packed:!!(await receipt(root)).last};await dvRender();$("dvSheet").querySelector(".bringbox button, .bringbox summary")?.focus();
+    const packed=!!(await receipt(root)).last;
+    if(root!==state.root || !section.isConnected || raw!==answer.value)return;
+    dv.bring={...result,assisted:true,packed};await dvRender();$("dvSheet").querySelector(".bringbox button, .bringbox summary")?.focus();
   };
   section.append(check);
 }
@@ -12021,7 +12192,7 @@ function dvBringSection(sh) {
       const card = dvEl("div", "dv-slot" + (got[key] ? " got" : "")), txt = dvEl("div", "t");
       txt.append(dvEl("span", "k", name), dvEl("span", "s", got[key] ? `Chosen: ${got[key].name}` : `${file} · ${says}`));
       const pick = dvEl("input"); pick.type = "file"; pick.accept = ext; pick.className = "hidden";
-      pick.onchange = async () => { const f = pick.files[0]; if (!f) return; const k = /\.json$/i.test(f.name) ? "lib" : /\.txt$/i.test(f.name) ? "script" : key; got[k] = { name: f.name, text: await f.text() }; dvRender(); };
+      pick.onchange = async () => { const f = pick.files[0]; if (!f) return; const k = /\.json$/i.test(f.name) ? "lib" : /\.txt$/i.test(f.name) ? "script" : key; const text=await f.text(); if(got!==dv.bringPick || !pick.isConnected)return; got[k] = { name: f.name, text }; dvRender(); };
       const go = dvEl("button", "btn", got[key] ? "Change" : `Choose ${file}…`); go.onclick = () => pick.click();
       card.append(txt, go, pick);
       if (got[key]) { const x = dvEl("a", "mlink", "Remove"); x.onclick = () => { delete got[key]; dvRender(); }; card.append(x); }
@@ -12039,14 +12210,19 @@ function dvBringSection(sh) {
   const no = dvEl("button", "btn", b.err ? "Close" : "Cancel"); no.onclick = () => { dv.bring = null; dvRender(); };
   if (b.err) { box.append(dvEl("p", "", `That file can't come in: ${b.err}`)); row.append(no); box.append(row); s.append(box); return; }
   const lines = dvBringLines(b);
+  if(b.labelChange)lines.unshift(b.labelChange);
   if (!lines.length) { box.append(dvEl("p", "", "That file is the same as the one already in this cartridge. Nothing to bring in.")); row.append(no); box.append(row); s.append(box); return; }
   if(b.assisted){s.append(box);reviewScript(b,box,row,no,err);return}
   box.append(dvEl("p", "", "Bringing this in would change:"));
   const ul = dvEl("ul"); for (const t of lines) ul.append(dvEl("li", "", t)); box.append(ul);
-  box.append(dvEl("p", "muted", `If a ${T.step} you didn't change shows here, cancel: the file may be older than the one in this cartridge. The one in it now is kept in Source › Older versions either way.`));
+  box.append(dvEl("p", "muted", `Cancel if you see unexpected changes. This file may be older than your draft. The current script is kept in Source › Older versions.`));
   const y = dvEl("button", "btn primary", "Bring it in");
   y.onclick = async () => {
     y.disabled = true; y.textContent = "Bringing it in…";
+    if (b !== dv.bring || state.root!==dv.importRoot) return;
+    if(b.labelChange && (!starterWords(DAYS[0]) || b.configBefore!==await dvText("cartridge.json"))){
+      err.textContent="This cartridge changed. Cancel and preview the script again.";err.classList.remove("hidden");return;
+    }
     const extra = {}; for (const [p, t] of Object.entries(b.over)) if (p !== b.sp) extra[p] = t;
     const why = await dvApply((t) => {if(b.before!==t)throw Error("The script changed during review. Cancel and review again.");return {text:b.sp in b.over?b.over[b.sp]:t,follow:b.follow};}, extra);
     if (why) { err.textContent = why; err.classList.remove("hidden"); y.disabled = false; y.textContent = "Bring it in"; return; }
@@ -12098,6 +12274,7 @@ async function storeLocalTake(d, part, e, file, hash, samples, select) {
   });
   if (select) {
     e.keep = t.file;
+    for (const old of e.takes) if (earlierWords(e,old)) old.beforeWordChange = true;
     delete e.changed;
   }
 }
@@ -12456,10 +12633,17 @@ async function chooseTake(d, initial) {
   panel.onclose = () => { seq++; preview.pause(); if (url) URL.revokeObjectURL(url); panel.remove(); };
   panel.oncancel = event => { if (state.busy) event.preventDefault(); };
   cancel.onclick = () => panel.close();
-  function action(label, fn) {
+  function action(label, fn, prior) {
     const b = dvEl("button","btn",label); choices.append(b);
     b.onclick = async () => {
       if (state.busy || state.root !== root) return;
+      if (prior) {
+        status.textContent = "Take " + prior.n + " predates a script change. Check the current words before using this audio. The previous ZIP stays unchanged until Finish.";
+        prior = null;
+        b.textContent = "Use earlier take";
+        b.focus();
+        return;
+      }
       state.busy = true; for (const el of panel.querySelectorAll("button,input,select")) el.disabled = true;
       try {
         const m = JSON.parse(JSON.stringify(original)), p = partsOf(d).find(x => x.id === which.value);
@@ -12483,9 +12667,11 @@ async function chooseTake(d, initial) {
     const file = pick.files[0];
     status.textContent = `${d.theme} · Part ${p.p}`;
     if (!file) {
-      if (entry && Object.hasOwn(entry,"previousTake")) action("Undo take choice", (_,e) => {
-        e.keep = e.takes.find(t => t.n === e.previousTake && !t.dropped)?.file || null;
-      });
+      if (entry && Object.hasOwn(entry,"previousTake")) {
+        const prior = liveTakes(entry).find(t => t.n === entry.previousTake);
+        if ((prior?.file || null) !== entry.keep && (prior || entry.previousTake == null))
+          action("Undo take choice", (_,e) => { e.keep = prior?.file || null; }, earlierWords(entry,prior) ? prior : null);
+      }
       for (const t of liveTakes(entry)) {
         const label = `Take ${t.n} · ${t.imported ? t.source : "Mic"} · ${t.at?.slice(0,10) || ""}`;
         const hear = dvEl("button","btn","Preview " + label);
@@ -12494,7 +12680,9 @@ async function chooseTake(d, initial) {
           play(w.samples,w.sr);
         };
         choices.append(hear);
-        if (t.file !== entry.keep) action("Use take " + t.n, (_,e) => { e.keep = t.file; });
+        const previous = earlierWords(entry,t);
+        if (previous) choices.append(dvEl("span","small"," Take " + t.n + " · words changed since this take "));
+        if (t.file !== entry.keep) action("Use take " + t.n, (_,e) => { e.keep = t.file; }, previous ? t : null);
       }
       return;
     }
@@ -12743,7 +12931,20 @@ $("newBtn").onclick = async () => {
     return;
   }
   if (state.busy) return;
-  const lib = await fdLib(); if (!lib) return;   // the studio, through Sacristy (folders.js)
+  const button = $("newBtn");
+  const blocked = ["setupHome","orgBtn","recoverOpen","inboxBtn","startBtn"].map($).filter(el => el && !el.disabled);
+  blocked.forEach(el => el.disabled = true);
+  button.setAttribute("aria-busy","true");
+  state.busy = true;
+  let lib;
+  try { lib = await fdLib(true); }
+  catch { $("setupStatus").textContent = "Couldn’t read this folder. Check access and choose again."; }
+  finally {
+    state.busy = false;
+    blocked.forEach(el => el.disabled = false);
+    button.removeAttribute("aria-busy");
+  }
+  if (!lib || state.screen !== "home") return;
   WH.afterNew = null; openNewCartridge();
 };
 // Review belongs to the private take manifest. Approve only this script and render.
@@ -12796,7 +12997,7 @@ function reviewPanel(sh, d, m) {
     section.append(button, " ");
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
-  if (m.finishedAt) {
+  if (m.finishedAt && !finishProblem(d)) {
     section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
     action("Play finished recording", () => hearFinished(d));
     for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {
@@ -12933,8 +13134,8 @@ function hpFold(sh, name, id) {
 }
 
 // The Help page, written into the sheet. anchor: an id on the page to open and scroll to ("place-shelf", "shaping").
-function hpSheet(anchor) {
-  const sh = $("dvSheet"), kind = hpKind(); sh.innerHTML = "";
+function hpSheet(anchor, sh = $("dvSheet")) {
+  const kind = hpKind(); sh.innerHTML = "";
   sh.append(dvEl("h1", "", "Help"));
   sh.append(dvEl("p", "guide", kind === "whole" ? "Follow the checklist or open a topic for help." : "How this screen works, and answers to common questions."));
   const screen = dvSection(sh, "The screen", true), sr = dvRows(screen);
@@ -13055,8 +13256,11 @@ async function editionInfo(root) {
     const f = out && await sourceFile(out,last.name).catch(() => null);
     const present = f && f.size === last.bytes && f.lastModified === last.modified;
     current = !pending && present && last.rev === await sourceRevision(root);
-    label = (current ? "Listening copy current" : present ? "Changed since export" : "Check listening copy") +
-      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + last.count + " " + last.unit + " packed");
+    const partial = last.count < last.total;
+    const packed = partial ? last.count + " of " + last.total + " recordings packed" :
+      last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
+    label = (current ? (partial ? "Partial listening copy" : "Listening copy current") : present ? "Changed since export" : "Check listening copy") +
+      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + packed);
   }
   if (pending) label = "Export unconfirmed · update before sharing. " + label;
   return { current, label, last, pending };
@@ -13135,13 +13339,14 @@ async function workSummary(root,cj) {
     for (const d of audio) {
       const m = JSON.parse(await sourceText(root,manPath(d),"null"));
       if (!m || !partsOf(d).every(p => m.parts[p.id]?.keep)) { missing ||= d; continue; }
-      const mp3 = m.finishedAt && await sourceFile(root,m.qc?.mp3 || `Finished/${d.folder.split("/")[0]}/${d.name}.mp3`).catch(() => null);
+      const path = finishedPath(d);
+      const mp3 = m.finishedAt && (!m.qc?.mp3 || m.qc.mp3 === path) && await sourceFile(root,path).catch(() => null);
       if (mp3 && m.qc?.finishVersion >= Finish.VERSION && mp3.size && (!m.qc.bytes || mp3.size === m.qc.bytes)) finished++;
       else ready++;
     }
     line += audio.length ? ` · ${finished} of ${audio.length} finished` : ` · ${days.length} to read`;
-    if (ready) next = "Finish " + ready;
-    else if (missing) next = "Record or import · " + missing.theme;
+    if (missing) next = "Record or import · " + missing.theme;
+    else if (ready) next = "Finish " + ready;
     const saved = await kv.get("editing:" + cj.id).catch(() => null);
     const day = days.find(d => (cj.stepIds?.[d.id] || d.id) === saved?.id);
     if (day) resume = {id:saved.id,title:day.theme};
@@ -14229,6 +14434,15 @@ function olGuide() {
   const input = sheet.querySelector(".rbox input:not([type=hidden]), .rbox select, .rbox textarea");
   if (input && sheet.classList.contains("settings")) input.focus({preventScroll:true});
 }
+$("director").addEventListener("keydown", e => {
+  const toggle = $("olMenu");
+  if (e.key !== "Escape" || e.defaultPrevented || toggle.getAttribute("aria-expanded") !== "true" ||
+      e.target.closest("dialog, input, textarea, select, [contenteditable=true]")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.focus();
+});
 $("olMenu").onclick = e => {
   const button = e.currentTarget;
   button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
@@ -14458,6 +14672,11 @@ function pageEditor(box, o) {
   };
   render();
   setTimeout(() => { const f = nm && !nm.value ? nm : list.querySelector("textarea"); if (f) f.focus(); at = -1; }, 0);   // nothing chosen yet: new rows go at the end
+  if (o.protectDraft) {
+    const snapshot = () => JSON.stringify([nm.value,rows,...Array.from(editor.querySelectorAll("input,textarea,select"), el => el.type === "checkbox" ? el.checked : el.value)]);
+    const initial = snapshot();
+    activeEdit = {field:nm, container:box, save:ok, cancel:no.onclick, changed:() => initial !== snapshot()};
+  }
   return { blocks: () => rows };
 }
 // A picture from the Mac, copied into the cartridge's Source/pages under a name of its own. Returns that name.
@@ -14604,6 +14823,8 @@ async function whOne(w, r, say) {
   WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
     pieces: [{ id: r.id, title: r.title, place, bytes: p.bytes.length, crc: Finish.crcEnd(Finish.crc32(p.bytes)), seconds: Math.round(p.seconds * 100) / 100, loudnessLUFS: p.loudnessLUFS, truePeakDb: p.truePeakDb, truePeakMp3Db: tpMp3 }],
     qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
+  const piece=WH.log.recordings[r.id].pieces[0];
+  await markAudio(piece,p.bytes,piece.crc);
 }
 const whSave = () => saveFinished(WH.log);
 // What's in the cartridge, as a mark: its manifest and, once it has any, its pictures (with none, exactly as before).
@@ -14623,6 +14844,15 @@ async function whPack(say) {
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
   const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
   try {
+    for(const t of m.tracks){
+      const piece=WH.log.recordings[t.id].pieces[0];
+      if(piece.audioIdentity)t.audioIdentity=piece.audioIdentity;
+      else{
+        const folder=await home.getDirectoryHandle(piece.place[0]);
+        const file=await (await folder.getFileHandle(piece.place[1])).getFile();
+        await markAudio(t,new Uint8Array(await file.arrayBuffer()),piece.crc);
+      }
+    }
     const json = new TextEncoder().encode(JSON.stringify(m));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
@@ -14866,12 +15096,37 @@ async function openInbox() {
   $("ibRes").classList.add("hidden");
   await whInboxPaint();
 }
-async function whInboxPaint(msg) {
+// Check an empty Inbox on return from Finder. Never interrupt filing, preview
+// or assisted review. For a populated list the maker controls the refresh.
+let inboxScan = 0;
+async function refreshInbox(auto = false) {
+  if (state.screen !== "inbox" || state.busy || LS.running || $("ibRefresh").disabled) return;
+  if (auto && (!WH.inbox || WH.inbox.recs.length)) return;
+  const form = $("ibList").querySelector(".ib-form");
+  if (form) {
+    whIbResult("Finish or cancel the open filing review before refreshing.", "warn");
+    form.querySelector("select")?.focus();
+    return;
+  }
+  $("ibRes").classList.add("hidden");
+  await whInboxPaint();
+}
+$("ibRefresh").onclick = () => refreshInbox();
+window.addEventListener("focus", () => refreshInbox(true));
+async function whInboxPaint(msg, pending) {
+  const scan = ++inboxScan;
+  suspendSort();
+  $("ibRefresh").disabled = true;
   const lib = state.lib, list = $("ibList");
+  for (const x of WH.inbox?.recs || []) x.stopPreview?.();
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  if (scan !== inboxScan) return;
+  $("ibRefresh").disabled = false;
+  if (state.screen !== "inbox" || lib !== state.lib) return;
+  L.afterFiling=!!msg && !pending;
   WH.inbox = L;
   lsPaint(L);
   const n = L.recs.length;
@@ -14887,6 +15142,14 @@ async function whInboxPaint(msg) {
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click ${libName()} › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
+  if (pending) {
+    const selected = pending.files.map(x => L.recs.find(y => y.path === x.path && y.size === x.size && y.mtime === x.mtime && y.wordsName === x.wordsName));
+    const changed = selected.some(x => !x) || (pending.batch && L.recs.filter(x => x.batch === pending.batch).length !== selected.length);
+    if (changed || !carts.some(k => k.h.name === WH.pick && k.c.id === pending.id)) {
+      whIbResult("The cartridge was created, but the files or destination changed. Nothing was filed. Review the Inbox again.", "warn");
+      pending = null;
+    } else pending.selected = selected;
+  }
   if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
   const batches = [...new Set(L.recs.map((x) => x.batch))];
@@ -14896,13 +15159,18 @@ async function whInboxPaint(msg) {
     const hd = document.createElement("div"); hd.className = "ib-head";
     hd.append(Object.assign(document.createElement("b"), { textContent: b || "Loose recordings" }), Object.assign(document.createElement("span"), { textContent: ` · ${these.length} ${these.length === 1 ? "recording" : "recordings"}` }));
     if (b && these.length > 1) {
-      const all = Object.assign(document.createElement("a"), { className: "ib-all", textContent: `File all ${these.length} together…` });
+      const all = Object.assign(document.createElement("button"), { type:"button", className: "ib-all", textContent: `File all ${these.length} together…` });
       all.onclick = () => whBatchForm(box, these, carts);
       hd.append(all);
     }
     box.append(hd);
     for (const x of these) box.append(whRow(x, carts));
     list.append(box);
+  }
+  if (pending) {
+    const row = pending.selected[0].row;
+    if (pending.batch) whBatchForm(row.closest(".ib-batch"), pending.selected, carts, pending);
+    else whFileForm(row,pending.selected[0],carts,pending);
   }
   soPaint(L, carts);   // what an LLM proposed for each (sort-studio.js)
   whInboxButtons();
@@ -14925,14 +15193,27 @@ function whRow(x, carts) {
   const facts = Object.assign(document.createElement("div"), { className: "ib-facts", textContent: `${whWhen(d.date)} · ${whMB(x.size)}` });
   const hint = Object.assign(document.createElement("div"), { className: "ib-hint hidden", textContent: "Chrome can't play this one here; it's probably Apple Lossless, as Voice Memos saves. File it anyway: it's kept exactly as it is, and Finish and pack reads it." });
   const hear = Object.assign(document.createElement("button"), { className: "btn small", textContent: "▶ Hear it" });
-  let au = null;
-  hear.onclick = async () => {
-    if (au) { au.pause(); au = null; hear.textContent = "▶ Hear it"; return; }
-    au = new Audio(URL.createObjectURL(await x.handle.getFile())); hear.textContent = "■ Stop";
-    au.onended = () => { au = null; hear.textContent = "▶ Hear it"; };
-    au.play().catch(() => { au = null; hear.textContent = "▶ Hear it"; hint.classList.remove("hidden"); });
+  let au = null, playId = 0;
+  x.stopPreview = () => {
+    playId++;
+    if (au) { au.pause(); URL.revokeObjectURL(au.src); au = null; }
+    hear.textContent = "▶ Hear it";
   };
-  const file = Object.assign(document.createElement("button"), { className: "btn primary small", textContent: "File it…" });
+  hear.onclick = async () => {
+    if (au) return x.stopPreview();
+    const id = ++playId;
+    try {
+      const f = await x.handle.getFile();
+      if (id !== playId || !row.isConnected) return;
+      au = new Audio(URL.createObjectURL(f)); hear.textContent = "■ Stop";
+      au.onended = x.stopPreview;
+      await au.play();
+    } catch {
+      if (id !== playId) return;
+      x.stopPreview(); hint.classList.remove("hidden");
+    }
+  };
+  const file = Object.assign(document.createElement("button"), { className: "btn primary small ib-launch", textContent: "File it…" });
   file.onclick = () => whFileForm(row, x, carts);
   top.append(name, hear);
   if (x.words) {   // its words: shown here, read from the text file beside it
@@ -14955,7 +15236,7 @@ function whRow(x, carts) {
   return row;
 }
 // The few questions filing asks: which cartridge, its title and date, and the section (by year unless named).
-function whFields(carts, d, batch) {
+function whFields(carts, d, batch, files) {
   const f = document.createElement("div"); f.className = "ib-form";
   const lab = (t, el, tip) => { const l = document.createElement("label"); l.append(Object.assign(document.createElement("span"), { textContent: t }), el); if (tip) l.append(Object.assign(document.createElement("small"), { textContent: tip })); f.append(l); return el; };
   const cart = lab("Cartridge", whCartSelect(carts));
@@ -14974,43 +15255,64 @@ function whFields(carts, d, batch) {
     if (!batch) sec.value = WH.sections?.[cart.value] || "";
     preview();
   };
-  cart.onchange = () => { if (cart.value === "__new") return whNewFromInbox(); fill(); }; fill();
+  cart.onchange = () => {
+    if (cart.value === "__new") return whNewFromInbox({files, batch:d ? null : batch, title:title?.value, date:date?.value, section:sec.value});
+    fill();
+  }; fill();
   const err = document.createElement("div"); err.className = "result bad hidden";
+  err.setAttribute("role","status");
   const go = Object.assign(document.createElement("button"), { className: "btn primary", textContent: "File it" });
   const no = Object.assign(document.createElement("button"), { className: "btn", textContent: "Cancel" });
   const row = document.createElement("div"); row.className = "row"; row.style.marginTop = "12px"; row.append(go, no);
   f.append(row, err);
   return { f, cart, title, date, sec, go, no, err };
 }
+function filingBusy(F,on){
+  if(on && state.busy){
+    F.err.textContent="Another action is still running. Try filing again when it finishes.";
+    F.err.classList.remove("hidden");return false;
+  }
+  state.busy=on;
+  for(const input of F.f.querySelectorAll("button,select,input"))input.disabled=on;
+  if(on){
+    F.go.textContent="Filing…";
+    F.err.textContent="Verifying the copy before moving the original.";
+    F.err.className="result";
+  }else F.err.classList.add("bad");
+  return true;
+}
 function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ title, date, section, cart }), to start from
   if (row.querySelector(".ib-form")) return;
-  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch);
+  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch, [x]);
   if (pre && carts.some((k) => k.c.title === pre.cart)) { F.cart.value = carts.find((k) => k.c.title === pre.cart).h.name; F.cart.onchange(); }
+  if (pre?.section != null) { F.sec.value = pre.section; F.sec.dispatchEvent(new Event("input",{bubbles:true})); }
   row.append(F.f);
-  if (F.cart.value === "__new") return whNewFromInbox();
+  if (F.cart.value === "__new") return F.cart.onchange();
   setTimeout(() => F.title.focus(), 0);
-  F.no.onclick = () => F.f.remove();
+  F.no.onclick = () => { F.f.remove(); row.querySelector(".ib-launch")?.focus(); };
   F.go.onclick = async () => {
-    if (state.busy) return; state.busy = true; F.go.disabled = true; F.go.textContent = "Filing…"; F.err.classList.add("hidden");
+    if (!filingBusy(F,true))return;
     try {
       const c = carts.find((k) => k.h.name === F.cart.value);
       const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
       WH.pick = c.h.name; (WH.sections ||= {})[c.h.name] = F.sec.value;
       await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. ${out.words ? "Its words went with it. " : ""}The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
     } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
-    finally { state.busy = false; }
+    finally { filingBusy(F,false); }
   };
 }
-function whBatchForm(box, these, carts) {
+function whBatchForm(box, these, carts, pending) {
   if (box.querySelector(":scope > .ib-form")) return;
-  const F = whFields(carts, null, these[0].batch);
+  const F = whFields(carts, null, these[0].batch, these);
+  if (pending) { F.sec.value = pending.section; F.sec.dispatchEvent(new Event("input",{bubbles:true})); }
   const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later on the cartridge's page.` });
   F.f.prepend(tip); F.go.textContent = `File all ${these.length}`;
   box.querySelector(".ib-head").after(F.f);
-  if (F.cart.value === "__new") return whNewFromInbox();
-  F.no.onclick = () => F.f.remove();
+  if (pending) F.sec.focus();
+  if (F.cart.value === "__new") return F.cart.onchange();
+  F.no.onclick = () => { F.f.remove(); box.querySelector(".ib-all")?.focus(); };
   F.go.onclick = async () => {
-    if (state.busy) return; state.busy = true; F.go.disabled = true; F.err.classList.add("hidden");
+    if (!filingBusy(F,true))return;
     let k = 0;
     try {
       const c = carts.find((q) => q.h.name === F.cart.value);
@@ -15019,7 +15321,7 @@ function whBatchForm(box, these, carts) {
       await whInboxPaint({ text: `Filed all ${these.length} in ${c.c.title}. The originals are in Inbox › Filed.`, cls: "good", open: c });
     } catch (e) {
       F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${e.message || e}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
-    } finally { state.busy = false; }
+    } finally { filingBusy(F,false); }
   };
 }
 const whCrc = async (f) => {
@@ -15070,6 +15372,8 @@ async function whFile(x, cc, { title, date, section }) {
   const ext = (/\.([^.]+)$/.exec(x.name) || [, ""])[1];
   let { cart, rec } = Whole.file(fresh, { title, date, section, ext, from: `Inbox/${x.path}` });
   const src = await x.handle.getFile(), parts = rec.file.split("/"), name = parts.pop();
+  if ((x.size != null && src.size !== x.size) || (x.mtime != null && src.lastModified !== x.mtime))
+    throw Error("This recording changed. Close any open review and refresh the Inbox before filing.");
   if (!src.size) throw Error("Empty recording. Choose a playable file.");
   let previousWords;
   const duplicate = await matchingRecording(root,fresh,src);
@@ -15127,7 +15431,10 @@ async function whToFiled(x, src, wordsIn) {
   return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
-function whNewFromInbox() {
+function whNewFromInbox(pending) {
+  if (state.busy) return;
+  WH.pendingFiling = pending;
+  for (const x of WH.inbox.recs) x.stopPreview?.();
   WH.afterNew = "inbox";
   openNewCartridge(); $("ncKind").value = "recordings"; ncKindShown();
 }
@@ -15161,8 +15468,11 @@ async function makeNewRecordings(say) {
   const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
+    const pending = WH.pendingFiling;
+    WH.pendingFiling = null;
+    if (pending) pending.id = cart.id;
     WH.afterNew = null; WH.pick = name;
-    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. File recordings into it below.`, cls: "good" });
+    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. Review the destination before filing.`, cls: "good" }, pending);
     return;
   }
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
@@ -16190,17 +16500,48 @@ async function soLines(x) {   // its words, read from the text file beside it
 const soRec = (x) => ({ id: x.path, name: x.path, path: x.path, date: whDefaults(x).date, seconds: x.seconds || null });
 
 /* ---------- the card ---------- */
+// A proposal belongs to one folder and one set of recordings. Filing some
+// can leave a reviewed split pending. Never apply it to new arrivals.
+function saveSortDraft(){
+  const data=SO.answer ? {answer:SO.answer, lib:state.lib, files:SO.files, keep:[...SO.keep]} : null;
+  SO.write=(SO.write||Promise.resolve()).then(()=>kv.set(soKey,data)).catch(()=>{});
+}
+function suspendSort(){
+  clearTimeout(SO._t);
+  ++soVersion;
+  SO.res=null; SO.carts=null;
+  $("ibsFile").classList.add("hidden");
+  $("ibsCheck").textContent="";
+  $("ibsAnswer").disabled=true;
+}
 async function soPaint(L, carts) {
   const box = $("ibSort"); if (!box) return;
   SO.wcarts = carts;
-  if (!SO.loaded) { SO.loaded = true; SO.answer = (await kv.get(soKey).catch(() => "")) || ""; $("ibsAnswer").value = SO.answer; }
+  const lib=state.lib;
+  const saved=SO.loaded ? {lib:SO.lib,files:SO.files,answer:SO.answer,keep:[...SO.keep]} : await kv.get(soKey).catch(()=>null);
+  const same=saved?.lib && (saved.lib===lib || await lib.isSameEntry?.(saved.lib).catch(()=>false));
+  if(L!==WH.inbox || state.screen!=="inbox" || lib!==state.lib)return;
+  const files=L.recs.map(x=>JSON.stringify([x.path,x.size,x.mtime,x.wordsName]));
+  const previous=new Set(saved?.files||[]);
+  const valid=same && files.length && files.every(f=>previous.has(f)) && (files.length===previous.size || !!L.afterFiling);
+  SO.files=files;SO.loaded=true;SO.lib=lib;
+  SO.answer=valid ? saved.answer : "";
+  SO.keep=new Set(valid ? saved.keep : []);
+  if(!valid){SO.mixed={};SO.cuts={};if(saved?.answer)saveSortDraft();}
+  else if(files.length!==previous.size)saveSortDraft();
+  $("ibsAnswer").value=SO.answer;
+  $("ibsAnswer").disabled=false;
+  $("ibsClear").classList.toggle("hidden",!SO.answer.trim());
   ++soVersion;
   $("ibsCopy").disabled = false;
   $("ibsPrompt").removeAttribute("aria-busy");
   $("ibsPrompt").value = "";
   box.classList.toggle("hidden", !L.recs.length);
   if (!L.recs.length) return;
-  try { SO.carts = await soCarts(state.lib); } catch (e) { SO.carts = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
+  let destinations;
+  try { destinations = await soCarts(state.lib); } catch (e) { destinations = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
+  if (WH.inbox !== L || state.screen !== "inbox") return;
+  SO.carts = destinations;
   const none = L.recs.filter((x) => !x.words).length;
   $("ibsLine").textContent = "Check filenames and transcripts before sharing with an LLM. Paste its answer below to review before filing." +
     (none ? ` ${none === 1 ? "One recording has" : `${fmtN(none)} recordings have`} no words yet. Only the filename will guide sorting for ${none === 1 ? "it" : "those recordings"}.` : "");
@@ -16239,6 +16580,21 @@ function soCheck() {
   for (const b of res.carts.briefs) line += `\n${b.title} gets the brief it didn't have: for ${b.brief.for || "?"}; ${b.brief.why || "?"}; ${b.brief.way || "?"}.`;
   for (const t of res.notes) line += "\n" + t;
   say.textContent = line; say.className = "small " + (whole || split ? "ok" : bad ? "bad" : "");
+  // Show the exact decisions next to the commit button, including the option to decline.
+  for(const c of res.cards){
+    if(c.kind!=="whole")continue;
+    const path=c.rec.path, keep=SO.keep.has(path);
+    const row=soEl("div","row"), toggle=soEl("button","btn small",keep?"Include":"Keep in Inbox");
+    toggle.setAttribute("aria-label",toggle.textContent+" · "+path);
+    toggle.onclick=()=>{
+      if(keep)SO.keep.delete(path);else SO.keep.add(path);
+      saveSortDraft();soCheck();
+      [...say.querySelectorAll("button")].find(b=>b.dataset.path===path)?.focus();
+    };
+    toggle.dataset.path=path;
+    row.append(soEl("span","",path+(keep?" · stays in Inbox":" → "+c.to.cart+" › "+c.to.section+" · “"+c.title+"”")),toggle);
+    say.append(row);
+  }
   file.classList.toggle("hidden", !whole);
   file.textContent = whole === 1 ? "File it" : `File all ${fmtN(whole)}`;
   for (const c of res.cards) { const x = L.recs.find((r) => r.path === c.rec.path); if (x && x.row) x.row.querySelector(".ib-top").after(soProp(x, c)); }
@@ -16248,12 +16604,12 @@ const soTo = (cart, section, isNew) => `➜ ${cart} › ${section}${isNew ? "  (
 function soProp(x, c) {
   const d = soEl("div", "ib-prop"), keep = SO.keep.has(x.path), btns = soEl("div", "row");
   const keepBtn = soEl("button", "btn small", keep ? "Sort this one too" : "Keep for later");
-  keepBtn.onclick = () => { if (keep) SO.keep.delete(x.path); else SO.keep.add(x.path); soCheck(); };
+  keepBtn.onclick = () => { if (keep) SO.keep.delete(x.path); else SO.keep.add(x.path); saveSortDraft(); soCheck(); };
   const change = soEl("button", "btn small", "Change");
   if (c.kind === "whole") {
     d.append(soEl("div", "ib-to", soTo(c.to.cart, c.to.section, c.to.isNew)), soEl("div", "ib-as", `as “${c.title}”, ${whWhen(c.date) || "no date"}`));
     if (c.why) d.append(soEl("div", "ib-why", c.why));
-    change.onclick = () => { SO.keep.add(x.path); soCheck(); whFileForm(x.row, x, SO.wcarts || [], { title: c.title, date: c.date, section: c.to.section, cart: c.to.cart }); };
+    change.onclick = () => { SO.keep.add(x.path); saveSortDraft(); soCheck(); whFileForm(x.row, x, SO.wcarts || [], { title: c.title, date: c.date, section: c.to.section, cart: c.to.cart }); };
     btns.append(change, keepBtn);
   } else if (c.kind === "split") {
     d.append(soEl("div", "ib-to", c.fromMixed ? `Holds several things (${c.fromMixed}), so it's split:` : "Holds several things, so it's split:"));
@@ -16318,8 +16674,8 @@ async function soPrepare(copy = false) {
 }
 $("ibsSee").ontoggle = () => { if ($("ibsSee").open && !$("ibsPrompt").value) soPrepare(); };
 $("ibsCopy").onclick = () => soPrepare(true);
-$("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; kv.set(soKey, SO.answer).catch(() => {}); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
-$("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); kv.set(soKey, "").catch(() => {}); soCheck(); };
+$("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; SO.res=null; $("ibsFile").classList.add("hidden"); saveSortDraft(); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
+$("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); saveSortDraft(); soCheck(); };
 
 /* ---------- making what an answer needs: a new cartridge, a brief ---------- */
 async function soCartFor(title) {   // { h, c } for a cartridge in this answer: one you have, or made now
@@ -16331,9 +16687,10 @@ async function soCartFor(title) {   // { h, c } for a cartridge in this answer: 
   SO.carts.push({ title: made.c.title, made: "recordings", shelf: made.c.shelf, brief: made.c.brief, h: made.h, c: made.c, sections: [] });
   return made;
 }
-async function soBriefs() {   // the briefs a cartridge didn't have: written once, never over one you wrote
+async function soBriefs(todo) {   // the briefs a cartridge didn't have: written once, never over one you wrote
   let n = 0;
   for (const b of SO.res.carts.briefs) {
+    if(todo && !todo.some(c=>c.to.cart===b.title))continue;
     const cc = await soCartFor(b.title), old = cc.c.brief || {};
     if (Whole.clean(old.for) || Whole.clean(old.why) || Whole.clean(old.way)) continue;
     const next = JSON.parse(JSON.stringify(cc.c)); next.brief = { for: Whole.clean(b.brief.for), why: Whole.clean(b.brief.why), way: Whole.clean(b.brief.way) };
@@ -16346,13 +16703,16 @@ async function soBriefs() {   // the briefs a cartridge didn't have: written onc
 
 /* ---------- File them: every whole one, in order ---------- */
 $("ibsFile").onclick = async () => {
-  if (state.busy || !SO.res) return;
+  if (!SO.res) return;
+  if(state.busy)return whIbResult("Another action is still running. Try filing again when it finishes.","warn");
   const todo = SO.res.cards.filter((c) => c.kind === "whole" && !SO.keep.has(c.rec.path));
   if (!todo.length) return;
-  state.busy = true; const b = $("ibsFile"); b.disabled = true;
+  state.busy = true; const b = $("ibsFile"); b.disabled = true; b.textContent="Filing…";
+  const locked = [...$("ibSort").querySelectorAll("button:not(:disabled),textarea:not(:disabled)"), ...$("ibList").querySelectorAll(".ib-prop button:not(:disabled)")];
+  for(const el of locked)el.disabled=true;
   const done = [], into = new Map(), notes = []; let k = 0, briefs = 0;
   try {
-    briefs = await soBriefs();
+    briefs = await soBriefs(todo);
     for (const c of todo) {
       b.textContent = `Filing ${++k} of ${todo.length}…`;
       const x = WH.inbox.recs.find((r) => r.path === c.rec.path); if (!x) continue;
@@ -16365,7 +16725,7 @@ $("ibsFile").onclick = async () => {
       `${done.length === 1 ? "The original is" : "The originals are"} in Inbox › Filed.${briefs ? ` ${briefs === 1 ? "A cartridge got its brief" : `${briefs} cartridges got their briefs`}.` : ""}${notes.length ? " " + notes.join(" ") : ""}`, cls: "good", open: into.size === 1 ? first : null });
   } catch (e) {
     await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${e.message || e} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
-  } finally { state.busy = false; b.disabled = false; }
+  } finally { state.busy = false; b.disabled = false; for(const el of locked)el.disabled=false; }
 };
 
 /* ---------- a split: the pauses, then lossless pieces ---------- */
@@ -16557,13 +16917,14 @@ async function whvShape(sh) {
   const s2 = dvSection(sh, "2 · Its answer", true);
   const ta = dvEl("textarea", "dv-input sh-answer"); ta.rows = 8; ta.placeholder = "Paste the LLM's whole answer here. Sacristan checks every line before anything changes.";
   if (SH.answer[c.id] == null) SH.answer[c.id] = (await kv.get(shKey()).catch(() => "")) || "";
+  ta.setAttribute("aria-label","Organization proposal");
   ta.value = SH.answer[c.id];
   s2.append(ta);
   const out = dvEl("div", "sh-out"); s2.append(out);
   const paint = () => {
     out.innerHTML = "";
     const t = ta.value; SH.answer[c.id] = t;
-    if (!t.trim()) { SH.res = null; return; }
+    if (!t.trim()) { ta.removeAttribute("aria-invalid"); ta.removeAttribute("aria-describedby"); SH.res = null; return; }
     const r = SH.res = Shape.check(t, WH.cart);
     if(r.next){
       const items=x=>(x.collection?.sections||[]).flatMap(s=>s.items||[]);
@@ -16576,6 +16937,12 @@ async function whvShape(sh) {
     const list = (title, items, cls) => { if (!items.length) return; out.append(dvEl("div", "edlabel " + (cls || ""), title)); const ul = dvEl("ul", "sh-ul " + (cls || "")); for (const x of items) ul.append(dvEl("li", "", x)); out.append(ul); };
     list(r.next ? "What changes" : "What it would change", r.changes);
     list("Can't be used yet", r.problems, "bad");
+    ta.setAttribute("aria-invalid", String(!!r.problems.length));
+    if (r.problems.length) {
+      const errors = out.querySelector("ul.bad");
+      errors.id = "shapeErrors"; errors.setAttribute("role","alert");
+      ta.setAttribute("aria-describedby", errors.id);
+    } else ta.removeAttribute("aria-describedby");
     if (r.next) {
       for (const rec of r.next.recordings) {
         if (Whole.usedBy(r.next,rec.id).length) continue;
@@ -16587,9 +16954,27 @@ async function whvShape(sh) {
       const placed = (c.recordings || []).filter(x => !Whole.usedBy(c,x.id).length && Whole.usedBy(r.next,x.id).length);
       if (placed.length) list("Currently off the shelf and path · included in this proposal",placed.map(x=>x.title+" · "+x.id));
     }
+    // Independent corrections can be declined without losing the proposed structure.
+    // Edit the draft itself, so the normal validator and Undo see precisely what was approved.
+    const corrections = ta.value.split("\n");
+    corrections.forEach((line,i)=>{
+      const [k,v] = Shape.lines(line).out[0] || [];
+      if(k!=="NAME" && k!=="START HERE")return;
+      const [id,title] = v.split("|").map(t=>t.trim());
+      const old = k==="NAME" && c.recordings.find(x=>x.id===id.toLowerCase().replace(/^r-(\d+)$/,(_,n)=>"r-"+n.padStart(4,"0")));
+      const label = k==="NAME" ? (old?.title || id)+" ("+id+") → "+(title||"No title") : "Start with "+(v||"no item");
+      const lineRow=dvEl("div","edrow"), skip=dvEl("button","btn small","Remove suggestion");
+      skip.setAttribute("aria-label","Remove suggestion · "+label);
+      skip.onclick=()=>{
+        corrections.splice(i,1);ta.value=corrections.join("\n");
+        clearTimeout(ta._t);paint();kv.set(draftKey,ta.value).catch(()=>{});
+        (out.querySelector("button")||ta).focus();
+      };
+      lineRow.append(dvEl("span","",label),skip);out.append(lineRow);
+    });
     list("In the proposed cartridge", r.warnings, "warn");
     if (r.next) {
-      const d = dvEl("details", "small muted"), pre2 = dvEl("textarea", "dv-input"); pre2.rows = 10; pre2.readOnly = true; pre2.value = Shape.asLines(r.next).join("\n");
+      const d = dvEl("details", "small muted"), pre2 = dvEl("textarea", "dv-input"); pre2.rows = 10; pre2.readOnly = true; pre2.setAttribute("aria-label","Proposed organization"); pre2.value = Shape.asLines(r.next,true).join("\n");
       d.append(dvEl("summary", "", "See the whole new shape"), pre2); out.append(d);
     } else out.append(dvEl("p", "muted small", "Ask the LLM again with what's wrong above, or change the answer here."));
     const row = dvEl("div", "edrow"), use = dvEl("button", "btn primary", "Use it"), clear = dvEl("button", "btn", "Start over");
@@ -16615,7 +17000,15 @@ async function whvShape(sh) {
     clear.onclick = async () => { ta.value = ""; SH.answer[c.id] = ""; await kv.set(shKey(), "").catch(() => {}); paint(); };
     row.append(use, clear); out.append(row);
   };
-  ta.oninput = () => { out.replaceChildren(); SH.res=null;clearTimeout(ta._t); ta._t = setTimeout(() => { paint(); kv.set(shKey(), ta.value).catch(() => {}); }, 250); };
+  const draftKey = shKey();
+  ta.oninput = () => {
+    out.replaceChildren(); SH.res = null; SH.answer[c.id] = ta.value;
+    clearTimeout(ta._t);
+    ta._t = setTimeout(() => {
+      if (WH.cart !== c || !ta.isConnected) return;
+      paint(); kv.set(draftKey, ta.value).catch(() => {});
+    }, 250);
+  };
   paint();
 }
 
@@ -17158,7 +17551,6 @@ function orDone(box) {
 }
 
 $("orgBtn").onclick = () => { if (!state.busy) openOrganize(); };
-$("orgStart").onclick = () => { if (!state.busy) openOrganize(); };
 
 /* ---------- READ ME FIRST.txt, the one plain file at the top of Cartridges (and of the studio folder, its own) ----------
    When Sacristan runs from its web address, it keeps READ ME FIRST.txt in the folder it opened up to date, so that
@@ -17277,9 +17669,19 @@ async function fdKnown(ask) {
   return null;
 }
 // The studio Sacristan knows, or Chrome's window to pick Sacristy. null when cancelled or the pick can't be used (said why).
-async function fdLib() {
+async function fdLib(forNew = false) {
   const known = await fdKnown(true); if (known) return known;
   let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
+  if (forNew && await fdEmpty(picked)) {
+    if (!window.confirm(`Create Studio for private work and Cartridges for listening copies inside “${picked.name}”?`)) {
+      $("setupStatus").textContent = "Cancelled. No folders were created.";
+      $("newBtn").focus();
+      return null;
+    }
+    const made = await fdMakeHome(picked);
+    if (made) await fdHome();
+    return made?.studio || null;
+  }
   const f = await fdFromPicked(picked); if (f.why) { toast(f.why); return null; }
   return fdUseHome(f);
 }
@@ -17408,7 +17810,7 @@ function fdNewCard(box) {
     if (state.busy || state.setup) return;
     const setup = state.setup = { create: false };
     const status = $("setupStatus"), next = $("newBtn");
-    const blocked = ["startBtn", "recoverOpen", "inboxBtn"].map($).filter(el => el && !el.disabled);
+    const blocked = ["startBtn", "recoverOpen", "inboxBtn", "orgBtn"].map($).filter(el => el && !el.disabled);
     blocked.forEach(el => el.disabled = true);
     b.setAttribute("aria-disabled", "true");
     status.textContent = "";
@@ -17577,6 +17979,7 @@ function navTrail(id = state.screen) { const way = NAV_WAY[id]; return way ? [[N
 
 // Why leaving now would lose something, or "".
 function navBusy() {
+  if (dvDirty()) return "Save or cancel your edit before leaving.";
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
@@ -17596,8 +17999,8 @@ function navLeave(to) {
     if (eng.stream) eng.close(); state.session = null; state.pending = null;
     WH.back = null; WH.afterNew = null;
   }
-  if (from === "inbox" && to !== "newcart") WH.back = null;
-  if (from === "newcart") WH.afterNew = null;
+  if (from === "inbox") { for (const x of WH.inbox?.recs || []) x.stopPreview?.(); if (to !== "newcart") WH.back = null; }
+  if (from === "newcart") { WH.afterNew = null; WH.pendingFiling = null; }
   closeFinished();
 }
 function navGo(to, open) {
@@ -17627,7 +18030,7 @@ function navHomeShown() {
 }
 
 // Home's start has one main button: Organize my recordings, unless setting up or carrying on comes first.
-function orgStartMain(on) { const b = $("orgStart"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
+function orgStartMain(on) { const b = $("orgBtn"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
 
 // Draws this screen's bar. show() calls it; so does a screen that changes its own name or part.
 function navPaint() {

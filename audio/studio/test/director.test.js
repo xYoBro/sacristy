@@ -76,6 +76,9 @@ for (const c of ["course", "example"]) {
   ok(nd.parts === parts.length + 1 && m2.parts[`${d.id}-P04`].keep === `${d.id}-P04-T01.flac` && m2.parts[`${d.id}-P03`].keep === `${d.id}-P03-T01.flac`, "a pause splitting part 1: the later parts keep their takes under their new numbers");
   ok(pl2.changes[0].files.some(([a, b]) => a === `${parts[2].id}-T01.flac` && b === `${d.id}-P04-T01.flac`), "their take files are renamed to match, so a new take can't land on an old one");
   ok(!m2.parts[`${d.id}-P02`] || !m2.parts[`${d.id}-P02`].keep, "the new part 2 has nothing kept");
+  const titleOnly = D.setHeading(t, 2, {theme:"A new title"});
+  const renamed = D.plan(data.days,C.build(cart,titleOnly.text).days,titleOnly.follow,{[d.id]:m}).changes[0];
+  ok(!renamed.manifest.finishedAt && renamed.again.length === 0 && renamed.manifest.parts[parts[0].id].keep === m.parts[parts[0].id].keep, "changing only the heading keeps the recording but rebuilds its named and tagged MP3");
   // unchanged day: nothing to do
   const r3 = D.setField(t, 2, "aim", "Another aim.");
   ok(D.plan(data.days, C.build(cart, r3.text).days, r3.follow, { [d.id]: m }).changes.length === 0, "a new aim leaves the recordings alone (only the cartridge needs updating)");
@@ -231,6 +234,10 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(ta && /recorded/.test(doc.querySelector("#dvSheet .part.editing .ednote").textContent), "editing a recorded part says it will need recording again");
   ta.value = "Today, rest your attention on your breath. Just notice it, coming in and going out.\nWhen your mind wanders, and it will, come back to the next breath.\nTwo minutes. Begin.";
   ta.dispatchEvent(new w.Event("input"));
+  ok(S("dvDirty()") && S("navBusy()").includes("Save"), "a changed recorded part is protected from Back");
+  const leave = new w.Event("beforeunload", {cancelable:true});
+  w.dispatchEvent(leave);
+  ok(leave.defaultPrevented, "reload warns before abandoning edited words");
   ok(/Checks out · \d+ words/.test(doc.querySelector("#dvSheet .part.editing .edcheck").textContent), "the box checks as you type: " + doc.querySelector("#dvSheet .part.editing .edcheck").textContent);
   click(byText("#dvSheet .part.editing button", /^Save$/)); await settle();
   const after = text(get("Source/scripts.txt"));

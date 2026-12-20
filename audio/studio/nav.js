@@ -32,6 +32,7 @@ function navTrail(id = state.screen) { const way = NAV_WAY[id]; return way ? [[N
 
 // Why leaving now would lose something, or "".
 function navBusy() {
+  if (dvDirty()) return "Save or cancel your edit before leaving.";
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
@@ -51,8 +52,8 @@ function navLeave(to) {
     if (eng.stream) eng.close(); state.session = null; state.pending = null;
     WH.back = null; WH.afterNew = null;
   }
-  if (from === "inbox" && to !== "newcart") WH.back = null;
-  if (from === "newcart") WH.afterNew = null;
+  if (from === "inbox") { for (const x of WH.inbox?.recs || []) x.stopPreview?.(); if (to !== "newcart") WH.back = null; }
+  if (from === "newcart") { WH.afterNew = null; WH.pendingFiling = null; }
   closeFinished();
 }
 function navGo(to, open) {
@@ -82,7 +83,7 @@ function navHomeShown() {
 }
 
 // Home's start has one main button: Organize my recordings, unless setting up or carrying on comes first.
-function orgStartMain(on) { const b = $("orgStart"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
+function orgStartMain(on) { const b = $("orgBtn"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
 
 // Draws this screen's bar. show() calls it; so does a screen that changes its own name or part.
 function navPaint() {

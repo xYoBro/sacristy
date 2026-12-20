@@ -63,13 +63,14 @@ async function whvShape(sh) {
   const s2 = dvSection(sh, "2 · Its answer", true);
   const ta = dvEl("textarea", "dv-input sh-answer"); ta.rows = 8; ta.placeholder = "Paste the LLM's whole answer here. Sacristan checks every line before anything changes.";
   if (SH.answer[c.id] == null) SH.answer[c.id] = (await kv.get(shKey()).catch(() => "")) || "";
+  ta.setAttribute("aria-label","Organization proposal");
   ta.value = SH.answer[c.id];
   s2.append(ta);
   const out = dvEl("div", "sh-out"); s2.append(out);
   const paint = () => {
     out.innerHTML = "";
     const t = ta.value; SH.answer[c.id] = t;
-    if (!t.trim()) { SH.res = null; return; }
+    if (!t.trim()) { ta.removeAttribute("aria-invalid"); ta.removeAttribute("aria-describedby"); SH.res = null; return; }
     const r = SH.res = Shape.check(t, WH.cart);
     if(r.next){
       const items=x=>(x.collection?.sections||[]).flatMap(s=>s.items||[]);
@@ -82,6 +83,12 @@ async function whvShape(sh) {
     const list = (title, items, cls) => { if (!items.length) return; out.append(dvEl("div", "edlabel " + (cls || ""), title)); const ul = dvEl("ul", "sh-ul " + (cls || "")); for (const x of items) ul.append(dvEl("li", "", x)); out.append(ul); };
     list(r.next ? "What changes" : "What it would change", r.changes);
     list("Can't be used yet", r.problems, "bad");
+    ta.setAttribute("aria-invalid", String(!!r.problems.length));
+    if (r.problems.length) {
+      const errors = out.querySelector("ul.bad");
+      errors.id = "shapeErrors"; errors.setAttribute("role","alert");
+      ta.setAttribute("aria-describedby", errors.id);
+    } else ta.removeAttribute("aria-describedby");
     if (r.next) {
       for (const rec of r.next.recordings) {
         if (Whole.usedBy(r.next,rec.id).length) continue;
@@ -93,9 +100,27 @@ async function whvShape(sh) {
       const placed = (c.recordings || []).filter(x => !Whole.usedBy(c,x.id).length && Whole.usedBy(r.next,x.id).length);
       if (placed.length) list("Currently off the shelf and path · included in this proposal",placed.map(x=>x.title+" · "+x.id));
     }
+    // Independent corrections can be declined without losing the proposed structure.
+    // Edit the draft itself, so the normal validator and Undo see precisely what was approved.
+    const corrections = ta.value.split("\n");
+    corrections.forEach((line,i)=>{
+      const [k,v] = Shape.lines(line).out[0] || [];
+      if(k!=="NAME" && k!=="START HERE")return;
+      const [id,title] = v.split("|").map(t=>t.trim());
+      const old = k==="NAME" && c.recordings.find(x=>x.id===id.toLowerCase().replace(/^r-(\d+)$/,(_,n)=>"r-"+n.padStart(4,"0")));
+      const label = k==="NAME" ? (old?.title || id)+" ("+id+") → "+(title||"No title") : "Start with "+(v||"no item");
+      const lineRow=dvEl("div","edrow"), skip=dvEl("button","btn small","Remove suggestion");
+      skip.setAttribute("aria-label","Remove suggestion · "+label);
+      skip.onclick=()=>{
+        corrections.splice(i,1);ta.value=corrections.join("\n");
+        clearTimeout(ta._t);paint();kv.set(draftKey,ta.value).catch(()=>{});
+        (out.querySelector("button")||ta).focus();
+      };
+      lineRow.append(dvEl("span","",label),skip);out.append(lineRow);
+    });
     list("In the proposed cartridge", r.warnings, "warn");
     if (r.next) {
-      const d = dvEl("details", "small muted"), pre2 = dvEl("textarea", "dv-input"); pre2.rows = 10; pre2.readOnly = true; pre2.value = Shape.asLines(r.next).join("\n");
+      const d = dvEl("details", "small muted"), pre2 = dvEl("textarea", "dv-input"); pre2.rows = 10; pre2.readOnly = true; pre2.setAttribute("aria-label","Proposed organization"); pre2.value = Shape.asLines(r.next,true).join("\n");
       d.append(dvEl("summary", "", "See the whole new shape"), pre2); out.append(d);
     } else out.append(dvEl("p", "muted small", "Ask the LLM again with what's wrong above, or change the answer here."));
     const row = dvEl("div", "edrow"), use = dvEl("button", "btn primary", "Use it"), clear = dvEl("button", "btn", "Start over");
@@ -121,6 +146,14 @@ async function whvShape(sh) {
     clear.onclick = async () => { ta.value = ""; SH.answer[c.id] = ""; await kv.set(shKey(), "").catch(() => {}); paint(); };
     row.append(use, clear); out.append(row);
   };
-  ta.oninput = () => { out.replaceChildren(); SH.res=null;clearTimeout(ta._t); ta._t = setTimeout(() => { paint(); kv.set(shKey(), ta.value).catch(() => {}); }, 250); };
+  const draftKey = shKey();
+  ta.oninput = () => {
+    out.replaceChildren(); SH.res = null; SH.answer[c.id] = ta.value;
+    clearTimeout(ta._t);
+    ta._t = setTimeout(() => {
+      if (WH.cart !== c || !ta.isConnected) return;
+      paint(); kv.set(draftKey, ta.value).catch(() => {});
+    }, 250);
+  };
   paint();
 }

@@ -518,6 +518,15 @@ function olGuide() {
   const input = sheet.querySelector(".rbox input:not([type=hidden]), .rbox select, .rbox textarea");
   if (input && sheet.classList.contains("settings")) input.focus({preventScroll:true});
 }
+$("director").addEventListener("keydown", e => {
+  const toggle = $("olMenu");
+  if (e.key !== "Escape" || e.defaultPrevented || toggle.getAttribute("aria-expanded") !== "true" ||
+      e.target.closest("dialog, input, textarea, select, [contenteditable=true]")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.focus();
+});
 $("olMenu").onclick = e => {
   const button = e.currentTarget;
   button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));

@@ -128,6 +128,8 @@ async function whOne(w, r, say) {
   WH.log.recordings[r.id] = { sig: whSig(r, x.f), source: r.file, finishedAt: new Date().toISOString(),
     pieces: [{ id: r.id, title: r.title, place, bytes: p.bytes.length, crc: Finish.crcEnd(Finish.crc32(p.bytes)), seconds: Math.round(p.seconds * 100) / 100, loudnessLUFS: p.loudnessLUFS, truePeakDb: p.truePeakDb, truePeakMp3Db: tpMp3 }],
     qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
+  const piece=WH.log.recordings[r.id].pieces[0];
+  await markAudio(piece,p.bytes,piece.crc);
 }
 const whSave = () => saveFinished(WH.log);
 // What's in the cartridge, as a mark: its manifest and, once it has any, its pictures (with none, exactly as before).
@@ -147,6 +149,15 @@ async function whPack(say) {
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
   const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
   try {
+    for(const t of m.tracks){
+      const piece=WH.log.recordings[t.id].pieces[0];
+      if(piece.audioIdentity)t.audioIdentity=piece.audioIdentity;
+      else{
+        const folder=await home.getDirectoryHandle(piece.place[0]);
+        const file=await (await folder.getFileHandle(piece.place[1])).getFile();
+        await markAudio(t,new Uint8Array(await file.arrayBuffer()),piece.crc);
+      }
+    }
     const json = new TextEncoder().encode(JSON.stringify(m));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
@@ -390,12 +401,37 @@ async function openInbox() {
   $("ibRes").classList.add("hidden");
   await whInboxPaint();
 }
-async function whInboxPaint(msg) {
+// Check an empty Inbox on return from Finder. Never interrupt filing, preview
+// or assisted review. For a populated list the maker controls the refresh.
+let inboxScan = 0;
+async function refreshInbox(auto = false) {
+  if (state.screen !== "inbox" || state.busy || LS.running || $("ibRefresh").disabled) return;
+  if (auto && (!WH.inbox || WH.inbox.recs.length)) return;
+  const form = $("ibList").querySelector(".ib-form");
+  if (form) {
+    whIbResult("Finish or cancel the open filing review before refreshing.", "warn");
+    form.querySelector("select")?.focus();
+    return;
+  }
+  $("ibRes").classList.add("hidden");
+  await whInboxPaint();
+}
+$("ibRefresh").onclick = () => refreshInbox();
+window.addEventListener("focus", () => refreshInbox(true));
+async function whInboxPaint(msg, pending) {
+  const scan = ++inboxScan;
+  suspendSort();
+  $("ibRefresh").disabled = true;
   const lib = state.lib, list = $("ibList");
+  for (const x of WH.inbox?.recs || []) x.stopPreview?.();
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  if (scan !== inboxScan) return;
+  $("ibRefresh").disabled = false;
+  if (state.screen !== "inbox" || lib !== state.lib) return;
+  L.afterFiling=!!msg && !pending;
   WH.inbox = L;
   lsPaint(L);
   const n = L.recs.length;
@@ -411,6 +447,14 @@ async function whInboxPaint(msg) {
   }
   if (L.away.length) list.append(whCard("", `${fmtN(L.away.length)} ${L.away.length === 1 ? "recording is" : "recordings are"} still only in iCloud, not on this Mac: ${L.away.slice(0, 4).join(", ")}${L.away.length > 4 ? ", …" : ""}. In Finder, right-click ${libName()} › Inbox and choose Download Now, then come back here.`, "warn"));
   if (L.other.length) list.append(whCard("", `Not recordings, so left as they are: ${L.other.slice(0, 4).join(", ")}${L.other.length > 4 ? `, and ${L.other.length - 4} more` : ""}.`, "muted"));
+  if (pending) {
+    const selected = pending.files.map(x => L.recs.find(y => y.path === x.path && y.size === x.size && y.mtime === x.mtime && y.wordsName === x.wordsName));
+    const changed = selected.some(x => !x) || (pending.batch && L.recs.filter(x => x.batch === pending.batch).length !== selected.length);
+    if (changed || !carts.some(k => k.h.name === WH.pick && k.c.id === pending.id)) {
+      whIbResult("The cartridge was created, but the files or destination changed. Nothing was filed. Review the Inbox again.", "warn");
+      pending = null;
+    } else pending.selected = selected;
+  }
   if (!n) { soPaint(L, carts); whInboxButtons(); return; }
   if (!carts.length) list.append(whCard("", "There's no cartridge to file into yet. Choose “A new cartridge…” beside a recording, or Start a new cartridge › Recordings.", "muted"));
   const batches = [...new Set(L.recs.map((x) => x.batch))];
@@ -420,13 +464,18 @@ async function whInboxPaint(msg) {
     const hd = document.createElement("div"); hd.className = "ib-head";
     hd.append(Object.assign(document.createElement("b"), { textContent: b || "Loose recordings" }), Object.assign(document.createElement("span"), { textContent: ` · ${these.length} ${these.length === 1 ? "recording" : "recordings"}` }));
     if (b && these.length > 1) {
-      const all = Object.assign(document.createElement("a"), { className: "ib-all", textContent: `File all ${these.length} together…` });
+      const all = Object.assign(document.createElement("button"), { type:"button", className: "ib-all", textContent: `File all ${these.length} together…` });
       all.onclick = () => whBatchForm(box, these, carts);
       hd.append(all);
     }
     box.append(hd);
     for (const x of these) box.append(whRow(x, carts));
     list.append(box);
+  }
+  if (pending) {
+    const row = pending.selected[0].row;
+    if (pending.batch) whBatchForm(row.closest(".ib-batch"), pending.selected, carts, pending);
+    else whFileForm(row,pending.selected[0],carts,pending);
   }
   soPaint(L, carts);   // what an LLM proposed for each (sort-studio.js)
   whInboxButtons();
@@ -449,14 +498,27 @@ function whRow(x, carts) {
   const facts = Object.assign(document.createElement("div"), { className: "ib-facts", textContent: `${whWhen(d.date)} · ${whMB(x.size)}` });
   const hint = Object.assign(document.createElement("div"), { className: "ib-hint hidden", textContent: "Chrome can't play this one here; it's probably Apple Lossless, as Voice Memos saves. File it anyway: it's kept exactly as it is, and Finish and pack reads it." });
   const hear = Object.assign(document.createElement("button"), { className: "btn small", textContent: "▶ Hear it" });
-  let au = null;
-  hear.onclick = async () => {
-    if (au) { au.pause(); au = null; hear.textContent = "▶ Hear it"; return; }
-    au = new Audio(URL.createObjectURL(await x.handle.getFile())); hear.textContent = "■ Stop";
-    au.onended = () => { au = null; hear.textContent = "▶ Hear it"; };
-    au.play().catch(() => { au = null; hear.textContent = "▶ Hear it"; hint.classList.remove("hidden"); });
+  let au = null, playId = 0;
+  x.stopPreview = () => {
+    playId++;
+    if (au) { au.pause(); URL.revokeObjectURL(au.src); au = null; }
+    hear.textContent = "▶ Hear it";
   };
-  const file = Object.assign(document.createElement("button"), { className: "btn primary small", textContent: "File it…" });
+  hear.onclick = async () => {
+    if (au) return x.stopPreview();
+    const id = ++playId;
+    try {
+      const f = await x.handle.getFile();
+      if (id !== playId || !row.isConnected) return;
+      au = new Audio(URL.createObjectURL(f)); hear.textContent = "■ Stop";
+      au.onended = x.stopPreview;
+      await au.play();
+    } catch {
+      if (id !== playId) return;
+      x.stopPreview(); hint.classList.remove("hidden");
+    }
+  };
+  const file = Object.assign(document.createElement("button"), { className: "btn primary small ib-launch", textContent: "File it…" });
   file.onclick = () => whFileForm(row, x, carts);
   top.append(name, hear);
   if (x.words) {   // its words: shown here, read from the text file beside it
@@ -479,7 +541,7 @@ function whRow(x, carts) {
   return row;
 }
 // The few questions filing asks: which cartridge, its title and date, and the section (by year unless named).
-function whFields(carts, d, batch) {
+function whFields(carts, d, batch, files) {
   const f = document.createElement("div"); f.className = "ib-form";
   const lab = (t, el, tip) => { const l = document.createElement("label"); l.append(Object.assign(document.createElement("span"), { textContent: t }), el); if (tip) l.append(Object.assign(document.createElement("small"), { textContent: tip })); f.append(l); return el; };
   const cart = lab("Cartridge", whCartSelect(carts));
@@ -498,43 +560,64 @@ function whFields(carts, d, batch) {
     if (!batch) sec.value = WH.sections?.[cart.value] || "";
     preview();
   };
-  cart.onchange = () => { if (cart.value === "__new") return whNewFromInbox(); fill(); }; fill();
+  cart.onchange = () => {
+    if (cart.value === "__new") return whNewFromInbox({files, batch:d ? null : batch, title:title?.value, date:date?.value, section:sec.value});
+    fill();
+  }; fill();
   const err = document.createElement("div"); err.className = "result bad hidden";
+  err.setAttribute("role","status");
   const go = Object.assign(document.createElement("button"), { className: "btn primary", textContent: "File it" });
   const no = Object.assign(document.createElement("button"), { className: "btn", textContent: "Cancel" });
   const row = document.createElement("div"); row.className = "row"; row.style.marginTop = "12px"; row.append(go, no);
   f.append(row, err);
   return { f, cart, title, date, sec, go, no, err };
 }
+function filingBusy(F,on){
+  if(on && state.busy){
+    F.err.textContent="Another action is still running. Try filing again when it finishes.";
+    F.err.classList.remove("hidden");return false;
+  }
+  state.busy=on;
+  for(const input of F.f.querySelectorAll("button,select,input"))input.disabled=on;
+  if(on){
+    F.go.textContent="Filing…";
+    F.err.textContent="Verifying the copy before moving the original.";
+    F.err.className="result";
+  }else F.err.classList.add("bad");
+  return true;
+}
 function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ title, date, section, cart }), to start from
   if (row.querySelector(".ib-form")) return;
-  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch);
+  const F = whFields(carts, pre || whDefaults(x), pre ? pre.section : x.batch, [x]);
   if (pre && carts.some((k) => k.c.title === pre.cart)) { F.cart.value = carts.find((k) => k.c.title === pre.cart).h.name; F.cart.onchange(); }
+  if (pre?.section != null) { F.sec.value = pre.section; F.sec.dispatchEvent(new Event("input",{bubbles:true})); }
   row.append(F.f);
-  if (F.cart.value === "__new") return whNewFromInbox();
+  if (F.cart.value === "__new") return F.cart.onchange();
   setTimeout(() => F.title.focus(), 0);
-  F.no.onclick = () => F.f.remove();
+  F.no.onclick = () => { F.f.remove(); row.querySelector(".ib-launch")?.focus(); };
   F.go.onclick = async () => {
-    if (state.busy) return; state.busy = true; F.go.disabled = true; F.go.textContent = "Filing…"; F.err.classList.add("hidden");
+    if (!filingBusy(F,true))return;
     try {
       const c = carts.find((k) => k.h.name === F.cart.value);
       const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
       WH.pick = c.h.name; (WH.sections ||= {})[c.h.name] = F.sec.value;
       await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. ${out.words ? "Its words went with it. " : ""}The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
     } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
-    finally { state.busy = false; }
+    finally { filingBusy(F,false); }
   };
 }
-function whBatchForm(box, these, carts) {
+function whBatchForm(box, these, carts, pending) {
   if (box.querySelector(":scope > .ib-form")) return;
-  const F = whFields(carts, null, these[0].batch);
+  const F = whFields(carts, null, these[0].batch, these);
+  if (pending) { F.sec.value = pending.section; F.sec.dispatchEvent(new Event("input",{bubbles:true})); }
   const tip = Object.assign(document.createElement("p"), { className: "small muted", textContent: `Each keeps the title and date its file name gives it (${these.slice(0, 2).map((x) => whDefaults(x).title).join(", ")}${these.length > 2 ? ", …" : ""}). Change any of them later on the cartridge's page.` });
   F.f.prepend(tip); F.go.textContent = `File all ${these.length}`;
   box.querySelector(".ib-head").after(F.f);
-  if (F.cart.value === "__new") return whNewFromInbox();
-  F.no.onclick = () => F.f.remove();
+  if (pending) F.sec.focus();
+  if (F.cart.value === "__new") return F.cart.onchange();
+  F.no.onclick = () => { F.f.remove(); box.querySelector(".ib-all")?.focus(); };
   F.go.onclick = async () => {
-    if (state.busy) return; state.busy = true; F.go.disabled = true; F.err.classList.add("hidden");
+    if (!filingBusy(F,true))return;
     let k = 0;
     try {
       const c = carts.find((q) => q.h.name === F.cart.value);
@@ -543,7 +626,7 @@ function whBatchForm(box, these, carts) {
       await whInboxPaint({ text: `Filed all ${these.length} in ${c.c.title}. The originals are in Inbox › Filed.`, cls: "good", open: c });
     } catch (e) {
       F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${e.message || e}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
-    } finally { state.busy = false; }
+    } finally { filingBusy(F,false); }
   };
 }
 const whCrc = async (f) => {
@@ -594,6 +677,8 @@ async function whFile(x, cc, { title, date, section }) {
   const ext = (/\.([^.]+)$/.exec(x.name) || [, ""])[1];
   let { cart, rec } = Whole.file(fresh, { title, date, section, ext, from: `Inbox/${x.path}` });
   const src = await x.handle.getFile(), parts = rec.file.split("/"), name = parts.pop();
+  if ((x.size != null && src.size !== x.size) || (x.mtime != null && src.lastModified !== x.mtime))
+    throw Error("This recording changed. Close any open review and refresh the Inbox before filing.");
   if (!src.size) throw Error("Empty recording. Choose a playable file.");
   let previousWords;
   const duplicate = await matchingRecording(root,fresh,src);
@@ -651,7 +736,10 @@ async function whToFiled(x, src, wordsIn) {
   return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
-function whNewFromInbox() {
+function whNewFromInbox(pending) {
+  if (state.busy) return;
+  WH.pendingFiling = pending;
+  for (const x of WH.inbox.recs) x.stopPreview?.();
   WH.afterNew = "inbox";
   openNewCartridge(); $("ncKind").value = "recordings"; ncKindShown();
 }
@@ -685,8 +773,11 @@ async function makeNewRecordings(say) {
   const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
+    const pending = WH.pendingFiling;
+    WH.pendingFiling = null;
+    if (pending) pending.id = cart.id;
     WH.afterNew = null; WH.pick = name;
-    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. File recordings into it below.`, cls: "good" });
+    show("inbox"); await whInboxPaint({ text: `Made “${cart.title}” in ${libName()} › Sources. Review the destination before filing.`, cls: "good" }, pending);
     return;
   }
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");

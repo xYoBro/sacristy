@@ -333,7 +333,7 @@
   <nav class="entry" aria-label="Start here">
     <a id="toVerger" href="https://xyobro.github.io/verger/"><strong>Listen</strong><span>Load a .verger.zip in Verger</span></a>
     <a id="toSacristan" href="sacristan/"><strong>Make</strong><span>Start a cartridge in Sacristan</span></a>
-    <a id="toExisting" href="sacristan/index.html?open=existing"><strong>Open to edit</strong><span>Studio source or supported ZIP</span></a>
+    <a id="toExisting" href="sacristan/index.html?open=existing"><strong>Open to edit</strong><span>Studio source or book / reading-plan ZIP</span></a>
   </nav>
   <p class="hold">Use Chrome on a Mac to edit. To listen, all you need is Verger and the cartridge file.</p>
   <nav class="guide" aria-label="Guide"><a href="#moves">Contents</a><a href="#play">Listen</a><a href="#make">Make</a><a href="#reference" data-open>Help</a></nav>
@@ -485,8 +485,8 @@
       <div class="step">
         <div class="note"><div class="n">5</div>
           <h3>Press play</h3>
-          <p>Today shows the day to listen to. Tap the round button.</p>
-          <p class="alt">One day opens each day. Tomorrow, Day 2 will be waiting.</p>
+          <p>On Today, tap Play or Resume. If you see Recordings or Books, choose an item and tap Play.</p>
+          <p class="alt">Daily plans open one day at a time. On a free plan, choose any step. If there’s a Books tab, you can browse it at any time.</p>
         </div>
         <div class="pic">
           <div class="phone"><div class="s"><div class="bar"><i></i></div>
@@ -522,7 +522,7 @@
         </div></div>
       </div>
       <div class="step">
-        <div class="note"><div class="n">3</div><h3>Press play</h3><p>Click the round button on Today.</p></div>
+        <div class="note"><div class="n">3</div><h3>Press play</h3><p>On Today, click Play or Resume. In Recordings or Books, choose an item and click Play.</p></div>
         <div class="pic"><div class="phone"><div class="s"><div class="bar"><i></i></div>
           <div class="today"><div class="eb">A Short Pause</div><div class="h">Day 1<br>Arriving</div><div class="play"><i class="tap" style="border-radius:50%"></i><span>2 min</span></div></div>
           <div class="tabs"><div class="on">Today</div><div>Days</div><div>Cartridges</div></div>
@@ -559,10 +559,10 @@
       <p>Start with a single short reading. You can add another whenever you like.</p>
       <a class="btn" href="sacristan/" data-to="sacristan">Open Sacristan</a>
       <h3>Choose where to work</h3>
-      <p>In Chrome on a Mac, choose <b>Set up Sacristy</b>. Pick an empty folder, or a parent where Studio can create a Sacristy folder. Allow access so it can save. Cancel the picker to leave the folder alone.</p>
+      <p>In Chrome on a Mac, choose <b>Set up Sacristy</b>. Pick an empty folder, or a parent where Studio can create a Sacristy folder. Allow access so it can save. Cancel the picker to leave the folder alone. If you start with <b>+ New cartridge</b>, pick an empty folder and confirm to create Studio and Cartridges there.</p>
       <p>Keep <b>Studio</b> private. The finished ZIP goes in <b>Cartridges</b>.</p>
       <h3>Write the first reading</h3>
-      <p>Choose <b>+ New cartridge</b> and <b>A script</b>. Give it a name. Under <b>Labels, pace and narrator</b>, choose Day, Episode or another label before creating it. Those names are fixed once you start.</p>
+      <p>Choose <b>+ New cartridge</b> and <b>A script</b>. Give it a name. Under <b>Labels, pace and narrator</b>, choose Day, Episode or another label before creating it. Match your script headings. When the script is blank, you can approve a different label in the file import preview.</p>
       <p>Write what you want to say in the empty field. Choose whether to keep the opening and closing bells, then press <b>Save script</b>. The title and description can be edited separately.</p>
       <details><summary>Pauses, extra pages and help with writing</summary>
         <p>In the whole script editor, <code>* bell</code> rings a bell. A line like <code>~ 0:05</code> adds five seconds of quiet and starts a new part. Under <b>The library</b>, use <b>+ Add a page</b> for a map, questions or pictures. You can link a page to a reading.</p>
@@ -571,9 +571,12 @@
       <h3>Record or bring in audio</h3>
       <p>With words saved, choose <b>Record Day 1</b> or the equivalent for your label. The first visit checks the mic, level and room. You can return with <b>Back to script</b>. When ready, press Space to record and again to stop. Listen back, then <b>Keep</b> or <b>Redo</b>. Redo sets the take aside and starts recording again.</p>
       <p>For an existing clip, choose <b>Import audio</b>. With several parts, use <b>Import several takes</b>, match each clip, preview and approve it. An exact title may suggest a part. Check each match before approval. To restore previous selections before the next change, open <b>This cartridge</b> → <b>Edit takes</b> → <b>Last batch</b>. Import needs no microphone and carries no live reading proof.</p>
+      <details><summary>Can I listen before every recording is ready?</summary>
+        <p>Yes. Finish the recordings you have, then choose <b>Open in Verger</b>. A partial copy shows how many recordings are packed. Verger marks unfinished episodes as pending. Finish the rest and open the updated ZIP to hear them.</p>
+      </details>
       <details><summary>Replacing a take or moving an episode</summary>
         <p>Check the current and incoming names. <b>Replace kept take</b> changes the selection while preserving the earlier take under Change. <b>Add another · keep current</b> keeps the selection. Cancel leaves the draft alone. Replacing a take leaves the old ZIP untouched until you finish again.</p>
-        <p>Under <b>Move or remove</b>, check which steps will be renumbered. Moving keeps the audio and may require Finish again. Parts awaiting a new recording from earlier edits still need one.</p>
+        <p>Under <b>Move or remove</b>, check which steps will be renumbered. Moving keeps the audio and may require Finish again. Parts awaiting a new recording from earlier edits still need one. Verger keeps your place in unchanged recordings when it can match them across editions.</p>
       </details>
       <h3>Finish and listen</h3>
       <p>Choose <b>Finish</b> for the recorded steps. Wait for <b>Listening copy current</b> and check the ZIP name. Open <b>Review recording</b> on a finished step to listen through and check warnings. A packed copy can still need review.</p>
@@ -612,7 +615,8 @@
   <!-- HAVE -->
   <a id="old" aria-hidden="true"></a><a id="inbox" aria-hidden="true"></a><section class="part" id="have">
     <header><p class="sc">When the recordings already exist</p><h2>Recordings you already have</h2><span class="tag">Core · if you have them</span>
-      <p>Family audio, a game night, a talk, or a whole book you read aloud years ago. Nothing needs re-recording.</p></header>
+      <p>Family audio, a game night, a talk, or a whole book you read aloud years ago. Nothing needs re-recording.</p>
+      <p>For a folder of clips, choose <b>Organize my recordings</b>. For a script you already started, open the episode and choose <b>Import audio</b>. For loose recordings to file one by one, use Inbox below.</p></header>
     <div class="step">
       <div class="note"><div class="n">1</div>
         <h3>Put them in the Inbox</h3>
@@ -643,10 +647,10 @@
       <p>An LLM can draft structure and suggest where things go. It never has to touch the material itself, and every step below has a by-hand way that does the same. You see every suggestion before anything is saved.</p></header>
     <div class="hands">
       <div class="hrow hh"><span></span><span>By hand</span><span>With an LLM</span></div>
-      <div class="hrow"><b>Write the steps</b><span>Write each day on the cartridge's page.</span><span>Draft a whole script elsewhere, then bring it in with <b>Bring in from outside</b>. You see each change before it's saved.</span></div>
+      <div class="hrow"><b>Write the steps</b><span>Write each day on the cartridge's page.</span><span>Open <b>Write with AI or import</b> to bring in a draft. You see each change before it's saved.</span></div>
       <div class="hrow"><b>Sort the Inbox</b><span><b>File it…</b> beside each recording.</span><span><b>Sort with an LLM</b>: copy the prompt, paste its answer back. Nothing moves until you press File them.</span></div>
       <div class="hrow"><b>Write down a recording's words</b><span>Type them into a .txt file with the recording's name.</span><span><b>Write down the words</b> uses a speech model on this Mac. Nothing is uploaded. Not an LLM, and never needed.</span></div>
-      <div class="hrow"><b>Shape a new cartridge</b><span>Its name, brief, path and shelf, on its own page.</span><span><b>Shape it with an LLM</b> proposes them; Use it saves them.</span></div>
+      <div class="hrow"><b>Shape a new cartridge</b><span>Its name, brief, path and shelf, on its own page.</span><span>In a recordings collection, choose <b>Organize with AI</b> and review the proposed changes.</span></div>
       <div class="hrow"><b>Arrange new recordings</b><span><b>Organize my recordings › Arrange them myself</b>: the name, sections and order on one page.</span><span><b>Help me organize this</b> drafts it, on this computer or with an AI you choose. You change anything, and see every change before a file moves.</span></div>
       <div class="hrow"><b>Pick pictures</b><span><b>Pictures › By hand</b>: one picture for each section or item.</span><span><b>Find pictures for me</b> (Claude, with your own key) or any LLM by copy and paste suggests one public-domain picture for each, from one artist, for you to keep or change.</span></div>
     </div>
@@ -666,9 +670,9 @@
       <p>As you record, Sacristan keeps a signed record of how each recording came to be, and packs it in the cartridge. Nothing about recording changes: you still press the space bar.</p></header>
     <div class="rows">
       <div><h3>What it writes</h3><p>One line for each thing that happened: each take as it's saved, read live through your mic, each take set aside, the room's quiet, and what Finish did. Each line is signed and tied to the one before, so a changed line shows.</p></div>
-      <div><h3>Where it goes</h3><p>Into <b>Studio › Sources</b> as you work, and into every cartridge you pack, in a small <b>Made by hand</b> folder. Verger plays the cartridge exactly as before.</p></div>
+      <div><h3>Where it goes</h3><p>Into <b>Studio › Sources</b> as you work, and, for cartridges with a signed record, in a small <b>Made by hand</b> folder. Verger plays the cartridge exactly as before.</p></div>
       <div><h3>How anyone checks it</h3><p>Open <a href="check/"><b>How this was made</b></a> and pick a cartridge. It checks every line and every recording on that computer, and says which recordings the record covers. Nothing is uploaded.</p></div>
-      <div><h3>What it shows, and what it can't</h3><p>It shows each recording came in live, at the times written, with nothing changed after but Finish's cleaning. It can't prove whose voice it is: a computer could play a made-up voice into a mic.</p></div>
+      <div><h3>What it shows, and what it can't</h3><p>Only the live takes covered by the record have signed capture evidence. Imported audio is unverified at capture. It can't prove whose voice it is: a computer could play a made-up voice into a mic.</p></div>
       <div><h3>AI help, and recordings from elsewhere</h3><p>When an AI suggested the arrangement or the pictures, the cartridge's <b>How this was made.txt</b> names it, says what it suggested and how much you kept, and that it made no recording. Recordings brought in from files carry the same note, saying plainly that they're unverified at capture.</p></div>
     </div>
   </section>
