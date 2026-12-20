@@ -129,9 +129,31 @@ async function start(mode){
  if(mode===0)$('.words').focus();if(mode===1)record();if(mode===2)audio()
  }catch(e){warn(e)}
 }
+function chromeReminder(){
+ head.innerHTML='<a class=suiteBack href="../">‹ Sacristy</a>'
+ app.innerHTML=`<div class="home desk"><section class=resume><div>
+  ${tag('Sacristan')}<h1>Open in desktop Chrome</h1>
+  <p>Sacristan needs access to a project folder to save your work. Open this link in Chrome on a computer.</p>
+  <button class=primary id=copyDesk>Copy link</button>
+  <span role=status id=copyStatus></span>
+  <div id=manualCopy hidden><label>Copy this link<input readonly id=deskLink></label></div>
+ </div><img src="../coast.svg" alt=""></section>
+ <a href="../verger/">Listen here in Verger →</a></div>`
+ const link=$('#deskLink')
+ link.value=new URL(q.has('open')?'./?open':'./',location.href).href
+ $('#copyDesk').onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(link.value)
+   $('#copyStatus').textContent='Link copied'
+  }catch{
+   $('#manualCopy').hidden=false
+   link.focus();link.select()
+  }
+ }
+}
 async function boot(){
+ if(typeof window.showDirectoryPicker!=='function')return chromeReminder()
  try{const db=await historyDB()
  recent=await new Promise((ok,no)=>{const r=db.transaction('recent').objectStore('recent').getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.at-a.at));r.onerror=no});db.close()}catch{}
  draw();if(q.has('open'))openWork()
- if(!window.showDirectoryPicker)pop('Desktop folder access needed','<p>Use Chrome or Edge on a computer for Desk. You can listen in Verger here.</p><a href="../verger/">Open Verger</a>')
 }
