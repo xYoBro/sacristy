@@ -91,6 +91,7 @@ async function rdvState() {
 // The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
 function rdvPicCtx() {
   return { title: RD.cart.title, unit: "book", units: "books",
+    label: name=>{const b=RD.r.books.find(x=>x.name===name);return RD.cart.readings.catalog?.books?.[b?.n]?.title || (RD.cart.readings.chapters && b===RD.r.books[0]?RD.cart.title:name);},
     names: () => RD.r.books.filter((b) => RD.r.recordings.some((x) => x.b === b)).map((b) => b.name),
     render: () => rdvRender(), saved: (t) => { RD.text.pictures = t; }, busy: (on) => { rdv.busy = on; } };
 }
@@ -127,15 +128,17 @@ function rdvBrowse() {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   sh.append(dvEl("p", "guide", lists
     ? "Choose a list to edit its readings. Changes here leave the daily plan and book order intact."
-    : "These books come from your chapter recordings. Open a book to see its chapters. The daily plan has its own order."));
+    : "Open a book to preview or edit chapters. The reading plan keeps its own order."));
   const tools = dvEl("div", "rdv-tools");
   const layout = dvEl("button", "btn", "Edit tab layout");
   layout.onclick = rdvLayout;
   if (lists) {
+    tools.append(bookButton("Earlier versions",bookHistory));
     const add = dvEl("button", "btn primary", "New list");
     add.onclick = rdvNewList;
     tools.append(add);
   } else {
+    tools.append(bookButton("+ New book", () => bookEditor(), true),bookButton("Earlier versions",bookHistory));
     const search = dvEl("input", "dv-input");
     search.type = "search"; search.placeholder = "Find a book"; search.setAttribute("aria-label", search.placeholder);
     tools.append(search);
@@ -175,6 +178,11 @@ function rdvBrowse() {
       const chapters = new Set(b.tracks.map(id => tracks.get(id).rec.ch)).size;
       head.append(dvEl("span", "", b.title), dvEl("span", "", chapters + (chapters === 1 ? " chapter" : " chapters")));
       book.append(head);
+      const sourceBook = tracks.get(b.tracks[0]).b;
+      const hidden = RD.cart.readings.catalog?.books?.[sourceBook.n]?.hidden;
+      if (hidden) head.append(dvEl("span","meta","Off shelf"));
+      book.append(bookButton("Edit book", () => bookEditor(sourceBook)));
+      book.append(bookButton("Preview chapters", () => bookEditor(sourceBook,true)));
       if (b.note) book.append(dvEl("p", "meta", b.note));
       book.ontoggle = () => {
         if (!book.open || book.querySelector("ul")) return;
@@ -413,6 +421,7 @@ const rdvPlanCopy = () => rdv.P.map((d) => ({ part: d.part, readings: d.readings
 
 function rdvPlanSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
+  sh.append(bookButton("Earlier versions",bookHistory));
   const ps = rdvPeriods();
   if (!ps.length) {
     sh.append(dvEl("div", "eyebrow", `The ${T.steps}`));
@@ -491,6 +500,7 @@ function rdvDayEditor(box, i, p) {
     a.onclick = () => { rdv.ask = { split: i }; rdv.edit = null; rdvRender(); };
     row.append(a);
   }
+  if(i>=0 && i<rdv.P.length-1) box.append(dvEl("p","meta","Change the readings here. Only the last day can be removed so later days keep their numbers."));
   if (i >= 0 && i === rdv.P.length - 1) {   // only the last day can go: the days after any other would change number
     const rm = dvEl("a", "rm", "Remove");
     rm.onclick = async () => { const next = rdvPlanCopy(); next.pop(); const why = await rdvWritePlan(next); if (why) return fail(why); rdv.edit = null; rdv.per = Math.min(rdv.per, Readings.periods(rdv.P).length - 1); rdvRender(); };
@@ -534,7 +544,7 @@ async function rdvVerger() {
     if (p) files.set(t.src, () => olFileAt(p.place.join("/"), home));
     else if (f) files.set(t.src, () => (f.handle ? f.handle.getFile() : olFileAt(f.path)));
   }
-  await picPreview(man, files);
+  await picPreview(man, files, bookPictures());
   return { manifest: man, files };
 }
 function rdvBuiltSheet() {
@@ -560,7 +570,7 @@ function rdvBuiltSheet() {
     : tab === W.steps ? olPhList(RD.cart.title, W.steps, per.filter((p) => !p.fresh).map((p, k) => ({ t: p.name || `${W.group} ${k + 1}`,
       rows: rdv.P.slice(p.from, p.to + 1).map((d, j) => [`${W.step} ${p.from + j + 1} · ${d.readings.join(", ")}`, k === 0 && j === 0 ? "Today" : "", k === 0 && j === 0 ? "on" : ""]) })))
     : tab === shelf ? olPhList(RD.cart.title, shelf, (ds.length > 1 && ds[0].id === "books" || !L.length)
-        ? [{ t: "Every book", rows: [...new Map(RD.r.recordings.map((x) => [x.b, x.b])).values()].map((b) => [String(b && b.name || b), ""]) }]
+        ? [{ t: "Every book", rows: Readings.bookSections(RD.cart,RD.r,new Set(RD.r.tracks.map(t=>t.id))).flatMap(s=>s.items.map(b=>[b.title,""])) }]
         : [{ t: "", rows: L.map((s2) => [s2.title || "New list", `${s2.items.length}`]) }], doorBar)
     : olPhCarts(RD.cart.title);
   olPage(sh, {
@@ -604,8 +614,9 @@ function rdvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", RD.cart.title)); sh.append(hr);
+  bookSettings(sh);
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
-  sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
+  sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, ${RD.cart.pace === "daily" ? "one per day" : "any pace"} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
   rows.append(rdvShelfRow());
   const SEEK = [["shelf", `Allowed in ${rdvShelf()} and after the first listen in ${W.steps}`],

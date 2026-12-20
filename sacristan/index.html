@@ -98,6 +98,14 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 #director .sheet:has(.pe){max-width:none}
 #director:has(.olp) .dv-grid,#director:has(.olp) .dv-top .in{max-width:1460px}
 .pe .edrow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}.pe .ederr{font-size:13px;color:var(--bad);margin:8px 0 0}.pe .ederr.hidden{display:none}.pe .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}.pe .edlabel{font-size:13px;color:var(--soft)}.pe .dv-check{font-size:14px;color:var(--soft)}
+#ncGuided .nc-in,#restChoices .dv-input{display:block;box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:16px;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:9px 10px;margin:5px 0 10px}
+#ncGuided label,#restChoices label{display:block;min-width:0;font-size:15px}
+#restChoices [data-line]{border-color:var(--line)!important}
+#restChoices [data-line] strong{overflow-wrap:anywhere}
+#wkEdit summary{padding:14px 0;cursor:pointer}
+#wkEdit .btn,#wkRes .btn{min-height:44px}
+#wkRes .btn{display:block;margin-top:12px}
+#wkEditName{margin:10px 0}
 #workouts:has(.pe),#workouts:has(.olp-grid){max-width:1180px}
 .wk-pg{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.wk-pg:first-of-type{border-top:0}.wk-pg b{font-weight:600}.wk-pg span{flex:1;color:var(--soft);font-size:14px}.wk-pg a{cursor:pointer;font-size:14px}
 #director .r:has(.pe){display:block;padding:18px 20px 20px}#director .r:has(.pe)>.k{margin:0 0 12px;font-weight:600}
@@ -736,7 +744,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
 #inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
 #inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
-#newcart select{max-width:100%}
+#newcart select,#newcart .nc-in{min-width:0;max-width:100%;box-sizing:border-box}
 .olp-shelf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 2px 0;font-size:15px}.olp-shelf .k{color:var(--soft);font-size:14px;min-width:96px}.olp-shelf .none{color:var(--soft)}.olp-shelf .w{color:var(--soft);font-size:13px}.olp-shelf .e{color:var(--accent);cursor:pointer;font-size:14px}.olp-shelf .rbox{flex-basis:100%}.olp-shelf .edrow{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}.olp-shelf .ederr{color:var(--bad);font-size:13px;margin-top:6px}.olp-shelf .ederr.hidden{display:none}.olp-shelf .tip{font-size:13px;color:var(--soft)}
 .ol-shelf{display:flex;flex-direction:column;gap:8px;max-width:460px}.ol-shelf select,.ol-shelf input{width:100%;box-sizing:border-box;min-width:0;margin:0}
 .ol-shelf input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);outline:0}.ol-shelf input:focus{border-color:var(--accent)}.ol-shelf input.hidden,.ol-shelf .hidden{display:none}.ol-shelf-h{font-size:13px;line-height:1.45}
@@ -957,6 +965,14 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 dialog.draft-choice {color:var(--ink);background:var(--panel);width:min(42rem,90vw);max-height:85dvh;padding:1.3rem;border:1px solid var(--line);border-radius:14px;overflow:auto}
 dialog.draft-choice::backdrop {background:rgba(30,20,10,.4)}
 dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
+.books-edit label{display:block;margin:12px 0;font-size:16px}
+.books-edit :is(input:not([type=checkbox]),select,audio){display:block;max-width:100%;width:100%;box-sizing:border-box;padding:8px;font-size:16px;min-height:44px}
+.books-edit [hidden]{display:none!important}
+.books-edit .chapter-row{border-top:1px solid var(--line);padding:16px 0}
+.books-edit :is(button,select){min-height:44px}
+.books-edit pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
+.books-edit{overflow-wrap:anywhere}
+#director .rdv-tools{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1212,7 +1228,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
 <div id="inbox" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
-  <div class="row"><h1 style="margin-right:auto">Inbox</h1><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
+  <div class="row"><h1 style="margin-right:auto">Inbox</h1><input hidden id="ibFiles" type="file" multiple accept=".m4a,.mp3,.wav,.aac,.flac,.aif,.aiff,.caf"><button class="btn" id="ibAdd">Import recordings</button><button class="btn small" id="ibReturn">Copy back from Filed</button><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
   <p class="sub" id="ibSub" role="status"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
@@ -1271,11 +1287,12 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <div id="wkMain">
     <div id="wkDays"></div>
     <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
-      <p class="small faint" style="margin:10px 0 0">To show a page during an exercise's rests, put <code>/// page: Its name.md</code> on the line above that exercise, in Edit the workouts.</p>
+      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
       <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
     <div class="row" style="margin-top:18px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+      <button class="btn" id="wkSettings">Name and pace</button>
       <button class="btn" id="wkPics">Pictures</button>
     </div>
   </div>
@@ -1290,9 +1307,9 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
       <button class="btn" id="wkCancel">Cancel</button>
     </div>
   </div>
-  <div class="result hidden" id="wkRes" style="white-space:pre-wrap"></div>
+  <div class="result hidden" role="status" id="wkRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="wkNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="wkNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p>
+  <details><summary>Advanced workout format</summary>  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p></details>
 </div>
 
 <!-- Day done -->
@@ -1374,14 +1391,25 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
       <p class="hint" style="margin:4px 0 0">It starts as an open collection in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
-      <div class="label" style="margin-top:22px">The program</div>
-      <p class="hint" style="margin:4px 0 8px">Paste a Liftoscript program: the text you see in Liftosaur's program editor. Or write the days by hand in the same shape, as below. Sets, reps, weights, timers and rests come across; progression stays in Liftosaur.</p>
+      <div id="ncGuided">
+        <label>First exercise<input id="ncExercise" class="nc-in" placeholder="Squat"></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px">
+          <label>Sets<input id="ncSets" class="nc-in" type="number" min="1" max="1000" value="3"></label>
+          <label>Reps<input id="ncReps" class="nc-in" type="number" min="1" max="1000" value="8"></label>
+          <label>Rest (seconds)<input id="ncRest" class="nc-in" type="number" min="0" max="86400" value="60"></label>
+        </div>
+        <p class="hint">Continue in Edit the workouts to add exercises, days and rest pages.</p>
+      </div>
+      <label><input type="checkbox" id="ncFromProgram"> Use a Liftoscript program instead</label>
+      <div id="ncAdvanced" hidden>
+      <p class="hint">Paste your program. Progression stays in Liftosaur.</p>
       <textarea id="ncProg" class="nc-in" spellcheck="false" style="max-width:none;min-height:240px;font:14px/1.5 ui-monospace,Menlo,monospace" placeholder="## Day A&#10;Squat / 3x5 / 135lb / 120s&#10;Pull Up / 3x8 / 90s&#10;&#10;## Day B&#10;Bench Press / 3x5 / 115lb / 120s&#10;Plank / 3x1 30s|30s"></textarea>
       <div class="hint" id="ncProgSum" style="margin-top:8px;white-space:pre-line"></div>
+      </div>
       <div class="label" style="margin-top:22px">Each workout is called a</div>
       <select id="ncWStep"><option>Day</option><option>Session</option><option>Workout</option></select>
       <div class="label" style="margin-top:22px">After each rest</div>
-      <select id="ncAdv"><option value="tap">Wait for a tap, so you start each set yourself</option><option value="auto">Go on by itself when the rest ends</option></select>
+      <select id="ncAdv"><option value="tap">Wait for my tap</option><option value="auto">Start the next set automatically</option></select>
       <div class="label" style="margin-top:22px">Write it out as <span style="text-transform:none;letter-spacing:0">(optional)</span></div>
       <p class="hint" style="margin:4px 0 8px">For a program of a few days you repeat, like Day A and Day B, say how many workouts to write out. They take turns: A, B, A, B. Leave it empty to keep the program's own days.</p>
       <input id="ncSess" class="nc-in" inputmode="numeric" style="min-width:0;width:110px" placeholder="36"> workouts,
@@ -3871,7 +3899,7 @@ const Readings = (() => {
   function fileKey(stem, nm) {
     const [b, rest] = nm.file(stem);
     if (!b) return null;
-    if (!rest) return b.chapters === 1 ? { b, ch: 1, part: "" } : null;
+    if (!rest) return b.chapters === 1 || b.singleSource ? { b, ch: 1, part: "" } : null;
     const m = rest.match(/^(\d+)(?:\s*_\s*(.*))?$/);
     if (!m) return null;
     const ch = +m[1], sub = (m[2] || "").trim();
@@ -3886,7 +3914,7 @@ const Readings = (() => {
     const [b, rest0] = nm.plan(ref);
     if (!b) return { error: `“${ref}”: not a book I know.` };
     const rest = rest0.replace(/\s+/g, "");
-    if (!rest) return b.chapters === 1 ? { b, items: [{ b, ch: 1, verses: null }] } : { error: `“${ref}”: which chapters?` };
+    if (!rest) return b.chapters === 1 || b.singleSource ? { b, items: [{ b, ch: 1, verses: null }] } : { error: `“${ref}”: which chapters?` };
     const items = [];
     for (const piece of rest.split(",")) {
       let m;
@@ -3926,13 +3954,38 @@ const Readings = (() => {
      Out: recordings (one per source file, with the pieces it becomes), tracks (one per finished MP3, in Bible order),
      days (the plan, each with its tracks), and problems: what must be fixed (errors) and what's worth knowing (notes). */
   function resolve(cart, text, files) {
-    const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits), nm = namer(books);
+    const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits);
+    // Source names and numeric references never follow shelf edits. Explicit imports
+    // are addressed by immutable path, never inferred from an incoming filename.
+    const shelf = cart.readings?.catalog || {}, edits = shelf.books || {};
+    const sourceNames = namer(books);
+    if (shelf.audio?.length) for(const b of books) if(b.chapters===1)b.singleSource=true;
+    for (const [number, edit] of Object.entries(edits)) {
+      let b = books.find(x => x.n === +number);
+      if (!b && edit.created) {
+        b = { n:+number, name:edit.created, file:edit.created, plan:[edit.created], section:"", chapters:1 };
+        books.push(b);
+      }
+      if (!b) throw Error("The source book list changed. Check book " + number + " before packing.");
+      if (edit.section != null) b.section = edit.section;
+      for(const name of [edit.title,...(edit.aliases||[])])if(name && !b.plan.includes(name))b.plan.push(name);
+    }
+    const nm = namer(books);
+    const imports = new Map((shelf.audio || []).map(a => [a.path,a]));
+    const replaced = new Set((shelf.audio || []).map(a => a.key));
     const code = cart.code, errors = [], notes = [], byKey = new Map(), recs = [], unused = [];
     for (const f of files) {
+      const asset = imports.get(f.path);
       const index = cart.readings?.chapters?.findIndex(ch => ch.path === f.path) ?? -1;
-      const stem = index >= 0 ? "Book " + (index+1) : f.name.replace(/\.[^.]+$/, ""), k = fileKey(stem, nm);
+      const stem = index >= 0 ? "Book " + (index+1) : f.name.replace(/\.[^.]+$/, ""), k = asset ? { b:books.find(b => b.n === asset.book), ch:asset.ch, part:asset.part } : fileKey(stem, sourceNames);
+      if (asset && !k.b) throw Error("Missing book for " + asset.name);
       if (!k) { unused.push(f.path); continue; }
       const key = keyOf(k.b, k.ch, k.part);
+      if (!asset && replaced.has(key)) continue;
+      if (asset) {
+        if (asset.key !== key) throw Error("Check chapter mapping for " + asset.name);
+        imports.delete(f.path);
+      }
       if (byKey.has(key)) {   // the same chapter twice: the newer file is the one the reader meant
         const o = byKey.get(key);
         notes.push(`Two recordings of ${chapterTitle(k.b, k.ch, k.part)}: ${o.file.path} and ${f.path}. Using ${(f.mtime || 0) > (o.file.mtime || 0) ? f.path : o.file.path}.`);
@@ -3942,6 +3995,8 @@ const Readings = (() => {
       const r = { key, b: k.b, ch: k.ch, part: k.part, file: f, pieces: null, splits: [] };
       byKey.set(key, r); recs.push(r);
     }
+    for (const a of imports.values()) errors.push("Restore " + a.name + " at " + a.path + " or restore the previous book version.");
+    for (const rec of recs) if (edits[rec.b.n]) rec.b.chapters = Math.max(rec.b.chapters,rec.ch);
     const sortKey = (r) => r.b.n * 1e6 + r.ch * 1e3 + (r.part ? +r.part.split("-")[0] : 0);
     recs.sort((x, y) => sortKey(x) - sortKey(y));
     // which recordings the plan cuts, and where (by verse)
@@ -3982,7 +4037,7 @@ const Readings = (() => {
     // the pieces each recording becomes
     for (const r of recs) {
       const at = (cutAt.get(r.key) || []).sort((x, y) => x - y), base = `${code}-${pad(r.b.n, 2)}-${pad(r.ch, 3)}${r.part ? "-" + r.part.replace("-", "_") : ""}`;
-      if (!at.length) { r.pieces = [{ id: base, title: cart.readings?.chapters?.[r.ch-1]?.title || chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
+      if (!at.length) { r.pieces = [{ id: base, title: edits[r.b.n]?.titles?.[r.key] || (cart.readings?.chapters && r.b === books[0] && cart.readings.chapters[r.ch-1]?.title) || chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
       const sp = splits[norm(chapterTitle(r.b, r.ch))] || splits[norm(r.file.name.replace(/\.[^.]+$/, ""))];
       if (!sp || !sp.verses) { errors.push(`The plan reads ${chapterTitle(r.b, r.ch)} over two days, but Source/splits.tsv doesn't say how many verses it has.`); r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch), from: 1 }]; continue; }
       const edges = [1, ...at, sp.verses + 1];
@@ -4047,13 +4102,19 @@ const Readings = (() => {
   // The studio includes all source tracks. Packing passes the set of finished tracks.
   function bookSections(cart, r, have) {
     const bsecs = [];
-    for (const b of r.books) {
-      const ids = r.tracks.filter((t) => t.b === b && (!have || have.has(t.id))).map((t) => t.id);
+    const catalog = cart.readings?.catalog || {};
+    const rank = (order,key) => { const i = order?.indexOf(key) ?? -1; return i < 0 ? Infinity : i; };
+    const ordered = r.books.slice().sort((a,b) => rank(catalog.order,a.n)-rank(catalog.order,b.n));
+    for (const b of ordered) {
+      const edit = catalog.books?.[b.n] || {};
+      if (have && edit.hidden) continue;
+      const ids = r.tracks.filter(t => t.b === b && (!have || have.has(t.id)))
+        .sort((a,b) => rank(edit.order,a.rec.key)-rank(edit.order,b.rec.key)).map(t => t.id);
       if (!ids.length) continue;
       let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
       const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
       for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
-      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: cart.readings?.chapters ? cart.title : b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
+      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: edit.title || (cart.readings?.chapters && b === r.books[0] ? cart.title : b.name), tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
     return bsecs;
   }
@@ -8039,7 +8100,7 @@ const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s 
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
 // What the cartridge is made from besides the recordings: a change here means it should be packed again.
-const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.pace, RD.cart.readings.catalog, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
   ...(RD.text.pictures && RD.text.pictures.trim() ? [RD.text.pictures, [...PIC.have].sort().join(",")] : [])]));   // its pictures, once it has any
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base, trackAway = true) {   // every audio file under the recordings folder, with its size and date, never read here
@@ -8077,7 +8138,7 @@ async function rdResolve() {
   await picLoad();
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
-  RD.files = await rdList(recDir, R.recordings);
+  RD.files = await rdBookFiles(state.root, R, await rdList(recDir, R.recordings));
   if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick Sacristy again.`);
   RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
   RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
@@ -8085,13 +8146,13 @@ async function rdResolve() {
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
 async function rdOut(create = true) {
-  return dir(plainMP3s(RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
+  return dir(plainMP3s(RD.cart.readings.outputTitle || RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
 }
 function rdPlace(t) {   // [book folder, file name] for a track
   const inBook = RD.r.tracks.filter((x) => x.b === t.b), k = inBook.indexOf(t) + 1;
   return [`${Lib.pad(t.b.n)} ${plainName(t.b.name)}`, `${Lib.pad(k, 3)} ${plainName(t.title.replace(/:/g, "."))}.mp3`];
 }
-const rdSig = (rec) => [rec.file.size, rec.file.mtime, Finish.VERSION, JSON.stringify(rec.splits.map((s) => [s.at, s.manualS])), rec.pieces.map((p) => p.id).join(",")].join("|");
+const rdSig = (rec) => [rec.file.size, rec.file.mtime, ...(rec.file.imported ? [rec.file.path] : []), Finish.VERSION, JSON.stringify(rec.splits.map((s) => [s.at, s.manualS])), rec.pieces.map((p) => p.id).join(",")].join("|");
 function rdIsDone(rec) { const e = RD.log.recordings[rec.key]; return !!(e && e.sig === rdSig(rec) && !e.error); }
 async function rdCheckFiles() {   // a finished MP3 that went missing (or was changed) is made again
   const out = await rdOut(false).catch(() => null);
@@ -8279,7 +8340,7 @@ async function rdPack(say) {
   DISC_TIDIED = [];
   const done = rdDone(), man = Readings.manifest(RD.cart, RD.r, done);
   man.version = new Date().toISOString().slice(0, 10);
-  const pics = await picPack(man);   // its pictures, if it has any: in verger.json, and their files after the recordings
+  const pics = await picPack(man, bookPictures());   // its pictures, if it has any: in verger.json, and their files after the recordings
   const home = await rdOut(), byId = {};
   for (const rec of RD.r.recordings) if (rdIsDone(rec)) for (const p of RD.log.recordings[rec.key].pieces) byId[p.id] = p;
   // the year as playlists beside the book folders, for a plain player
@@ -8288,6 +8349,7 @@ async function rdPack(say) {
     const w = await (await year.getFileHandle(pl.name, { create: true })).createWritable(); await w.write(pl.text); await w.close();
   }
   const fin = (await fdFin()) || await dir("Finished");
+  if(RD.cart.readings.outputTitle) await protectRenamedCopy(fin,RD.cart);
   man.exportedAt = new Date().toISOString();
     const w = await beginEdition(fin,{signature:rdMadeOf(),count:man.tracks.length,unit:"tracks"}), entries = [];
   let off = 0;
@@ -8438,7 +8500,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport().catch(() => toast("ZIP packed. Could not save the quality report."));
     const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.` + qualityAdvice(RD.log), failed || qualityAdvice(RD.log) ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {
@@ -8545,6 +8607,7 @@ async function rdvState() {
 // The Pictures page (pictures-studio.js) for this cartridge: one picture for each book, as the shelf names them.
 function rdvPicCtx() {
   return { title: RD.cart.title, unit: "book", units: "books",
+    label: name=>{const b=RD.r.books.find(x=>x.name===name);return RD.cart.readings.catalog?.books?.[b?.n]?.title || (RD.cart.readings.chapters && b===RD.r.books[0]?RD.cart.title:name);},
     names: () => RD.r.books.filter((b) => RD.r.recordings.some((x) => x.b === b)).map((b) => b.name),
     render: () => rdvRender(), saved: (t) => { RD.text.pictures = t; }, busy: (on) => { rdv.busy = on; } };
 }
@@ -8581,15 +8644,17 @@ function rdvBrowse() {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   sh.append(dvEl("p", "guide", lists
     ? "Choose a list to edit its readings. Changes here leave the daily plan and book order intact."
-    : "These books come from your chapter recordings. Open a book to see its chapters. The daily plan has its own order."));
+    : "Open a book to preview or edit chapters. The reading plan keeps its own order."));
   const tools = dvEl("div", "rdv-tools");
   const layout = dvEl("button", "btn", "Edit tab layout");
   layout.onclick = rdvLayout;
   if (lists) {
+    tools.append(bookButton("Earlier versions",bookHistory));
     const add = dvEl("button", "btn primary", "New list");
     add.onclick = rdvNewList;
     tools.append(add);
   } else {
+    tools.append(bookButton("+ New book", () => bookEditor(), true),bookButton("Earlier versions",bookHistory));
     const search = dvEl("input", "dv-input");
     search.type = "search"; search.placeholder = "Find a book"; search.setAttribute("aria-label", search.placeholder);
     tools.append(search);
@@ -8629,6 +8694,11 @@ function rdvBrowse() {
       const chapters = new Set(b.tracks.map(id => tracks.get(id).rec.ch)).size;
       head.append(dvEl("span", "", b.title), dvEl("span", "", chapters + (chapters === 1 ? " chapter" : " chapters")));
       book.append(head);
+      const sourceBook = tracks.get(b.tracks[0]).b;
+      const hidden = RD.cart.readings.catalog?.books?.[sourceBook.n]?.hidden;
+      if (hidden) head.append(dvEl("span","meta","Off shelf"));
+      book.append(bookButton("Edit book", () => bookEditor(sourceBook)));
+      book.append(bookButton("Preview chapters", () => bookEditor(sourceBook,true)));
       if (b.note) book.append(dvEl("p", "meta", b.note));
       book.ontoggle = () => {
         if (!book.open || book.querySelector("ul")) return;
@@ -8867,6 +8937,7 @@ const rdvPlanCopy = () => rdv.P.map((d) => ({ part: d.part, readings: d.readings
 
 function rdvPlanSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
+  sh.append(bookButton("Earlier versions",bookHistory));
   const ps = rdvPeriods();
   if (!ps.length) {
     sh.append(dvEl("div", "eyebrow", `The ${T.steps}`));
@@ -8945,6 +9016,7 @@ function rdvDayEditor(box, i, p) {
     a.onclick = () => { rdv.ask = { split: i }; rdv.edit = null; rdvRender(); };
     row.append(a);
   }
+  if(i>=0 && i<rdv.P.length-1) box.append(dvEl("p","meta","Change the readings here. Only the last day can be removed so later days keep their numbers."));
   if (i >= 0 && i === rdv.P.length - 1) {   // only the last day can go: the days after any other would change number
     const rm = dvEl("a", "rm", "Remove");
     rm.onclick = async () => { const next = rdvPlanCopy(); next.pop(); const why = await rdvWritePlan(next); if (why) return fail(why); rdv.edit = null; rdv.per = Math.min(rdv.per, Readings.periods(rdv.P).length - 1); rdvRender(); };
@@ -8988,7 +9060,7 @@ async function rdvVerger() {
     if (p) files.set(t.src, () => olFileAt(p.place.join("/"), home));
     else if (f) files.set(t.src, () => (f.handle ? f.handle.getFile() : olFileAt(f.path)));
   }
-  await picPreview(man, files);
+  await picPreview(man, files, bookPictures());
   return { manifest: man, files };
 }
 function rdvBuiltSheet() {
@@ -9014,7 +9086,7 @@ function rdvBuiltSheet() {
     : tab === W.steps ? olPhList(RD.cart.title, W.steps, per.filter((p) => !p.fresh).map((p, k) => ({ t: p.name || `${W.group} ${k + 1}`,
       rows: rdv.P.slice(p.from, p.to + 1).map((d, j) => [`${W.step} ${p.from + j + 1} · ${d.readings.join(", ")}`, k === 0 && j === 0 ? "Today" : "", k === 0 && j === 0 ? "on" : ""]) })))
     : tab === shelf ? olPhList(RD.cart.title, shelf, (ds.length > 1 && ds[0].id === "books" || !L.length)
-        ? [{ t: "Every book", rows: [...new Map(RD.r.recordings.map((x) => [x.b, x.b])).values()].map((b) => [String(b && b.name || b), ""]) }]
+        ? [{ t: "Every book", rows: Readings.bookSections(RD.cart,RD.r,new Set(RD.r.tracks.map(t=>t.id))).flatMap(s=>s.items.map(b=>[b.title,""])) }]
         : [{ t: "", rows: L.map((s2) => [s2.title || "New list", `${s2.items.length}`]) }], doorBar)
     : olPhCarts(RD.cart.title);
   olPage(sh, {
@@ -9058,8 +9130,9 @@ function rdvCartSheet() {
   const sh = $("dvSheet"); sh.innerHTML = "";
   sh.append(dvEl("div", "eyebrow", "Name and pace"));
   const hr = dvEl("div", "headrow"); hr.append(dvEl("h1", "", RD.cart.title)); sh.append(hr);
+  bookSettings(sh);
   const books = new Set(RD.r.recordings.map((x) => x.b)).size;
-  sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, one a ${T.step} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
+  sh.append(dvEl("p", "meta", `${rdv.P.length} ${rdv.P.length === 1 ? T.step : T.steps}, ${RD.cart.pace === "daily" ? "one per day" : "any pace"} · ${rdv.L.sections.length} ${rdv.L.sections.length === 1 ? "list" : "lists"} and ${books} books on the ${rdvShelf()} tab`));
   const sec = dvSection(sh, "On the phone", true, "How a listener moves through it"), rows = dvRows(sec);
   rows.append(rdvShelfRow());
   const SEEK = [["shelf", `Allowed in ${rdvShelf()} and after the first listen in ${W.steps}`],
@@ -9258,6 +9331,844 @@ function rdvLlmSheet() {
   row.append(use); box2.append(ans, chk, err, row);
   paintPrompt(); paintCheck();
 }
+// Each approved recording has its own immutable file. One manifest write selects
+// the whole revision. An interrupted import cannot add half a book to the plan.
+async function rdBookFiles(root, readings, files) {
+  for (const a of readings.catalog?.audio || []) {
+    if (!/^Source\/_imports\/[a-f0-9-]+\.[a-z0-9]+$/i.test(a.path)) throw Error("Invalid chapter path.");
+    try {
+      const handle = await (
+        await (await root.getDirectoryHandle("Source")).getDirectoryHandle("_imports")
+      ).getFileHandle(a.path.split("/").pop());
+      const f = await handle.getFile();
+      if (
+        f.size === a.size &&
+        (f.lastModified === a.modified ||
+          Finish.crcEnd(Finish.crc32(new Uint8Array(await f.arrayBuffer()))) === a.crc)
+      )
+        files.push({
+          handle,
+          imported: true,
+          path: a.path,
+          name: a.name,
+          size: f.size,
+          mtime: f.lastModified,
+        });
+    } catch (e) {
+      if (!missingFile(e)) throw e;
+    }
+  }
+  return files;
+}
+function bookButton(label, action, primary = false) {
+  const b = dvEl("button", "btn" + (primary ? " primary" : ""), label);
+  b.type = "button";
+  b.onclick = action;
+  return b;
+}
+function bookPanel(title, afterSave = () => rdvRender(false)) {
+  const d = dvEl("dialog", "draft-choice books-edit"),
+    root = state.root;
+  d.setAttribute("aria-label", title);
+  const note = dvEl("p", "meta"),
+    form = dvEl("div"),
+    actions = dvEl("div", "edrow");
+  note.setAttribute("role", "status");
+  const cancel = bookButton("Cancel", () => d.close());
+  d.append(dvEl("h2", "", title), form, note, actions);
+  actions.append(cancel);
+  d.oncancel = (e) => {
+    if (rdv.busy) e.preventDefault();
+  };
+  d.onclose = () => d.remove();
+  d.addEventListener("keydown", (e) => e.stopPropagation());
+  document.body.append(d);
+  function field(where, label, value = "", tag = "input") {
+    const l = dvEl("label", "", label),
+      input = dvEl(tag, "dv-input");
+    input.setAttribute("aria-label", label);
+    input.value = value;
+    l.append(input);
+    where.append(l);
+    return input;
+  }
+  function submit(label, run) {
+    actions.prepend(
+      bookButton(
+        label,
+        async () => {
+          if (rdv.busy || state.busy || root !== state.root) return;
+          rdv.busy = true;
+          form.inert = actions.inert = true;
+          note.textContent = "Checking this change…";
+          try {
+            await run();
+            d.close();
+            await afterSave();
+            const target = state.workouts ? $("wkSettings") : $("dvSheet").querySelector("h1");
+            if (target) {
+              if (!state.workouts) target.tabIndex = -1;
+              target.focus();
+            }
+            toast("Draft saved. Finish to update the listening copy.");
+          } catch (e) {
+            note.textContent = e.message || String(e);
+            note.scrollIntoView({ block: "nearest" });
+          } finally {
+            rdv.busy = form.inert = actions.inert = false;
+          }
+        },
+        true,
+      ),
+    );
+  }
+  return { d, form, actions, note, field, submit };
+}
+async function bookCommit(change, pending = []) {
+  const root = state.root,
+    before = await rdText("cartridge.json"),
+    next = JSON.parse(before);
+  const current = JSON.stringify;
+  if (
+    next.id !== RD.cart.id ||
+    current(next.readings) !== current(RD.cart.readings) ||
+    next.title !== RD.cart.title ||
+    (next.pace || "daily") !== RD.cart.pace
+  )
+    throw Error("The project changed. Reopen it before saving.");
+  change(next);
+  const R = next.readings;
+  for (const [key, path] of [
+    ["plan", R.plan],
+    ["books", R.books],
+    ["lists", rdListsPath()],
+  ])
+    if ((await sourceText(root, path, "")) !== RD.text[key])
+      throw Error("The " + key + " changed. Reopen before saving.");
+  const files = await rdBookFiles(root, R, await rdList(await dir(R.recordings, false), R.recordings, false));
+  for (const { asset, file } of pending) files.push({ ...asset, imported: true, mtime: 0 });
+  const trial = Readings.resolve(next, RD.text, files);
+  if (trial.errors.length) throw Error(trial.errors[0]);
+  if (new Set(trial.tracks.map((t) => t.id)).size !== trial.tracks.length)
+    throw Error("Two chapters would share an ID.");
+  for (const rec of RD.r.recordings)
+    if (!rec.file.imported && !trial.recordings.some((r) => r.key === rec.key))
+      throw Error("Check the source folder for " + rec.file.name + " before saving.");
+  const refs = (r) => JSON.stringify([r.days.map((x) => x.tracks), r.lists.map((x) => x.tracks)]);
+  if (refs(trial) !== refs(RD.r))
+    throw Error("This would change scheduled or selected readings. Check the book name and references.");
+  for (const { asset, file } of pending) {
+    let decoded;
+    try {
+      decoded = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await file.arrayBuffer());
+    } catch {
+      throw Error("Cannot decode " + file.name + ". Choose another recording.");
+    }
+    if (!decoded.length) throw Error("Empty recording: " + file.name);
+    if (state.root !== root) throw Error("Reopen the project before saving.");
+    asset.crc = Finish.crcEnd(Finish.crc32(new Uint8Array(await file.arrayBuffer())));
+    await writeFile(asset.path, file);
+    const stored = await sourceFile(root, asset.path);
+    if (stored.size !== file.size) throw Error("Incomplete audio copy. Try again.");
+    asset.modified = stored.lastModified;
+  }
+  if (root !== state.root || before !== (await rdText("cartridge.json")))
+    throw Error("Source changed. Reopen before saving.");
+  await writeFile("Source/Older versions/books " + dvStamp() + ".json", before);
+  await writeFile("cartridge.json", JSON.stringify(next, null, 2) + "\n");
+  Object.assign(RD.cart, next);
+  navPaint();
+  DATA.title = CFG.album = next.title;
+  DISC_NAME = cartFile(next);
+  document.title = "Sacristan · " + next.title;
+  $("cartTitle").textContent = next.title;
+  await rdResolve();
+  await rdCheckFiles();
+}
+function bookSettings(sh) {
+  sh.append(
+    bookButton("Edit name and pace", () => {
+      const { d, form, field, submit } = bookPanel("Name and pace");
+      const title = field(form, "Cartridge title", RD.cart.title);
+      const pace = field(form, "Reading plan", "", "select");
+      pace.add(new Option("One per day", "daily"));
+      pace.add(new Option("Any pace", "free"));
+      pace.value = RD.cart.pace;
+      form.append(
+        dvEl(
+          "p",
+          "meta",
+          "Books remain open any time. Renaming creates a new ZIP name on the next pack. The project folder and earlier ZIP stay in place.",
+        ),
+      );
+      submit("Save changes", () =>
+        bookCommit((c) => {
+          if (!title.value.trim() || !pace.value) throw Error("Enter a title and choose a pace.");
+          if (c.title !== title.value.trim()) c.readings.outputTitle ||= c.title;
+          c.title = title.value.trim();
+          c.pace = pace.value;
+        }),
+      );
+      d.showModal();
+    }),
+    bookButton("Earlier versions", bookHistory),
+  );
+}
+async function bookHistory() {
+  const { d, form, field, submit, note } = bookPanel("Earlier versions");
+  d.showModal();
+  try {
+    const folder = await dir("Source/Older versions", false);
+    const files = [];
+    for await (const [name, h] of folder.entries())
+      if (h.kind === "file" && /^(books .*\.json|(lists|plan) .*\.tsv)$/.test(name))
+        files.push(await h.getFile());
+    if (!files.length) throw Error("No earlier books, plans or selections yet.");
+    const pick = field(form, "Restore only this part", "", "select"),
+      preview = dvEl("pre");
+    files.sort((a, b) => b.lastModified - a.lastModified).forEach((f, i) => pick.add(new Option(f.name, i)));
+    form.append(
+      preview,
+      dvEl(
+        "p",
+        "meta",
+        "Restore replaces the chosen part of this draft. The current version is kept. Books includes the cartridge title, pace and chapter choices. The ZIP stays unchanged.",
+      ),
+    );
+    const read = async () => files[+pick.value].text();
+    pick.onchange = async () => {
+      const i = pick.value,
+        s = await read();
+      if (i !== pick.value) return;
+      if (files[i].name.startsWith("books ")) {
+        const c = JSON.parse(s);
+        preview.textContent = [
+          c.title,
+          c.pace,
+          ...Object.values(c.readings.catalog?.books || {}).map((b) =>
+            [b.title, b.section, ...Object.values(b.titles || {})].join(" · "),
+          ),
+          ...(c.readings.catalog?.audio || []).map((a) => a.name),
+        ].join("\n");
+      } else preview.textContent = s;
+    };
+    await pick.onchange();
+    submit("Restore version", async () => {
+      const f = files[+pick.value],
+        s = await f.text();
+      if (f.name.startsWith("books ")) {
+        const old = JSON.parse(s);
+        await bookCommit((c) => {
+          if (c.id !== old.id) throw Error("Different cartridge.");
+          c.title = old.title;
+          c.pace = old.pace || "daily";
+          c.readings.catalog = old.readings.catalog;
+          c.readings.outputTitle = old.readings.outputTitle;
+        });
+        return;
+      }
+      const key = f.name.startsWith("lists ") ? "lists" : "plan";
+      const path = key === "lists" ? rdListsPath() : RD.cart.readings.plan;
+      const trial = Readings.resolve(RD.cart, { ...RD.text, [key]: s }, RD.files);
+      if (
+        trial.errors.length ||
+        (key === "lists" &&
+          (trial.lists.length !== Readings.parseLists(s).length || trial.lists.some((x) => x.missing.length)))
+      )
+        throw Error(trial.errors[0] || "Check missing recordings before restoring.");
+      if ((await sourceText(state.root, path, "")) !== RD.text[key])
+        throw Error("Source changed. Reopen first.");
+      await writeFile("Source/Older versions/" + key + " " + dvStamp() + ".tsv", RD.text[key]);
+      await writeFile(path, s);
+      RD.text[key] = s;
+      RD.r = trial;
+      rdv.P = Readings.parsePlan(RD.text.plan);
+      rdv.L = Readings.groupLists(RD.text.lists);
+      rdv.per = rdv.list = 0;
+      rdv.edit = rdv.ask = null;
+    });
+  } catch (e) {
+    note.textContent = missingFile(e) ? "No earlier versions yet." : e.message;
+  }
+}
+function bookEditor(book, preview = false, recovered = null) {
+  const data = recovered || RD.r;
+  const R = recovered ? {} : RD.cart.readings;
+  const { d, form, field, submit, note, actions } = bookPanel(
+    preview ? "Preview chapters" : book ? "Edit book" : "New book",
+    recovered?.refresh,
+  );
+  const catalog = structuredClone(R.catalog || { books: {}, audio: [] });
+  const n = book?.n ?? Math.max(0, ...data.books.map((b) => b.n)) + 1;
+  const edit = (catalog.books[n] ||= {});
+  const originalTitle = edit.title || (R.chapters && book === data.books[0] ? RD.cart.title : book?.name);
+  const siblings = data.books.map((b) => b.n);
+  const order = [...new Set([...(catalog.order || []), ...siblings, n])];
+  const records = data.recordings.filter((r) => r.b === book);
+  const rows = records.map((r) => ({
+    r,
+    key: r.key,
+    ch: r.ch,
+    part: r.part,
+    title: r.pieces.map((p) => p.title).join(" · "),
+  }));
+  const rank = (row) => (edit.order?.includes(row.key) ? edit.order.indexOf(row.key) : Infinity);
+  rows.sort((a, b) => rank(a) - rank(b));
+  let last = Math.max(0, ...records.map((r) => r.ch));
+  let title, section, placement, hidden;
+  if (!preview) {
+    title = field(form, "Book title", originalTitle || "");
+    if (!recovered) {
+      section = field(form, "Section", book?.section || "");
+      const options = dvEl("datalist");
+      options.id = "bookSections";
+      for (const name of new Set(RD.r.books.map((b) => b.section).filter(Boolean)))
+        options.append(new Option(name, name));
+      section.setAttribute("list", options.id);
+      form.append(options);
+      placement = field(form, "Shelf position", "", "select");
+      placement.add(new Option(book ? "Keep position" : "End of section", ""));
+      for (const b of RD.r.books)
+        if (b !== book)
+          placement.add(new Option("Before " + (catalog.books[b.n]?.title || b.name), String(b.n)));
+      if (book) {
+        hidden = field(form, "Take off the shelf · keep recordings and plan");
+        hidden.type = "checkbox";
+        hidden.checked = !!edit.hidden;
+      }
+    }
+    form.append(
+      dvEl(
+        "p",
+        "meta",
+        recovered
+          ? "This book uses its own chapter order. New audio becomes an imported MP3. Replacing a shared track here leaves its other uses intact. The ZIP stays unchanged until you pack."
+          : "Shelf order leaves the plan unchanged. Replacing audio also updates any readings that use it. Earlier versions stay available. The ZIP changes only on Finish.",
+      ),
+    );
+  }
+  const list = dvEl("div"),
+    player = dvEl("audio");
+  player.controls = true;
+  player.hidden = true;
+  player.preload = "metadata";
+  form.append(player, list);
+  let url,
+    ticket = 0,
+    recorder,
+    stream,
+    requesting = false,
+    stopping = false;
+  function stop() {
+    if (recorder?.state === "recording") {
+      stopping = true;
+      recorder.stop();
+    }
+    stream?.getTracks().forEach((t) => t.stop());
+  }
+  d.addEventListener("close", () => {
+    stop();
+    ticket++;
+    player.pause();
+    player.removeAttribute("src");
+    if (url) URL.revokeObjectURL(url);
+  });
+  async function play(row) {
+    const seq = ++ticket;
+    try {
+      const file = row.file || (await row.r.file.handle.getFile());
+      if (seq !== ticket || !d.open) return;
+      if (url) URL.revokeObjectURL(url);
+      player.src = url = URL.createObjectURL(file);
+      player.hidden = false;
+      player.setAttribute("aria-label", "Preview " + row.title);
+      await player.play();
+    } catch {
+      note.textContent = "Could not play this recording. Check the file or choose another.";
+    }
+  }
+  function add(file) {
+    const ch = ++last;
+    rows.push({ file, ch, part: "", key: n + "|" + ch + "|", title: file.name.replace(/\.[^.]+$/, "") });
+  }
+  function draw(focus) {
+    list.replaceChildren();
+    rows.forEach((row, i) => {
+      const block = dvEl("div", "chapter-row"),
+        bar = dvEl("div", "edrow");
+      const label = "Chapter " + row.ch + (row.part ? " · " + row.part : "");
+      block.setAttribute("role", "group");
+      block.setAttribute("aria-label", label);
+      const name = row.file?.name || row.r.file.name;
+      block.append(
+        dvEl("strong", "", label),
+        dvEl("p", "meta", row.file && row.r ? row.r.file.name + " → " + name : name),
+      );
+      if (preview || row.r?.pieces.length > 1) block.append(dvEl("p", "", row.title));
+      else {
+        const input = field(block, "Chapter title", row.title);
+        input.oninput = () => (row.title = input.value);
+      }
+      const listen = bookButton("Preview", () => play(row));
+      listen.setAttribute("aria-label", "Preview " + label);
+      bar.append(listen);
+      if (!preview) {
+        for (const [delta, text] of [
+          [-1, "Earlier"],
+          [1, "Later"],
+        ]) {
+          const button = bookButton(text, () => {
+            rows.splice(i, 1);
+            rows.splice(i + delta, 0, row);
+            draw(row);
+            note.textContent = label + " is now number " + (i + delta + 1) + " on the shelf.";
+          });
+          button.disabled = !rows[i + delta];
+          button.setAttribute("aria-label", text + " · " + label);
+          bar.append(button);
+        }
+        const pick = dvEl("input");
+        pick.type = "file";
+        pick.hidden = true;
+        pick.accept = "audio/*";
+        pick.onchange = () => {
+          if (pick.files[0]) {
+            row.file = pick.files[0];
+            draw(row);
+          }
+        };
+        bar.append(
+          pick,
+          bookButton("Replace audio", () => pick.click()),
+        );
+        if (row.file)
+          bar.append(
+            bookButton(row.r ? "Keep original" : "Remove from draft", () => {
+              if (row.r) delete row.file;
+              else {
+                rows.splice(i, 1);
+                last = Math.max(0, ...rows.map((x) => x.ch));
+              }
+              draw();
+            }),
+          );
+      }
+      block.append(bar);
+      list.append(block);
+      if (focus === row) listen.focus();
+    });
+  }
+  if (!preview) {
+    const picker = field(form, "Add chapters from audio files");
+    picker.type = "file";
+    picker.multiple = true;
+    picker.accept = "audio/*";
+    picker.onchange = () => {
+      for (const f of picker.files) add(f);
+      picker.value = "";
+      draw();
+    };
+    const record = bookButton("Record a chapter", async () => {
+      if (recorder?.state === "recording") {
+        stop();
+        return;
+      }
+      if (requesting || stopping) return;
+      requesting = true;
+      record.disabled = true;
+      try {
+        player.pause();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!d.open) {
+          stop();
+          return;
+        }
+        const parts = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => {
+          if (e.data.size) parts.push(e.data);
+        };
+        recorder.onstop = () => {
+          stop();
+          stopping = false;
+          record.textContent = "Record a chapter";
+          if (!d.open) return;
+          const ext = recorder.mimeType.includes("mp4") ? "m4a" : "webm";
+          if (parts.length) {
+            add(new File(parts, "Chapter " + (last + 1) + "." + ext, { type: recorder.mimeType }));
+            draw(rows.at(-1));
+          }
+          note.textContent = "Recording stopped. Preview before saving.";
+        };
+        recorder.start();
+        record.textContent = "Stop recording";
+        note.textContent = "Recording a chapter…";
+      } catch {
+        stop();
+        note.textContent = "Microphone unavailable. Choose a local audio file or try again.";
+      } finally {
+        requesting = false;
+        record.disabled = false;
+      }
+    });
+    if (window.MediaRecorder && navigator.mediaDevices?.getUserMedia)
+      form.append(
+        record,
+        dvEl("p", "meta", "Recording uses your microphone. These chapters carry no signed reading proof."),
+      );
+    submit("Save book", async () => {
+      if (requesting || stopping || recorder?.state === "recording") throw Error("Stop recording first.");
+      const name = title.value.trim().replace(/\s+/g, " ");
+      if (!name || /[;|\t]/.test(name)) throw Error("Enter a book title without separators.");
+      if (!rows.length || rows.some((row) => !row.title.trim()))
+        throw Error("Add at least one recording and give each chapter a title.");
+      if (recovered) return recovered.save(name, rows);
+      if (
+        RD.r.books.some(
+          (b) =>
+            b !== book &&
+            [b.name, ...b.plan, catalog.books[b.n]?.title].some(
+              (x) => x?.toLowerCase() === name.toLowerCase(),
+            ),
+        )
+      )
+        throw Error("That name belongs to another book. Choose a distinct title.");
+      if (!book) edit.created = name;
+      if (!book && Pictures.isCover(name)) throw Error("Choose a name distinct from the cartridge cover.");
+      if (edit.title && edit.title !== name) (edit.aliases ||= []).push(edit.title);
+      edit.title = name;
+      edit.section = section.value.trim();
+      edit.hidden = !!hidden?.checked;
+      if (placement.value) {
+        const target = RD.r.books.find((b) => b.n === +placement.value);
+        if (target.section !== edit.section)
+          throw Error("Choose a book in the same section or keep the default position.");
+        order.splice(order.indexOf(n), 1);
+        order.splice(order.indexOf(target.n), 0, n);
+      }
+      catalog.order = order;
+      edit.order = rows.map((row) => row.key);
+      edit.titles = Object.fromEntries(rows.map((row) => [row.key, row.title.trim()]));
+      const pending = [];
+      for (const { file, key, ch, part } of rows)
+        if (file) {
+          const ext = file.name.match(/\.[a-z0-9]+$/i)?.[0] || ".audio";
+          const asset = {
+            key,
+            book: n,
+            ch,
+            part,
+            name: file.name,
+            size: file.size,
+            path: "Source/_imports/" + crypto.randomUUID() + ext,
+          };
+          catalog.audio = catalog.audio.filter((a) => a.key !== key);
+          catalog.audio.push(asset);
+          pending.push({ asset, file });
+        }
+      await bookCommit((c) => {
+        c.readings.catalog = catalog;
+      }, pending);
+    });
+  } else actions.firstChild.textContent = "Close";
+  draw();
+  d.showModal();
+}
+
+// Match pictures against the stable source name even after a shelf rename.
+function bookPictures() {
+  const aliases = new Map(
+    RD.r.books.map((b, i) => [
+      b.name,
+      RD.cart.readings.catalog?.books?.[b.n]?.title ||
+        (i === 0 && RD.cart.readings.chapters ? RD.cart.title : b.name),
+    ]),
+  );
+  return PIC.rows.map((row) => (aliases.has(row.for) ? { ...row, for: aliases.get(row.for) } : row));
+}
+
+function refreshRecovered() {
+  whv.edit = null;
+  whv.ask = null;
+  whvRender(false);
+  checkImported();
+}
+async function saveCollectionRevision(c, prior, root) {
+  if (
+    whv.busy ||
+    state.busy ||
+    root !== state.root ||
+    WH.cart !== prior ||
+    JSON.stringify(JSON.parse(await sourceText(root, "cartridge.json"))) !== JSON.stringify(prior)
+  )
+    throw Error("Source changed. Reopen this project first.");
+  const why = await whvSave(c);
+  if (why) throw Error(why);
+}
+function recoveredBook(k, j = -1) {
+  const prior = WH.cart,
+    root = state.root,
+    sec = prior.collection.sections[k],
+    item = sec.items[j];
+  const book = item ? { name: item.title, n: 1 } : undefined;
+  const recordings = (item?.tracks || []).map((id, i) => {
+    const rec = whvRec(id);
+    return {
+      b: book,
+      key: String(i),
+      id,
+      ch: i + 1,
+      pieces: [{ title: rec.title }],
+      file: { name: rec.file.split("/").pop(), handle: { getFile: () => sourceFile(root, rec.file) } },
+    };
+  });
+  async function save(title, rows) {
+    const c = structuredClone(prior),
+      dest = c.collection.sections[k];
+    if (dest.items.some((x, i) => i !== j && x.title === title && title !== item?.title))
+      throw Error("Choose a distinct title in this section.");
+    const target = item ? dest.items[j] : { id: Whole.newId(c, "i") };
+    if (!item) dest.items.push(target);
+    target.title = title;
+    target.tracks = [];
+    for (const row of rows) {
+      let rec = c.recordings.find((x) => x.id === row.r?.id);
+      if (row.file) {
+        const raw = await row.file.arrayBuffer();
+        let decoded;
+        try {
+          decoded = await new OfflineAudioContext(1, 1, Finish.SR).decodeAudioData(raw.slice(0));
+        } catch {
+          throw Error("Cannot decode " + row.file.name);
+        }
+        const token = crypto.randomUUID(),
+          file = "Recordings/Recovered/" + token + ".mp3",
+          name = "audio/" + token + ".mp3";
+        const mono = new Float32Array(decoded.length);
+        for (let i = 0; i < decoded.numberOfChannels; i++) {
+          const samples = decoded.getChannelData(i);
+          for (let t = 0; t < mono.length; t++) mono[t] += samples[t] / decoded.numberOfChannels;
+        }
+        const mp3 = new Uint8Array(await new Blob(await Finish.mp3(mono, 96)).arrayBuffer());
+        if (root !== state.root) throw Error("Project changed. Reopen before saving.");
+        await writeFile("Source/_imports/" + token + ".original", new Uint8Array(raw));
+        await writeFile(file, mp3);
+        const crc = Finish.crcEnd(Finish.crc32(mp3));
+        c.importedEdition.files.push({ name, file, size: mp3.length, crc });
+        rec = {
+          id: Whole.newId(c, "r"),
+          file,
+          title: row.title.trim(),
+          imported: true,
+          track: { id: "chapter-" + token, src: name, seconds: decoded.duration },
+        };
+        c.recordings.push(rec);
+      } else if (rec.title !== row.title.trim()) {
+        if (Whole.usedBy(prior, rec.id).length > 1)
+          throw Error("Shared title. Rename it in Recordings to update all uses, or keep its current name.");
+        rec.title = row.title.trim();
+      }
+      target.tracks.push(rec.id);
+    }
+    // Keep retired media on disk for history, out of the next listening ZIP.
+    for (const id of item?.tracks || [])
+      if (!Whole.usedBy(c, id).length) {
+        const old = c.recordings.find((r) => r.id === id);
+        if (!old) continue;
+        c.recordings = c.recordings.filter((r) => r.id !== id);
+        if (!c.recordings.some((r) => r.track.src === old.track.src))
+          c.importedEdition.files = c.importedEdition.files.filter((f) => f.name !== old.track.src);
+      }
+    await saveCollectionRevision(c, prior, root);
+    whv.returnItem=target.id;
+  }
+  bookEditor(book, false, { recordings, books: book ? [book] : [], save, refresh: refreshRecovered });
+}
+async function recoveredHistory() {
+  const root = state.root,
+    prior = WH.cart;
+  const { d, form, field, note, submit } = bookPanel("Earlier versions", refreshRecovered);
+  d.showModal();
+  try {
+    const folder = await dir("Source/Older versions", false),
+      files = [];
+    for await (const [name, h] of folder.entries())
+      if (/^cartridge .*\.json$/.test(name)) files.push(await h.getFile());
+    if (!files.length) throw Error("No earlier versions yet.");
+    const pick = field(form, "Earlier draft", "", "select"),
+      preview = dvEl("p");
+    files.sort((a, b) => b.lastModified - a.lastModified).forEach((f, i) => pick.add(new Option(f.name, i)));
+    form.append(
+      preview,
+      dvEl(
+        "p",
+        "meta",
+        "Restore the whole draft, including artwork and order. The current draft is kept. The listening ZIP stays unchanged.",
+      ),
+    );
+    const read = async () => JSON.parse(await files[+pick.value].text());
+    pick.onchange = async () => {
+      const c = await read();
+      preview.textContent =
+        c.title + " · " + c.recordings.length + " tracks · " + c.steps.length + " readings";
+    };
+    await pick.onchange();
+    submit("Restore draft", async () => {
+      const c = await read();
+      if (c.id !== prior.id || c.importedEdition?.original !== prior.importedEdition.original)
+        throw Error("This draft belongs to another cartridge.");
+      Recovery.validate(c);
+      for (const a of c.importedEdition.files)
+        if ((await sourceFile(root, a.file)).size !== a.size)
+          throw Error("Check " + a.file + " before restoring.");
+      await saveCollectionRevision(c, prior, root);
+    });
+  } catch (e) {
+    note.textContent = missingFile(e) ? "No earlier versions yet." : e.message;
+  }
+}
+
+// Use each editor's own review and validation path for historical text.
+function priorTextButton(label, matches, choose) {
+  return bookButton(label, async () => {
+    const root = state.root;
+    const { d, form, field, note, actions } = bookPanel(label);
+    d.showModal();
+    try {
+      const folder = await dir("Source/Older versions", false),
+        files = [];
+      for await (const [name, h] of folder.entries())
+        if (h.kind === "file" && matches(name)) files.push(await h.getFile());
+      if (!files.length) throw Error("No earlier versions here yet.");
+      const pick = field(form, "Earlier version", "", "select"),
+        preview = dvEl("pre");
+      files
+        .sort((a, b) => b.lastModified - a.lastModified)
+        .forEach((f, i) => pick.add(new Option(f.name, i)));
+      form.append(preview);
+      let selection;
+      const use = bookButton(
+        "Review this version",
+        async () => {
+          if (!selection || state.root !== root) return;
+          try {
+            use.disabled = true;
+            await choose(selection);
+            d.close();
+          } catch (e) {
+            note.textContent = e.message;
+            use.disabled = false;
+          }
+        },
+        true,
+      );
+      actions.prepend(use);
+      pick.onchange = async () => {
+        const f = files[+pick.value];
+        selection = null;
+        use.disabled = true;
+        const text = await f.text();
+        if (f !== files[+pick.value]) return;
+        preview.textContent = text;
+        selection = { name: f.name, text };
+        use.disabled = false;
+      };
+      await pick.onchange();
+    } catch (e) {
+      note.textContent = missingFile(e) ? "No earlier versions here yet." : e.message;
+    }
+  });
+}
+function workoutSettings() {
+  const { d, form, field, submit } = bookPanel("Name and pace", () => showWorkouts());
+  const title = field(form, "Cartridge title", WK.cart.title);
+  const pace = field(form, "Schedule", "", "select");
+  pace.add(new Option("Any pace", "free"));
+  pace.add(new Option("One per day", "daily"));
+  pace.value = WK.cart.pace;
+  form.append(
+    dvEl(
+      "p",
+      "meta",
+      "The schedule controls when days open. Renaming creates a new ZIP name at the next pack.",
+    ),
+  );
+  submit("Save changes", async () => {
+    const before = await rdText("cartridge.json"),
+      c = JSON.parse(before);
+    if (c.id !== WK.cart.id || c.title !== WK.cart.title) throw Error("Source changed. Reopen this workout.");
+    if (!title.value.trim() || !pace.value) throw Error("Enter a title and choose a schedule.");
+    if (c.title !== title.value.trim()) c.renamedInStudio = true;
+    c.title = title.value.trim();
+    c.pace = pace.value;
+    await writeFile("Source/Older versions/cartridge " + dvStamp() + ".json", before);
+    await writeJSON("cartridge.json", c);
+    WK.cart = CART = Workouts.settings(c);
+    DATA.title = c.title;
+    DISC_NAME = cartFile(c);
+    document.title = "Sacristan · " + c.title;
+    $("cartTitle").textContent = c.title;
+  });
+  d.showModal();
+}
+async function arrangementHistory() {
+  const root = state.root,
+    prior = WH.cart;
+  const { d, form, field, submit, note } = bookPanel("Earlier arrangements", () => whvRender(false));
+  d.showModal();
+  try {
+    const folder = await dir("Source/Older versions", false),
+      versions = [];
+    for await (const [name, h] of folder.entries())
+      if (h.kind === "file" && /^cartridge .*\.json$/.test(name)) versions.push(await h.getFile());
+    if (!versions.length) throw Error("No earlier arrangements yet.");
+    const pick = field(form, "Arrangement", "", "select"),
+      description = dvEl("pre");
+    versions
+      .sort((a, b) => b.lastModified - a.lastModified)
+      .forEach((f, i) => pick.add(new Option(f.name, i)));
+    const read = async () => JSON.parse(await versions[+pick.value].text());
+    form.append(
+      description,
+      dvEl(
+        "p",
+        "meta",
+        "Restore only the collection and its placements. The path, recordings and ZIP stay unchanged. Newly placed recordings may become unplaced. The current arrangement is kept.",
+      ),
+    );
+    pick.onchange = async () => {
+      const c = await read();
+      description.textContent =
+        (c.collection?.sections || [])
+          .map((s) => s.title + "\n" + s.items.map((i) => "  " + i.title).join("\n"))
+          .join("\n") || "Empty collection";
+    };
+    await pick.onchange();
+    submit("Restore arrangement", async () => {
+      const old = await read(),
+        c = structuredClone(prior);
+      if (old.id !== c.id || old.importedEdition || !old.collection)
+        throw Error("Choose a collection from this cartridge.");
+      c.collection = old.collection;
+      c.removedPlacements = old.removedPlacements || [];
+      const known = new Map(prior.recordings.map((r) => [r.id, r.file]));
+      const referenced = c.collection.sections
+        .flatMap((s) => s.items)
+        .concat(c.removedPlacements.map((r) => r.item));
+      if (
+        referenced.some((i) =>
+          i.tracks.some(
+            (id) => !known.has(id) || known.get(id) !== old.recordings.find((r) => r.id === id)?.file,
+          ),
+        )
+      )
+        throw Error("An earlier recording is unavailable. Review the current recordings first.");
+      await saveCollectionRevision(c, prior, root);
+    });
+  } catch (e) {
+    note.textContent = missingFile(e) ? "No earlier arrangements yet." : e.message;
+  }
+}
 
 /* ---------- Pictures: one picture for each book, by one artist, chosen with an LLM or by hand (pictures.js) ----------
    A page of the director's view. An LLM suggests a picture for each book with a line on why; each shows here straight
@@ -9406,20 +10317,20 @@ async function picFetch(say, again = false) {
 
 /* ---------- the pack: what goes in the cartridge ---------- */
 // The manifest gets its pictures; returns the files to add: [{ src, data }] and anything worth saying.
-async function picPack(man) {
+async function picPack(man, rows = null) {
   if (!PIC.loaded) await picLoad();
   if (!PIC.rows.length) return { files: [], problems: [] };
-  const a = Pictures.attach(man, PIC.rows, picHas), files = [];
+  const a = Pictures.attach(man, rows || PIC.rows, picHas), files = [];
   for (const p of man.pictures || []) for (const [src, name] of [[p.src, `${p.id}.jpg`], [p.square, `${p.id}-square.jpg`]])
     files.push({ src, data: await readFile(`${PIC.dir}/${name}`) });
   return { files, problems: a.problems };
 }
 
 // The same pictures for the phone on the cartridge page (outline.js olVerger): into the manifest, their files read when asked.
-async function picPreview(man, files) {
+async function picPreview(man, files, rows = null) {
   if (!PIC.loaded) { try { await picLoad(); } catch (e) { return; } }
   if (!PIC.rows.length) return;
-  Pictures.attach(man, PIC.rows, picHas);
+  Pictures.attach(man, rows || PIC.rows, picHas);
   for (const p of man.pictures || []) { files.set(p.src, () => olFileAt(`${PIC.dir}/${p.id}.jpg`)); files.set(p.square, () => olFileAt(`${PIC.dir}/${p.id}-square.jpg`)); }
 }
 // And the pictures on its pages, kept in Source/pages.
@@ -9538,7 +10449,7 @@ function picCard(r, ctx, opts) {
   else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
   card.append(fig);
   const body = dvEl("div", "pic-body");
-  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : r.for));
+  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : (ctx.label ? ctx.label(r.for) : r.for)));
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");
@@ -9804,9 +10715,11 @@ async function wkBuild() {
 }
 
 async function showWorkouts() {
+  $("restChoices")?.remove();
   show("workouts");
-  $("wkTitle").textContent = WK.cart.title;
+  $("wkTitle").textContent = WK.cart.title; $("wkSub").hidden=false;
   $("wkEdit").classList.add("hidden"); $("wkPage").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
+  $("wkSettings").onclick=workoutSettings;
   $("wkNewPage").onclick = () => wkPageEdit(null);
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
@@ -9851,7 +10764,7 @@ function wkDaysPaint(r) {
     return { manifest: man, files };
   });
   const card = dvEl("div", "olp-card");
-  card.append(olPlace({ key: "path", name: "The path", how: `In order, one a ${T.step}`, groups, adds: [{ text: "Edit the workouts", go: wkOpenEdit }] }));
+  card.append(olPlace({ key: "path", name: "The path", how: WK.cart.pace==="daily" ? "One per day" : "Any pace", groups, adds: [{ text: "Edit the workouts", go: wkOpenEdit }] }));
   main.append(card, wkShelfRow()); grid.append(side, main); box.append(grid);
 }
 // Which shelf it sits on among the cartridges on a phone: the one shelf row every kind has (outline.js olShelfRow).
@@ -9884,19 +10797,21 @@ async function wkPagesList() {
     const e = dvEl("a", "", "Edit"); e.onclick = () => wkPageEdit(f); r.append(e); box.append(r);
   }
 }
-async function wkPageEdit(file) {
+async function wkPageEdit(file,version,back) {
   let name = "", blocks = [{ t: "p", text: "" }];
-  if (file) { const raw = await wkText("Source/pages/" + file); const g = VergerPages.fromFile("pages/" + file, raw || ""); name = g.title || VergerPages.titleOf(file); blocks = g.blocks; }
+  if (file) { const raw = version ?? await wkText("Source/pages/" + file); const g = VergerPages.fromFile("pages/" + file, raw || ""); name = g.title || VergerPages.titleOf(file); blocks = g.blocks; }
   $("wkMain").classList.add("hidden"); const box = $("wkPage"); box.classList.remove("hidden"); box.innerHTML = ""; wkSay("");
   const ed = dvEl("div", "card"); box.append(ed);
-  pageEditor(ed, { name, blocks, nameLabel: "Its name. The file in Source › pages is named after it",
-    cancel: () => showWorkouts(),
+  pageEditor(ed, { name, blocks,
+    extra:file?[priorTextButton("Earlier page versions",n=>n.startsWith(file.replace(/\.[^.]+$/,"")+" ") && n.endsWith("."+file.split(".").pop()),f=>wkPageEdit(file,f.text))]:[], nameLabel: "Its name. The file in Source › pages is named after it",
+    cancel: () => back?back():showWorkouts(),
     save: async ({ name: title, blocks: bl }) => {
       const f = file || `${plainName(title) || "Page"}.md`;
       if (!file && (await wkPageFiles()).includes(f)) return `There's already a page called ${title}.`;
       const old = file ? await wkText("Source/pages/" + file) : null;
-      if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".")}$1`)}`, old);
+      if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${dvStamp()}$1`)}`, old);
       await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
+      if(back){await back(f,title);wkSay("Page saved. Save the workout to keep the assignment.");return "";}
       toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
       showWorkouts(); return "";
     } });
@@ -9910,48 +10825,131 @@ function wkNotes(list) {
 
 // Edit the source by hand: the program while there is one, otherwise the plain file.
 async function wkOpenEdit() {
+  $("toast").classList.remove("on");
   const path = WK.r ? WK.r.from : WK.cart.workouts;
   const text = (await wkText(path)) ?? (await wkText(Workouts.PLAIN)) ?? "# Week 1\n## Day 1\n";
+  $("wkSub").hidden=true;
   $("wkEditName").textContent = path.split("/").pop();
   $("wkArea").value = text; $("wkArea").dataset.path = path;
   $("wkMain").classList.add("hidden"); $("wkEdit").classList.remove("hidden"); wkSay("");
-  $("wkArea").focus(); navPaint();
+  $("wkPrevious")?.remove();
+  const previous=priorTextButton("Earlier workouts",n=>/^workouts .*\.txt$/.test(n),f=>{
+    $("wkArea").value=f.text;$("wkArea").dispatchEvent(new Event("input"));wkSay("Review the earlier version. Save to restore or Cancel to keep the current draft.");
+  });
+  previous.id="wkPrevious";$("wkEdit").querySelector(".card").prepend(previous);
+  const old=$("wkArea").closest("details");
+  if(old){old.before($("wkArea"),$("wkEditName"));old.remove();}
+  navPaint();
   $("restChoices")?.remove(); $("wkArea").oninput = null;
+  const root=state.root;
   const pages = [];
   for (const file of await wkPageFiles()) {
     const page = VergerPages.fromFile("pages/" + file,await wkText("Source/pages/" + file));
     pages.push([file,page.title || VergerPages.titleOf(file)]);
   }
-  if (!pages.length) return;
-  const area = $("wkArea"), box = dvEl("div","edition-note");
-  $("restChoices")?.remove(); box.id = "restChoices"; area.before(box);
-  function paint() {
-    box.replaceChildren(dvEl("h3","","Pages during rests"));
-    const lines = area.value.split("\n");
-    let day = "", directive = -1;
-    lines.forEach((raw,i) => {
-      const line = raw.trim();
-      if (!line || line.startsWith("#")) { directive = -1; if (line.startsWith("## ")) day = line.slice(3); return; }
-      if (/^\/\/\/\s*page:/i.test(line)) { directive = i; return; }
-      if (line.startsWith("//")) return;
-      const at = directive; directive = -1;
-      const current = at < 0 ? "" : lines[at].split(":").slice(1).join(":").trim();
-      const label = dvEl("label","edlabel",day + " · " + line.split("/")[0].trim() + " · Rest page");
-      const select = dvEl("select","dv-input"); select.add(new Option("No page",""));
-      for (const [value,title] of pages) select.add(new Option(title,value));
-      if (current && !pages.some(([f]) => f === current)) select.add(new Option("Missing page · " + current,current));
-      select.value = current;
-      select.onchange = () => {
-        if (at >= 0) lines.splice(at,1);
-        if (select.value) lines.splice(i - (at >= 0 ? 1 : 0),0,"/// page: " + select.value);
-        area.value = lines.join("\n"); paint();
-      };
-      label.append(select); box.append(label);
-    });
+  if(root!==state.root||$("wkEdit").classList.contains("hidden"))return;
+  const area=$("wkArea"), box=dvEl("div"),advanced=dvEl("details"),summary=dvEl("summary","","Advanced · edit source");
+  box.id="restChoices";area.before(box,advanced);advanced.append(summary,$("wkEditName"),area);
+  function validForm(){
+    const invalid=box.querySelector("input:invalid");
+    if(invalid){invalid.reportValidity();return false;}
+    return true;
   }
-  area.oninput = paint; paint();
+  box.addEventListener("click",e=>{if(e.target.closest("button")&&!validForm())e.stopPropagation();},true);
+  summary.onclick=e=>{if(!advanced.open&&!validForm())e.preventDefault();};
+  advanced.ontoggle=()=>{box.hidden=advanced.open;};
+  function paint(focus){
+    const lines=area.value.split("\n");
+    box.replaceChildren();
+    function change(at,amount,values,next){
+      lines.splice(at,amount,...values);
+      area.value=lines.join("\n");paint(next);
+    }
+    function field(parent,title,value,changeValue,type="text"){
+      const label=dvEl("label","",title),input=dvEl("input","dv-input");
+      input.type=type;input.value=value;input.setAttribute("aria-label",title);
+      input.style.width="100%";input.oninput=()=>{
+        const ok=input.value.trim()&&!/^\s*#|\//.test(input.value);
+        input.setCustomValidity("");
+        if(!input.value.trim() || (type==="number"?!input.validity.valid:!ok)){input.setCustomValidity("Enter a valid "+title.toLowerCase()+".");return;}
+        changeValue(type==="number"?String(input.valueAsNumber):input.value);area.value=lines.join("\n");
+      };
+      label.append(input);parent.append(label);return input;
+    }
+    const rows=[];
+    let day=-1,start=0,at=-1;
+    lines.forEach((raw,i)=>{
+      const line=raw.trim();
+      if(!line||line.startsWith("#")){
+        if(line.startsWith("#")){
+          day=i;
+          const prefix=line.match(/^#+/)[0]+" ";
+          const h=dvEl("div");h.dataset.head=i;h.style.margin="20px 0 10px";box.append(h);
+          field(h,line.startsWith("##")?"Day":"Week",line.replace(/^#+\s*/,""),v=>lines[i]=prefix+v);
+          if(line.startsWith("##"))h.append(bookButton("+ Add exercise",()=>change(i+1,0,["New exercise / 3x8 60s"],i+1)));
+        }
+        start=i+1;at=-1;return;
+      }
+      if(line.startsWith("//")){if(/^\/\/\/\s*page:/i.test(line))at=i;return;}
+      rows.push({i,start,at,day});start=i+1;at=-1;
+    });
+    rows.forEach(({i,start,at,day},j)=>{
+      const wrap=dvEl("div"),grid=dvEl("div");
+      wrap.style.cssText="padding:18px 0;border-bottom:1px solid currentColor";
+      grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:12px";
+
+      wrap.dataset.line=i;wrap.append(grid);
+      const target=box.querySelector('[data-head="'+day+'"]');
+      if(target){target.append(wrap);}else box.append(wrap);
+      const line=lines[i].trim(),m=line.replace(/\s+\/\s+(?=\d+(?:\.\d+)?(?:kg|lb|%|s)\b)/gi," ").match(/^([^/]+?)\s*\/\s*(\d+)x(\d+)(\+?)(\s+\d+(?:\.\d+)?(?:kg|lb|%))?(?:\s+(\d+)s)?$/i);
+      if(m){
+        const update=()=>{lines[i]=m[1]+" / "+m[2]+"x"+m[3]+m[4]+(m[5]||"")+(m[6]?" "+m[6]+"s":"");};
+        field(grid,"Exercise",m[1],v=>{m[1]=v;update();label.firstChild.textContent=v+" · Rest page";});
+        for(const [index,label] of [[2,"Sets"],[3,m[4]?"Minimum reps":"Reps"],[6,"Rest (seconds)"]]){
+          const el=field(grid,label,m[index]??WK.cart.rest??120,v=>{m[index]=v;update();},"number");
+          el.min=index===6?0:1;el.max=index===6?86400:1000;
+        }
+        if(m[5])wrap.append(dvEl("p","meta","Load "+m[5].trim()+" · Edit in Advanced"));
+      }else grid.append(dvEl("strong","",line.split("/")[0]+" · Advanced exercise"));
+      const label=dvEl("label","",line.split("/")[0].trim()+" · Rest page"),select=dvEl("select","dv-input");
+      label.style.cssText="display:block;margin:12px 0";select.style.width="100%";
+      select.add(new Option("No page",""));
+      for(const [file,title] of pages)select.add(new Option(title,file));
+      const current=at<0?"":lines[at].split(":").slice(1).join(":").trim();
+      if(current&&!pages.some(([f])=>f===current))select.add(new Option("Missing page · "+current,current));
+      select.value=current;
+      function assign(file){
+        change(at<0?i:at,at<0?0:1,file?["/// page: "+file]:[],i+(file?1:0)-(at>=0?1:0));
+      }
+      select.onchange=()=>{if(validForm())assign(select.value);else select.value=current;};
+      label.append(select);wrap.append(label);
+      const actions=dvEl("div","row");wrap.append(actions);
+      actions.append(bookButton("+ New rest page",()=>{
+        $("wkEdit").classList.add("hidden");
+        wkPageEdit(null,null,async(file,title)=>{
+          $("wkPage").classList.add("hidden");$("wkEdit").classList.remove("hidden");
+          if(file){pages.push([file,title]);assign(file);}else select.focus();
+        });
+      }));
+      for(const [delta,name] of [[-1,"Earlier"],[1,"Later"]]){
+        const other=rows[j+delta];if(!other||other.day!==day)continue;
+        actions.append(bookButton(name,()=>{
+          const block=lines.splice(start,i-start+1);
+          const pos=delta<0?other.start:other.i+1-block.length;
+          change(pos,0,block,pos+block.length-1);
+        }));
+      }
+      actions.append(bookButton("Remove exercise",()=>change(start,i-start+1,[],start)));
+    });
+    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day","New exercise / 3x8 60s"],lines.length+1)));
+    if(typeof focus==="number")(box.querySelector('[data-line="'+focus+'"] input')||box.querySelector("button"))?.focus();
+  }
+  area.oninput=()=>paint();paint();
+  box.querySelector("input")?.focus();
 }
 async function wkSave() {
+  const invalid=$("restChoices")?.querySelector("input:invalid");
+  if(invalid){$("wkArea").closest("details").open=false;invalid.reportValidity();return;}
   const path = $("wkArea").dataset.path;
   let text = $("wkArea").value.replace(/\r\n?/g, "\n");
   if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
@@ -10001,6 +10999,7 @@ async function wkPack() {
   try {
     const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
     const fin = (await fdFin()) || await dir("Finished");
+    if(WK.cart.renamedInStudio)await protectRenamedCopy(fin,WK.cart);
     man.exportedAt = new Date().toISOString();
     const w = await beginEdition(fin,{count:man.steps.length,unit:"days"}), entries = [];
     let off = 0;
@@ -10024,10 +11023,15 @@ async function wkPack() {
     const where = state.lib ? outName() : "the cartridge's Finished folder";
     wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
-      "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
+      "\nKeep this ZIP to share or listen later.", missing.length ? "bad" : "good");
   } catch (e) { wkSay(e.message || String(e), "bad"); }
   state.busy = false; $("wkPack").disabled = false;
   showEdition($("wkDays"));
+  const result=$("wkRes");
+  if(result.classList.contains("good")||result.textContent.startsWith("Packed")){
+    const root=state.root,copy=await editionInfo(root);
+    if(root===state.root && result.textContent.startsWith("Packed"))offerVerger(result,root,copy);
+  }
 }
 
 /* Made by hand: a signed record, kept as each recording is made, of how a cartridge's recordings came to be.
@@ -12202,7 +13206,9 @@ function dvBringSection(sh) {
     const row = dvEl("div", "edrow"), see = dvEl("button", "btn primary", "See what it changes");
     see.disabled = !Object.keys(got).length;
     see.onclick = async () => { const fs = Object.values(got); dv.bringPick = null; await dvBringFiles(fs); };
-    row.append(see); s.append(row, dvEl("p", "muted", "Recordings stay with their words. The files in it now are kept in Source › Older versions."));
+    row.append(see,priorTextButton("Earlier scripts",n=>/^scripts .*\.txt$/.test(n),f=>dvBringFiles([f])));
+    if(DISC.library)row.append(priorTextButton("Earlier library pages",n=>n.startsWith((CART.library||"library.json").split("/").pop().replace(/\.json$/,"")+" ") && n.endsWith(".json"),f=>dvBringFiles([f])));
+    s.append(row, dvEl("p", "muted", "Recordings stay with their words. The files in it now are kept in Source › Older versions."));
     return;
   }
   const s = dvSection(sh, "What it changes", true);
@@ -12725,6 +13731,9 @@ async function openNewCartridge() {
   $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
   nc.files = null; nc.custom = false; nc.order = []; nc.from = ""; $("ncRdSum").textContent = "";
   nc.shelfSet = false;
+  $("ncFromProgram").checked=false;
+  $("ncAdvanced").hidden=true;$("ncGuided").hidden=false;
+  for(const id of ["ncExercise","ncSets","ncReps","ncRest"])$(id).value=$(id).defaultValue;
   ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
 }
 // New cartridge's shelf box (outline.js olShelfPick), made fresh each time so it lists the shelves in use now.
@@ -12747,7 +13756,7 @@ function ncKindShown() {
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
     ? "Name your collection. You’ll add recordings from the Inbox next."
-    : work ? "Name your program, then paste the workouts below."
+    : work ? "Name your program and start with one exercise."
     : rdg ? "Choose a folder, then preview and edit the chapter names and order."
     : "Choose labels now. They’re fixed after creation.";
   if (!nc.shelfSet) ncShelfMount();
@@ -12834,6 +13843,20 @@ $("ncPick").onclick = async () => {
   if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
   ncRdSummary(); if (typeof ncPreview === "function") ncPreview();
 };
+function workoutStart(){
+  if($("ncFromProgram").checked)return $("ncProg").value;
+  const name=$("ncExercise").value.trim();
+  if(!name || /^[#]/.test(name)||/[\/|]/.test(name))return "";
+  const fields=["ncSets","ncReps","ncRest"].map(id=>$(id));
+  if(fields.some(el=>!el.value||!el.validity.valid))return "";
+  return "## Day 1\n"+name+" / "+fields[0].valueAsNumber+"x"+fields[1].valueAsNumber+" "+fields[2].valueAsNumber+"s";
+}
+$("ncFromProgram").onchange=()=>{
+  $("ncAdvanced").hidden=!$("ncFromProgram").checked;
+  $("ncGuided").hidden=$("ncFromProgram").checked;
+  ncPreview();
+};
+for(const id of ["ncExercise","ncSets","ncReps","ncRest"])$(id).oninput=()=>ncPreview();
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
@@ -12864,7 +13887,9 @@ async function makeNewCartridge() {
 }
 async function makeNewWorkouts(say) {
   let made;
-  try { made = Workouts.newCartridge({ title: $("ncName").value, program: $("ncProg").value, step: $("ncWStep").value, advance: $("ncAdv").value,
+  const program=workoutStart();
+  if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
+  try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);
@@ -13078,7 +14103,7 @@ const HP_SCREEN = {
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "Browse selected readings or every recorded book. Open Reading plan for the daily schedule, or Edit lists to change a selection."],
+    ["On the left", "Open Every book to add a book, preview or change chapters, or restore Earlier versions. Open Reading plan for the daily schedule, or Edit lists to change a selection."],
     ["This cartridge", "Preview the listener’s screen. Use the top bar to finish recordings or update the cartridge."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
@@ -13106,8 +14131,8 @@ const HP_PLACES = {
 // Answers. [question, answer, kinds it applies to]
 const HP_FAQ = [
   ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
-  ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
-  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Will a change break what's on the phones?", "An existing ZIP stays unchanged until packing. Unchanged audio keeps its place across compatible updates. Replacing audio can reset the affected place. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
+  ["Where's the version from before my change?", "For a reading plan use Earlier versions. For scripts choose Write with AI → Earlier scripts. For collections look under The collection. The files are also in Source › Older versions.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the collection?", "The path is heard in order, and can open one a day. The collection plays any time, in any order, on its own tab, and is never locked. A cartridge can have either or both.", "whole"],
@@ -13308,7 +14333,8 @@ async function workSummary(root,cj) {
       for (const key of ["books","plan","lists","splits"]) text[key] = R[key] ? await sourceText(root,R[key],"") : "";
       let dir = root;
       for (const n of R.recordings.split("/")) dir = await dir.getDirectoryHandle(n);
-      const result = Readings.resolve(cj,text,await rdList(dir,R.recordings,false));
+      folder = plainMP3s(R.outputTitle || cj.title);
+      const result = Readings.resolve(cj,text,await rdBookFiles(root,R,await rdList(dir,R.recordings,false)));
       if (result.errors.length) next = "Check the reading plan";
       rows = result.recordings.map(rec => [rec.key,rdSig(rec)]);
     } else {
@@ -13420,6 +14446,14 @@ function saveFinished(log) {
 function qualityAdvice(log) {
   const items = Object.values(log.recordings).filter(e => e.qc?.warnings?.some(w => /cut off/i.test(w)));
   return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
+}
+
+async function protectRenamedCopy(fin,cart){
+  if(await hasFile(fin,DISC_NAME)) {
+    const last=(await receipt(state.root)).last, f=await sourceFile(fin,DISC_NAME);
+    if(last?.name!==DISC_NAME || last.modified!==f.lastModified || last.bytes!==f.size)
+      DISC_NAME=cartFile(cart).replace(/\.verger\.zip$/," - "+crypto.randomUUID().slice(0,8)+".verger.zip");
+  }
 }
 // Finished editions retain their Verger manifest and original player assets alongside a v2 Studio projection.
 // The reader below follows Verger's ZIP and manifest rules, one media entry at a time.
@@ -13870,7 +14904,10 @@ function pictures(sh,editIndex=null,query="") {
   const pic=field("Picture",make("select"));option(pic,"Use default","");
   const add=p=>option(pic,(p.title||p.caption||p.id)+" · "+p.id,p.id);
   c.pictures.forEach(add);
-  const image=make("img"),info=make("p");image.style.cssText="max-width:100%;max-height:260px";section.append(image,info);
+  const image=make("img"),info=make("p");image.style.cssText="max-width:100%;max-height:260px";const frame=make("div");
+  frame.style.cssText="height:260px;display:grid;place-items:center;overflow:hidden";
+  frame.append(image);section.append(frame,info);
+  info.role="status";
   const input=field("Add a picture",make("input"));input.type="file";input.accept="image/jpeg,image/png,image/webp";
   const source=field("New picture source",make("input")),rights=field("Licence or permission",make("input"));
   const save=dvEl("button","btn primary","Save picture");section.append(save);
@@ -14268,8 +15305,8 @@ const OL_KINDS = {
   readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
   recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
     page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
-  workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
-    page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
+  workouts: { choose: "Start with one exercise or paste a training program.",
+    page: "Workouts with sets and timed rests." },
 };
 const olKindOf = (cj) => !cj ? "Cartridge" : cj.importedEdition ? "Imported readings" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Script";
@@ -14480,7 +15517,7 @@ function ncPreview() {
   if (kind === "workouts") {
     const step = $("ncWStep").value, auto = $("ncAdv").value === "auto";
     let ex = [["Squat", "3 × 5 · rest 2:00"], ["Pull Up", "3 × 8 · rest 1:30"]], day = "Day A";
-    try { const t = $("ncProg").value.trim(); if (t) { const s = Workouts.summary(t); if (s.days.length) { day = s.days[0].day; ex = s.days[0].exercises.slice(0, 4).map((e) => [String(e), ""]); } } } catch (e) {}
+    try { const t = workoutStart().trim(); if (t) { const s = Workouts.summary(t); if (s.days.length) { day = s.days[0].day; ex = s.days[0].exercises.slice(0, 4).map((e) => [String(e), ""]); } } } catch (e) {}
     return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(day)}</div>
       ${phRows(ex)}<div class="ph-play"></div><p class="ph-p">${auto ? "After each rest it goes on by itself." : "After each rest, a tap starts the next set."}</p>`, ["Today", phPlural(step), "Cartridges"], "Today");
   }
@@ -15480,6 +16517,84 @@ async function makeNewRecordings(say) {
   toast(`Made “${cart.title}” in ${libName()} › Sources. File recordings into it from the Inbox.`);
 }
 
+// Import a copy. A return from Filed never removes a recording from a cartridge.
+async function inboxImport(files,fromFiled=false){
+  if(!files.length||state.busy||LS.running||$("ibRefresh").disabled)return;
+  if($("ibList").querySelector(".ib-form")||[...$("ibSort").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim())){
+    whIbResult("Finish or cancel your filing review before bringing in more recordings.","warn");return;
+  }
+  const lib=state.lib,dialog=dvEl("dialog","draft-choice books-edit"),list=dvEl("div"),note=dvEl("p","meta");
+  note.role="status";
+  const cancel=bookButton("Cancel",()=>dialog.close()),rows=[];
+  let writing=false;
+  const save=bookButton("Copy selected to Inbox",async()=>{
+    if(state.lib!==lib||state.screen!=="inbox"||state.busy||writing)return;
+    writing=state.busy=true;list.inert=save.disabled=cancel.disabled=true;
+    let n=0;
+    try{
+      const ib=await whInboxDir(lib);
+      for(const row of rows){
+        if(!row.tick.checked||row.done)continue;
+        if(await hasFile(ib,row.name)||await hasFile(ib,Listen.wordsName(row.name)))throw Error(row.name+" is already in Inbox. Reopen the picker to choose another name.");
+        await whCopy(row.file,ib,row.name);
+        row.done=row.tick.disabled=true;row.tick.checked=false;n++;
+        row.label.append(" · Copied");
+      }
+      dialog.close();
+      if(state.lib===lib&&state.screen==="inbox")await whInboxPaint({text:n+" copied to Inbox. Originals kept.",cls:"good"});
+    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+e.message+" Check Inbox before retrying.";}
+    finally{writing=state.busy=false;list.inert=save.disabled=cancel.disabled=false;}
+  },true);
+  save.disabled=true;
+  dialog.oncancel=e=>{if(writing)e.preventDefault();};
+  dialog.onclose=()=>{dialog.remove();if(rows.some(r=>r.done)&&!writing&&state.screen==="inbox")refreshInbox();};
+  dialog.append(dvEl("h2","",fromFiled?"Copy back from Filed":"Import recordings"),dvEl("p","meta",fromFiled?"Copy audio to file it again. To undo the wrong placement, open the old collection and take the item off its shelf. Its recording stays available.":"Only audio is copied. Original files stay where they are."),list,note,save,cancel);
+  document.body.append(dialog);dialog.showModal();
+  const enable=()=>save.disabled=!rows.some(r=>r.tick.checked&&!r.done);
+  try{
+    note.textContent="Checking for duplicates…";
+    const {ib,recs}=await whInboxList(lib),names=new Set(),known=recs.map(r=>({name:r.path,file:()=>r.handle.getFile(),size:r.size}));
+    for(const file of files){
+      if(!dialog.open)return;
+      if(!RD_AUDIO.test(file.name)||!file.size){list.append(dvEl("p","",file.name+" · Unsupported or empty"));continue;}
+      let name=file.name,k=2;
+      while(names.has(name.toLowerCase())||await hasFile(ib,name)||await hasFile(ib,Listen.wordsName(name)))name=file.name.replace(/\.[^.]+$/,ext=>" "+(k++)+ext);
+      names.add(name.toLowerCase());
+      let duplicate="";
+      for(const other of known)if(other.size===file.size&&await inboxEqual(file,await other.file())){duplicate=other.name;break;}
+      const label=dvEl("label"),tick=dvEl("input");
+      label.style.cssText="display:block;padding:12px 0;overflow-wrap:anywhere";
+      tick.type="checkbox";tick.checked=!fromFiled&&!duplicate&&name===file.name;tick.onchange=enable;
+      label.append(tick," "+(file.relativeName||file.name)+(name!==file.name?" → "+name:"")+(duplicate?" · Exact duplicate of "+duplicate+" · Select to add another":""));
+      rows.push({tick,name,label,file});known.push({name,file:()=>file,size:file.size});list.append(label);
+    }
+    note.textContent="";enable();
+  }catch(e){note.textContent="Could not check the files. "+e.message;}
+}
+async function inboxEqual(a,b){
+  if(a.size!==b.size)return false;
+  for(let i=0;i<a.size;i+=1048576){
+    const [x,y]=await Promise.all([a,b].map(async f=>new Uint8Array(await f.slice(i,i+1048576).arrayBuffer())));
+    if(x.some((v,j)=>v!==y[j]))return false;
+  }
+  return true;
+}
+$("ibAdd").onclick=()=>$("ibFiles").click();
+$("ibFiles").onchange=e=>{const files=Array.from(e.target.files);e.target.value="";inboxImport(files);};
+$("ibReturn").onclick=async()=>{
+  try{
+    const files=[];
+    async function gather(dir,path){
+      for await(const [name,h] of dir.entries()){
+        if(h.kind==="directory")await gather(h,path+name+"/");
+        else if(RD_AUDIO.test(name)){const f=await h.getFile();f.relativeName=path+name;files.push(f);}
+      }
+    }
+    await gather(await (await whInboxDir(state.lib)).getDirectoryHandle("Filed"),"");
+    if(files.length)await inboxImport(files,true);else whIbResult("No recordings in Filed yet.");
+  }catch(e){whIbResult(e.message,"bad");}
+};
+
 /* ---------- the director's view of a one-file cartridge: the same five places for every cartridge ----------
    What it is · The path · The collection · The library · Recordings (Whole.PLACES). Each edit changes cartridge.json, is
    checked before it's saved (Whole.check: a change that would stop the cartridge being packed isn't saved), and keeps
@@ -15798,7 +16913,7 @@ function whvRecPicker(chosen) {
       sequence.append(line);
     });
   }
-  if(WH.cart.importedEdition){box.append(sequence);redraw();}
+  box.append(sequence);redraw();
   const paint = () => {
     list.innerHTML = "";
     const q = find.value.trim().toLowerCase();
@@ -15808,7 +16923,7 @@ function whvRecPicker(chosen) {
       cb.onchange = () => {
         if(cb.checked){picked.add(r.id);order.push(r.id);}
         else{picked.delete(r.id);for(let i=order.length-1;i>=0;i--)if(order[i]===r.id)order.splice(i,1);}
-        if(WH.cart.importedEdition)redraw();
+        redraw();
       };
       l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`));
       list.append(l);
@@ -15818,7 +16933,7 @@ function whvRecPicker(chosen) {
   find.oninput = paint; paint();
   if (recs.length > 8) box.append(find);
   box.append(list);
-  box.value = () => WH.cart.importedEdition ? order.slice() : recs.filter((r) => picked.has(r.id)).map((r) => r.id);
+  box.value = () => order.slice();
   return box;
 }
 const whvPlays = (ids) => { const t = (ids || []).map((id) => (whvRec(id) || { title: id }).title); return t.length ? (t.length > 3 ? `${t.slice(0, 3).join(", ")} and ${t.length - 3} more` : t.join(", ")) : ""; };
@@ -16028,8 +17143,44 @@ function whvStepPageForm(box, k, i) {
 
 /* ---------- The collection: sections and items (the key stays "shelf") ---------- */
 function whvShelf(sh) {
+  const find=dvEl("input","dv-input"), count=dvEl("p","meta");
+  find.type="search";find.placeholder="Find a title or section";find.setAttribute("aria-label",find.placeholder);
+  count.role="status";
+  if(whv.searchRoot!==state.root){whv.searchRoot=state.root;whv.query="";}
+  if(whv.edit)whv.query="";
+  find.value=whv.query||"";
+  function filterShelf(){
+    const q=find.value.trim().toLocaleLowerCase();
+    whv.query=find.value;
+    let n=0;
+    for(const row of sh.querySelectorAll("[data-shelf-id]")){
+      const match=!q||row.dataset.terms.includes(q);
+      row.style.display=match?"":"none";
+      if(match)n++;
+    }
+    for(const sec of sh.querySelectorAll("[data-shelf-section]"))
+      sec.style.display=q&&![...sec.querySelectorAll("[data-shelf-id]")].some(r=>!r.style.display)?"none":"";
+    count.textContent=q?n+" matching "+(n===1?"item":"items"):"";
+  }
+  find.disabled=!!whv.edit;
+  find.oninput=filterShelf;
+  find.onkeydown=e=>{if(e.key==="Escape"&&find.value){e.preventDefault();e.stopPropagation();find.value="";filterShelf();}};
+  sh.append(find,count);
+  const wanted=whv.returnItem;
+  whv.returnItem=null;
+  requestAnimationFrame(()=>{
+    if(!find.isConnected)return;
+    filterShelf();
+    const row=wanted&&[...sh.querySelectorAll("[data-shelf-id]")].find(r=>r.dataset.shelfId===wanted);
+    if(!row)return;
+    if(row.style.display){find.value="";filterShelf();}
+    row.tabIndex=-1;
+    row.focus({preventScroll:true});row.scrollIntoView({block:"center"});
+  });
   const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
   const word=c.collection?.word||"Recordings";
+  if(c.importedEdition)sh.append(bookButton("Earlier versions",recoveredHistory));
+  else sh.append(bookButton("Earlier arrangements",arrangementHistory));
   const preview=dvEl("div","shelfDraft");
   function show(k,source){
     preview.replaceChildren();source.after(preview);
@@ -16050,7 +17201,7 @@ function whvShelf(sh) {
       const n = whvCopy(), sections = n.collection.sections;
       let section = sections.find(s => s.title === entry.section);
       if (!section) { section = {...entry.details,items:[]}; sections.splice(entry.k,0,section); }
-      section.items.splice(entry.j,0,entry.item); n.removedPlacements.splice(index,1);
+      whv.returnItem=entry.item.id;section.items.splice(entry.j,0,entry.item); n.removedPlacements.splice(index,1);
       whvDo(n);
     };
     sh.append(restore);
@@ -16058,6 +17209,7 @@ function whvShelf(sh) {
   if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing in the collection yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
   secs.forEach((s, k) => {
     const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
+    sec.dataset.shelfSection=k;
     if(s.items?.length){const see=dvEl("button","btn small","Preview section");see.onclick=()=>show(k,see);sec.append(see);}
     sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
     const tools = dvEl("p", "meta");
@@ -16072,17 +17224,22 @@ function whvShelf(sh) {
     const rows = dvRows(sec);
     (s.items || []).forEach((it, j) => {
       const r = dvEl("div", "r");
+      r.dataset.shelfId=it.id;
+      r.dataset.terms=(s.title+" "+it.title).toLocaleLowerCase();
+      r.setAttribute("aria-label",s.title+" · "+it.title);
       r.append(dvEl("div", "k", it.date ? whWhen(it.date) : "No date"));
       const v = dvEl("div", "v"); r.append(v);
       if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
       v.append(dvEl("b", "", it.title));
       if (first && it === first.items[0]) v.append(dvEl("span", "tag core start", "Start here"));
       v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays out of the collection.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
+      if(c.importedEdition)v.append(bookButton("Edit chapters",()=>recoveredBook(k,j)));
       const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
     else whvAdd(sec, "+ Add an item", "new-item-" + k);
+    if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);
   if (whv.edit === "new-sec") { const b = dvEl("div", "piece"); ns.append(b);
@@ -16155,7 +17312,7 @@ function whvItemForm(box, k, j) {
   const secs = whvSecs(), s = secs[k], it = j >= 0 ? s.items[j] : null;
   const extra = [];
   if (it) {
-    whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
+    whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whv.returnItem=it.id; whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
     extra.push(whvLink("Remove from the collection · keep recording and restore here", () => { const n = whvCopy();
       const [item] = n.collection.sections[k].items.splice(j, 1);
       const {items,...details} = s;
@@ -16175,6 +17332,7 @@ function whvItemForm(box, k, j) {
     if (Whole.clean(v.note)) x.note = Whole.clean(v.note); else delete x.note;
     const to = S[+v.sec];
     if (it && +v.sec === k) to.items.splice(j, 0, x); else to.items.push(x);
+    whv.returnItem=x.id;
     return whvSave(n);
   }, extra);
 }

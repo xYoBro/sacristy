@@ -447,7 +447,10 @@ function pictures(sh,editIndex=null,query="") {
   const pic=field("Picture",make("select"));option(pic,"Use default","");
   const add=p=>option(pic,(p.title||p.caption||p.id)+" · "+p.id,p.id);
   c.pictures.forEach(add);
-  const image=make("img"),info=make("p");image.style.cssText="max-width:100%;max-height:260px";section.append(image,info);
+  const image=make("img"),info=make("p");image.style.cssText="max-width:100%;max-height:260px";const frame=make("div");
+  frame.style.cssText="height:260px;display:grid;place-items:center;overflow:hidden";
+  frame.append(image);section.append(frame,info);
+  info.role="status";
   const input=field("Add a picture",make("input"));input.type="file";input.accept="image/jpeg,image/png,image/webp";
   const source=field("New picture source",make("input")),rights=field("Licence or permission",make("input"));
   const save=dvEl("button","btn primary","Save picture");section.append(save);

@@ -19,7 +19,7 @@ const HP_SCREEN = {
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "Browse selected readings or every recorded book. Open Reading plan for the daily schedule, or Edit lists to change a selection."],
+    ["On the left", "Open Every book to add a book, preview or change chapters, or restore Earlier versions. Open Reading plan for the daily schedule, or Edit lists to change a selection."],
     ["This cartridge", "Preview the listener’s screen. Use the top bar to finish recordings or update the cartridge."],
     ["On the right", "The part you chose. What you type is checked against the recordings as you type, and nothing is saved until Save."],
   ],
@@ -47,8 +47,8 @@ const HP_PLACES = {
 // Answers. [question, answer, kinds it applies to]
 const HP_FAQ = [
   ["How do I get back?", "Press a name in the line at the very top: the cartridge's name goes back to its page, and Sacristan goes home. The browser's Back button takes the same one step. Nothing is lost: a change is saved when you press Save.", "whole scripts readings"],
-  ["Will a change break what's on the phones?", "No. Each step and item keeps its id, so a listener's place holds. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
-  ["Where's the version from before my change?", "In the cartridge's Source › Older versions folder, inside Studio, in your Sacristy folder. A copy is kept before each run of changes.", "whole scripts readings"],
+  ["Will a change break what's on the phones?", "An existing ZIP stays unchanged until packing. Unchanged audio keeps its place across compatible updates. Replacing audio can reset the affected place. The phones get a change once you press Update the cartridge at the top and AirDrop the new .verger.zip.", "whole scripts readings"],
+  ["Where's the version from before my change?", "For a reading plan use Earlier versions. For scripts choose Write with AI → Earlier scripts. For collections look under The collection. The files are also in Source › Older versions.", "whole scripts readings"],
   ["Do I need an LLM, or the written-down words?", "No. Every place can be filled in by hand. An LLM only saves typing, and Write down the words in the Inbox only helps an LLM read what was said.", "whole"],
   ["Does a new recording join this cartridge, or start a new one?", "Join only when it's for the same listeners and the same reason, heard the same way through, under the same title. If you're not sure, start a new cartridge.", "whole"],
   ["What's the difference between the path and the collection?", "The path is heard in order, and can open one a day. The collection plays any time, in any order, on its own tab, and is never locked. A cartridge can have either or both.", "whole"],

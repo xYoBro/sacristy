@@ -316,7 +316,7 @@ function whvRecPicker(chosen) {
       sequence.append(line);
     });
   }
-  if(WH.cart.importedEdition){box.append(sequence);redraw();}
+  box.append(sequence);redraw();
   const paint = () => {
     list.innerHTML = "";
     const q = find.value.trim().toLowerCase();
@@ -326,7 +326,7 @@ function whvRecPicker(chosen) {
       cb.onchange = () => {
         if(cb.checked){picked.add(r.id);order.push(r.id);}
         else{picked.delete(r.id);for(let i=order.length-1;i>=0;i--)if(order[i]===r.id)order.splice(i,1);}
-        if(WH.cart.importedEdition)redraw();
+        redraw();
       };
       l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`));
       list.append(l);
@@ -336,7 +336,7 @@ function whvRecPicker(chosen) {
   find.oninput = paint; paint();
   if (recs.length > 8) box.append(find);
   box.append(list);
-  box.value = () => WH.cart.importedEdition ? order.slice() : recs.filter((r) => picked.has(r.id)).map((r) => r.id);
+  box.value = () => order.slice();
   return box;
 }
 const whvPlays = (ids) => { const t = (ids || []).map((id) => (whvRec(id) || { title: id }).title); return t.length ? (t.length > 3 ? `${t.slice(0, 3).join(", ")} and ${t.length - 3} more` : t.join(", ")) : ""; };
@@ -546,8 +546,44 @@ function whvStepPageForm(box, k, i) {
 
 /* ---------- The collection: sections and items (the key stays "shelf") ---------- */
 function whvShelf(sh) {
+  const find=dvEl("input","dv-input"), count=dvEl("p","meta");
+  find.type="search";find.placeholder="Find a title or section";find.setAttribute("aria-label",find.placeholder);
+  count.role="status";
+  if(whv.searchRoot!==state.root){whv.searchRoot=state.root;whv.query="";}
+  if(whv.edit)whv.query="";
+  find.value=whv.query||"";
+  function filterShelf(){
+    const q=find.value.trim().toLocaleLowerCase();
+    whv.query=find.value;
+    let n=0;
+    for(const row of sh.querySelectorAll("[data-shelf-id]")){
+      const match=!q||row.dataset.terms.includes(q);
+      row.style.display=match?"":"none";
+      if(match)n++;
+    }
+    for(const sec of sh.querySelectorAll("[data-shelf-section]"))
+      sec.style.display=q&&![...sec.querySelectorAll("[data-shelf-id]")].some(r=>!r.style.display)?"none":"";
+    count.textContent=q?n+" matching "+(n===1?"item":"items"):"";
+  }
+  find.disabled=!!whv.edit;
+  find.oninput=filterShelf;
+  find.onkeydown=e=>{if(e.key==="Escape"&&find.value){e.preventDefault();e.stopPropagation();find.value="";filterShelf();}};
+  sh.append(find,count);
+  const wanted=whv.returnItem;
+  whv.returnItem=null;
+  requestAnimationFrame(()=>{
+    if(!find.isConnected)return;
+    filterShelf();
+    const row=wanted&&[...sh.querySelectorAll("[data-shelf-id]")].find(r=>r.dataset.shelfId===wanted);
+    if(!row)return;
+    if(row.style.display){find.value="";filterShelf();}
+    row.tabIndex=-1;
+    row.focus({preventScroll:true});row.scrollIntoView({block:"center"});
+  });
   const c = WH.cart, secs = whvSecs(), first = secs.find((s) => (s.items || []).length);
   const word=c.collection?.word||"Recordings";
+  if(c.importedEdition)sh.append(bookButton("Earlier versions",recoveredHistory));
+  else sh.append(bookButton("Earlier arrangements",arrangementHistory));
   const preview=dvEl("div","shelfDraft");
   function show(k,source){
     preview.replaceChildren();source.after(preview);
@@ -568,7 +604,7 @@ function whvShelf(sh) {
       const n = whvCopy(), sections = n.collection.sections;
       let section = sections.find(s => s.title === entry.section);
       if (!section) { section = {...entry.details,items:[]}; sections.splice(entry.k,0,section); }
-      section.items.splice(entry.j,0,entry.item); n.removedPlacements.splice(index,1);
+      whv.returnItem=entry.item.id;section.items.splice(entry.j,0,entry.item); n.removedPlacements.splice(index,1);
       whvDo(n);
     };
     sh.append(restore);
@@ -576,6 +612,7 @@ function whvShelf(sh) {
   if (!first && !secs.length) { const e = dvSection(sh, "Sections", true), r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing in the collection yet.")); dvRows(e).append(r); e.querySelector(".tag").remove(); }
   secs.forEach((s, k) => {
     const sec = dvSection(sh, s.title || "Untitled", false, `${(s.items || []).length} ${(s.items || []).length === 1 ? "item" : "items"}`);
+    sec.dataset.shelfSection=k;
     if(s.items?.length){const see=dvEl("button","btn small","Preview section");see.onclick=()=>show(k,see);sec.append(see);}
     sec.querySelector(".tag").remove();   // a section of the shelf is the cartridge's own, neither core nor optional
     const tools = dvEl("p", "meta");
@@ -590,17 +627,22 @@ function whvShelf(sh) {
     const rows = dvRows(sec);
     (s.items || []).forEach((it, j) => {
       const r = dvEl("div", "r");
+      r.dataset.shelfId=it.id;
+      r.dataset.terms=(s.title+" "+it.title).toLocaleLowerCase();
+      r.setAttribute("aria-label",s.title+" · "+it.title);
       r.append(dvEl("div", "k", it.date ? whWhen(it.date) : "No date"));
       const v = dvEl("div", "v"); r.append(v);
       if (whv.edit === it.id) { const b = dvEl("div", "rbox"); v.append(b); whvItemForm(b, k, j); rows.append(r); return; }
       v.append(dvEl("b", "", it.title));
       if (first && it === first.items[0]) v.append(dvEl("span", "tag core start", "Start here"));
       v.append(dvEl("div", "rdv-says", [(it.tracks || []).length ? ((it.tracks.length === 1 && (whvRec(it.tracks[0]) || {}).title === it.title) ? "" : `Plays ${whvPlays(it.tracks)}.`) : "Plays nothing yet, so it stays out of the collection.", it.note ? `Note: ${it.note}` : ""].filter(Boolean).join(" ")));
+      if(c.importedEdition)v.append(bookButton("Edit chapters",()=>recoveredBook(k,j)));
       const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = it.id; whv.ask = null; whvRender(); }; r.append(e);
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
     else whvAdd(sec, "+ Add an item", "new-item-" + k);
+    if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);
   if (whv.edit === "new-sec") { const b = dvEl("div", "piece"); ns.append(b);
@@ -673,7 +715,7 @@ function whvItemForm(box, k, j) {
   const secs = whvSecs(), s = secs[k], it = j >= 0 ? s.items[j] : null;
   const extra = [];
   if (it) {
-    whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
+    whvMoves(extra, s.items, j, (to) => { const n = whvCopy(); whv.returnItem=it.id; whvMove(n.collection.sections[k].items, j, to); whvDo(n); });
     extra.push(whvLink("Remove from the collection · keep recording and restore here", () => { const n = whvCopy();
       const [item] = n.collection.sections[k].items.splice(j, 1);
       const {items,...details} = s;
@@ -693,6 +735,7 @@ function whvItemForm(box, k, j) {
     if (Whole.clean(v.note)) x.note = Whole.clean(v.note); else delete x.note;
     const to = S[+v.sec];
     if (it && +v.sec === k) to.items.splice(j, 0, x); else to.items.push(x);
+    whv.returnItem=x.id;
     return whvSave(n);
   }, extra);
 }

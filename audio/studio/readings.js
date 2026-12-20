@@ -77,7 +77,7 @@ const Readings = (() => {
   function fileKey(stem, nm) {
     const [b, rest] = nm.file(stem);
     if (!b) return null;
-    if (!rest) return b.chapters === 1 ? { b, ch: 1, part: "" } : null;
+    if (!rest) return b.chapters === 1 || b.singleSource ? { b, ch: 1, part: "" } : null;
     const m = rest.match(/^(\d+)(?:\s*_\s*(.*))?$/);
     if (!m) return null;
     const ch = +m[1], sub = (m[2] || "").trim();
@@ -92,7 +92,7 @@ const Readings = (() => {
     const [b, rest0] = nm.plan(ref);
     if (!b) return { error: `“${ref}”: not a book I know.` };
     const rest = rest0.replace(/\s+/g, "");
-    if (!rest) return b.chapters === 1 ? { b, items: [{ b, ch: 1, verses: null }] } : { error: `“${ref}”: which chapters?` };
+    if (!rest) return b.chapters === 1 || b.singleSource ? { b, items: [{ b, ch: 1, verses: null }] } : { error: `“${ref}”: which chapters?` };
     const items = [];
     for (const piece of rest.split(",")) {
       let m;
@@ -132,13 +132,38 @@ const Readings = (() => {
      Out: recordings (one per source file, with the pieces it becomes), tracks (one per finished MP3, in Bible order),
      days (the plan, each with its tracks), and problems: what must be fixed (errors) and what's worth knowing (notes). */
   function resolve(cart, text, files) {
-    const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits), nm = namer(books);
+    const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits);
+    // Source names and numeric references never follow shelf edits. Explicit imports
+    // are addressed by immutable path, never inferred from an incoming filename.
+    const shelf = cart.readings?.catalog || {}, edits = shelf.books || {};
+    const sourceNames = namer(books);
+    if (shelf.audio?.length) for(const b of books) if(b.chapters===1)b.singleSource=true;
+    for (const [number, edit] of Object.entries(edits)) {
+      let b = books.find(x => x.n === +number);
+      if (!b && edit.created) {
+        b = { n:+number, name:edit.created, file:edit.created, plan:[edit.created], section:"", chapters:1 };
+        books.push(b);
+      }
+      if (!b) throw Error("The source book list changed. Check book " + number + " before packing.");
+      if (edit.section != null) b.section = edit.section;
+      for(const name of [edit.title,...(edit.aliases||[])])if(name && !b.plan.includes(name))b.plan.push(name);
+    }
+    const nm = namer(books);
+    const imports = new Map((shelf.audio || []).map(a => [a.path,a]));
+    const replaced = new Set((shelf.audio || []).map(a => a.key));
     const code = cart.code, errors = [], notes = [], byKey = new Map(), recs = [], unused = [];
     for (const f of files) {
+      const asset = imports.get(f.path);
       const index = cart.readings?.chapters?.findIndex(ch => ch.path === f.path) ?? -1;
-      const stem = index >= 0 ? "Book " + (index+1) : f.name.replace(/\.[^.]+$/, ""), k = fileKey(stem, nm);
+      const stem = index >= 0 ? "Book " + (index+1) : f.name.replace(/\.[^.]+$/, ""), k = asset ? { b:books.find(b => b.n === asset.book), ch:asset.ch, part:asset.part } : fileKey(stem, sourceNames);
+      if (asset && !k.b) throw Error("Missing book for " + asset.name);
       if (!k) { unused.push(f.path); continue; }
       const key = keyOf(k.b, k.ch, k.part);
+      if (!asset && replaced.has(key)) continue;
+      if (asset) {
+        if (asset.key !== key) throw Error("Check chapter mapping for " + asset.name);
+        imports.delete(f.path);
+      }
       if (byKey.has(key)) {   // the same chapter twice: the newer file is the one the reader meant
         const o = byKey.get(key);
         notes.push(`Two recordings of ${chapterTitle(k.b, k.ch, k.part)}: ${o.file.path} and ${f.path}. Using ${(f.mtime || 0) > (o.file.mtime || 0) ? f.path : o.file.path}.`);
@@ -148,6 +173,8 @@ const Readings = (() => {
       const r = { key, b: k.b, ch: k.ch, part: k.part, file: f, pieces: null, splits: [] };
       byKey.set(key, r); recs.push(r);
     }
+    for (const a of imports.values()) errors.push("Restore " + a.name + " at " + a.path + " or restore the previous book version.");
+    for (const rec of recs) if (edits[rec.b.n]) rec.b.chapters = Math.max(rec.b.chapters,rec.ch);
     const sortKey = (r) => r.b.n * 1e6 + r.ch * 1e3 + (r.part ? +r.part.split("-")[0] : 0);
     recs.sort((x, y) => sortKey(x) - sortKey(y));
     // which recordings the plan cuts, and where (by verse)
@@ -188,7 +215,7 @@ const Readings = (() => {
     // the pieces each recording becomes
     for (const r of recs) {
       const at = (cutAt.get(r.key) || []).sort((x, y) => x - y), base = `${code}-${pad(r.b.n, 2)}-${pad(r.ch, 3)}${r.part ? "-" + r.part.replace("-", "_") : ""}`;
-      if (!at.length) { r.pieces = [{ id: base, title: cart.readings?.chapters?.[r.ch-1]?.title || chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
+      if (!at.length) { r.pieces = [{ id: base, title: edits[r.b.n]?.titles?.[r.key] || (cart.readings?.chapters && r.b === books[0] && cart.readings.chapters[r.ch-1]?.title) || chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
       const sp = splits[norm(chapterTitle(r.b, r.ch))] || splits[norm(r.file.name.replace(/\.[^.]+$/, ""))];
       if (!sp || !sp.verses) { errors.push(`The plan reads ${chapterTitle(r.b, r.ch)} over two days, but Source/splits.tsv doesn't say how many verses it has.`); r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch), from: 1 }]; continue; }
       const edges = [1, ...at, sp.verses + 1];
@@ -253,13 +280,19 @@ const Readings = (() => {
   // The studio includes all source tracks. Packing passes the set of finished tracks.
   function bookSections(cart, r, have) {
     const bsecs = [];
-    for (const b of r.books) {
-      const ids = r.tracks.filter((t) => t.b === b && (!have || have.has(t.id))).map((t) => t.id);
+    const catalog = cart.readings?.catalog || {};
+    const rank = (order,key) => { const i = order?.indexOf(key) ?? -1; return i < 0 ? Infinity : i; };
+    const ordered = r.books.slice().sort((a,b) => rank(catalog.order,a.n)-rank(catalog.order,b.n));
+    for (const b of ordered) {
+      const edit = catalog.books?.[b.n] || {};
+      if (have && edit.hidden) continue;
+      const ids = r.tracks.filter(t => t.b === b && (!have || have.has(t.id)))
+        .sort((a,b) => rank(edit.order,a.rec.key)-rank(edit.order,b.rec.key)).map(t => t.id);
       if (!ids.length) continue;
       let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
       const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
       for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
-      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: cart.readings?.chapters ? cart.title : b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
+      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: edit.title || (cart.readings?.chapters && b === r.books[0] ? cart.title : b.name), tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
     return bsecs;
   }

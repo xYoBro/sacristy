@@ -352,8 +352,8 @@ const OL_KINDS = {
   readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
   recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
     page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
-  workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
-    page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
+  workouts: { choose: "Start with one exercise or paste a training program.",
+    page: "Workouts with sets and timed rests." },
 };
 const olKindOf = (cj) => !cj ? "Cartridge" : cj.importedEdition ? "Imported readings" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Script";

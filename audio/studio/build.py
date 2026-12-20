@@ -34,7 +34,7 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*FINISH*/', read('finish.js'))
           .replace('/*MEDIA*/', read('media.js').replace('</script', '<\\/script'))   # reads recordings a piece at a time; Apple Lossless
           .replace('/*READINGS*/', read('readings.js').replace('</script', '<\\/script'))
-          .replace('/*READINGS_STUDIO*/', read('readings-studio.js') + read('readings-director.js'))
+          .replace('/*READINGS_STUDIO*/', read('readings-studio.js') + read('readings-director.js') + read('book-editor.js'))
           .replace('/*PICTURES*/', read('pictures.js').replace('</script', '<\\/script'))   # a picture for each book (pure)
           .replace('/*PICTURES_STUDIO*/', read('pictures-studio.js'))   # its page in the director's view, fetching and packing
           .replace('/*PAGES*/', open(PAGES, encoding='utf-8').read().replace('</script', '<\\/script'))   # Verger's converter (verger/tools/pages.js)

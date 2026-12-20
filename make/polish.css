@@ -1,0 +1,26 @@
+.suiteBack{display:inline-flex;align-items:center;color:var(--muted);text-decoration:none;font-size:16px;min-height:44px}.home{max-width:790px;margin:5vh auto}.home>.between{margin-bottom:24px}.home .row{padding:17px 5px;gap:20px}.home .row .cover{width:48px}.home .row .title{font:400 1.43rem/1.24 var(--book)}.home .row small,dialog .row small,.tree small{font-size:15px;margin-top:5px;line-height:1.4}.home .row:hover,.tree .row:hover,dialog .row:hover,.planrow:hover{background:var(--wash)}
+.assignment{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}.selectedMode{box-shadow:inset 0 0 0 2px var(--red);color:var(--red)}
+.orgPath{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);margin-bottom:8px;font-size:15px}.orgPath .bare{padding:2px 0}.shelf>.between:first-child,.shelf>.orgPath+.between{margin-bottom:16px}.shelf>.between h2{margin:0}.shelf .tree{margin-top:18px}.tree .row{min-height:78px}.tree .row b{font-size:18px;font-weight:500}
+.planhead{background:var(--wash);padding:10px 14px;border-radius:13px}.planhead select,.planhead input{border-color:transparent!important}.planrow .day{font-variant-numeric:tabular-nums;font-weight:550}.planrow .cover{width:30px}.planrow button.grow{font-size:17px}.planrow small{font-size:14px;line-height:1.45}
+#helper{background:var(--wash);border:0;padding:20px 24px;border-radius:16px}#helper .row{min-height:54px}#helper .row b{font-weight:500}
+.copyCard{display:flex;align-items:center;gap:24px;border-block:1px solid var(--rule);padding:24px 0;margin:18px 0}.copyCard .cover{width:clamp(66px,19vw,118px);flex:none}.copyCard h3{margin:8px 0;font-size:1.7rem}.copyCard button{margin-top:18px}.copyCard div{min-width:0;overflow-wrap:anywhere}
+dialog:not(.soundPanel){width:min(560px,94vw)}dialog .row{gap:15px}dialog .row b{font-size:17px;font-weight:550}dialog input,dialog select{min-width:0}dialog details summary{padding:11px 0;min-height:44px;cursor:pointer}.reader .spread h1{line-height:1.14}.reader .spread .primary{min-height:48px}.reader .spread{padding-block:clamp(24px,5vw,62px)}
+.chapter .mark{width:21px;height:21px;display:grid;place-items:center}.chapter :is(.audio,.ok){color:white;background:#245841;border-radius:50%}.chapter .ok path{d:path("M5 12l5 5L19 7")}.chapter .again{background:#834509;color:white;border-radius:6px}.chapter :is(.ready,.empty){color:#7e322c}.chapter .ready path{d:path("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0")}
+@media(max-width:720px){.home{margin-top:22px}.home>.between{align-items:flex-start;gap:12px}.home>.between>.flex{gap:5px}.home>.between button{padding-inline:10px}.home .row{gap:14px}.home .row .title{font-size:1.23rem}.home .row .cover{width:39px}.copyCard{gap:13px}.copyCard .cover{align-self:flex-start}.planhead{padding:6px}.planhead input{flex:1;min-width:0}.assignment{grid-template-columns:1fr;gap:0}.assignment label{margin:10px 0 0}.shelf>.between{flex-wrap:wrap}#helper{padding:14px}.orgPath{gap:6px}}
+@media(prefers-color-scheme:dark){
+:root,html body{color-scheme:dark;--ink:#f3eee4;--paper:#191916;--wash:#302d28;--muted:#c6bfb2;--rule:#4e4942;--red:#ffac99;background:var(--paper);color:var(--ink)}
+body :is(button:not(.primary,.listenBtn),.edit .paper,.audioDock,.readPage,.consoleBox,.auditionBox,.switcher,.chapter,.row,.controls .flex button,.selectedMode,.planrow,.swipe,.compare,.idea,.readPage,.strip,.tree,.scopeName,.reading,dialog,.paper,.shelf,.session,.workspace,input,textarea,select){background-color:var(--paper);color:var(--ink);border-color:var(--rule)}
+body :is(.primary,.listenBtn,.switcher [aria-pressed=true],#hear){background:#953834;color:white}
+body :is(.audioDock,.consoleBox,.switcher,.planhead,.auditionBox,.chapter.on,.cueRow.on,.compare button[aria-pressed=true],.edit .paper,.booth .readPage,#helper){background:#312e28;color:var(--ink)}
+body input:not([type=checkbox]):not(.name),body select,body textarea{background:#25231f;color:var(--ink)}
+body .cueRow[data-q] small{color:#a5dbb9}body .cueRow:is([data-q=open],[data-q=empty]) :is(small,.cue),body .chapter :is(.ready,.empty){color:#ffad9e}body .cueRow[data-q=redo] small{color:#ffca8f}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-color-scheme:dark){
+body:has(.theatre),.exitbar,.theatre,.theatre .reader,.sheet,.here,.tree .recent,.tree .recent .row,body .item.chapter.on,body .grid aside .controls .flex button.bare,body .grid aside .controls input[type=search],body .edit .chapterBar .flex .tool,body .consoleBox .transport button:not(.primary),.theatre .strip button.on,body .compare button[aria-pressed=true]{background:#322f29;color:var(--ink);border-color:var(--rule)}
+body .edit textarea.words,body .edit input.name,body .tabs button,body .tool,body button.bare,body .switcher button:not([aria-pressed=true]),body .strip button,body #helper .row{background:transparent;color:var(--ink);border-color:transparent}
+body .tabs button[aria-current],body .exitbar strong,body .chapter .chapterNum{color:var(--red);border-color:var(--red)}
+body .edit .chapterBar .flex .tool{color:#faf6ed}
+body .theatre .strip button.on,body .item.chapter.on{background:#55423b;color:#fff4dc}
+body .booth .sheet{border-color:#514e47}body .workspace .librarynav button{border-color:transparent}
+}

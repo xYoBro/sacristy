@@ -784,3 +784,81 @@ async function makeNewRecordings(say) {
   await openCartPage();
   toast(`Made “${cart.title}” in ${libName()} › Sources. File recordings into it from the Inbox.`);
 }
+
+// Import a copy. A return from Filed never removes a recording from a cartridge.
+async function inboxImport(files,fromFiled=false){
+  if(!files.length||state.busy||LS.running||$("ibRefresh").disabled)return;
+  if($("ibList").querySelector(".ib-form")||[...$("ibSort").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim())){
+    whIbResult("Finish or cancel your filing review before bringing in more recordings.","warn");return;
+  }
+  const lib=state.lib,dialog=dvEl("dialog","draft-choice books-edit"),list=dvEl("div"),note=dvEl("p","meta");
+  note.role="status";
+  const cancel=bookButton("Cancel",()=>dialog.close()),rows=[];
+  let writing=false;
+  const save=bookButton("Copy selected to Inbox",async()=>{
+    if(state.lib!==lib||state.screen!=="inbox"||state.busy||writing)return;
+    writing=state.busy=true;list.inert=save.disabled=cancel.disabled=true;
+    let n=0;
+    try{
+      const ib=await whInboxDir(lib);
+      for(const row of rows){
+        if(!row.tick.checked||row.done)continue;
+        if(await hasFile(ib,row.name)||await hasFile(ib,Listen.wordsName(row.name)))throw Error(row.name+" is already in Inbox. Reopen the picker to choose another name.");
+        await whCopy(row.file,ib,row.name);
+        row.done=row.tick.disabled=true;row.tick.checked=false;n++;
+        row.label.append(" · Copied");
+      }
+      dialog.close();
+      if(state.lib===lib&&state.screen==="inbox")await whInboxPaint({text:n+" copied to Inbox. Originals kept.",cls:"good"});
+    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+e.message+" Check Inbox before retrying.";}
+    finally{writing=state.busy=false;list.inert=save.disabled=cancel.disabled=false;}
+  },true);
+  save.disabled=true;
+  dialog.oncancel=e=>{if(writing)e.preventDefault();};
+  dialog.onclose=()=>{dialog.remove();if(rows.some(r=>r.done)&&!writing&&state.screen==="inbox")refreshInbox();};
+  dialog.append(dvEl("h2","",fromFiled?"Copy back from Filed":"Import recordings"),dvEl("p","meta",fromFiled?"Copy audio to file it again. To undo the wrong placement, open the old collection and take the item off its shelf. Its recording stays available.":"Only audio is copied. Original files stay where they are."),list,note,save,cancel);
+  document.body.append(dialog);dialog.showModal();
+  const enable=()=>save.disabled=!rows.some(r=>r.tick.checked&&!r.done);
+  try{
+    note.textContent="Checking for duplicates…";
+    const {ib,recs}=await whInboxList(lib),names=new Set(),known=recs.map(r=>({name:r.path,file:()=>r.handle.getFile(),size:r.size}));
+    for(const file of files){
+      if(!dialog.open)return;
+      if(!RD_AUDIO.test(file.name)||!file.size){list.append(dvEl("p","",file.name+" · Unsupported or empty"));continue;}
+      let name=file.name,k=2;
+      while(names.has(name.toLowerCase())||await hasFile(ib,name)||await hasFile(ib,Listen.wordsName(name)))name=file.name.replace(/\.[^.]+$/,ext=>" "+(k++)+ext);
+      names.add(name.toLowerCase());
+      let duplicate="";
+      for(const other of known)if(other.size===file.size&&await inboxEqual(file,await other.file())){duplicate=other.name;break;}
+      const label=dvEl("label"),tick=dvEl("input");
+      label.style.cssText="display:block;padding:12px 0;overflow-wrap:anywhere";
+      tick.type="checkbox";tick.checked=!fromFiled&&!duplicate&&name===file.name;tick.onchange=enable;
+      label.append(tick," "+(file.relativeName||file.name)+(name!==file.name?" → "+name:"")+(duplicate?" · Exact duplicate of "+duplicate+" · Select to add another":""));
+      rows.push({tick,name,label,file});known.push({name,file:()=>file,size:file.size});list.append(label);
+    }
+    note.textContent="";enable();
+  }catch(e){note.textContent="Could not check the files. "+e.message;}
+}
+async function inboxEqual(a,b){
+  if(a.size!==b.size)return false;
+  for(let i=0;i<a.size;i+=1048576){
+    const [x,y]=await Promise.all([a,b].map(async f=>new Uint8Array(await f.slice(i,i+1048576).arrayBuffer())));
+    if(x.some((v,j)=>v!==y[j]))return false;
+  }
+  return true;
+}
+$("ibAdd").onclick=()=>$("ibFiles").click();
+$("ibFiles").onchange=e=>{const files=Array.from(e.target.files);e.target.value="";inboxImport(files);};
+$("ibReturn").onclick=async()=>{
+  try{
+    const files=[];
+    async function gather(dir,path){
+      for await(const [name,h] of dir.entries()){
+        if(h.kind==="directory")await gather(h,path+name+"/");
+        else if(RD_AUDIO.test(name)){const f=await h.getFile();f.relativeName=path+name;files.push(f);}
+      }
+    }
+    await gather(await (await whInboxDir(state.lib)).getDirectoryHandle("Filed"),"");
+    if(files.length)await inboxImport(files,true);else whIbResult("No recordings in Filed yet.");
+  }catch(e){whIbResult(e.message,"bad");}
+};

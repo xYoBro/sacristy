@@ -145,20 +145,20 @@ async function picFetch(say, again = false) {
 
 /* ---------- the pack: what goes in the cartridge ---------- */
 // The manifest gets its pictures; returns the files to add: [{ src, data }] and anything worth saying.
-async function picPack(man) {
+async function picPack(man, rows = null) {
   if (!PIC.loaded) await picLoad();
   if (!PIC.rows.length) return { files: [], problems: [] };
-  const a = Pictures.attach(man, PIC.rows, picHas), files = [];
+  const a = Pictures.attach(man, rows || PIC.rows, picHas), files = [];
   for (const p of man.pictures || []) for (const [src, name] of [[p.src, `${p.id}.jpg`], [p.square, `${p.id}-square.jpg`]])
     files.push({ src, data: await readFile(`${PIC.dir}/${name}`) });
   return { files, problems: a.problems };
 }
 
 // The same pictures for the phone on the cartridge page (outline.js olVerger): into the manifest, their files read when asked.
-async function picPreview(man, files) {
+async function picPreview(man, files, rows = null) {
   if (!PIC.loaded) { try { await picLoad(); } catch (e) { return; } }
   if (!PIC.rows.length) return;
-  Pictures.attach(man, PIC.rows, picHas);
+  Pictures.attach(man, rows || PIC.rows, picHas);
   for (const p of man.pictures || []) { files.set(p.src, () => olFileAt(`${PIC.dir}/${p.id}.jpg`)); files.set(p.square, () => olFileAt(`${PIC.dir}/${p.id}-square.jpg`)); }
 }
 // And the pictures on its pages, kept in Source/pages.
@@ -277,7 +277,7 @@ function picCard(r, ctx, opts) {
   else fig.append(dvEl("span", "", cover ? "The cartridge's own picture" : "No picture yet"));
   card.append(fig);
   const body = dvEl("div", "pic-body");
-  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : r.for));
+  body.append(dvEl("div", "pic-for", cover ? "Cartridge cover" : (ctx.label ? ctx.label(r.for) : r.for)));
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");

@@ -1444,7 +1444,9 @@ function dvBringSection(sh) {
     const row = dvEl("div", "edrow"), see = dvEl("button", "btn primary", "See what it changes");
     see.disabled = !Object.keys(got).length;
     see.onclick = async () => { const fs = Object.values(got); dv.bringPick = null; await dvBringFiles(fs); };
-    row.append(see); s.append(row, dvEl("p", "muted", "Recordings stay with their words. The files in it now are kept in Source › Older versions."));
+    row.append(see,priorTextButton("Earlier scripts",n=>/^scripts .*\.txt$/.test(n),f=>dvBringFiles([f])));
+    if(DISC.library)row.append(priorTextButton("Earlier library pages",n=>n.startsWith((CART.library||"library.json").split("/").pop().replace(/\.json$/,"")+" ") && n.endsWith(".json"),f=>dvBringFiles([f])));
+    s.append(row, dvEl("p", "muted", "Recordings stay with their words. The files in it now are kept in Source › Older versions."));
     return;
   }
   const s = dvSection(sh, "What it changes", true);
@@ -1967,6 +1969,9 @@ async function openNewCartridge() {
   $("ncErr").classList.add("hidden"); $("ncName").value = ""; $("ncProg").value = ""; $("ncSess").value = "";
   nc.files = null; nc.custom = false; nc.order = []; nc.from = ""; $("ncRdSum").textContent = "";
   nc.shelfSet = false;
+  $("ncFromProgram").checked=false;
+  $("ncAdvanced").hidden=true;$("ncGuided").hidden=false;
+  for(const id of ["ncExercise","ncSets","ncReps","ncRest"])$(id).value=$(id).defaultValue;
   ncKindShown(); ncProgSum(); show("newcart"); setTimeout(() => $("ncName").focus(), 0);
 }
 // New cartridge's shelf box (outline.js olShelfPick), made fresh each time so it lists the shelves in use now.
@@ -1989,7 +1994,7 @@ function ncKindShown() {
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
     ? "Name your collection. You’ll add recordings from the Inbox next."
-    : work ? "Name your program, then paste the workouts below."
+    : work ? "Name your program and start with one exercise."
     : rdg ? "Choose a folder, then preview and edit the chapter names and order."
     : "Choose labels now. They’re fixed after creation.";
   if (!nc.shelfSet) ncShelfMount();
@@ -2076,6 +2081,20 @@ $("ncPick").onclick = async () => {
   if (!$("ncName").value.trim()) $("ncName").value = h.name.replace(/^\d+[\s._-]+/, "");
   ncRdSummary(); if (typeof ncPreview === "function") ncPreview();
 };
+function workoutStart(){
+  if($("ncFromProgram").checked)return $("ncProg").value;
+  const name=$("ncExercise").value.trim();
+  if(!name || /^[#]/.test(name)||/[\/|]/.test(name))return "";
+  const fields=["ncSets","ncReps","ncRest"].map(id=>$(id));
+  if(fields.some(el=>!el.value||!el.validity.valid))return "";
+  return "## Day 1\n"+name+" / "+fields[0].valueAsNumber+"x"+fields[1].valueAsNumber+" "+fields[2].valueAsNumber+"s";
+}
+$("ncFromProgram").onchange=()=>{
+  $("ncAdvanced").hidden=!$("ncFromProgram").checked;
+  $("ncGuided").hidden=$("ncFromProgram").checked;
+  ncPreview();
+};
+for(const id of ["ncExercise","ncSets","ncReps","ncRest"])$(id).oninput=()=>ncPreview();
 $("ncProg").oninput = ncProgSum;
 async function makeNewCartridge() {
   const say = (m) => { $("ncErr").textContent = m; $("ncErr").classList.remove("hidden"); };
@@ -2106,7 +2125,9 @@ async function makeNewCartridge() {
 }
 async function makeNewWorkouts(say) {
   let made;
-  try { made = Workouts.newCartridge({ title: $("ncName").value, program: $("ncProg").value, step: $("ncWStep").value, advance: $("ncAdv").value,
+  const program=workoutStart();
+  if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
+  try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
   catch (e) { return say(e.message); }
   const name = plainName(made.cart.title);

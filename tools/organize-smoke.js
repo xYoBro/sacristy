@@ -97,7 +97,9 @@ const server = http.createServer((req, res) => {
     console.log("PASS the shelf's ways in open as labeled fields");
     // the same steps on a phone-sized window keep inside the screen
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.click("#orgBtn").catch(() => page.evaluate(() => openOrganize()));
+    await page.locator("#director .trail a").first().click();
+    await page.click("#orgBtn");
+    await page.waitForSelector("#organize:visible");
     await page.waitForTimeout(300);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off a narrow window");
     await shot("08-narrow");

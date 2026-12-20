@@ -113,6 +113,9 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   $("ncKind").value = "workouts"; $("ncKind").dispatchEvent(new w.Event("change"));
   ok(!$("ncWork").classList.contains("hidden") && $("ncRead").classList.contains("hidden"), "choosing Workouts shows the program box, not the recording questions");
   $("ncName").value = "Two Day Lift";
+  $("ncExercise").value="Squat";
+  ok(S("workoutStart()")==="## Day 1\nSquat / 3x8 60s","guided creation produces a first exercise");
+  $("ncFromProgram").click();
   $("ncProg").value = "## Day A\nSquat / 3x5 / 135lb / 120s / progress: lp(5lb)\nPull Up / 3x8 / 90s\n\n## Day B\nBench Press / 3x5 / 115lb / 120s\nPlank / 3x1 30s|30s";
   $("ncProg").dispatchEvent(new w.Event("input"));
   ok(/Read 2 days: Day A \(2 exercises\), Day B \(2 exercises\)/.test($("ncProgSum").textContent) && /Progression/.test($("ncProgSum").textContent), "what it read shows as it is pasted: " + $("ncProgSum").textContent.split("\n")[0]);
@@ -124,7 +127,7 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   ok(/12 sessions over 4 weeks/.test($("wkSub").textContent), "it opens on its days: " + $("wkSub").textContent);
   S(`show("home")`); $("newBtn").click(); await until(() => S("state.screen") === "newcart", "form again");
   $("ncKind").value = "workouts"; $("ncKind").dispatchEvent(new w.Event("change"));
-  $("ncName").value = "Nothing Here"; $("ncProg").value = "just some words"; $("ncMake").click();
+  $("ncFromProgram").click(); $("ncName").value = "Nothing Here"; $("ncProg").value = "just some words"; $("ncMake").click();
   await until(() => !$("ncErr").classList.contains("hidden"), "refused");
   ok(/no exercises Sacristan could read/.test($("ncErr").textContent) && !sources.e.has("Nothing Here"), "a paste with no exercises says what to fix and makes nothing");
   console.log(fail ? `${fail} FAILED` : "ALL PASS"); process.exit(fail ? 1 : 0);

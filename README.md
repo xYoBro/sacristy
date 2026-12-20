@@ -80,3 +80,5 @@ Made by xYoBro and Claude. If it helped you and you'd like to say thanks,
 
 MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
 `audio/studio/vendor/README.md`.
+
+[Functional release review and workflow coverage](docs/WORKFLOW-COVERAGE.md)

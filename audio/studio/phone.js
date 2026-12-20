@@ -31,7 +31,7 @@ function ncPreview() {
   if (kind === "workouts") {
     const step = $("ncWStep").value, auto = $("ncAdv").value === "auto";
     let ex = [["Squat", "3 × 5 · rest 2:00"], ["Pull Up", "3 × 8 · rest 1:30"]], day = "Day A";
-    try { const t = $("ncProg").value.trim(); if (t) { const s = Workouts.summary(t); if (s.days.length) { day = s.days[0].day; ex = s.days[0].exercises.slice(0, 4).map((e) => [String(e), ""]); } } } catch (e) {}
+    try { const t = workoutStart().trim(); if (t) { const s = Workouts.summary(t); if (s.days.length) { day = s.days[0].day; ex = s.days[0].exercises.slice(0, 4).map((e) => [String(e), ""]); } } } catch (e) {}
     return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(day)}</div>
       ${phRows(ex)}<div class="ph-play"></div><p class="ph-p">${auto ? "After each rest it goes on by itself." : "After each rest, a tap starts the next set."}</p>`, ["Today", phPlural(step), "Cartridges"], "Today");
   }

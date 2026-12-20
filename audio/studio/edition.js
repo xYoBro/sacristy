@@ -91,7 +91,8 @@ async function workSummary(root,cj) {
       for (const key of ["books","plan","lists","splits"]) text[key] = R[key] ? await sourceText(root,R[key],"") : "";
       let dir = root;
       for (const n of R.recordings.split("/")) dir = await dir.getDirectoryHandle(n);
-      const result = Readings.resolve(cj,text,await rdList(dir,R.recordings,false));
+      folder = plainMP3s(R.outputTitle || cj.title);
+      const result = Readings.resolve(cj,text,await rdBookFiles(root,R,await rdList(dir,R.recordings,false)));
       if (result.errors.length) next = "Check the reading plan";
       rows = result.recordings.map(rec => [rec.key,rdSig(rec)]);
     } else {
@@ -203,4 +204,12 @@ function saveFinished(log) {
 function qualityAdvice(log) {
   const items = Object.values(log.recordings).filter(e => e.qc?.warnings?.some(w => /cut off/i.test(w)));
   return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
+}
+
+async function protectRenamedCopy(fin,cart){
+  if(await hasFile(fin,DISC_NAME)) {
+    const last=(await receipt(state.root)).last, f=await sourceFile(fin,DISC_NAME);
+    if(last?.name!==DISC_NAME || last.modified!==f.lastModified || last.bytes!==f.size)
+      DISC_NAME=cartFile(cart).replace(/\.verger\.zip$/," - "+crypto.randomUUID().slice(0,8)+".verger.zip");
+  }
 }

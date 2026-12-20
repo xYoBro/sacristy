@@ -12,7 +12,7 @@ const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s 
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
 // What the cartridge is made from besides the recordings: a change here means it should be packed again.
-const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
+const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.pace, RD.cart.readings.catalog, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
   ...(RD.text.pictures && RD.text.pictures.trim() ? [RD.text.pictures, [...PIC.have].sort().join(",")] : [])]));   // its pictures, once it has any
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
 async function rdList(h, base, trackAway = true) {   // every audio file under the recordings folder, with its size and date, never read here
@@ -50,7 +50,7 @@ async function rdResolve() {
   await picLoad();
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
-  RD.files = await rdList(recDir, R.recordings);
+  RD.files = await rdBookFiles(state.root, R, await rdList(recDir, R.recordings));
   if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick Sacristy again.`);
   RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
   RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
@@ -58,13 +58,13 @@ async function rdResolve() {
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
 async function rdOut(create = true) {
-  return dir(plainMP3s(RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
+  return dir(plainMP3s(RD.cart.readings.outputTitle || RD.cart.title), create);   // Sources › <cartridge> › <title> - MP3s
 }
 function rdPlace(t) {   // [book folder, file name] for a track
   const inBook = RD.r.tracks.filter((x) => x.b === t.b), k = inBook.indexOf(t) + 1;
   return [`${Lib.pad(t.b.n)} ${plainName(t.b.name)}`, `${Lib.pad(k, 3)} ${plainName(t.title.replace(/:/g, "."))}.mp3`];
 }
-const rdSig = (rec) => [rec.file.size, rec.file.mtime, Finish.VERSION, JSON.stringify(rec.splits.map((s) => [s.at, s.manualS])), rec.pieces.map((p) => p.id).join(",")].join("|");
+const rdSig = (rec) => [rec.file.size, rec.file.mtime, ...(rec.file.imported ? [rec.file.path] : []), Finish.VERSION, JSON.stringify(rec.splits.map((s) => [s.at, s.manualS])), rec.pieces.map((p) => p.id).join(",")].join("|");
 function rdIsDone(rec) { const e = RD.log.recordings[rec.key]; return !!(e && e.sig === rdSig(rec) && !e.error); }
 async function rdCheckFiles() {   // a finished MP3 that went missing (or was changed) is made again
   const out = await rdOut(false).catch(() => null);
@@ -252,7 +252,7 @@ async function rdPack(say) {
   DISC_TIDIED = [];
   const done = rdDone(), man = Readings.manifest(RD.cart, RD.r, done);
   man.version = new Date().toISOString().slice(0, 10);
-  const pics = await picPack(man);   // its pictures, if it has any: in verger.json, and their files after the recordings
+  const pics = await picPack(man, bookPictures());   // its pictures, if it has any: in verger.json, and their files after the recordings
   const home = await rdOut(), byId = {};
   for (const rec of RD.r.recordings) if (rdIsDone(rec)) for (const p of RD.log.recordings[rec.key].pieces) byId[p.id] = p;
   // the year as playlists beside the book folders, for a plain player
@@ -261,6 +261,7 @@ async function rdPack(say) {
     const w = await (await year.getFileHandle(pl.name, { create: true })).createWritable(); await w.write(pl.text); await w.close();
   }
   const fin = (await fdFin()) || await dir("Finished");
+  if(RD.cart.readings.outputTitle) await protectRenamedCopy(fin,RD.cart);
   man.exportedAt = new Date().toISOString();
     const w = await beginEdition(fin,{signature:rdMadeOf(),count:man.tracks.length,unit:"tracks"}), entries = [];
   let off = 0;
@@ -411,7 +412,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport().catch(() => toast("ZIP packed. Could not save the quality report."));
     const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.` + qualityAdvice(RD.log), failed || qualityAdvice(RD.log) ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {

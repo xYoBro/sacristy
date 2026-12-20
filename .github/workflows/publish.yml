@@ -45,8 +45,10 @@ jobs:
           echo "Verger $(git -C verger rev-parse --short HEAD): $(git -C verger log -1 --format=%s)"
       - name: Every check
         run: tools/test.sh
-      - name: Verify offline launches and cartridge replacement
-        run: CHROME="$(command -v google-chrome)" node tools/browser-smoke.js
+      - name: Verify guide, editing, organization, recovery, packing and playback
+        run: CHROME="$(command -v google-chrome)" node tools/release-journeys.js
+      - name: Verify Desk sources, recording, failure recovery and ZIP handoff
+        run: CHROME="$(command -v google-chrome)" node tools/desk-journeys.js
       - name: Keep the newer Verger (only reached when green)
         id: pin
         run: |
@@ -71,8 +73,11 @@ jobs:
       - name: The site, without the build and test files
         run: |
           mkdir _site
-          cp index.html guide.html sw.js *.png LICENSE README.md _site/
-          cp -r shots _site/
+          cp index.html reference.html guide.html sw.js *.png LICENSE README.md _site/
+          cp -r shots make coast.svg _site/
+          mkdir -p _site/audio/studio/vendor
+          cp audio/studio/finish.js _site/audio/studio/
+          cp audio/studio/vendor/lame.min.js audio/studio/vendor/*.txt audio/studio/vendor/lame.LICENSE _site/audio/studio/vendor/
           mkdir _site/sacristan
           cp sacristan/index.html sacristan/sw.js sacristan/manifest.webmanifest _site/sacristan/
           cp -r sacristan/listen _site/sacristan/

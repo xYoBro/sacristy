@@ -98,6 +98,14 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 #director .sheet:has(.pe){max-width:none}
 #director:has(.olp) .dv-grid,#director:has(.olp) .dv-top .in{max-width:1460px}
 .pe .edrow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}.pe .ederr{font-size:13px;color:var(--bad);margin:8px 0 0}.pe .ederr.hidden{display:none}.pe .rm{font-size:13px;color:var(--bad);cursor:pointer;margin-left:8px}.pe .edlabel{font-size:13px;color:var(--soft)}.pe .dv-check{font-size:14px;color:var(--soft)}
+#ncGuided .nc-in,#restChoices .dv-input{display:block;box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:16px;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:9px 10px;margin:5px 0 10px}
+#ncGuided label,#restChoices label{display:block;min-width:0;font-size:15px}
+#restChoices [data-line]{border-color:var(--line)!important}
+#restChoices [data-line] strong{overflow-wrap:anywhere}
+#wkEdit summary{padding:14px 0;cursor:pointer}
+#wkEdit .btn,#wkRes .btn{min-height:44px}
+#wkRes .btn{display:block;margin-top:12px}
+#wkEditName{margin:10px 0}
 #workouts:has(.pe),#workouts:has(.olp-grid){max-width:1180px}
 .wk-pg{display:flex;align-items:baseline;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.wk-pg:first-of-type{border-top:0}.wk-pg b{font-weight:600}.wk-pg span{flex:1;color:var(--soft);font-size:14px}.wk-pg a{cursor:pointer;font-size:14px}
 #director .r:has(.pe){display:block;padding:18px 20px 20px}#director .r:has(.pe)>.k{margin:0 0 12px;font-weight:600}
@@ -736,7 +744,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .ib-form label>span{display:block;margin-bottom:3px}
 #inbox .ib-form label small{display:block;color:var(--faint);margin-top:3px}
 #inbox .ib-form .nc-in,#inbox .ib-form select{width:100%;max-width:460px}
-#newcart select{max-width:100%}
+#newcart select,#newcart .nc-in{min-width:0;max-width:100%;box-sizing:border-box}
 .olp-shelf{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:16px 2px 0;font-size:15px}.olp-shelf .k{color:var(--soft);font-size:14px;min-width:96px}.olp-shelf .none{color:var(--soft)}.olp-shelf .w{color:var(--soft);font-size:13px}.olp-shelf .e{color:var(--accent);cursor:pointer;font-size:14px}.olp-shelf .rbox{flex-basis:100%}.olp-shelf .edrow{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}.olp-shelf .ederr{color:var(--bad);font-size:13px;margin-top:6px}.olp-shelf .ederr.hidden{display:none}.olp-shelf .tip{font-size:13px;color:var(--soft)}
 .ol-shelf{display:flex;flex-direction:column;gap:8px;max-width:460px}.ol-shelf select,.ol-shelf input{width:100%;box-sizing:border-box;min-width:0;margin:0}
 .ol-shelf input{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);outline:0}.ol-shelf input:focus{border-color:var(--accent)}.ol-shelf input.hidden,.ol-shelf .hidden{display:none}.ol-shelf-h{font-size:13px;line-height:1.45}
@@ -957,6 +965,14 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 dialog.draft-choice {color:var(--ink);background:var(--panel);width:min(42rem,90vw);max-height:85dvh;padding:1.3rem;border:1px solid var(--line);border-radius:14px;overflow:auto}
 dialog.draft-choice::backdrop {background:rgba(30,20,10,.4)}
 dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
+.books-edit label{display:block;margin:12px 0;font-size:16px}
+.books-edit :is(input:not([type=checkbox]),select,audio){display:block;max-width:100%;width:100%;box-sizing:border-box;padding:8px;font-size:16px;min-height:44px}
+.books-edit [hidden]{display:none!important}
+.books-edit .chapter-row{border-top:1px solid var(--line);padding:16px 0}
+.books-edit :is(button,select){min-height:44px}
+.books-edit pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
+.books-edit{overflow-wrap:anywhere}
+#director .rdv-tools{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1212,7 +1228,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 <!-- The Inbox: new recordings at the top of Cartridges, filed by hand into a cartridge (whole-studio.js) -->
 <div id="inbox" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
-  <div class="row"><h1 style="margin-right:auto">Inbox</h1><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
+  <div class="row"><h1 style="margin-right:auto">Inbox</h1><input hidden id="ibFiles" type="file" multiple accept=".m4a,.mp3,.wav,.aac,.flac,.aif,.aiff,.caf"><button class="btn" id="ibAdd">Import recordings</button><button class="btn small" id="ibReturn">Copy back from Filed</button><button class="btn small" id="ibRefresh">Refresh Inbox</button></div>
   <p class="sub" id="ibSub" role="status"></p>
   <div class="result hidden" id="ibRes" style="white-space:pre-wrap"></div>
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
@@ -1271,11 +1287,12 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <div id="wkMain">
     <div id="wkDays"></div>
     <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
-      <p class="small faint" style="margin:10px 0 0">To show a page during an exercise's rests, put <code>/// page: Its name.md</code> on the line above that exercise, in Edit the workouts.</p>
+      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
       <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
     <div class="row" style="margin-top:18px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
+      <button class="btn" id="wkSettings">Name and pace</button>
       <button class="btn" id="wkPics">Pictures</button>
     </div>
   </div>
@@ -1290,9 +1307,9 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
       <button class="btn" id="wkCancel">Cancel</button>
     </div>
   </div>
-  <div class="result hidden" id="wkRes" style="white-space:pre-wrap"></div>
+  <div class="result hidden" role="status" id="wkRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="wkNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="wkNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p>
+  <details><summary>Advanced workout format</summary>  <p class="small faint" style="margin-top:18px">Each line is an exercise: <code>Bench Press / 3x8 135lb 90s</code> is three sets of eight with 90 seconds of rest. <code># Week 1</code> and <code>## Push</code> start a week and a day. <code>/// page: Breathing.md</code> above an exercise shows that page (from Source › pages) during its rests. While a Liftosaur program is the source, Source › workouts.txt is written again from it, so a plain copy is always there to edit if the program goes away.</p></details>
 </div>
 
 <!-- Day done -->
@@ -1374,14 +1391,25 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
       <p class="hint" style="margin:4px 0 0">It starts as an open collection in sections by year, newest first, each recording named by its date and title. Change any of it on the cartridge's page: a path through it, its words, a library.</p>
     </div>
     <div id="ncWork" class="hidden">
-      <div class="label" style="margin-top:22px">The program</div>
-      <p class="hint" style="margin:4px 0 8px">Paste a Liftoscript program: the text you see in Liftosaur's program editor. Or write the days by hand in the same shape, as below. Sets, reps, weights, timers and rests come across; progression stays in Liftosaur.</p>
+      <div id="ncGuided">
+        <label>First exercise<input id="ncExercise" class="nc-in" placeholder="Squat"></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px">
+          <label>Sets<input id="ncSets" class="nc-in" type="number" min="1" max="1000" value="3"></label>
+          <label>Reps<input id="ncReps" class="nc-in" type="number" min="1" max="1000" value="8"></label>
+          <label>Rest (seconds)<input id="ncRest" class="nc-in" type="number" min="0" max="86400" value="60"></label>
+        </div>
+        <p class="hint">Continue in Edit the workouts to add exercises, days and rest pages.</p>
+      </div>
+      <label><input type="checkbox" id="ncFromProgram"> Use a Liftoscript program instead</label>
+      <div id="ncAdvanced" hidden>
+      <p class="hint">Paste your program. Progression stays in Liftosaur.</p>
       <textarea id="ncProg" class="nc-in" spellcheck="false" style="max-width:none;min-height:240px;font:14px/1.5 ui-monospace,Menlo,monospace" placeholder="## Day A&#10;Squat / 3x5 / 135lb / 120s&#10;Pull Up / 3x8 / 90s&#10;&#10;## Day B&#10;Bench Press / 3x5 / 115lb / 120s&#10;Plank / 3x1 30s|30s"></textarea>
       <div class="hint" id="ncProgSum" style="margin-top:8px;white-space:pre-line"></div>
+      </div>
       <div class="label" style="margin-top:22px">Each workout is called a</div>
       <select id="ncWStep"><option>Day</option><option>Session</option><option>Workout</option></select>
       <div class="label" style="margin-top:22px">After each rest</div>
-      <select id="ncAdv"><option value="tap">Wait for a tap, so you start each set yourself</option><option value="auto">Go on by itself when the rest ends</option></select>
+      <select id="ncAdv"><option value="tap">Wait for my tap</option><option value="auto">Start the next set automatically</option></select>
       <div class="label" style="margin-top:22px">Write it out as <span style="text-transform:none;letter-spacing:0">(optional)</span></div>
       <p class="hint" style="margin:4px 0 8px">For a program of a few days you repeat, like Day A and Day B, say how many workouts to write out. They take turns: A, B, A, B. Leave it empty to keep the program's own days.</p>
       <input id="ncSess" class="nc-in" inputmode="numeric" style="min-width:0;width:110px" placeholder="36"> workouts,
