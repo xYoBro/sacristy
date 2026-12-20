@@ -123,12 +123,12 @@ async function rememberedSacristy() {
   } });
   const $2 = (id) => d2.window.document.getElementById(id);
   await until(() => !$2("resumeBtn").classList.contains("hidden"), "Continue shown");
-  ok($2("resumeBtn").textContent === "Continue “Daily course”" && $2("startBtn").textContent === "Open something else", "home: Continue the course, or Open something else");
+  ok($2("resumeBtn").textContent === "Continue “A Test Course”" && $2("startBtn").textContent === "Open something else", "home: Continue the course, or Open something else");
   $2("startBtn").click();
   await until(() => !$2("cartPick").classList.contains("hidden"), "choice of cartridges");
   const btns = [...$2("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent);
-  ok(picked === 0 && btns.join("|") === "Bible readings|Daily course", "Open something else lists the folder's cartridges without asking for the folder: " + btns.join(", "));
-  $2("cartPick").querySelector(".hm-card button").click();
+  ok(picked === 0 && btns.join("|") === "A Test Course|The Bible" && $2("cartPick").textContent.includes("Folder · Daily course"), "Open something else lists the folder's cartridges without asking for the folder: " + btns.join(", "));
+  $2("cartPick").querySelector('.hm-card[data-folder="Bible readings"] button').click();
   await until(() => d2.window.eval("state.screen") === "director" && $2("dvState").querySelector("button"), "Bible opened");
   ok(!!$2("dvSheet").querySelector(".olp-grid") && /Finish and pack|Update the cartridge/.test($2("dvState").textContent), "picking the Bible opens its own page, this cartridge, with its next step on top: " + $2("dvState").textContent);
   d2.window.close();
@@ -139,7 +139,7 @@ async function rememberedSacristy() {
   await sleep(50);
   $("startBtn").click();
   await until(() => !$("cartPick").classList.contains("hidden"), "choice");
-  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Bible readings").querySelector("button").click();
+  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.dataset.folder === "Bible readings").querySelector("button").click();
   await until(() => S("state.screen") === "director", "the Bible's page");
   ok(S("state.readings") === true && !S("eng.stream"), "Sacristy with the Bible opens its own page, no mic step");
   await S("showReadings()");
@@ -184,8 +184,8 @@ async function rememberedSacristy() {
 
   const zipF = all["The Bible.verger.zip"];
   ok(!!zipF, "cartridge at the top of Cartridges, named for its title");
-  ok(!all[`${cj.code}.verger.zip`] && !all[`${cj.code}.verger 2.zip`] && !!all["Daily course.verger.zip"], "the old copies under its code are replaced, the other cartridge is left alone");
-  ok(new RegExp(`It replaces ${cj.code}\\.verger\\.zip and ${cj.code}\\.verger 2\\.zip`).test($("rdRes").textContent), "the result says what it replaced: " + $("rdRes").textContent);
+  ok(!!all[`${cj.code}.verger.zip`] && !!all[`${cj.code}.verger 2.zip`] && !!all["Daily course.verger.zip"], "the old copies under its code are kept, the other cartridge is left alone");
+  ok(new RegExp(`Earlier files kept: ${cj.code}\\.verger\\.zip and ${cj.code}\\.verger 2\\.zip`).test($("rdRes").textContent), "the result names the earlier copies: " + $("rdRes").textContent);
   const z = unzip(zipF.data), man = JSON.parse(new TextDecoder().decode(z["verger.json"].data));
   ok(Object.values(z).every((x) => x.ok), "every file in the zip reads back whole (sizes and CRCs)");
   ok(man.steps.length === 3 && man.tracks.length === 6 && Object.keys(z).length === 8 && !!z["How this was made.txt"], `3 days, 6 tracks, ${Object.keys(z).filter((k) => k.startsWith("audio/") || /\.mp3$/.test(k)).length} audio files, and How this was made`);
@@ -391,15 +391,15 @@ async function rememberedSacristy() {
   ok(/1 recording is still only in iCloud/.test($("rdRes").textContent) && $("rdGo").disabled, "a recording only in iCloud stops it, with how to fix: " + $("rdRes").textContent.slice(0, 60));
   mk(bible, "Chapters/24 Proverbs").e.delete(".Proverbs 2_1-5.m4a.icloud");
 
-  // a broken recording: said plainly, the rest still packs
+  // A broken source must not replace a previously working listening copy.
+  const beforeDamage = Buffer.from(walk(library)["The Bible.verger.zip"].data);
   put(bible, "Chapters/24 Proverbs/Proverbs 1_1-7.m4a", new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
   await S("showReadings()"); const d1 = decodes; $("rdGo").click(); await sleep(30);
   await until(() => !S("RD.running"), "with a bad file");
   ok(/couldn't be read/.test($("rdRes").textContent), "a file that won't open is named in the result: " + $("rdRes").textContent);
   const rep2 = new TextDecoder().decode(walk(library)["Sources/Bible readings/Finished/Quality report.html"].data);
   ok(/Proverbs 1_1-7\.m4a/.test(rep2) && /Couldn't be read/.test(rep2), "report lists it under Couldn't be read");
-  const man2 = JSON.parse(new TextDecoder().decode(unzip(walk(library)["The Bible.verger.zip"].data)["verger.json"].data));
-  ok(man2.tracks.length === 5 && !man2.tracks.some((t) => /Proverbs/.test(t.title)), "the cartridge still packs, without that one");
+  ok(Buffer.from(walk(library)["The Bible.verger.zip"].data).equals(beforeDamage), "broken media leaves the prior ZIP byte-identical");
 
   // a recording finished before the checks changed: its old warnings are looked at again, without finishing it again
   { const lf = walk(library)["Sources/Bible readings/Finished/finished.json"], lg = JSON.parse(new TextDecoder().decode(lf.data));
@@ -455,7 +455,7 @@ async function rememberedSacristy() {
     $("ncPerDay").value = "2"; $("ncPick").click(); await until(() => /books?,/.test($("ncRdSum").textContent) , "summary");
     const sum = $("ncRdSum").textContent;
     ok(/3 books, 4 chapters, 2 days at 2 a day/.test(sum) && $("ncName").value === "Psalms and Wisdom", "the folder is read by name: " + sum.split("\n")[0]);
-    ok(/2 files aren't named like a chapter/.test(sum) && /Psalm 3 take 2\.m4a/.test(sum) && /rename it/.test(sum), "files named some other way are listed, with what to do: " + sum.split("\n")[1]);
+    ok(/2 files aren't named like a chapter/.test(sum) && /Psalm 3 take 2\.m4a/.test(sum) && /edit the chapter order/.test(sum), "files named some other way are listed, with what to do: " + sum.split("\n")[1]);
     $("ncRNarr").value = "A Reader"; $("ncMake").click();
     await until(() => S("state.screen") === "director", "new readings open on their page", 8000);
     await S("showReadings()"); await until(() => S("state.screen") === "readings" && /recordings in/.test($("rdSub").textContent), "its Finish page", 8000);

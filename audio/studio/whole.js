@@ -163,7 +163,7 @@ const Whole = (() => {
     const items = (col.sections || []).flatMap((s) => s.items || []);
     if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a collection item.");
     const unused = (c.recordings || []).filter((r) => !usedBy(c, r.id).length);
-    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} isn't` : `${unused.length} recordings aren't`} on the path or in the collection yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
+    if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} (${unused[0].id}) isn't` : `${unused.length} recordings aren't`} on the path or in the collection yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
     return { errors, warnings };
   }
 

@@ -33,12 +33,17 @@ async function soPaint(L, carts) {
   const box = $("ibSort"); if (!box) return;
   SO.wcarts = carts;
   if (!SO.loaded) { SO.loaded = true; SO.answer = (await kv.get(soKey).catch(() => "")) || ""; $("ibsAnswer").value = SO.answer; }
+  ++soVersion;
+  $("ibsCopy").disabled = false;
+  $("ibsPrompt").removeAttribute("aria-busy");
+  $("ibsPrompt").value = "";
   box.classList.toggle("hidden", !L.recs.length);
   if (!L.recs.length) return;
   try { SO.carts = await soCarts(state.lib); } catch (e) { SO.carts = carts.map(({ h, c }) => ({ title: c.title, made: "recordings", h, c })); }
   const none = L.recs.filter((x) => !x.words).length;
-  $("ibsLine").textContent = `An LLM can say where each recording goes and give each a title. Copy the prompt into Claude or any LLM, then paste its whole answer below. ` +
-    `Each recording then shows what it proposes, and nothing moves until you press File them.` + (none ? ` ${none === 1 ? "One recording has" : `${fmtN(none)} recordings have`} no words yet, so the LLM sees only ${none === 1 ? "its name" : "their names"}: write the words down first for a better answer.` : "");
+  $("ibsLine").textContent = "Check filenames and transcripts before sharing with an LLM. Paste its answer below to review before filing." +
+    (none ? ` ${none === 1 ? "One recording has" : `${fmtN(none)} recordings have`} no words yet. Only the filename will guide sorting for ${none === 1 ? "it" : "those recordings"}.` : "");
+  if ($("ibsSee").open) soPrepare();
   soCheck();
 }
 // Reads the answer against what's in the Inbox now, and paints each row's proposal.
@@ -129,14 +134,29 @@ async function soCopy(text) {
   try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into Claude or any LLM, then paste its whole answer back here."); }
   catch (e) { const det = $("ibsSee"); det.open = true; $("ibsPrompt").focus(); $("ibsPrompt").select(); toast("Press ⌘C to copy the prompt, then paste it into an LLM."); }
 }
-$("ibsCopy").onclick = async () => {
-  const L = WH.inbox; if (!L || !SO.carts) return;
+let soVersion = 0;
+async function soPrepare(copy = false) {
+  const L = WH.inbox, carts = SO.carts, view = $("ibsPrompt"), version = ++soVersion;
+  if (!L?.recs.length || !carts) { view.value = "Open a library with Inbox recordings first."; return; }
+  view.value = "Preparing prompt…";
+  view.setAttribute("aria-busy","true");
   $("ibsCopy").disabled = true;
   try {
-    const recs = []; for (const x of L.recs) recs.push(Object.assign(soRec(x), { lines: await soLines(x) }));
-    await soCopy(Sort.prompt({ recs, carts: SO.carts }));
-  } finally { $("ibsCopy").disabled = false; }
-};
+    const recs = [];
+    for (const x of L.recs) recs.push(Object.assign(soRec(x), { lines: await soLines(x) }));
+    if (version !== soVersion || L !== WH.inbox || carts !== SO.carts) return;
+    view.value = Sort.prompt({ recs, carts });
+    if (copy) await soCopy(view.value);
+  } catch (e) {
+    view.value = "Could not prepare the prompt. Reopen the Inbox and try again.";
+    $("ibsSee").open = true;
+    toast(view.value);
+  } finally {
+    if (version === soVersion) { view.removeAttribute("aria-busy"); $("ibsCopy").disabled = false; }
+  }
+}
+$("ibsSee").ontoggle = () => { if ($("ibsSee").open && !$("ibsPrompt").value) soPrepare(); };
+$("ibsCopy").onclick = () => soPrepare(true);
 $("ibsAnswer").oninput = () => { SO.answer = $("ibsAnswer").value; kv.set(soKey, SO.answer).catch(() => {}); clearTimeout(SO._t); SO._t = setTimeout(soCheck, 250); };
 $("ibsClear").onclick = () => { $("ibsAnswer").value = SO.answer = ""; SO.mixed = {}; SO.cuts = {}; SO.keep.clear(); kv.set(soKey, "").catch(() => {}); soCheck(); };
 

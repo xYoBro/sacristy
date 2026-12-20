@@ -511,7 +511,10 @@ def master(day, data, cfg, rng_seed=1):
         if not e or not e.get("keep"):
             raise SystemExit(f"{d['id']}: {p['id']} has no kept take")
         t = next(t for t in e["takes"] if t["file"] == e["keep"])
-        sid = t["session"]
+        sid = "imported" if t.get("imported") else t["session"]
+        if sid == "imported" and sid not in rooms:
+            raw = np.zeros(4 * SR, dtype=np.float32)
+            rooms[sid] = dict(raw=raw, runs=[(0, len(raw))], heard=[], quiet=raw, floor=-72)
         if sid not in rooms:
             room = read(os.path.join(AUDIO, "takes", "_sessions", sid, "roomtone.wav"))
             runs, heard = room_runs(room)
@@ -542,10 +545,10 @@ def master(day, data, cfg, rng_seed=1):
     est += TARGET_LUFS - meter.integrated_loudness(ffx(v * 10 ** (est / 20), COMP).astype(np.float64))  # compression makeup
     for r in rooms.values():
         need = r["floor"] + est - (-64)
-        r["strength"] = 0.0 if need <= 1 else round(min(0.9, 1 - 10 ** (-need / 20)), 2)
+        r["strength"] = 0.0 if r is rooms.get("imported") or need <= 1 else round(min(0.9, 1 - 10 ** (-need / 20)), 2)
         r["clean"] = clean(r["raw"], r["quiet"], r["strength"])
         e = sum(float(np.sum(r["clean"][a:b].astype(np.float64) ** 2)) for a, b in r["runs"])
-        r["cfloor"] = db(np.sqrt(e / max(1, sum(b - a for a, b in r["runs"]))))
+        r["cfloor"] = r["floor"] if r is rooms.get("imported") else db(np.sqrt(e / max(1, sum(b - a for a, b in r["runs"]))))
 
     # clean and trim each kept take
     for k, p in enumerate(parts, 1):
@@ -673,6 +676,9 @@ def master(day, data, cfg, rng_seed=1):
           "warnings": warn, "redo": redo, "fixed": fixed, "masteredAt": datetime.datetime.now().isoformat(timespec="seconds"),
           "finishVersion": FINISH_VERSION}
     qc["recording"] = recording_of(qc, events, items, parts, man)
+    if "imported" in rooms:
+        qc["recording"]["imported"] = [p["p"] for p in parts if p["_sid"] == "imported"]
+        qc["sessions"].pop("imported", None)
     tag(mp3, d, data, cfg, qc)
     os.makedirs(os.path.join(AUDIO, "qc"), exist_ok=True)
     json.dump(qc, open(os.path.join(AUDIO, "qc", d["id"] + ".json"), "w"), indent=2)
@@ -705,7 +711,7 @@ def recorded_span(parts, man):
     for p in parts:
         e = man["parts"].get(p["id"]) or {}
         t = next((t for t in e.get("takes", []) if t.get("file") == e.get("keep")), None)
-        if t and t.get("at"):
+        if t and not t.get("imported") and t.get("at"):
             days.append(t["at"][:10])
     days.sort()
     return None if not days else days[0] if days[0] == days[-1] else f"{days[0]}/{days[-1]}"
@@ -743,6 +749,8 @@ def tag(mp3, d, data, cfg, qc=None):
     r = (qc or {}).get("recording")
     if r:
         t.add(TLEN(encoding=3, text=str(round(r["seconds"] * 1000))))
+        if r.get("imported"):
+            user["PROVENANCE"] = "Includes imported audio"
         if r.get("recorded"):
             user["RECORDED"] = r["recorded"]
         user["FINISHED"] = r["finished"]

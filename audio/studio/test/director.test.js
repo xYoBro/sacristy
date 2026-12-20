@@ -394,9 +394,9 @@ const settle = async () => { await sleep(30); await until(() => !S("dv.busy"), "
   ok(S("DAYS.length") === 2 && aside.some((k) => k.endsWith("manifest.json")) && aside.filter((k) => k.endsWith(".flac")).length >= 2, "removing a recorded day sets its takes aside, nothing deleted: " + aside.length + " files");
 
   // bring in a scripts.txt edited elsewhere: a look first, then saved, recordings following their words
-  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Bring in from outside")); await sleep(20);
+  click([...doc.querySelectorAll("#dvRail .srow.plain")].find((r) => r.textContent === "Write with AI or import")); await sleep(20);
   const railRows = [...doc.querySelectorAll("#dvRail .srow")].map((r) => r.textContent);
-  ok(doc.querySelector("#dvSheet h1").textContent === "Bring in from outside" && railRows.slice(0, 3).join("|") === "This cartridge|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Bring in from outside|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Bring in from outside", "the rail runs in the same order as every cartridge: This cartridge, Name and pace, Pictures, the path, then Bring in from outside and Help: " + railRows.join(", "));
+  ok(doc.querySelector("#dvSheet h1").textContent === "Write with AI or import" && railRows.slice(0, 3).join("|") === "This cartridge|Name and pace|Pictures" && railRows.slice(-2).join("|") === "Write with AI or import|Help" && doc.querySelector("#dvRail .srow.on").textContent === "Write with AI or import", "the rail runs in the same order as every cartridge: This cartridge, Name and pace, Pictures, the path, then Write with AI or import and Help: " + railRows.join(", "));
   ok(doc.querySelectorAll("#dvSheet .dv-slot").length === 2 && byText("#dvSheet .dv-slot button", /Choose scripts\.txt/) && byText("#dvSheet .dv-slot button", /Choose library\.json/) && byText("#dvSheet button", /See what it changes/).disabled, "it asks for each file by name, the library too now there is one, and waits for one before it looks");
   S(`dv.cartSheet = true; dv.bringSheet = false; dvRender()`); await sleep(20);
   ok(!byText("#dvSheet .sec .name", /Bring in a script/), "and isn't hidden inside Name and pace");

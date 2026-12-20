@@ -46,7 +46,7 @@ async function showWorkouts() {
 }
 // The days, as the cartridge page shows the other kinds (outline.js): the phone beside the list, by week.
 function wkDaysPaint(r) {
-  const box = $("wkDays"); box.innerHTML = ""; box.className = "olp";
+  const box = $("wkDays"); box.innerHTML = ""; showEdition(box); box.className = "olp";
   box.append(dvEl("p", "olp-about", OL_KINDS.workouts.page));
   const days = Workouts.outline(r.program), weeks = [];
   for (const d of days) { let g = weeks[weeks.length - 1]; if (!g || g.title !== d.week) weeks.push((g = { title: d.week, items: [] })); g.items.push(d); }
@@ -120,7 +120,7 @@ async function wkPageEdit(file) {
       const old = file ? await wkText("Source/pages/" + file) : null;
       if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".")}$1`)}`, old);
       await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
-      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Saved as ${f}. Name it above an exercise to show it during the rests.`);
+      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
       showWorkouts(); return "";
     } });
   window.scrollTo(0, 0); navPaint();
@@ -139,12 +139,47 @@ async function wkOpenEdit() {
   $("wkArea").value = text; $("wkArea").dataset.path = path;
   $("wkMain").classList.add("hidden"); $("wkEdit").classList.remove("hidden"); wkSay("");
   $("wkArea").focus(); navPaint();
+  $("restChoices")?.remove(); $("wkArea").oninput = null;
+  const pages = [];
+  for (const file of await wkPageFiles()) {
+    const page = VergerPages.fromFile("pages/" + file,await wkText("Source/pages/" + file));
+    pages.push([file,page.title || VergerPages.titleOf(file)]);
+  }
+  if (!pages.length) return;
+  const area = $("wkArea"), box = dvEl("div","edition-note");
+  $("restChoices")?.remove(); box.id = "restChoices"; area.before(box);
+  function paint() {
+    box.replaceChildren(dvEl("h3","","Pages during rests"));
+    const lines = area.value.split("\n");
+    let day = "", directive = -1;
+    lines.forEach((raw,i) => {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) { directive = -1; if (line.startsWith("## ")) day = line.slice(3); return; }
+      if (/^\/\/\/\s*page:/i.test(line)) { directive = i; return; }
+      if (line.startsWith("//")) return;
+      const at = directive; directive = -1;
+      const current = at < 0 ? "" : lines[at].split(":").slice(1).join(":").trim();
+      const label = dvEl("label","edlabel",day + " · " + line.split("/")[0].trim() + " · Rest page");
+      const select = dvEl("select","dv-input"); select.add(new Option("No page",""));
+      for (const [value,title] of pages) select.add(new Option(title,value));
+      if (current && !pages.some(([f]) => f === current)) select.add(new Option("Missing page · " + current,current));
+      select.value = current;
+      select.onchange = () => {
+        if (at >= 0) lines.splice(at,1);
+        if (select.value) lines.splice(i - (at >= 0 ? 1 : 0),0,"/// page: " + select.value);
+        area.value = lines.join("\n"); paint();
+      };
+      label.append(select); box.append(label);
+    });
+  }
+  area.oninput = paint; paint();
 }
 async function wkSave() {
   const path = $("wkArea").dataset.path;
   let text = $("wkArea").value.replace(/\r\n?/g, "\n");
   if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
   const before = await wkText(path);
+  if (before && before !== text) await writeFile("Source/Older versions/workouts " + dvStamp() + ".txt",before);
   await writeFile(path, text);
   try { await Workouts.build(Object.assign({}, WK.cart, { workouts: path }), wkText); }
   catch (e) { wkSay(`Saved, but it needs a fix before it can be packed: ${e.message}`, "bad"); return; }
@@ -184,11 +219,13 @@ function wkPicRender() {
 
 // One zip: verger.json and the pictures its pages show, then the cartridge's own pictures (pictures-studio.js).
 async function wkPack() {
-  $("wkPack").disabled = true; wkSay("Packing…");
+  if (state.busy) return;
+  state.busy = true; $("wkPack").disabled = true; wkSay("Packing…");
   try {
     const r = await wkBuild(), man = JSON.parse(JSON.stringify(r.manifest)), pics = await picPack(man);
     const fin = (await fdFin()) || await dir("Finished");
-    const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
+    man.exportedAt = new Date().toISOString();
+    const w = await beginEdition(fin,{count:man.steps.length,unit:"days"}), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
     const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
@@ -212,5 +249,6 @@ async function wkPack() {
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nAirDrop it to the phones, or open it in Verger.", missing.length ? "bad" : "good");
   } catch (e) { wkSay(e.message || String(e), "bad"); }
-  $("wkPack").disabled = false;
+  state.busy = false; $("wkPack").disabled = false;
+  showEdition($("wkDays"));
 }

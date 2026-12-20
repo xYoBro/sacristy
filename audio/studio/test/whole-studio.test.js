@@ -209,7 +209,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const row = (n) => [...doc.querySelectorAll("#dvRail .srow")].find((r) => { const t = r.querySelector(".th"); return t && t.textContent.split(" · ")[0] === n; });
   $("whDirector").click();
   await until(() => S("state.screen") === "director" && doc.querySelectorAll("#dvRail .srow").length === 9, "director");
-  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "This cartridge|Name and pace|Pictures|The path · in order|The collection · any time|The library · pages|Recordings|Bring in from outside|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
+  ok([...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|") === "This cartridge|Name and pace|Pictures|The path · in order|The collection · Recordings in Verger · any time|The library · pages|Recordings|Organize with AI|Help", "the outline, the same as every cartridge's: " + [...doc.querySelectorAll("#dvRail .srow .th")].map((x) => x.textContent).join("|"));
   ok(!!$("dvSheet").querySelector(".olp-grid .olp-phone") && $("dvSheet").querySelectorAll(".olp-place, .olp-er").length === 3, "it opens on this cartridge: the phone beside the path, the shelf and the library");
   await until(() => /in the cartridge/.test($("dvState").textContent), "state");
   ok(/^✓/.test($("dvState").textContent), "it says the phone's copy is up to date: " + $("dvState").textContent);
@@ -268,12 +268,14 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   [...doc.querySelectorAll("#dvSheet .guide a")][0].click(); await sleep(30);
   ok(doc.querySelector("#dvSheet h1").textContent === "Help" && doc.getElementById("hp-path").classList.contains("hp-here"), "More in Help opens Help at that place");
   row("The path").click();
-  // Shape it with an LLM, behind Bring in from outside
-  row("Bring in from outside").click();
+  // Shape it with an LLM, behind Organize with AI
+  row("Organize with AI").click();
   await until(() => doc.querySelector(".sh-answer"), "shape panel");
+  btn($("dvSheet"), "Preview organization brief").click();
+  await until(()=>!btn($("dvSheet"),"Copy the prompt").disabled,"brief ready");
   btn($("dvSheet"), "Copy the prompt").click();
   await until(() => S("SH.prompt"), "prompt");
-  ok(/Shape it with an LLM/.test($("dvSheet").textContent) && /r-0001/.test(S("SH.prompt")) && /SECTION/.test(S("SH.prompt")), "the prompt names the recordings by id and says how to answer");
+  ok(/Organize with AI/.test($("dvSheet").textContent) && /r-0001/.test(S("SH.prompt")) && /SECTION/.test(S("SH.prompt")), "the prompt names the recordings by id and says how to answer");
   const ans = S("Shape.asLines(WH.cart).join('\\n')").replace(/^SECTION Christmas 2025/m, "SECTION Christmas at home");
   const ta = doc.querySelector(".sh-answer"); ta.value = ans; ta.dispatchEvent(new w.Event("input"));
   await until(() => /What changes/.test($("dvSheet").textContent), "checked");
@@ -342,7 +344,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   S(`show("home")`);
   $("startBtn").click(); await until(() => !$("cartPick").classList.contains("hidden"), "choice 2");
   ok([...$("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent).includes("Our Home"), "Home lists it with the others, by its title: " + [...$("cartPick").querySelectorAll(".hm-card b")].map((b) => b.textContent).join(", "));
-  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Bible readings").querySelector("button").click();
+  [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.dataset.folder === "Bible readings").querySelector("button").click();
   await until(() => S("state.screen") === "director" || S("state.screen") === "readings", "readings");
   ok(S("state.whole") === false && S("state.readings") === true, "the Bible opens as a readings cartridge, as before");
   const after = walk(sources);

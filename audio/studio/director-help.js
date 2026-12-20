@@ -7,15 +7,15 @@
 const HP_SCREEN = {
   whole: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, whether the phones have your latest changes, and the one button that moves the cartridge on."],
-    ["On the left", "This cartridge, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Bring in from outside and Help. A small red line under a place says what to do next."],
+    ["On the left", "This cartridge, Name and pace and Pictures first. Then the three places on the phone, and what's filed in it. At the foot, Organize with AI and Help. A small red line under a place says what to do next."],
     ["This cartridge", "The phone as a listener will see it, drawn from what's here now, beside every piece of the cartridge. Press ▶ to hear one, press a title or a date to fix it, press ⋯ for its own page. A place with nothing in it is one quiet line with the way to start it. The next step is under them."],
     ["On the right", "The place you chose: one line on what it's for, then its parts, Core first. Edit opens a change in place, and nothing is saved until Save."],
   ],
   scripts: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
-    ["On the left", "This cartridge, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Bring in from outside and Help. A dot shows where each step stands; the key under the list says what each dot means."],
+    ["On the left", "This cartridge, Name and pace and Pictures first. Then every step, by part, with + Add under each part and + New at the end, each opening a page that asks what kind. Then the library's pages, if it has any. At the foot, Write with AI or import and Help. A dot shows where each step stands; the key under the list says what each dot means."],
     ["This cartridge", "The phone as a listener will see it, beside every step by part. Press ▶ to hear a finished step, press a step's name to rename it, press ⋯ to open it. The next step is under them."],
-    ["On the right", "The step you chose: its aim, its parts and the words you read. Edit opens a change in place, and nothing is saved until Save."],
+    ["On the right", "Choose a step to record or import audio. Preview the file and select a part. Change lets you return to an earlier take. Imported audio has no signed live reading proof. Edit opens a change in place, and nothing is saved until Save."],
   ],
   readings: [
     ["At the top", "The way here from Sacristan: press a name to go back to it. Under it, where the cartridge stands, and the one button that moves it on."],
@@ -95,7 +95,7 @@ function hpSheet(anchor) {
       pr.append(r);
     }
     const sp = hpFold(sh, "Shaping with an LLM", "hp-shape");
-    sp.append(dvEl("p", "", "Shape it with an LLM writes a prompt that holds how Verger works, the cartridge as it is now and each recording's opening words. Paste it into Claude or any LLM, then paste its whole answer back. You see every change before anything is saved."),
+    sp.append(dvEl("p", "", "Organize with AI prepares a prompt that holds how Verger works, the cartridge as it is now and each recording's opening words. Paste it into Claude or any LLM, then paste its whole answer back. You see every change before anything is saved."),
       dvEl("p", "", "The answer sets out the whole path and the whole shelf. A step or item that plays the same recordings as before, or has the same title, keeps its place on the phones. What the answer leaves out around a step (an aim, a page, questions) stays as you wrote it, and so does a brief you've already written and any library page it doesn't name."));
   }
   // this cartridge, piece by piece: what each one is made of, and where each change is made (from its own page)
@@ -143,7 +143,7 @@ async function hpChecklist(box) {
     const row = dvEl("div", "edrow"), go = (t, fn, cls = "btn") => { const b = dvEl("button", cls, t); b.onclick = fn; row.append(b); };
     const fresh = !(WH.cart.steps || []).length && !L[0].done;
     if (lit.key === "pack") go("Update the cartridge", shPack, "btn primary");
-    else if (lit.key === "brief" || fresh) { go("Shape it with an LLM", shOpen, "btn primary"); go(lit.key === "brief" ? "Write the brief yourself" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place, lit.key === "brief" ? "brief-for" : null)); }
+    else if (lit.key === "brief" || fresh) { go("Organize with AI", shOpen, "btn primary"); go(lit.key === "brief" ? "Write the brief yourself" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place, lit.key === "brief" ? "brief-for" : null)); }
     else go(lit.key === "check" ? "See what to fix" : lit.key === "shelf" && lit.place === "recordings" ? "Give each a place" : `Open ${lit.label.toLowerCase()}`, () => shGo(lit.place), "btn primary");
     list.append(row);
   };

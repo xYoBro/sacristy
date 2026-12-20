@@ -31,7 +31,7 @@
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
-  main { max-width: 1120px; margin: 0 auto; padding: 72px 44px 96px; }
+  main { max-width: 1120px; margin: 0 auto; padding: calc(92px + env(safe-area-inset-top)) 44px 96px; }
   a { color: var(--rubric); }
   b { font-weight: 600; }
   h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
@@ -113,7 +113,7 @@
   /* one step: a short note beside a large picture */
   .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: start; padding: 52px 0; border-bottom: 1px solid var(--line); }
   .step:last-child { border-bottom: 0; }
-  .note { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 18px; align-content: start; position: sticky; top: 40px; padding-top: 8px; }
+  .note { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 18px; align-content: start; position: sticky; top: calc(64px + env(safe-area-inset-top)); padding-top: 8px; }
   .note .n { grid-row: 1 / span 12; font: 400 50px/1 var(--serif); color: var(--rubric); }
   .note > :not(.n) { grid-column: 2; justify-self: start; }
   .note p { margin: 8px 0 0; color: var(--ink2); max-width: 440px; }
@@ -228,7 +228,7 @@
   footer a { color: var(--ink2); }
 
   @media (max-width: 900px) {
-    main { padding: 40px 22px 72px; }
+    main { padding: calc(76px + env(safe-area-inset-top)) 22px 72px; }
     h1 { font-size: 52px; } h2 { font-size: 32px; }
     .mast .lede { font-size: 20px; }
     .apps { grid-template-columns: 1fr; margin-top: 40px; }
@@ -287,13 +287,13 @@
     .hrow span:nth-child(2)::before { content: "By hand: "; font-weight: 600; color: var(--rubric); }
     .hrow span:nth-child(3)::before { content: "With an LLM: "; font-weight: 600; color: var(--ink3); }
   }
-  /* the guide: a quiet row of places, in the small capitals the page uses for its labels; it stays at the top while reading */
-  .guide{position:sticky;top:0;z-index:12;background:var(--bg);display:flex;flex-wrap:wrap;gap:0 40px;margin:48px 0 0;border-block:1px solid var(--line);font:600 13px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
-  .guide a{padding:18px 0 16px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s}
-  .guide a:hover,.guide a:focus-visible{color:var(--rubric);border-bottom-color:var(--rubric)}
-  .guide a:focus-visible{outline:none}
-  @media(max-width:900px){.guide{justify-content:space-between;gap:0 16px;margin-top:40px}}
-  html{scroll-padding-top:64px}
+  .guide{position:fixed;inset:0 0 auto;z-index:12;margin:auto;max-width:1120px;padding:env(safe-area-inset-top) 44px 0;background:var(--bg);display:flex;justify-content:space-between;gap:8px;border-block:1px solid var(--line);font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+  .guide a{min-width:44px;text-align:center;padding:16px 0;text-decoration:none;color:var(--ink2)}
+  .guide a:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+  @media(max-width:900px){.guide{padding-inline:22px}}
+  @media(max-width:340px){.guide{padding-inline:10px;font-size:12px;gap:4px}}
+  @media print{.guide{display:none}}
+  html{scroll-padding-top:calc(64px + env(safe-area-inset-top))}
   #moves{margin-top:40px}
   @media(max-width:900px){
     .step,.moves,.part>header{grid-template-columns:minmax(0,1fr)}
@@ -304,33 +304,38 @@
     .note{top:64px}
   }
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  .entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin:42px 0 0;border-block:1px solid var(--line)}
+  .entry a{display:block;padding:26px 0;text-decoration:none}
+  .entry strong{font:400 34px/1.2 var(--serif)}
+  .entry strong:after{content:" →";font-size:.74em}
+  .entry span{display:block;color:var(--ink2);font-size:16px;margin-top:7px}
+  .entry a:hover strong{text-decoration:underline;text-underline-offset:6px}
+  main :focus-visible{outline:2px solid var(--rubric);outline-offset:4px}
+  .prose{max-width:68ch;line-height:1.65}
+  .prose h3{margin:36px 0 10px}
+  .prose p{margin:8px 0 16px;color:var(--ink2)}
+  .prose summary{color:var(--rubric);cursor:pointer;padding:12px 0}
+  .prose details{border-block:1px solid var(--line);margin:16px 0}
+  @media(max-width:860px){
+    .entry{grid-template-columns:1fr;gap:0;margin-top:24px}
+    .entry a{padding:16px 0}.entry a+a{border-top:1px solid var(--line)}
+    .entry strong{font-size:28px}.entry span{margin-top:3px}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <main>
   <header class="mast">
     <h1>Sacristy</h1>
-    <p class="lede">Make a course, a book read aloud or a collection of recordings. Listen one step at a time.</p>
+    <p class="lede">A place to make and listen to spoken books, courses and recordings.</p>
   </header>
-
-  <nav class="apps" aria-label="The two apps">
-    <a class="app" id="toVerger" href="https://xyobro.github.io/verger/">
-      <p class="sc">The player</p>
-      <h2>Verger</h2>
-      <p>Plays a cartridge one step at a time, and opens the next when it's time.</p>
-      <span class="where">On a phone, for whoever listens</span>
-      <span class="go">Open Verger →</span>
-    </a>
-    <a class="app" id="toSacristan" href="sacristan/">
-      <p class="sc">The studio</p>
-      <h2>Sacristan</h2>
-      <p>Write the steps or bring in recordings you have, read aloud a part at a time, and finish it all into a cartridge.</p>
-      <span class="where">In Chrome on a Mac, for whoever makes it</span>
-      <span class="go">Open Sacristan →</span>
-    </a>
+  <nav class="entry" aria-label="Start here">
+    <a id="toVerger" href="https://xyobro.github.io/verger/"><strong>Listen</strong><span>Load a .verger.zip in Verger</span></a>
+    <a id="toSacristan" href="sacristan/"><strong>Make</strong><span>Start a cartridge in Sacristan</span></a>
+    <a id="toExisting" href="sacristan/index.html?open=existing"><strong>Open to edit</strong><span>Studio source or supported ZIP</span></a>
   </nav>
-  <p class="hold">A <b>cartridge</b> is one file, ending in .verger.zip, that holds a whole course or book. Listeners only ever need that file and Verger.</p>
-
+  <p class="hold">Use Chrome on a Mac to edit. To listen, all you need is Verger and the cartridge file.</p>
   <nav class="guide" aria-label="Guide"><a href="#moves">Contents</a><a href="#play">Listen</a><a href="#make">Make</a><a href="#reference" data-open>Help</a></nav>
   <section class="part" id="moves">
     <header><p class="sc">Find your place</p><h2>When you want to…</h2></header>
@@ -338,6 +343,7 @@
       <li><a href="#play" data-dev="d-phone"><b>listen on a phone</b></a></li>
       <li><a href="#make"><b>make your first cartridge</b></a></li>
       <li><a href="#play" data-dev="d-mac"><b>listen on a Mac</b></a></li>
+      <li><a href="#existing"><b>open a working folder or recover a ZIP</b></a></li>
       <li><a href="#change"><b>change a cartridge, or add pages</b></a></li>
       <li><a href="#play" data-dev="d-other"><b>play on any other player</b></a></li>
       <li><a href="#have"><b>use recordings you already have</b></a></li>
@@ -379,7 +385,7 @@
   <!-- FOLDERS -->
   <section class="part" id="folders">
     <header><p class="sc">Where your work lives</p><h2>Two folders</h2><span class="tag">Core</span>
-      <p>Both sit side by side in one folder, Sacristy. Sacristan makes all three with one press the first time. The apps themselves keep nothing of yours.</p></header>
+      <p>Choose one library folder containing Studio and Cartridges. Chrome may remember access to it. Verger saves your place separately in the browser.</p></header>
     <div class="two">
       <section><p class="sc">Yours alone</p><h3>Studio</h3>
         <p>Where you work. Every cartridge's scripts, recordings, pages and pictures, in <b>Sources</b>, and new recordings waiting in <b>Inbox</b>.</p>
@@ -388,15 +394,7 @@
         <p>Only the finished cartridges and a short READ ME FIRST. Share it with family in iCloud, or AirDrop a cartridge from it.</p>
         <p class="faint">Sacristan puts each finished cartridge here for you.</p></section>
     </div>
-    <div class="step">
-      <div class="note"><div class="n">1</div>
-        <h3>Make them once</h3>
-        <p>Open Sacristan in Chrome. The first screen shows both. Press <b>Set up Sacristy</b>, pick a place and press <b>Open</b>. Sacristan makes <b>Sacristy</b> there, with Studio and Cartridges inside. When Chrome asks whether Sacristan may save there, say yes.</p>
-        <p>iCloud Drive is a good place: your iPhone can reach it there. From then on, <b>Sacristy</b> is the only folder you ever pick. Leave the names inside it as they are.</p>
-        <p class="alt">Already had one Cartridges folder from before? In Finder, put it in a new folder named Sacristy (its sharing stays as it is). In Sacristan, press Open my folders and pick Sacristy. Home then shows <b>Move your working files</b>: one press makes Studio beside Cartridges, moves Sources and Inbox into it, checks every file arrived, and only then clears the old copies.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen: Start here, your folders, with Set up Sacristy in red"></div>
-    </div>
+    <div class="prose"><p>Use <b>Set up Sacristy</b> for a new library. If you already have work, <a href="#existing">choose the source you have</a> before creating another folder.</p></div>
   </section>
 
   <!-- MOVES -->
@@ -451,7 +449,7 @@
       <div class="step">
         <div class="note"><div class="n">3</div>
           <h3>Get the cartridge onto the phone</h3>
-          <p>A cartridge is one file holding a whole course or book. They are at the top of your <b>Cartridges</b> folder in iCloud Drive, each ending in <b>.verger.zip</b>.</p>
+          <p>A cartridge is one file holding a whole course or book. Look for a file ending in <b>.verger.zip</b> in the folder where you saved it.</p>
           <p><strong>Someone else's phone:</strong> on this Mac, right-click the cartridge, choose <b>Share › AirDrop</b>, and pick the phone. It saves in Files › Downloads.</p>
           <p class="alt">A phone signed in to the same iCloud already has it, in iCloud Drive › Cartridges. Skip to step 4.</p>
         </div>
@@ -469,7 +467,7 @@
         <div class="note"><div class="n">4</div>
           <h3>Load it into Verger</h3>
           <p>Open Verger and tap <b>Load a cartridge</b>. Find the file and tap it.</p>
-          <p class="alt">Each file is named for what's on it, like <b>A Short Pause.verger.zip</b>. Loading a newer copy replaces the old one and keeps your place.</p>
+          <p class="alt">Each file is named for what's on it, like <b>A Short Pause.verger.zip</b>. Keep the original ZIP available if you play from the file. A separate recovery edition has its own identity.</p>
         </div>
         <div class="pic">
           <div class="phone"><div class="s"><div class="bar"><i></i></div>
@@ -516,7 +514,7 @@
       <div class="step">
         <div class="note"><div class="n">2</div>
           <h3>Load a cartridge</h3>
-          <p>Click <b>Load a cartridge</b>, go to iCloud Drive › <b>Cartridges</b>, and pick one.</p>
+          <p>Click <b>Load a cartridge</b> and choose the .verger.zip. Keep the file if Verger reads it directly. If asked to reconnect, choose that same ZIP.</p>
         </div>
         <div class="pic"><div class="mac"><div class="top"><i></i><i></i><i></i><b>Cartridges</b></div>
           <div class="body"><div class="side">iCloud Drive<br><span class="on">Cartridges</span><br>Downloads</div>
@@ -556,92 +554,49 @@
 
   <!-- MAKE -->
   <a id="record" aria-hidden="true"></a><section class="part" id="make">
-    <header><p class="sc">When you want to make one</p><h2>Your first cartridge</h2><span class="tag">Core · in order</span><p>In Google Chrome on a Mac, with a mic. Safari can't record. It takes about ten minutes to make a one-day cartridge and hear it on a phone.</p></header>
-
-    <div class="step">
-      <div class="note"><div class="n">1</div>
-        <h3>Open Sacristan in Chrome</h3>
-        <a class="btn" href="sacristan/" data-to="sacristan">Open Sacristan</a>
-        <p class="alt">Or go to xyobro.github.io/sacristy/sacristan in Chrome. To keep it in the Dock, click the install icon at the right end of the address bar. It updates itself.</p>
-        <p class="alt">Each time after the first, press <b>Open my folders</b>. If Chrome asks for a folder, pick <b>Sacristy</b>, never Studio or Cartridges.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/folders.png" alt="Sacristan's first screen"></div>
+    <header><p class="sc">Make with Sacristan</p><h2>Your first cartridge</h2></header>
+    <div class="prose">
+      <p>Start with a single short reading. You can add another whenever you like.</p>
+      <a class="btn" href="sacristan/" data-to="sacristan">Open Sacristan</a>
+      <h3>Choose where to work</h3>
+      <p>In Chrome on a Mac, choose <b>Set up Sacristy</b>. Pick an empty folder, or a parent where Studio can create a Sacristy folder. Allow access so it can save. Cancel the picker to leave the folder alone.</p>
+      <p>Keep <b>Studio</b> private. The finished ZIP goes in <b>Cartridges</b>.</p>
+      <h3>Write the first reading</h3>
+      <p>Choose <b>+ New cartridge</b> and <b>A script</b>. Give it a name. Under <b>Labels, pace and narrator</b>, choose Day, Episode or another label before creating it. Those names are fixed once you start.</p>
+      <p>Write what you want to say in the empty field. Choose whether to keep the opening and closing bells, then press <b>Save script</b>. The title and description can be edited separately.</p>
+      <details><summary>Pauses, extra pages and help with writing</summary>
+        <p>In the whole script editor, <code>* bell</code> rings a bell. A line like <code>~ 0:05</code> adds five seconds of quiet and starts a new part. Under <b>The library</b>, use <b>+ Add a page</b> for a map, questions or pictures. You can link a page to a reading.</p>
+        <p><b>Write with AI or import</b> lets you inspect a brief, paste a draft from your writing tool or choose a script file. Check private details before copying. Review each proposed episode and keep or edit its parts before accepting. Nothing goes to a service automatically.</p>
+      </details>
+      <h3>Record or bring in audio</h3>
+      <p>With words saved, choose <b>Record Day 1</b> or the equivalent for your label. The first visit checks the mic, level and room. You can return with <b>Back to script</b>. When ready, press Space to record and again to stop. Listen back, then <b>Keep</b> or <b>Redo</b>. Redo sets the take aside and starts recording again.</p>
+      <p>For an existing clip, choose <b>Import audio</b>. With several parts, use <b>Import several takes</b>, match each clip, preview and approve it. An exact title may suggest a part. Check each match before approval. To restore previous selections before the next change, open <b>This cartridge</b> → <b>Edit takes</b> → <b>Last batch</b>. Import needs no microphone and carries no live reading proof.</p>
+      <details><summary>Replacing a take or moving an episode</summary>
+        <p>Check the current and incoming names. <b>Replace kept take</b> changes the selection while preserving the earlier take under Change. <b>Add another · keep current</b> keeps the selection. Cancel leaves the draft alone. Replacing a take leaves the old ZIP untouched until you finish again.</p>
+        <p>Under <b>Move or remove</b>, check which steps will be renumbered. Moving keeps the audio and may require Finish again. Parts awaiting a new recording from earlier edits still need one.</p>
+      </details>
+      <h3>Finish and listen</h3>
+      <p>Choose <b>Finish</b> for the recorded steps. Wait for <b>Listening copy current</b> and check the ZIP name. Open <b>Review recording</b> on a finished step to listen through and check warnings. A packed copy can still need review.</p>
+      <p>Pending review means audio still needs checking, even after packing. <b>Open in Verger</b> opens the copy just packed in a new tab and waits for Play. If you see <b>Launch Verger</b>, use <b>Load a cartridge</b> and select the ZIP yourself. If the file is gone or the draft changed, repack first.</p>
+      <p>For another device, share the .verger.zip. Keep it intact. Large cartridges can play directly from that file, so keep it available to reconnect.</p>
     </div>
-
-    <div class="step">
-      <div class="note"><div class="n">2</div>
-        <h3>Press + New cartridge</h3>
-        <p>Pick what it starts from. <b>Words you write, then read aloud</b> is the one for a course or a book you read to someone.</p>
-        <p>Give it a name, what each step is called (Day, Lesson, Chapter), its pace, and the shelf it sits on. <b>One a day</b> keeps each step locked until the morning after the one before. Then press <b>Make it</b>.</p>
-        <p class="alt">The phone beside it shows roughly how it will look in Verger, and changes as you choose. All of it can be changed later.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/new.png" alt="Start a new cartridge: four kinds to start from, the name and pace, and a phone preview"></div>
+  </section>
+  <section class="part" id="existing">
+    <header><p class="sc">Open to edit</p><h2>What do you have?</h2></header>
+    <div class="prose">
+      <h3>A library or working folder</h3>
+      <p>For a library, choose <b>Open my folders</b> or <b>Open another folder</b> in Sacristan. Select the folder containing both Studio and Cartridges. For an individual source, use <b>Choose working folder</b>. Allow access only to the intended folder.</p>
+      <h3>A finished .verger.zip</h3>
+      <p><b>Choose finished ZIP</b> can recover supported books and reading plans with audio tracks. Check the preview and choose a destination for a separate project and edition. The original ZIP stays intact. Packed audio and available artwork survive. The ZIP cannot restore masters, live proof, editing history or listening progress.</p>
+      <p>For scripts and workouts, open the original working Studio folder to edit, or use Verger to listen.</p>
+      <a class="btn" data-to="existing" href="sacristan/index.html?open=existing">Open existing cartridge to edit</a>
     </div>
-
-    <div class="step">
-      <div class="note"><div class="n">3</div>
-        <h3>Write the first day</h3>
-        <p>It opens on the cartridge's own page with Day 1 ready. Write <b>what it's for</b> in a sentence, then <b>what you read</b>, and press <b>Save</b>.</p>
-        <p>Each line you write is one part, recorded on its own. Two marks shape it:</p>
-        <p><code>* bell</code> rings a bell. <code>~ 0:05</code> leaves five seconds of quiet, and starts a new part.</p>
-        <p class="alt">The list on the left is the whole cartridge in the order the phone shows it. <b>+ Add a day</b> and <b>+ New section</b> are there too.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/day.png" alt="A day's page: what it's for, and what you read in three parts with silences between"></div>
-    </div>
-
-    <div class="step">
-      <div class="note"><div class="n">4</div>
-        <h3>Add a page, if it needs one</h3>
-        <p>Pages are for reading, not listening: how the course works, a poem, a map, workout instructions. Under <b>The library</b>, press <b>+ Add a page</b>.</p>
-        <p>Build it from paragraphs, headings, set-apart passages, lists and questions, and press <b>+ Add a picture</b> as often as you like. The phone beside it shows it as the listener will read it. Press <b>Save</b>.</p>
-        <p class="alt">A day can link to a page from its own page, under What they get with it. Pages on the Library tab are open any time, never locked.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/page.png" alt="The page editor: blocks on the left, the phone on the right"></div>
-    </div>
-
-    <div class="step">
-      <div class="note"><div class="n">5</div>
-        <h3>Set up the mic</h3>
-        <p>Press <b>Record Day 1</b>, at the top. Three quick checks: pick your mic, read one line for the level, and record 30 seconds of your quiet room.</p>
-        <p class="alt">The room's own quiet fills every silence, so the joins can't be heard. Back the same day? Reuse it.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/mic.png" alt="Set up the mic: step 1 of 3, pick the microphone"></div>
-    </div>
-
-    <div class="step">
-      <div class="note"><div class="n">6</div>
-        <h3>Read, a part at a time</h3>
-        <p>Press <b>Space</b> and read the line on the screen. Press <b>Space</b> again to stop. It plays back.</p>
-        <p>Then <b>Keep</b> it and the next part comes up, or <b>Redo</b> it. That's all recording is: space bar, and next.</p>
-        <p class="alt">A note under the take says if it may be clipped, too quiet or cut off. Finish keeps your other takes for review.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/take.png" alt="Recording a part: the line to read, the take's waveform, Redo and Keep"></div>
-    </div>
-
-    <div class="step">
-      <div class="note"><div class="n">7</div>
-        <h3>Press Finish it</h3>
-        <p>Sacristan cleans each take, joins them with your room's quiet, sets the level, and makes the MP3. Then it packs the cartridge into <b>Cartridges</b>.</p>
-        <p class="alt">After more days are recorded, press <b>Finish recorded days</b> on the cartridge's page. Open a finished day and expand <b>Review recording</b> to compare takes, flag issues and approve it. Drafts can be packed before approval.</p>
-      </div>
-      <div class="pic"><img class="shot" src="shots/done.png" alt="The cartridge is all recorded, with Finish it in red"></div>
-    </div>
-
-    <div class="step">
-      <div class="note"><div class="n">8</div>
-        <h3>Put it on a phone</h3>
-        <p>In Finder, open <b>iCloud Drive › Cartridges</b>. Right-click the cartridge, then <b>Share › AirDrop</b>, and pick the phone. On the phone, load it in Verger, as under <a href="#play">Play</a>.</p>
-        <p class="alt">A phone that shares the Cartridges folder already has it, in Files › iCloud Drive.</p>
-      </div>
-      <div class="pic"><img class="shot phone-shot" src="shots/phone-today.png" alt="Verger on a phone: Day 1, with the round play button"></div>
-    </div>
-    <p class="done">That's a cartridge. Write the next day, record it, Finish, and load it again. Each listener's place is kept.</p>
   </section>
 
   <!-- CHANGE -->
   <section class="part" id="change">
     <header><p class="sc">When you want to change one</p><h2>The cartridge's page</h2><span class="tag">Core</span>
-      <p>Open a cartridge from Sacristan's first screen. Its page is the whole cartridge: Verger itself in the phone on the left, playing what's there now, and every list on the right. The bar at the top always says what to do next.</p></header>
+      <p>Open a cartridge from Sacristan’s first screen. <b>This cartridge</b> previews your draft. The listening copy changes only when you pack it.</p></header>
     <div class="pic" style="min-height:0;margin:0 0 30px"><img class="shot" src="shots/cartridge.png" alt="A cartridge's page: Verger in a phone on the left showing Day 1, and the path, the library and the collection on the right"></div>
     <div class="rows">
       <div><h3>The path</h3><p>Every step in order, grouped in sections. Click one to change what it's for, its words part by part, what comes with it, and its notes. A dot beside each says where it stands: not recorded, recorded, finished, or changed since.</p></div>
@@ -676,7 +631,7 @@
     <div class="step solo">
       <div class="note"><div class="n">3</div>
         <h3>A book read chapter by chapter</h3>
-        <p>Press <b>+ New cartridge</b> and pick <b>A book you've already recorded</b>. Choose the folder of recordings, named by chapter (Genesis 1, Genesis 2). Sacristan sets out a first plan of a few chapters a day, to change on its own page.</p>
+        <p>Press <b>+ New cartridge</b> and pick <b>Recorded chapters</b>. Choose the folder of recordings, named by chapter (Genesis 1, Genesis 2). Sacristan sets out a first plan of a few chapters a day, to change on its own page.</p>
         <p class="alt">The first Finish and pack of a big book takes a few hours. Leave the Mac plugged in with Chrome open. Stop for now keeps what's done.</p>
       </div>
     </div>
@@ -698,8 +653,8 @@
     <div class="step">
       <div class="note">
         <h3>Where the helpers sit</h3>
-        <p>On each screen the by-hand way comes first. The helpers sit below it, marked Optional, and their buttons aren't red.</p>
-        <p class="alt">Any LLM works: copy the prompt into it, paste its whole answer back. Sacristan checks every line.</p>
+        <p>Use <b>Write with AI or import</b> for a script, <b>Organize with AI</b> for a collection, or <b>Transcription and assisted sorting</b> in Inbox.</p>
+        <p class="alt">Use <b>See the prompt</b> before copying. Review the answer in Sacristan before applying changes.</p>
       </div>
       <div class="pic"><img class="shot" src="shots/helpers.png" alt="The Inbox's helpers, below the recordings, each marked Optional"></div>
     </div>
@@ -805,14 +760,40 @@
 </main>
 <script>
   // "When you want to…" opens the right part: the device under Play, or the folded reference.
-  document.querySelectorAll(".moves a").forEach((a) => a.addEventListener("click", () => {
+  document.querySelectorAll(".moves a, .guide a").forEach((a) => a.addEventListener("click", () => {
     if (a.dataset.dev) document.getElementById(a.dataset.dev).checked = true;
     if ("open" in a.dataset) document.getElementById("reference").open = true;
   }));
+  function openReference() {
+    if (location.hash === "#reference") document.getElementById("reference").open = true;
+  }
+  function faceSection(){
+    openReference();
+    const dest=document.getElementById(location.hash.slice(1));
+    if(!dest)return;
+    const target=dest.querySelector("summary") && dest.id==="reference"?dest.querySelector("summary"):dest;
+    target.tabIndex=target.tagName==="SUMMARY"?0:-1;
+    target.focus({preventScroll:true});
+  }
+  faceSection();
+  addEventListener("hashchange",faceSection);
+  document.querySelectorAll(".guide a,.moves a").forEach(a=>a.addEventListener("click",e=>{
+    if(location.hash===a.hash&&!e.metaKey&&!e.ctrlKey)faceSection();
+  }));
+  // Keep the return target on this navigation entry only.
+  const appLinks = document.querySelectorAll("#toVerger, #toSacristan, #toExisting, [data-to]");
+  appLinks.forEach((link, i) => link.addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+    try { history.replaceState({ ...history.state, appLink: i }, ""); } catch {}
+  }));
+  addEventListener("pageshow", e => {
+    if (e.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward")
+      appLinks[history.state?.appLink]?.focus({ preventScroll: true });
+  });
   // A copy of the repository opened with no internet: the apps are files beside this page.
-  if (location.protocol === "file:") {
+  if (location.protocol === "file:" || ["127.0.0.1","localhost","[::1]"].includes(location.hostname)) {
     for (const a of document.querySelectorAll("#toSacristan, [data-to=sacristan]")) a.href = "sacristan/index.html";
-    for (const a of document.querySelectorAll("#toVerger, [data-to=verger]")) a.href = "verger/index.html";
+    for (const a of document.querySelectorAll("#toVerger, [data-to=verger]")) a.href = location.protocol === "file:" ? "verger/index.html" : "verger/";
   }
 </script>
 </body>

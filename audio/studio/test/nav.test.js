@@ -60,7 +60,7 @@ const back = async () => { w.history.back(); await sleep(80); };
 const pick = async (name) => {
   S(`show("home")`); $("startBtn").click();
   await until(() => !$("cartPick").classList.contains("hidden"), "the list of cartridges");
-  const card = [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === name);
+  const card = [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.dataset.folder === name);
   card.querySelector("button").click();
 };
 // What every screen's bar must be: Home first, this screen last, each name before it a way back.

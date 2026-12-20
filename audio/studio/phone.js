@@ -15,7 +15,8 @@ function ncPreview() {
   if (kind === "readings") {
     const step = $("ncRStep").value, per = +$("ncPerDay").value || 1;
     let first = per === 1 ? "Emma 1" : `Emma 1-${per}`, shelfRows = [["Emma", "Start here"], ["Persuasion", ""], ["Afterword", ""]];
-    if (nc.files) { try { const { books } = Readings.booksFromFiles(nc.files); const p = books.length && Readings.starterPlan(books, per)[0]; if (p) first = p.readings.join(", "); if (books.length) shelfRows = books.slice(0, 3).map((b, k) => [b[0], k ? "" : "Start here"]); } catch (e) {} }
+    if (nc.files) { try { const { books } = Readings.booksFromFiles(nc.files); const p = books.length && Readings.starterPlan(books, per)[0]; if (p) first = p.readings.join(", "); if (books.length) shelfRows = books.slice(0, 3).map((b, k) => [b.name, k ? "" : "Start here"]); } catch (e) {} }
+    if (nc.custom) { first = nc.order.slice(0,per).map(f => f.caption).join(" · "); shelfRows = [[name,"Start here"]]; }
     return phoneDraw(box, `<div class="ph-eb">${phEsc(name)}</div><div class="ph-no">${phEsc(step)} 1</div><div class="ph-h">${phEsc(first)}</div>
       <p class="ph-p">${fmtN(per)} ${per === 1 ? "chapter" : "chapters"} today</p><div class="ph-play"></div>
       <div class="ph-g">Or any book, any time</div>${phRows(shelfRows)}`, ["Today", phPlural(step), "Books", "Cartridges"], "Today");

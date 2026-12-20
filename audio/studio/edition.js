@@ -1,0 +1,202 @@
+// Read a cartridge without switching the open editor or borrowing its mutable caches.
+async function sourceFile(root, path) {
+  const parts = path.split("/"), name = parts.pop();
+  for (const part of parts) root = await root.getDirectoryHandle(part);
+  return (await root.getFileHandle(name)).getFile();
+}
+async function sourceText(root, path, fallback) {
+  try { return new TextDecoder().decode(await (await sourceFile(root,path)).arrayBuffer()); }
+  catch (error) { if (fallback !== undefined && missingFile(error)) return fallback; throw error; }
+}
+const receiptPath = "Finished/listening-copy.json";
+async function receipt(root) { return JSON.parse(await sourceText(root,receiptPath,"{}")); }
+
+// A compact revision of the editable files, selected takes and committed finish results.
+// Ignore history, reports, generated playlists and the receipt itself.
+async function sourceRevision(root) {
+  const files = [];
+  async function walk(folder, base) {
+    for await (const [name,h] of folder.entries()) {
+      if (name.startsWith(".") || ["Older versions","Set aside","_imports"].includes(name)) continue;
+      const path = base + name;
+      if (h.kind === "directory") {
+        if (base || ["Source","takes","Recordings","Chapters"].includes(name)) await walk(h,path + "/");
+      } else if ((!base && name === "cartridge.json") || (base && (!base.startsWith("takes/") || name === "manifest.json"))) {
+        const f = await h.getFile();
+        files.push([path,f.size,f.lastModified]);
+      }
+    }
+  }
+  await walk(root,"");
+  const finished = JSON.parse(await sourceText(root,"Finished/finished.json","{}"));
+  return Cartridge.sha1(JSON.stringify([files.sort(),finished]));
+}
+async function editionInfo(root) {
+  const { pending, last } = await receipt(root);
+  let current = false, label = "No confirmed export yet";
+  if (last) {
+    const out = state.lib ? state.out : await root.getDirectoryHandle("Finished");
+    const f = out && await sourceFile(out,last.name).catch(() => null);
+    const present = f && f.size === last.bytes && f.lastModified === last.modified;
+    current = !pending && present && last.rev === await sourceRevision(root);
+    label = (current ? "Listening copy current" : present ? "Changed since export" : "Check listening copy") +
+      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + last.count + " " + last.unit + " packed");
+  }
+  if (pending) label = "Export unconfirmed · update before sharing. " + label;
+  return { current, label, last, pending };
+}
+// Keep only the actual File snapshot returned by this tab's most recent successful write.
+// It becomes unreadable when the underlying file changes. Never substitute a path lookup.
+let recentPack;
+async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
+  const root = state.root;
+  const { last } = await receipt(root), rev = await sourceRevision(root);
+  if (state.root !== root) throw Error("Cartridge changed. Open it again before packing.");
+  const name = outputName, path = (state.lib ? outName() : state.root.name + " › Finished") + " › " + name;
+  const fh = await fin.getFileHandle(name,{create:true});
+  const writable = await fh.createWritable({mode:"exclusive"});
+  try { await writeJSON(receiptPath,{last,pending:{name,at:new Date().toISOString()}}); }
+  catch (error) { await writable.abort(); throw error; }
+  return {
+    write: data => writable.write(data), abort: () => writable.abort(),
+    async close() {
+      if (state.root !== root || rev !== await sourceRevision(root)) throw Error("Source changed while packing. Update the listening copy again.");
+      await writable.close();
+      try {
+        const file = await fh.getFile();
+        const last={...details,name,path,rev,bytes:file.size,modified:file.lastModified,at:new Date().toISOString()};
+        await writeJSON(receiptPath,{last});
+        recentPack={root,file,last};
+      } catch { throw Error("ZIP written but its receipt could not be saved. Check " + path + " before sharing."); }
+    }
+  };
+}
+
+async function workSummary(root,cj) {
+  if (cj.importedEdition) {
+    const copy=await editionInfo(root);
+    return {line:"Draft saved · "+cj.recordings.length+" imported tracks",next:copy.current?"Resume editing":"Pack listening copy",copy};
+  }
+  const copy = await editionInfo(root);
+  let line = "Draft saved", next = "", resume;
+  if (await hasFile(root,"pending-edit.json")) return {line:"Edit interrupted",next:"Open to recover",copy};
+  if (cj.readings || Whole.is(cj)) {
+    const log = JSON.parse(await sourceText(root,"Finished/finished.json","{}"));
+    let rows, folder = plainMP3s(cj.title);
+    if (cj.readings) {
+      const R = cj.readings, text = {};
+      for (const key of ["books","plan","lists","splits"]) text[key] = R[key] ? await sourceText(root,R[key],"") : "";
+      let dir = root;
+      for (const n of R.recordings.split("/")) dir = await dir.getDirectoryHandle(n);
+      const result = Readings.resolve(cj,text,await rdList(dir,R.recordings,false));
+      if (result.errors.length) next = "Check the reading plan";
+      rows = result.recordings.map(rec => [rec.key,rdSig(rec)]);
+    } else {
+      folder = log.mp3s || folder;
+      rows = await Promise.all((cj.recordings || []).map(async r => {
+        const { f } = await whFileOf(r,root);
+        return [r.id,f && whSig(r,f)];
+      }));
+    }
+    let done = 0;
+    for (const [id,sig] of rows) {
+      const e = log.recordings?.[id];
+      if (!sig || !e || e.error || e.sig !== sig) continue;
+      const valid = await Promise.all(e.pieces.map(async p => (await sourceFile(root,[folder,...p.place].join("/")).catch(() => null))?.size === p.bytes));
+      if (valid.every(Boolean)) done++;
+    }
+    line += ` · ${done} of ${rows.length} recordings finished`;
+
+    if (!rows.length) next ||= "File recordings";
+    else if (rows.length > done) next ||= "Finish " + (rows.length - done) + " recordings";
+  } else if (cj.workouts) {
+    const program = await Workouts.build(cj,path => sourceText(root,path,null));
+    line += " · " + program.manifest.steps.length + " training days";
+  } else {
+    const days = (await Cartridge.fromFolder(root)).data.days;
+    const audio = days.filter(d => d.parts);
+    let finished = 0, ready = 0, missing;
+    for (const d of audio) {
+      const m = JSON.parse(await sourceText(root,manPath(d),"null"));
+      if (!m || !partsOf(d).every(p => m.parts[p.id]?.keep)) { missing ||= d; continue; }
+      const mp3 = m.finishedAt && await sourceFile(root,m.qc?.mp3 || `Finished/${d.folder.split("/")[0]}/${d.name}.mp3`).catch(() => null);
+      if (mp3 && m.qc?.finishVersion >= Finish.VERSION && mp3.size && (!m.qc.bytes || mp3.size === m.qc.bytes)) finished++;
+      else ready++;
+    }
+    line += audio.length ? ` · ${finished} of ${audio.length} finished` : ` · ${days.length} to read`;
+    if (ready) next = "Finish " + ready;
+    else if (missing) next = "Record or import · " + missing.theme;
+    const saved = await kv.get("editing:" + cj.id).catch(() => null);
+    const day = days.find(d => (cj.stepIds?.[d.id] || d.id) === saved?.id);
+    if (day) resume = {id:saved.id,title:day.theme};
+  }
+  if (!copy.current) next ||= "Update listening copy";
+  return {line,next,copy,resume};
+}
+function offerVerger(note,root,copy) {
+  if(!copy.current || !/^https?:$/.test(location.protocol) || window.top!==window)return;
+  const pack=recentPack;
+  const b=dvEl("button","btn","Open in Verger");
+  if(note.parentNode===$("dvSheet") && dv.built)b.classList.add("primary");
+  const reason=dvEl("span");reason.role="status";
+  function fallback(){
+    b.classList.remove("primary");b.textContent="Launch Verger";
+    reason.textContent="Load the ZIP yourself in Verger. Check the file and repack if needed.";
+    b.disabled=false;
+    b.onclick=()=>window.open("../verger/","_blank","noopener");
+  }
+  note.append(b,reason);
+  if(pack?.root!==root || pack.last.at!==copy.last.at){fallback();return;}
+  b.onclick=()=>{
+    const target=window.open("about:blank","_blank");
+    if(!target){fallback();return;}
+    b.disabled=true;
+    const token=crypto.randomUUID();
+    const origin=location.origin;
+    const timeout=setTimeout(()=>{stop();fallback();},15000);
+    function stop(){clearTimeout(timeout);window.removeEventListener("message",ready);b.disabled=false;}
+    async function ready(e){
+      if(e.origin!==origin||e.source!==target||e.data?.studioReady!==token)return;
+      stop();
+      try{
+        const now=await editionInfo(root);
+        if(root!==state.root||!note.isConnected||pack!==recentPack||!now.current||now.last.at!==pack.last.at||state.busy)throw Error();
+        await pack.file.slice(0,1).arrayBuffer();
+        target.postMessage({studioCopy:token,file:pack.file},origin);
+      }catch{
+        target.postMessage({studioCopy:token},origin);
+        fallback();
+      }
+    }
+    window.addEventListener("message",ready);
+    target.location.replace("../verger/?studio="+token);
+  };
+}
+function showEdition(host) {
+  const note = dvEl("p","edition-note");
+  host.querySelector(".edition-note")?.remove(); const actions=host.querySelector(".step-actions");
+  if(actions)actions.after(note);else host.prepend(note);
+  const root=state.root;
+  editionInfo(root).then(copy => { if(state.root!==root || !note.isConnected)return;
+    if (!copy.last && !copy.pending && host.querySelector(".step-actions, .dv-slots") && !DAYS.some(d => state.manifests[d.id]?.finishedAt)) note.remove();
+    else {
+      note.append(dvEl("span","",copy.label));
+      offerVerger(note,root,copy);
+    } }).catch(() => { note.textContent = "Check export history before sharing."; });
+}
+async function finishLanes(workers,lane,model) {
+  const jobs = (workers.length ? workers : [null]).map(w => lane(w).catch(error => { model.stop = true; throw error; }));
+  const failed = (await Promise.allSettled(jobs)).find(result => result.status === "rejected");
+  if (failed) throw failed.reason;
+}
+let logTail = Promise.resolve();
+function saveFinished(log) {
+  const snapshot = JSON.stringify(log,null,2);
+  const job = logTail.then(() => writeFile("Finished/finished.json",snapshot));
+  logTail = job.catch(() => {});
+  return job;
+}
+function qualityAdvice(log) {
+  const items = Object.values(log.recordings).filter(e => e.qc?.warnings?.some(w => /cut off/i.test(w)));
+  return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
+}

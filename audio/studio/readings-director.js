@@ -8,6 +8,7 @@ const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: nu
 
 async function openReadingsDirector() {
   if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
+  await rdCheckFiles();
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
   rdv.per = Math.min(rdv.per, Math.max(0, rdvPeriods().length - 1));
@@ -82,8 +83,8 @@ async function rdvState() {
   if (errs.length) return olBar(`${errs.length} ${errs.length === 1 ? "line of the plan needs" : "lines of the plan need"} a fix`, { buttons: [{ text: "Show them", go: () => { rdv.view = "plan"; rdv.edit = null; rdv.ask = null; rdvRender(false); } }], next: "Fix the plan" });
   const c = RD.log ? rdCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
   if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
-  const packed = RD.packed || await kv.get(`rdpacked:${state.root.name}`).catch(() => null);
-  if (packed === rdMadeOf()) return olBar(`✓ ${counted ? counted + ", all" : "All"} in the cartridge`, { cls: "ok" });
+  const copy = await editionInfo(state.root);
+  if (copy.current && copy.last.signature === rdMadeOf()) return olBar(`✓ ${counted} · ${copy.last.count} tracks in the cartridge`, { cls: "ok" });
   olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
 }
 
@@ -544,7 +545,8 @@ function rdvBuiltSheet() {
   const days = per.filter((p) => !p.fresh).map((p, k) => ({
     title: p.name || `${W.group} ${k + 1}`, count: `${fmtN(p.to - p.from + 1)} ${p.to === p.from ? T.step : T.steps}`, open: at >= p.from && at <= p.to,
     items: rdv.P.slice(p.from, p.to + 1).map((d, j) => { const says = rdvSays(d.readings), c = CHIP[says.cls];
-      return { title: d.readings.join("; ") || "No readings yet", sub: `${W.step} ${p.from + j + 1}${d.question ? ` · ${d.question}` : ""}`,
+      const titles = RD.cart.readings.chapters && RD.r.days[p.from+j]?.tracks.map(id => RD.r.tracks.find(t => t.id === id)?.title);
+      return { title: titles?.join(" · ") || d.readings.join("; ") || "No readings yet", sub: `${W.step} ${p.from + j + 1}${d.question ? ` · ${d.question}` : ""}`,
         chip: c ? { text: c[0], cls: c[1] } : null, open: go("plan", () => (rdv.per = k)) }; }),
   }));
   const lists = L.map((s2, k) => ({ title: s2.title || "New list", count: `${s2.items.length} ${s2.items.length === 1 ? "reading" : "readings"}`, open: k === 0,

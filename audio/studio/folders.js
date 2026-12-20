@@ -195,6 +195,8 @@ async function fdHome() {
   box.replaceChildren(); box.classList.add("hidden");
   const home = state.home || await kv.get("home").catch(() => null), lib = state.lib || await kv.get("lib").catch(() => null);
   if (!home && !lib) return fdNewCard(box);
+  $("homeIntro").textContent = "Your library";
+  $("homeHow").textContent = state.lib ? "" : "Allow access to reopen your saved work.";
   // Chrome asks again for Sacristy each time Sacristan opens. A move still to do is shown anyway, one press from going on.
   if (!state.lib || !(await fdOk(state.lib, false))) { if (await kv.get("moveDue").catch(() => null) || (!home && !(await kv.get("out").catch(() => null)))) fdAskCard(box, home || lib); return; }
   if (await fdIsStudio(state.lib)) { if (!state.home && !(state.out || await fdSetOut(state.lib, false)) && !(await kv.get("out").catch(() => null))) fdOutCard(box, state.lib); return; }
@@ -212,21 +214,56 @@ function fdStep(list, n, name, what) {
 }
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
+  $("homeIntro").textContent = "Choose a library folder";
+  $("homeHow").textContent = "Allow access to save here. Choose an empty folder or a parent for a new Sacristy folder. Cancel leaves it unchanged. For an existing library, open the folder containing Studio and Cartridges.";
   const sec = fdCard(box, "Where your work goes", "");
-  sec.append(fdEl("p", "fd-lead", `Sacristan creates two folders inside ${FD.home}. Share only the finished cartridges.`));
+
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
-  fdStep(ol, "", FD.studio, "Yours alone: every cartridge's recordings, scripts and pages, and the Inbox for new recordings.");
-  fdStep(ol, "", FD.out, "The one you share with family: only the finished cartridges and a READ ME.");
+  fdStep(ol, "", FD.studio, "Private scripts, recordings and Inbox.");
+  fdStep(ol, "", FD.out, "Finished ZIPs to share.");
   const b = $("setupHome"); b.classList.remove("hidden"); orgStartMain(false);
   const help = fdEl("details", "ol-more"); sec.append(help);
   help.append(fdEl("summary", "", "Choosing a folder and allowing access"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
-    let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return; }
-    const made = await fdMakeHome(picked); if (!made) return;
-    b.classList.add("hidden"); sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
-    toast("Your folders are ready. Start with + New cartridge.");
-    setTimeout(() => fdHome(), 1200);
+    if (state.busy || state.setup) return;
+    const setup = state.setup = { create: false };
+    const status = $("setupStatus"), next = $("newBtn");
+    const blocked = ["startBtn", "recoverOpen", "inboxBtn"].map($).filter(el => el && !el.disabled);
+    blocked.forEach(el => el.disabled = true);
+    b.setAttribute("aria-disabled", "true");
+    status.textContent = "";
+    try {
+      let picked;
+      try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); }
+      catch (e) {
+        status.textContent = e.name === "AbortError" ? "Setup cancelled. No folders were created." : "Couldn’t open the folder picker. Try setup again.";
+        b.focus(); return;
+      }
+      status.textContent = "Preparing Studio and Cartridges…";
+      const made = await fdMakeHome(picked);
+      if (!made) {
+        status.textContent = $("toast").textContent || "Setup did not finish. Choose a folder again.";
+        b.focus(); return;
+      }
+      b.classList.add("hidden");
+      sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
+      $("homeIntro").textContent = "Your library";
+      $("homeHow").textContent = "";
+      status.textContent = "Your folders are ready.";
+      setTimeout(() => fdHome(), 1200);
+      if (state.screen !== "home") return;
+      if (setup.create) {
+        WH.afterNew = null;
+        await openNewCartridge();
+      } else if (document.activeElement === b || document.activeElement === document.body) next.focus();
+    } finally {
+      state.setup = null;
+      blocked.forEach(el => el.disabled = false);
+      b.removeAttribute("aria-disabled");
+      next.removeAttribute("aria-busy");
+      next.textContent = "+ New cartridge";
+    }
   };
 }
 const fdEmpty = async (h, keep = []) => { for await (const [n] of h.entries()) if (!n.startsWith(".") && !keep.includes(n)) return false; return true; };

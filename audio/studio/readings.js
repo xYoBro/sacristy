@@ -135,7 +135,8 @@ const Readings = (() => {
     const books = parseBooks(text.books), plan = parsePlan(text.plan), splits = parseSplits(text.splits), nm = namer(books);
     const code = cart.code, errors = [], notes = [], byKey = new Map(), recs = [], unused = [];
     for (const f of files) {
-      const stem = f.name.replace(/\.[^.]+$/, ""), k = fileKey(stem, nm);
+      const index = cart.readings?.chapters?.findIndex(ch => ch.path === f.path) ?? -1;
+      const stem = index >= 0 ? "Book " + (index+1) : f.name.replace(/\.[^.]+$/, ""), k = fileKey(stem, nm);
       if (!k) { unused.push(f.path); continue; }
       const key = keyOf(k.b, k.ch, k.part);
       if (byKey.has(key)) {   // the same chapter twice: the newer file is the one the reader meant
@@ -187,7 +188,7 @@ const Readings = (() => {
     // the pieces each recording becomes
     for (const r of recs) {
       const at = (cutAt.get(r.key) || []).sort((x, y) => x - y), base = `${code}-${pad(r.b.n, 2)}-${pad(r.ch, 3)}${r.part ? "-" + r.part.replace("-", "_") : ""}`;
-      if (!at.length) { r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
+      if (!at.length) { r.pieces = [{ id: base, title: cart.readings?.chapters?.[r.ch-1]?.title || chapterTitle(r.b, r.ch, r.part), from: 1 }]; continue; }
       const sp = splits[norm(chapterTitle(r.b, r.ch))] || splits[norm(r.file.name.replace(/\.[^.]+$/, ""))];
       if (!sp || !sp.verses) { errors.push(`The plan reads ${chapterTitle(r.b, r.ch)} over two days, but Source/splits.tsv doesn't say how many verses it has.`); r.pieces = [{ id: base, title: chapterTitle(r.b, r.ch), from: 1 }]; continue; }
       const edges = [1, ...at, sp.verses + 1];
@@ -258,7 +259,7 @@ const Readings = (() => {
       let s = bsecs.find((x) => x.title === b.section); if (!s) bsecs.push((s = { title: b.section, door: "books", items: [] }));
       const recorded = r.recordings.filter((x) => x.b === b && !x.part && x.ch > 0).map((x) => x.ch), skip = [];
       for (let c = 1; c <= b.chapters; c++) if (!recorded.includes(c) && !r.recordings.some((x) => x.b === b && x.part)) skip.push(c);
-      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
+      s.items.push({ id: `${cart.code}-B${pad(b.n, 2)}`, title: cart.readings?.chapters ? cart.title : b.name, tracks: ids, note: skip.length ? `Chapter ${skip.join(", ")} ${skip.length > 1 ? "aren't" : "isn't"} recorded.` : undefined });
     }
     return bsecs;
   }
@@ -280,7 +281,7 @@ const Readings = (() => {
     const steps = r.days.map((d) => {
       const ids = d.tracks.filter((t) => have.has(t)), secs = ids.reduce((s, t) => s + (done[t].seconds || 0), 0);
       return {
-        id: `${cart.code}-D${pad(d.day, 3)}`, label: `${cart.words.step} ${d.day}`, short: String(d.day), title: d.readings.join(" · "), group: gid(partOf.get(d)),
+        id: `${cart.code}-D${pad(d.day, 3)}`, label: `${cart.words.step} ${d.day}`, short: String(d.day), title: R.chapters ? d.tracks.map(id => r.tracks.find(t => t.id === id)?.title).join(" · ") : d.readings.join(" · "), group: gid(partOf.get(d)),
         tracks: ids, minutes: secs ? Math.max(1, Math.round(secs / 60)) : undefined, carry: d.question || undefined,
         panels: d.question ? [{ id: "after", title: cart.afterPanel || "Afterwards", after: true, guided: { moves, dimLast: true, end: cart.readingPanel?.end || "Done" }, blocks: [{ t: "questions", items: [d.question] }] }] : undefined,
       };

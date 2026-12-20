@@ -92,7 +92,7 @@ function releaseSteps() {
 }
 async function showRelease(sh, packed) {
   const key = state.root.name, steps = releaseSteps(), sig = dvSig();
-  const last = await kv.get("release:" + key).catch(() => null);
+  const {last} = await receipt(state.root);
   if (!dv.built || state.root.name !== key || sig !== dvSig()) return;
   const changed = DAYS.filter(d => {
     const id = CART.stepIds?.[d.id] || d.id;

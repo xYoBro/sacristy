@@ -15,17 +15,17 @@ const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Sourc
 const rdMadeOf = () => Cartridge.sha1(JSON.stringify([RD.text.plan, RD.text.books, RD.text.splits, RD.text.lists, RD.cart.title, RD.cart.shelf || "", ...(RD.cart.seek ? [RD.cart.seek] : []), ...(RD.cart.readings && RD.cart.readings.doors !== undefined ? [JSON.stringify(RD.cart.readings.doors)] : []),
   ...(RD.text.pictures && RD.text.pictures.trim() ? [RD.text.pictures, [...PIC.have].sort().join(",")] : [])]));   // its pictures, once it has any
 async function rdText(path) { return new TextDecoder().decode(await readFile(path)); }
-async function rdList(h, base) {   // every audio file under the recordings folder, with its size and date, never read here
+async function rdList(h, base, trackAway = true) {   // every audio file under the recordings folder, with its size and date, never read here
   const out = [];
   async function walk(d, p) {
     for await (const [name, e] of d.entries()) {
-      if (/^\..+\.icloud$/.test(name)) { RD.away++; continue; }   // still only in iCloud: not on this Mac yet
+      if (/^\..+\.icloud$/.test(name)) { if (trackAway) RD.away++; continue; }   // still only in iCloud: not on this Mac yet
       if (name.startsWith(".")) continue;
       if (e.kind === "directory") await walk(e, `${p}${name}/`);
       else if (RD_AUDIO.test(name)) { const f = await e.getFile(); out.push({ path: p + name, name, size: f.size, mtime: f.lastModified, handle: e }); }
     }
   }
-  RD.away = 0;
+  if (trackAway) RD.away = 0;
   await walk(h, base ? base + "/" : "");
   return out.sort((a, b) => a.path.localeCompare(b.path));
 }
@@ -212,7 +212,7 @@ async function rdOne(w, rec) {
   RD.log.recordings[rec.key] = { sig: rdSig(rec), source: rec.file.path, finishedAt: new Date().toISOString(), pieces,
     qc: { checks: out.qc.checks, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], splitAtS: out.qc.splitAtS || [], splitPauseS: out.qc.splitPauseS || [], finishVersion: out.qc.finishVersion } };
 }
-const rdSave = () => writeJSON("Finished/finished.json", RD.log);
+const rdSave = () => saveFinished(RD.log);
 /* The checks changed after the first run (qc.checks 2): what a recording finished before that said is looked at again,
    without finishing it again. MP3s: an MP3 always peaks a little above the audio it was made from, so its ceiling is
    -1 dB (AES TD1008, for lossy files); the audio itself still stops at -3 dB. A few full-scale samples, or a room at
@@ -261,7 +261,8 @@ async function rdPack(say) {
     const w = await (await year.getFileHandle(pl.name, { create: true })).createWritable(); await w.write(pl.text); await w.close();
   }
   const fin = (await fdFin()) || await dir("Finished");
-  const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable(), entries = [];
+  man.exportedAt = new Date().toISOString();
+    const w = await beginEdition(fin,{signature:rdMadeOf(),count:man.tracks.length,unit:"tracks"}), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
   const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
@@ -286,7 +287,7 @@ async function rdPack(say) {
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, RD.cart, DISC_NAME); } catch (e) {}
-  RD.packed = rdMadeOf(); try { await kv.set(`rdpacked:${state.root.name}`, RD.packed); } catch (e) {}
+
   return { tracks: man.tracks.length, days: man.steps.filter((s) => s.tracks.length).length, bytes: off, pictures: (man.pictures || []).length, pictureNotes: pics.problems };
 }
 
@@ -338,7 +339,7 @@ function rdPaint(line) {
   if (line != null) $("rdLine").textContent = line;
 }
 async function showReadings() {
-  show("readings");
+  show("readings"); showEdition($("rdBig").parentElement);
   $("rdTitle").textContent = RD.cart.title;
   $("rdSub").textContent = "Looking at your recordings…"; $("rdGo").disabled = true; $("rdNotes").classList.add("hidden"); $("rdRes").classList.add("hidden");
   try { await rdResolve(); }
@@ -394,23 +395,31 @@ async function rdStart() {
         tick();
       }
     };
-    await Promise.all((workers.length ? workers : [null]).map(lane));
+    await finishLanes(workers,lane,RD);
     await rdSave();
-    if (RD.stop) { rdPaint("Stopped. Everything finished so far is kept. Press Carry on to go on."); return; }
+    if (RD.stop) { rdPaint(rdCounts().left.length ? "Stopped. Everything finished so far is kept. Press Carry on to go on." : "Stopped. All recordings finished. ZIP unchanged. Press Pack again."); return; }
     await rdRecheck((msg) => rdPaint(msg));
-    if (RD.stop) { rdPaint("Stopped. Everything finished so far is kept. Press Carry on to go on."); return; }
+    if (RD.stop) { rdPaint(rdCounts().left.length ? "Stopped. Everything finished so far is kept. Press Carry on to go on." : "Stopped. All recordings finished. ZIP unchanged. Press Pack again."); return; }
+    if (failed) {
+      await rdReport();
+      $("rdReport").classList.remove("hidden");
+      const names = Object.values(RD.log.recordings).filter(e => e.error).map(e => e.source);
+      throw Error(names.join(", ") + " couldn't be read. ZIP unchanged. Check the quality report and try again");
+    }
+    $("rdStop").disabled = true;
     rdPaint("Packing the cartridge for Verger…");
     const out = await rdPack((msg, f) => rdPaint(msg));
-    await rdReport();
+    await rdReport().catch(() => toast("ZIP packed. Could not save the quality report."));
     const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
     rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} days${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
-    rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.`, failed ? "warn" : "good");
+    rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.` + qualityAdvice(RD.log), failed || qualityAdvice(RD.log) ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {
     await rdSave().catch(() => {});
     rdResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
   } finally {
     for (const w of workers) w.terminate();
+    showEdition($("rdBig").parentElement);
     RD.running = false; state.busy = false; await rdKeepAwake(false);
     $("rdStop").classList.add("hidden"); $("rdGo").classList.remove("hidden");
     const c = rdCounts(); $("rdGo").textContent = c.left.length ? "Carry on" : "Pack again";

@@ -56,6 +56,7 @@ for t in shelf tracks keepup doors replay shelfalone made; do run "verger-$t" no
 cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
 run archive python3 tools/archive_test.py
+run edition node tools/edition.test.js
 
 # The cartridges read and pack exactly as before: what Sacristan reads from each, and what pack/build.py packs.
 digest() {   # digest <cartridge folder> <name>

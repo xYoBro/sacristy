@@ -289,7 +289,7 @@ const Shape = (() => {
     const shelfGiven = A.sections.length > 0, hadShelf = old.items.length > 0;
     if (shelfGiven || !hadShelf) {
       const doors = A.doors.filter((d) => clean(d.title)).map((d, i) => { const o = old.doors.find((x) => key(x.title) === key(d.title)); return { id: o ? o.id : `d-${i + 1}-${Wh.idFor(d.title)}`.slice(0, 30), title: clean(d.title), item: clean(d.item) || "item", items: clean(d.items) || Wh.plural(clean(d.item) || "item") }; });
-      if (doors.length === 1) warnings.push("One way in is no switch: it's left out (ways in are for two or more ways into the collection).");
+      if (doors.length === 1) warnings.push("A single door is left out. Remove the DOOR line and its section references for one open collection, or add a second door with its own section.");
       const useDoors = doors.length > 1 ? doors : [], doorId = new Map(useDoors.map((d) => [key(d.title), d.id]));
       const sections = [], titles = new Set();
       for (const a of A.sections) {

@@ -4,8 +4,7 @@
      This cartridge · Name and pace · Pictures
      The path (in order) · The collection (any time) · The library (pages)
      Bring in from outside · Help
-   A kind shows only the parts it has. The top bar holds the one next step (olBar), and what it says is kept for the
-   cartridge's card on Home (olKeep), so Home can say where each cartridge stands without opening it. */
+   A kind shows only the parts it has. Home reads the saved source, finished files and export receipt without opening the editor. */
 
 // A heading in the rail: the place's name, and a quiet word on how the phone plays it.
 function olHead(name, how) {
@@ -29,7 +28,7 @@ function olTop(rail, at, go) {
 // The foot of every rail: material made somewhere else, and Help.
 function olFoot(rail, at, go) {
   const g = dvEl("div", "grp"); g.style.marginTop = "26px";
-  if (go.bring) g.append(olRow("Bring in from outside", at === "bring", go.bring));
+  if (go.bring) g.append(olRow(go.label || "Bring in from outside", at === "bring", go.bring));
   g.append(hpRow(at === "help", go.help));
   rail.append(g);
 }
@@ -37,20 +36,15 @@ function olFoot(rail, at, go) {
 // The top bar: where the cartridge stands, and its one next step (the first button is it, in red).
 // buttons: [{ text, go, quiet }]. next: the words for Home's card, like "Record Day 13".
 function olBar(line, { cls = "", buttons = [], next = "" } = {}) {
+
   const st = $("dvState"); st.innerHTML = "";
   st.append(dvEl("span", cls, line));
   buttons.forEach((b, k) => {
     const el = dvEl("button", "btn" + (k === 0 && !b.quiet ? " primary" : "") + (b.red ? " dv-redb" : ""), b.text);
     el.onclick = b.go; st.append(el);
   });
-  olKeep(line, next);
+  queueMicrotask(() => { if (state.root) showEdition($("dvSheet")); });
 }
-// What the bar says, kept by cartridge folder for Home.
-function olKeep(line, next) {
-  if (!state.root) return;
-  kv.set(`summary:${state.root.name}`, { title: navTitle(), line, next, at: Date.now() }).catch(() => {});
-}
-
 /* ---------- This cartridge: the phone beside the material, every piece of it to press ----------
    Opening a cartridge opens this page. On the left, the phone, drawn from what's here now (phone.js): its tabs can be
    pressed, and nothing on it changes the cartridge. On the right, each place on the phone that holds something, in the
@@ -118,17 +112,17 @@ async function olFileAt(path, base) {
   try { const parts = path.split("/").filter(Boolean), name = parts.pop(); let d = base || state.root; for (const x of parts) d = await d.getDirectoryHandle(x); return await (await d.getFileHandle(name)).getFile(); }
   catch (e) { return null; }
 }
-function olVerger(side, ph, cap, build, step = null) {
+function olVerger(side, ph, cap, build, step = null, section = null) {
   if (!/^https?:$/.test(location.protocol) || !state.root) return;
   for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
   const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
   let files = new Map();
   window.vergerPreview = {
-    step, theme: "light",
+    step, section, theme: "light",
     disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
     names: () => [...files.keys()],
     media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
-    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Verger, as the phone will show it, from what's here now. Nothing you do here reaches a phone."; },
+    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Draft preview · Current Studio edits. No packing or listener progress changes."; },
     failed: () => wrap.remove(),
     hash: (h) => { if (step == null) OLV.hash.set(key, h); },
   };
@@ -149,7 +143,7 @@ function olVerger(side, ph, cap, build, step = null) {
     size.textContent = small ? "Standard phone" : "Small phone";
   };
   tools.append(theme,size); side.insertBefore(tools,cap);
-  fr.src = `../verger/index.html?preview${step == null ? OLV.hash.get(key) || "" : "#/step/"+step}`;
+  fr.src = `../verger/index.html?preview${section!=null ? "#/c" : step == null ? OLV.hash.get(key) || "" : "#/step/"+step}`;
   wrap.append(fr); side.insertBefore(wrap, cap);
 }
 // One place: its name and how the phone plays it, then its groups, each a heading (renamed in place) and its items.
@@ -361,8 +355,8 @@ const OL_KINDS = {
   workouts: { choose: "Nothing to record: paste a program and Sacristan writes out each workout with its sets and timed rests. Its page lists the workouts in order.",
     page: "A training program: made from a pasted program, so there's nothing to record. This page lists the workouts in the order they come." },
 };
-const olKindOf = (cj) => !cj ? "Cartridge" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
-  : cj.readings ? "A book already recorded" : "Written, then read aloud";
+const olKindOf = (cj) => !cj ? "Cartridge" : cj.importedEdition ? "Imported readings" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
+  : cj.readings ? "A book already recorded" : "Script";
 async function olReadCj(h) {
   try { return JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); }
   catch (e) { return null; }
@@ -390,11 +384,17 @@ async function olHomeCards(carts, open) {
   const box = $("cartPick"), me = ++olCardsAt;   // built whole, then shown at once: a second call (Home shown again) wins
   const got = (p) => p.catch(() => null);
   const rows = await Promise.all(carts.map(async (c) => {
-    const [s, cj] = await Promise.all([got(kv.get(`summary:${c.name}`)), olReadCj(c)]);
-    return { c, s, cj, title: (s && s.title) || c.name, shelf: (cj && String(cj.shelf || "").replace(/\s+/g, " ").trim()) || "", kind: olKindOf(cj) };
+    const cj = await olReadCj(c);
+    const s = cj && await got(workSummary(c,cj));
+    return { c, s, cj, title: cj?.title || c.name, shelf: (cj && String(cj.shelf || "").replace(/\s+/g, " ").trim()) || "", kind: olKindOf(cj) };
   }));
   const [folded, picked, last, home] = await Promise.all([got(kv.get("hmFold")), got(kv.get("hmSel")), got(kv.get("cart")), got(kv.get("home"))]);
   if (me !== olCardsAt) return;
+  const current = rows.find(r => r.c.name === last);
+  if (!state.root && current) {
+    $("resumeBtn").textContent = `Continue “${current.title}”`;
+    $("cartTitle").textContent = current.title;
+  }
   OL_INUSE = [...new Set(rows.map((r) => r.shelf).filter(Boolean))];
   const fold = new Set(Array.isArray(folded) ? folded : []);
   const order = (n) => (n === "" ? 1e3 : OL_SHELVES.includes(n) ? OL_SHELVES.indexOf(n) : 100);
@@ -415,10 +415,11 @@ async function olHomeCards(carts, open) {
     };
     const list = dvEl("div", "hm-list");
     for (const r of mine) {
-      const card = dvEl("div", "hm-card"); card.tabIndex = -1; card.setAttribute("role", "option");
+      const card = dvEl("div", "hm-card"); card.dataset.folder = r.c.name; card.tabIndex = -1; card.setAttribute("role", "option");
       const dot = dvEl("i", "hm-dot" + (r.s ? (r.s.next ? " go" : " ok") : ""));
-      const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", r.title), dvEl("span", "hm-line", r.s ? r.s.line : "Not opened on this Mac yet"));
-      const b = dvEl("button", "hm-open", "Open"); b.type = "button"; b.title = `Open ${r.title}`;
+      const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", r.title), dvEl("span", "hm-line", r.kind + " · " + (r.s ? r.s.line.replace("Draft saved · ","") + " · " + (r.s.copy.current ? "Packed" : r.s.copy.pending ? "Unconfirmed" : r.s.copy.last ? "Changed" : "Draft") : "Check source")));
+      if (r.c.name !== r.title) t.append(dvEl("span","hm-line","Folder · " + r.c.name));
+      const b = dvEl("button", "hm-open", "Open"); b.type = "button"; b.title = `Open ${r.title}`; b.setAttribute("aria-label",b.title);
       b.onclick = (e) => { e.stopPropagation(); open(r.c); };
       card.onclick = () => olPick(r);
       card.ondblclick = () => open(r.c);
@@ -441,26 +442,37 @@ function olPick(r, quiet) {
   if (!quiet) { kv.set("hmSel", r.c.name).catch(() => {}); r.card.focus({ preventScroll: true }); }
   if (r.card.scrollIntoView) r.card.scrollIntoView({ block: "nearest" });
   const d = $("hmDetail"); d.innerHTML = "";
-  d.append(olCover(r,true), dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.title));
+  d.append(olCover(r,true), dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.cj?.title || r.title));
   const brief = (r.cj && r.cj.brief) || {};
   for (const [k, v] of [["For", brief.for], ["Why", brief.why]]) if (String(v || "").trim()) {
     const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);
   }
   const now = dvEl("div", "hm-now");
-  now.append(dvEl("p", "hm-k", "Where it stands"), dvEl("p", "hm-v", r.s ? r.s.line : "Not opened on this Mac yet. Open it to see where it stands."));
+  now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
   if (r.s && r.s.next) now.append(dvEl("p", "hm-k", "Next"), dvEl("p", "hm-v next", r.s.next));
+  if (r.s?.copy) {
+    now.append(dvEl("p","edition-note",r.s.copy.label));
+    if (r.s.copy.last) now.append(dvEl("p","edition-note","Verger › Load a cartridge opens the ZIP. Keep Studio › Sources private."));
+  }
   const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Open");
   b.type = "button"; b.onclick = () => olOpen && olOpen(r.c);
-  const key = dvEl("span", "hm-key"); key.append("or press ", dvEl("kbd", "", "Enter"));
-  go.append(b, key); now.append(go); d.append(now);
+  const key = dvEl("span", "hm-key"); key.append(dvEl("kbd", "", "Enter"), " on a selected card");
+  go.append(b, key);
+  if (r.s?.resume) {
+    const edit = dvEl("button","btn","Resume editing · " + r.s.resume.title);
+    edit.onclick = () => { r.c.resume = r.s.resume.id; olOpen(r.c); };
+    go.append(edit);
+  }
+  now.append(go); d.append(now);
   if (r.s && r.s.at) d.append(dvEl("p", "hm-when", "Last open on this Mac " + new Date(r.s.at).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })));
 }
 // ↑ ↓ between rows, Enter to open, on Home only. Space is left alone: it's the recording key elsewhere.
 document.addEventListener("keydown", (e) => {
   if (state.screen !== "home" || $("cartPick").classList.contains("hidden") || !olRows.length) return;
   if (e.metaKey || e.ctrlKey || e.altKey || ($("hmRite") && $("hmRite").open)) return;
+  if (document.querySelector("dialog[open]")) return;
   const t = e.target, tag = t && t.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tag === "BUTTON" && e.key === "Enter")) return;
+  if (["INPUT","TEXTAREA","SELECT","A","SUMMARY","BUTTON"].includes(tag) && !t.classList.contains("hm-card")) return;
   const shown = olRows.filter((r) => !r.sec.classList.contains("folded")), at = olRows.findIndex((r) => r.card.classList.contains("on"));
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault(); if (!shown.length) return;
@@ -491,7 +503,7 @@ function olGuide() {
   for (const row of rail.querySelectorAll(".srow")) {
     if (row.classList.contains("on")) row.setAttribute("aria-current", "page");
   }
-  for (const link of $("director").querySelectorAll(".srow, a:not([href])")) {
+  for (const link of $("director").querySelectorAll(".srow, a:not([href]), .more .menu div:not(.sep)")) {
     if (!link.onclick || link.onkeydown) continue;
     link.tabIndex = 0;
     link.setAttribute("role", "button");

@@ -149,6 +149,8 @@ def manifest(cartridge=None, qc=None):
                 step["links"].append({"text": g["title"], "to": "library:" + g["id"]})
         r = (qc or {}).get(d["id"])
         if r and r.get("recording"):
+            if r["recording"].get("imported"):
+                step["provenance"] = "imported"
             step["recording"] = r["recording"]   # built once, by the finishing code (finish.js / process.py)
         steps.append(step)
     man = {

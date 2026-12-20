@@ -517,7 +517,7 @@ const Finish = (() => {
   }
   // The first and last day a kept take was recorded (YYYY-MM-DD).
   function recordedSpan(parts, man) {
-    const days = parts.map((p) => { const e = man.parts[p.id], t = e && e.takes.find((x) => x.file === e.keep); return t && t.at ? t.at.slice(0, 10) : null; }).filter(Boolean).sort();
+    const days = parts.map((p) => { const e = man.parts[p.id], t = e && e.takes.find((x) => x.file === e.keep); return t && !t.imported && t.at ? t.at.slice(0, 10) : null; }).filter(Boolean).sort();
     return days.length ? (days[0] === days[days.length - 1] ? days[0] : `${days[0]}/${days[days.length - 1]}`) : null;
   }
   // The finished recording's facts, in the one shape the MP3's tags, the day's manifest and the packed cartridge all carry.
@@ -537,6 +537,7 @@ const Finish = (() => {
     const r = qc && qc.recording;
     if (r) {
       t.lengthMs = String(Math.round(r.seconds * 1000));
+      if (r.imported) user.PROVENANCE = "Includes imported audio";
       if (r.recorded) user.RECORDED = r.recorded;
       user.FINISHED = r.finished;
       user.LOUDNESS_LUFS = String(r.loudnessLUFS);
@@ -584,7 +585,13 @@ const Finish = (() => {
     for (const p of parts) {
       const e = man.parts[p.id];
       if (!e || !e.keep) throw new Error(`Part ${p.p} has no kept take.`);
-      const t = e.takes.find((x) => x.file === e.keep), sid = t.session;
+      const t = e.takes.find((x) => x.file === e.keep), sid = t.imported ? "imported" : t.session;
+      // A file has no microphone session. Use digital silence for gaps, never loop speech as room tone.
+      if (t.imported && !rooms[sid]) {
+        const raw = new Float32Array(4 * SR);
+        rooms[sid] = { raw, quiet: raw, runs: [[0, raw.length]], heard: [], floor: -72 };
+        order.push(sid);
+      }
       if (!rooms[sid]) {
         let raw; try { raw = await load(`takes/_sessions/${sid}/roomtone.wav`); } catch (err) { throw new Error(`The room tone for session ${sid} is missing.`); }
         const { runs, heard } = roomRuns(raw), quiet = cat(runs.map(([a, b]) => raw.subarray(a, b)));
@@ -598,7 +605,9 @@ const Finish = (() => {
       let clipped = 0; for (const v of raw) if (Math.abs(v) >= 0.989) clipped++;
       if (clipped > 2) { warn.push(`Part ${p.p} clipped (${clipped} samples at full scale). Lower the gain and redo it if it sounds harsh.`); redo.push({ part: p.p, why: "it clipped (too loud for the mic)" }); }
       const y = Float32Array.from(highpass(raw)), e0 = y.length - Math.trunc(0.12 * SR);
-      if (y.length > SR && dbOf(rmsOf(y, e0)) > rooms[p.sid].floor + 25) { warn.push(`Part ${p.p} may be cut off: it is still loud when the take ends.`); redo.push({ part: p.p, why: "it may be cut off at the end" }); }
+      if (p.sid === "imported") {
+        if (endCheck(raw,SR).cutOff) warn.push(`Part ${p.p} may be cut off. Preview the ending before sharing.`);
+      } else if (y.length > SR && dbOf(rmsOf(y, e0)) > rooms[p.sid].floor + 25) { warn.push(`Part ${p.p} may be cut off: it is still loud when the take ends.`); redo.push({ part: p.p, why: "it may be cut off at the end" }); }
       p.rough = trim(y, rooms[p.sid].floor);
       await pause();
     }
@@ -607,10 +616,10 @@ const Finish = (() => {
     est += TARGET - lufs(compress(gainTo(v, TARGET, TARGET - est)));
     for (const sid of order) {
       const r = rooms[sid], need = r.floor + est - -64;
-      r.strength = need <= 1 ? 0 : Math.round(Math.min(0.9, 1 - Math.pow(10, -need / 20)) * 100) / 100;
+      r.strength = sid === "imported" || need <= 1 ? 0 : Math.round(Math.min(0.9, 1 - Math.pow(10, -need / 20)) * 100) / 100;
       r.clean = await clean(r.raw, r.quiet, r.strength);
       let e = 0, c = 0; for (const [a, b] of r.runs) { for (let i = a; i < b; i++) e += r.clean[i] * r.clean[i]; c += b - a; }
-      r.cfloor = dbOf(Math.sqrt(e / Math.max(1, c)));
+      r.cfloor = sid === "imported" ? r.floor : dbOf(Math.sqrt(e / Math.max(1, c)));
     }
     for (let k = 0; k < parts.length; k++) {
       const p = parts[k], r = rooms[p.sid];
@@ -686,6 +695,10 @@ const Finish = (() => {
       parts: parts.map((p) => ({ part: p.p, take: p.file, seconds: Math.round(p.dur * 10) / 10, speakingS: Math.round(p.speak * 10) / 10, wpm: p.wpm == null ? null : Math.round(p.wpm) })),
       warnings: warn, redo, fixed, masteredAt: new Date().toISOString(), finishVersion: VERSION };
     qc.recording = recordingOf(qc, events, d, parts, man);
+    if (rooms.imported) {
+      qc.recording.imported = parts.filter(p => p.sid === "imported").map(p => p.p);
+      delete qc.sessions.imported;
+    }
     return { buf, qc };
   }
 

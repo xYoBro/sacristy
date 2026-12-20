@@ -138,6 +138,8 @@ a{color:var(--accent)}
 #home h1{font-size:56px;margin:0}
 #home #cartTitle{font:400 22px/1.4 var(--serif);color:var(--soft);margin:10px 0 0}
 #home .acts{margin:34px 0 0}
+#setupStatus:not(:empty){margin-top:14px}
+#setupHome[aria-disabled="true"]{opacity:.55;cursor:progress}
 #home .hm-note{margin:22px 0 0;max-width:560px}
 .rite{margin-top:72px}
 #fdBox .rite.fd{margin-top:28px;max-width:720px}
@@ -302,6 +304,9 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 #director .headrow{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
 #director h1{font:400 36px/1.15 var(--serif);margin:0;letter-spacing:-.005em}
 #director h1 .rn{font-size:13px;font-weight:400;color:var(--accent);margin-left:14px;cursor:pointer;opacity:.75;letter-spacing:0}
+#director .step-actions{flex-wrap:wrap;justify-content:flex-start;gap:10px}
+#director .step-actions h1{flex-basis:100%;overflow-wrap:anywhere}
+#director .step-actions .dv-menu{margin-left:auto}
 #director .headrow .piece{flex:1}
 #director .meta{color:var(--soft);font-size:14px;margin:8px 0 0;line-height:1.8}
 #director .mlink{color:var(--accent);cursor:pointer}
@@ -855,6 +860,98 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #director .rdv-fold .th{white-space:normal}
 #director .rdv-fold .lab{white-space:nowrap}
 #director .rdv-fold:not([open])+.rdv-fold{margin-top:0}
+.hm-card b,.hm-card .hm-line,#director .srow .th{white-space:normal;overflow-wrap:anywhere}
+.hm-card .hm-open{opacity:1;min-height:44px}
+.hm-card .hm-line,.edition-note{color:var(--soft)}
+.edition-note{font:14px/1.5 var(--sans);overflow-wrap:anywhere;margin:12px 0}
+.take-panel{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:min(490px,90vw);overflow-wrap:anywhere}
+.batch{width:min(490px,90vw);max-height:88dvh;box-sizing:border-box}
+.bringbox .edlabel:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.bringbox button,.bringbox summary{min-height:44px}
+.bringbox summary{padding-block:10px;overflow-wrap:anywhere}
+.bringbox .dv-input{width:100%;min-width:0}
+.bringbox .guide{overflow-wrap:anywhere}
+.batch fieldset{min-width:0;border:0;border-top:1px solid var(--line);margin:18px 0;padding:10px 0}
+.batch legend{max-width:100%;font-weight:600}
+.batch label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.batch select{color:var(--ink);background:var(--panel2);font:inherit;white-space:normal}
+.take-panel::backdrop{background:#0009}
+.take-panel audio,.take-panel select{display:block;width:100%;margin:12px 0}
+.take-panel button,.take-choice,.hm-go button,.srow[role=button]{min-height:44px}
+.take-panel button{margin:5px}
+.take-panel input,.take-panel select,.hm-top .btn,.hm-link,.hm-sh,.srow,.take-panel input::file-selector-button{min-height:44px}
+.take-panel input{max-width:100%}
+.take-panel input::file-selector-button{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+@media(max-width:760px){#hmMic{display:none}.hm-status{padding:0 16px}.hm-side{max-height:37vh}.hm-main{padding-top:16px}.hm-now{margin-top:12px}.hm-main #hmDetail h2{font-size:30px}}
+button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){.headrow,.hm-go,.ib-form,.edrow{flex-wrap:wrap}.headrow h1,.hm-now,.hm-now p{overflow-wrap:anywhere}}
+#recover{width:min(670px,94vw);max-height:90dvh;overflow:auto;background:var(--panel,#211e1b);color:var(--ink,#faf5ef);border:1px solid #877468;border-radius:16px;padding:24px;box-sizing:border-box;overflow-wrap:anywhere}
+#director .step-actions{gap:10px 14px;align-items:center;margin-bottom:10px}
+#director .step-actions h1{margin:4px 0 12px}
+#director .step-actions .btn,#director .edrow button{min-height:42px}
+#director .sheet:has(.step-actions) .sec{margin-top:28px}
+#director .sheet:has(.step-actions) .tag.core{display:none}
+#director .sheet:has(.step-actions) .piece:not(.editing):has(.aim){background:none;padding:0;border:0}
+#director .starter .editing{padding:0;border:none;background:none}
+#director .starter textarea{font:20px/1.55 var(--serif);padding:16px 18px;min-height:150px}
+#director .starter .edrow{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:12px 0 24px}
+#director .starter .edrow label{display:flex;align-items:center;gap:6px;min-height:38px}
+#director .starter .edrow input{width:18px;height:18px;accent-color:var(--accent)}
+#director .starter .meta{margin:4px 0 14px}
+#director .starter .step-actions:not(:first-of-type){margin-top:14px}
+#director .edition-note:has(button){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 22px;line-height:1.5}
+#director .edition-note span:empty{display:none}
+#director .edition-note span{flex:1 1 240px;overflow-wrap:anywhere}
+#director .state:has(button) button{min-height:38px}
+#director :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#director #studioNotice{font-size:14px;line-height:1.45;background:var(--panel);color:var(--ink);padding:10px 5vw}
+#director #studioNotice{box-sizing:border-box;height:3.6em;overflow:auto;padding-block:.3em;overflow-wrap:anywhere}
+#director #studioNotice:empty{background:none}
+#director .batch-edit summary{cursor:pointer;padding:12px 0;min-height:44px;box-sizing:border-box}
+#director .batch-scope{flex-basis:100%;overflow-wrap:anywhere}
+#director .batch-undo[hidden]{display:none}
+#director .batch-current{display:grid;gap:8px}
+.take-panel.batch{width:min(810px,95vw);max-width:95vw;padding:16px}
+.batch .batch-map{display:grid;gap:4px 14px;grid-template-columns:minmax(210px,1fr) minmax(220px,1.4fr) minmax(130px,1fr);align-items:center}
+.batch .batch-map>*{min-width:0;margin:0;overflow-wrap:anywhere}
+.batch-map audio{height:44px}
+.batch-map p:last-child{grid-column:2/-1}
+.batch-map p:empty{display:none}
+.batch fieldset{margin:10px 0;padding:6px 0}
+@media(max-width:720px){.batch .batch-map{grid-template-columns:minmax(0,1fr)}.batch-map p:last-child{grid-column:1}.batch-map label{order:5}}
+dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
+#director .sheet .step-preview{border:0;background:none;padding:12px 0;color:var(--soft);font-size:15px;line-height:1.5}
+#director .step-preview summary{cursor:pointer}
+#director .sheet .tl .part:not(.redo){background:none;border:0;border-left:2px solid var(--line);border-radius:0;padding:10px 0 12px 18px}
+#director .sheet .tl .part p{line-height:1.65;max-width:58ch}
+#director .starter .piece.editing{border:none;border-radius:0;background:none}
+#director .sheet .more .menu{max-width:min(300px,85vw);z-index:4}
+#director .sheet .menu [role=button]{min-height:42px}
+#director .sheet .step-actions .more>a{display:inline-block;line-height:42px}
+#director .sheet .step-actions .more{align-self:center}
+#director .sheet .step-actions .more .menu{top:42px}
+@media(max-width:820px){#director .more .menu{right:auto;left:0}#director .step-actions .more{flex-basis:100%}#director .dv-top .in{gap:6px}#director .step-actions .btn{min-height:44px}}
+#quickHelp{background:var(--panel);color:var(--ink);max-width:min(34rem,92vw);padding:24px;border:1px solid var(--line);border-radius:12px;line-height:1.55}
+#quickHelp a{color:var(--accent)} #homeHelp{min-height:44px}
+#quickHelp::backdrop{background:#0009}
+#recover::backdrop{background:#000a}
+#recover.copying::backdrop{background:var(--bg);opacity:1}
+#hmMic.none{display:none}
+#home:has(#setupHome:not(.hidden)) #orgBtn:not(:disabled){background:var(--panel);color:var(--ink);border-color:var(--line)}
+#recover h2{font-size:26px;line-height:1.2;margin:0 0 14px}
+#recover p,#recover label{font:16px/1.5 system-ui}
+#recover .btn{white-space:normal;min-height:44px;margin:6px 8px 6px 0}
+#recover input,#recover select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0 12px;min-height:44px;font:16px system-ui;color:inherit;background:#181614;border:1px solid #86776b;padding:8px;border-radius:8px}
+#recover img{max-height:190px;max-width:100%;display:block;margin:10px auto}
+#recover audio{width:100%}
+#recover .rc-status{white-space:pre-line;color:#edc6ae}
+#recover :focus-visible{outline:2px solid #e08a74;outline-offset:3px}
+@media(max-width:760px){.hm-top{flex-wrap:wrap;height:auto}#recoverOpen{white-space:normal}}
+.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid #ffffff22;padding:14px 0}
+.artReview img{width:76px;height:80px;object-fit:contain}
+.artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.artReview button,.shelfDraft button{min-height:44px}
+.shelfDraft:not(:empty){display:grid;gap:10px;justify-items:start;padding:16px 0;max-width:100%;overflow:auto}
 </style>
 </head>
 <body>
@@ -866,30 +963,41 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 </div>
 
 <!-- Home: the studio's front desk. Every cartridge by shelf on the left, the one picked on the right. -->
+<dialog id="quickHelp" aria-labelledby="quickTitle">
+  <h2 id="quickTitle">Working in Sacristan</h2>
+  <p><b>First visit</b> · Set up Sacristy in a folder you can give Chrome permission to save in. Studio holds your private work. Cartridges holds ZIPs for listeners.</p>
+  <p><b>Returning</b> · Open the folder holding Studio and Cartridges. For a single source or a finished book or reading-plan ZIP, choose Open existing cartridge to edit.</p>
+  <p><b>A script</b> · Write and save the first reading, then record or import a clip. Finish packs the ZIP. Open in Verger lets you check the new copy before sharing.</p>
+  <p><a href="../index.html#make" target="_blank" rel="noopener">Read the guide in a new tab</a></p>
+  <button type="button" class="btn" id="closeHelp" autofocus>Back to Studio</button>
+</dialog>
+<dialog id="recover" aria-labelledby="recoverLabel"></dialog>
 <div id="home" class="hidden">
   <header class="hm-top">
-    <span class="hm-brand">Sacristan</span><span class="hm-tag">Studio</span>
+    <span class="hm-brand">Sacristan</span><button id="homeHelp" class="hm-link" type="button">Help</button><a class="skip" href="../">Back to Sacristy</a>
     <span class="hm-folder hidden" id="hmFolder"></span>
     <a class="skip hidden" id="otherLib">Open another folder</a>
     <span class="hm-sp"></span>
     <button id="inboxBtn" class="btn">Inbox</button>
-    <button id="orgBtn" class="btn primary">Organize my recordings</button>
+    <button id="recoverOpen" class="btn">Open existing cartridge to edit</button>
     <button id="newBtn" class="btn">+ New cartridge</button>
+    <button id="orgBtn" class="btn primary">Organize my recordings</button>
   </header>
   <div class="hm-body">
     <aside class="hm-side hm-cards hidden" id="cartPick" aria-label="Your cartridges"></aside>
     <main class="hm-main">
       <div id="hmStart">
-        <p class="sc">Sacristy · the studio</p>
-        <h1>Sacristan</h1>
-        <p class="sub" id="cartTitle">Build a cartridge, a collection of recordings or readings you can share in Verger, the listening app for phones.</p>
+        <h1 id="homeIntro">Your library</h1>
+        <p class="sub" id="cartTitle">Build a cartridge to share in Verger.</p>
         <div class="row acts">
           <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
           <button id="resumeBtn" class="btn primary hidden"></button>
           <button id="orgStart" class="btn primary">Organize my recordings</button>
           <button id="startBtn" class="btn">Open my folders</button>
         </div>
-        <p class="small faint hm-note">Choose a folder for your work or open your existing Sacristy folder.</p>
+        <div id="setupStatus" class="small" role="status" aria-live="polite"></div>
+        <p class="small hm-note" id="homeHow"></p>
+
       </div>
       <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin:14px 0 18px"></div>
       <div id="fdBox" class="hidden"></div>
@@ -900,7 +1008,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     <span id="hmMic"></span>
     <span class="hm-sp"></span>
     <button class="hm-link" id="riteBtn" type="button">Before you read</button>
-    <a class="hm-link" href="../index.html" target="_blank" rel="noopener">How it all works</a>
+
   </footer>
   <dialog id="hmRite" aria-label="Before you read">
     <div class="hm-rite-in">
@@ -952,14 +1060,15 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <div id="s-mic" class="card hidden">
     <div class="label">Step 1 of 3</div>
     <h2>Microphone</h2>
-    <p class="muted">Pick the microphone you'll read into and say a few words. A USB microphone sounds best; the computer's own works too.</p>
-    <div class="row" style="margin:18px 0"><select id="micSel"></select></div>
+    <p class="muted">Mic check only. Say a few words. No take is being recorded.</p>
+    <div class="row" style="margin:18px 0"><select id="micSel" aria-label="Microphone"></select></div>
     <div class="meter" id="m1"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
     <div class="result" id="micState"></div>
     <p class="small faint hidden" id="micDiag"></p>
     <div class="row" style="margin-top:20px">
       <button class="btn primary" id="micNext" disabled>This is my mic</button>
       <button class="btn hidden" id="micRetry">Try again</button>
+      <button class="btn" id="micReturn">Back to script</button>
       <button class="btn hidden" id="micPick">Choose another mic</button>
     </div>
   </div>
@@ -1106,7 +1215,22 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
   <div id="ibList"></div>
   <details id="ibHelp" class="ib-help">
   <summary class="ib-hh">Transcription and assisted sorting</summary>
-  <p class="small muted ib-hl">Filing by hand, above, is all a recording needs. These can save time with many recordings.</p>
+
+  <div class="card ib-sort hidden" id="ibSort">
+    <div class="label ib-h">Sort with an LLM <span class="ib-tag">Optional</span></div>
+    <div class="small muted" id="ibsLine"></div>
+    <div class="row" style="margin-top:12px"><button class="btn small" id="ibsCopy">Copy the prompt</button></div>
+    <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" aria-label="Sorting prompt" class="ib-mix" rows="8" readonly></textarea></details>
+    <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
+      <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
+    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
+    <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
+      <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
+      <p>A recording that holds several things can be split. Each cut moves to the longest pause near it; you hear it before anything is cut. The pieces are lossless and are checked to make the original, sample for sample. What's left out goes to Inbox › Left out, and the original to Inbox › Filed.</p>
+      <p>Nothing here needs an LLM: File it… on each recording does the same by hand.</p>
+    </details>
+  </div>
   <div class="card ib-words hidden" id="ibWords">
     <div class="label ib-h">Write down the words <span class="ib-tag">Optional</span></div>
     <div class="small muted" id="ibwLine"></div>
@@ -1119,23 +1243,8 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <p>The listener is the speech model Whisper, running inside this page. Nothing is uploaded. Names often come out wrong; correct a words file in any text editor.</p>
     </details>
   </div>
-  <div class="card ib-sort hidden" id="ibSort">
-    <div class="label ib-h">Sort with an LLM <span class="ib-tag">Optional</span></div>
-    <div class="small muted" id="ibsLine"></div>
-    <div class="row" style="margin-top:12px"><button class="btn small" id="ibsCopy">Copy the prompt</button></div>
-    <details class="small muted" id="ibsSee" style="margin-top:10px"><summary>See the prompt</summary><textarea id="ibsPrompt" class="ib-mix" rows="8" readonly></textarea></details>
-    <label class="small muted" style="display:block;margin-top:12px">The LLM's whole answer
-      <textarea id="ibsAnswer" class="ib-mix" rows="6" placeholder="Paste its whole answer here. Sacristan checks every line before anything moves."></textarea></label>
-    <div class="small" id="ibsCheck" style="white-space:pre-wrap;margin-top:8px"></div>
-    <div class="row" style="margin-top:12px"><button class="btn primary hidden" id="ibsFile">File them</button><button class="btn small hidden" id="ibsClear">Start over</button></div>
-    <details class="small muted" style="margin-top:12px"><summary>Optional: how sorting works</summary>
-      <p>The prompt holds your cartridges, each one's brief (who it's for, why, and the way through it), and each recording's words. The LLM proposes, for each recording, which cartridge and section it goes in and a title for it. A recording joins a cartridge only when it's for the same listeners and reason, heard the same way, under the same title; when unsure, it gets a new cartridge.</p>
-      <p>A recording that holds several things can be split. Each cut moves to the longest pause near it; you hear it before anything is cut. The pieces are lossless and are checked to make the original, sample for sample. What's left out goes to Inbox › Left out, and the original to Inbox › Filed.</p>
-      <p>Nothing here needs an LLM: File it… on each recording does the same by hand.</p>
-    </details>
-  </div>
   </details>
-  <p class="small faint" style="margin-top:18px">Put new recordings in <span class="libname">Studio</span> › Inbox: drag them in on the Mac, or on an iPhone use Share › Save to Files › <span class="libname">Studio</span> › Inbox. A folder dropped in is kept together as a batch. Filing copies a recording into its cartridge, checks the copy, and only then moves the original to Inbox › Filed. Nothing is deleted.</p>
+  <p class="small muted" style="margin-top:18px">Add files to <span class="libname">Studio</span> › Inbox. Folders stay together as batches. On iPhone, use Share › Save to Files.</p>
 </div>
 
 <!-- Organize my recordings: from a pile of recordings to an arranged cartridge, with help or by hand (organize-studio.js) -->
@@ -1205,22 +1314,23 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 <div id="director" class="hidden">
   <div class="dv-top"><div class="in">
     <nav class="trail" aria-label="Where you are"></nav>
-    <div class="state" id="dvState"></div>
+    <div class="state" id="dvState" role="status"></div>
   </div></div>
+  <div id="studioNotice" role="status"></div>
   <div class="dv-grid"><button type="button" id="olMenu" class="btn" aria-expanded="false" aria-controls="dvRail">Cartridge menu</button><nav class="rail" id="dvRail" aria-label="Cartridge"></nav><main class="sheet" id="dvSheet"></main></div>
 </div>
 
 <!-- A new cartridge -->
 <div id="newcart" class="wrap hidden">
   <div class="bar"><nav class="trail" aria-label="Where you are"></nav></div>
-  <h1>Start a new cartridge</h1>
+  <h1>What are you starting with?</h1>
   <p class="sub" id="ncSub">Choose what you want to start with.</p>
   <div class="nc-grid"><div class="nc-form">
-  <div class="label">Start from</div>
+
   <div class="nc-kinds" id="ncKinds" role="radiogroup" aria-label="Start from">
-    <button type="button" role="radio" data-k="scripts"><b>Words you write, then read aloud</b><span>Write and record one part at a time.</span></button>
-    <button type="button" role="radio" data-k="readings"><b>A book you've already recorded</b><span>Build a listening plan from chapter files.</span></button>
-    <button type="button" role="radio" data-k="recordings"><b>Recordings you already have</b><span>Organize voice notes or talks by year.</span></button>
+    <button type="button" role="radio" data-k="scripts"><b>A script</b><span>Write or review an AI draft. Record or import audio.</span></button>
+    <button type="button" role="radio" data-k="readings"><b>Recorded chapters</b><span>Build a listening plan from chapter files.</span></button>
+    <button type="button" role="radio" data-k="recordings"><b>Loose recordings</b><span>Organize voice notes or talks by year.</span></button>
     <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Create workouts with timed rests.</span></button>
   </div>
   <p class="hint nc-kind-says" id="ncKindSays" aria-live="polite"></p>
@@ -1230,7 +1340,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
     <p class="hint nc-h">Shown in Verger and used for the file name.</p>
     <input id="ncName" class="nc-in" placeholder="A Short Pause">
     <details id="ncRead" class="ol-more"><summary>Labels, pace and narrator<span id="ncDefaults"></span></summary>
-    <p class="hint">Choose labels now. They become permanent when you create the cartridge.</p>
+    <p class="hint">Labels are permanent. Pace can change later.</p>
     <div class="label" style="margin-top:22px">Each one is called a</div>
     <p class="hint nc-h">The word the phone uses: Day 1, Day 2.</p>
     <select id="ncStep"><option>Day</option><option>Session</option><option>Lesson</option><option>Chapter</option><option>Episode</option><option>Step</option></select>
@@ -1274,7 +1384,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
       <select id="ncPer" style="width:auto;min-width:0"><option value="2">2 a week</option><option value="3" selected>3 a week</option><option value="4">4 a week</option><option value="5">5 a week</option><option value="6">6 a week</option></select>
     </div>
     <div class="label" style="margin-top:22px">File under</div>
-    <p class="hint nc-h">Where it sits among the cartridges on the phone. Change it any time on its page.</p>
+    <p class="hint nc-h">Shelf in Verger. You can change it later.</p>
     <div id="ncShelf" class="nc-shelf"></div>
   </div>
   <div class="row"><button class="btn primary" id="ncMake">Create cartridge</button></div>
@@ -1331,8 +1441,19 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 "use strict";
 const $ = (id) => document.getElementById(id);
 const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox", "organize"];
-function show(id) { for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); navShown(id); }
-function toast(msg, ms = 2600) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); }
+function clearStudioNotice(){
+  const notice=$("studioNotice");
+  if(notice)notice.textContent="";
+  $("toast").classList.remove("on");
+}
+function show(id) { if(id!==state.screen)clearStudioNotice(); for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id); window.scrollTo(0, 0); state.screen = id; if (id !== "library" && id !== "done" && id !== "director") closeFinished(); navShown(id); }
+function toast(msg, ms = 2600) {
+  if(state.screen==="director" && !document.querySelector("dialog[open]")){
+    const n=$("studioNotice");
+    n.textContent=msg; clearTimeout(n._h); n._h=setTimeout(()=>{n.textContent=""},Math.max(4500,ms));
+    return;
+  }
+  const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); }
 
 // The key that starts a take clicks, and the mic hears it. A take keeps nothing from before the key is let go,
 // plus this much after (at least this much after the press, for a mouse click on the button).
@@ -1385,7 +1506,7 @@ async function writeJSON(path, obj) {
   }
   await writeFile(path, JSON.stringify(obj, null, 2));
 }
-async function saveNewTake(d, p, e, samples) {
+async function saveNewTake(d, p, e, samples, sampleRate = eng.sr) {
   const folder = await dir("takes/" + d.folder);
   const existing = await readJSON(manPath(d), null);
   if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then record.");
@@ -1400,7 +1521,7 @@ async function saveNewTake(d, p, e, samples) {
   const w = await handle.createWritable({ mode: "exclusive" });
   try {
     if ((await handle.getFile()).size) throw Error("Take already exists");
-    await w.write(Lib.encodeFlac(samples, eng.sr));
+    await w.write(Lib.encodeFlac(samples, sampleRate));
     await w.close();
   } catch (error) { await w.abort().catch(() => {}); throw error; }
   return { n, file };
@@ -1573,7 +1694,11 @@ function drawMeters() {
   $("recMic").classList.toggle("hidden", eng.recording);
   for (const b of document.querySelectorAll("[data-play]")) { const t = eng.player && eng.playingId === b.id ? "Stop" : "Play it back"; if (b.textContent !== t) b.textContent = t; }
   for (const S of scrubs) drawScrub(S);
-  if (state.review || state.listen) $("pp").classList.toggle("on", !!(eng.player && eng.playingId === "review"));
+  if (state.review || state.listen) {
+    const playing = !!(eng.player && eng.playingId === "review");
+    $("pp").classList.toggle("on", playing);
+    $("pp").title = playing ? "Pause take (P)" : "Play take (P)";
+  }
   $("finPP").classList.toggle("on", !!(eng.player && eng.playingId === "fin"));
   requestAnimationFrame(drawMeters);
 }
@@ -1636,6 +1761,18 @@ async function cartridgesIn(h) {
   return found.sort((a, b) => a.name.localeCompare(b.name));
 }
 async function openCartridge(h) {
+  const ok = await readCartridge(h);
+  if (ok) {
+    const title = navTitle();
+    $("cartTitle").textContent = title;
+    const resume = $("resumeBtn");
+    resume.textContent = `Continue “${title}”`;
+    resume.onclick = () => { if (!state.busy && state.root === h) navCart(); };
+    if (state.lib) await kv.set("hmSel", h.name).catch(() => {});
+  }
+  return ok;
+}
+async function readCartridge(h) {
   const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.out) refreshReadme(state.out).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
@@ -1694,7 +1831,12 @@ async function homeCards(carts) {
   await olHomeCards(carts, async (c) => {
     for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
     if (state.busy) return; state.busy = true;
-    try { if (await openCartridge(c)) { state.busy = false; await openCartPage(); } } catch (e) { toast("Couldn't open it. Pick it again."); }
+    try { if (await openCartridge(c)) {
+      state.busy = false;
+      const resume = c.resume && !state.whole && !state.readings && !state.workouts && DAYS.find(d => (CART.stepIds?.[d.id] || d.id) === c.resume);
+      delete c.resume;
+      if (resume) await openDirector(resume); else await openCartPage();
+    } } catch (e) { toast("Couldn't open it. Pick it again."); }
     finally { state.busy = false; }
   });
   $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden");
@@ -1725,7 +1867,15 @@ async function boot() {
   show("home");
   const home = await kv.get("home").catch(() => null), lib = await kv.get("lib").catch(() => null), cart = await kv.get("cart").catch(() => null);
   if ((home || lib) && cart) {
-    $("resumeBtn").textContent = `Continue “${cart}”`;
+    // A folder name can be an opaque recovery ID or a former title.
+    let lastTitle;
+    try {
+      if (lib && await fdOk(lib, false)) {
+        const sources = await lib.getDirectoryHandle("Sources");
+        lastTitle = (await olReadCj(await sources.getDirectoryHandle(cart)))?.title;
+      }
+    } catch { /* reconnect explicitly if the folder is unavailable */ }
+    $("resumeBtn").textContent = lastTitle ? `Continue “${lastTitle}”` : "Reopen last cartridge";
     $("resumeBtn").classList.remove("hidden"); orgStartMain(false);
     $("startBtn").textContent = "Open something else";
     $("resumeBtn").onclick = async () => {
@@ -1733,6 +1883,7 @@ async function boot() {
       const lost = () => { $("resumeBtn").classList.add("hidden"); $("startBtn").textContent = "Open my folders"; toast(fdLost(home && home.name)); };
       try {
         const l = await fdKnown(true); if (!l) { lost(); return; }
+        if (!(await fdSame(lib,l))) { lost(); return; }
         const h = await (await l.getDirectoryHandle("Sources")).getDirectoryHandle(cart);
         if (await openCartridge(h)) { state.busy = false; await openCartPage(); }
       } catch (e) { lost(); }   // moved or renamed: ask for Sacristy once more
@@ -1784,6 +1935,10 @@ async function beginSetup() {
   await dir("takes/_sessions");
   show("setup"); setStep(0);
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
+  $("micReturn").onclick = () => {
+    const d=state.pending?.[0];
+    navGo("cart",async()=>{await openDirector(d);$("dvSheet").querySelector(".dv-rec")?.focus()});
+  };
   $("micRetry").onclick = setupMic;
   // Chrome hides the list from a file page and offers its own picker each time it asks: a reload asks again.
   $("micPick").onclick = () => location.reload();
@@ -2139,9 +2294,9 @@ async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = 
 async function toggleRecord() {
   if (state.busy) return;
   if (!eng.recording && state.review) return redo();
-  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
+  if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("recBtn").title = "Stop recording (Space)"; $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
   state.busy = true;
-  const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recTime").innerHTML = "&nbsp;";
+  const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recBtn").title = "Record (Space)"; $("recTime").innerHTML = "&nbsp;";
   const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
   const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
   let n, file;
@@ -2180,6 +2335,7 @@ async function toggleRecord() {
   try {
     const buf = await packagedBuffer(d, file);
     state.review = { d, p, file, undo, buf };
+    $("status").textContent += " Redo sets this take aside and starts recording again.";
     showReviewRow(buf, true);
     scrubSeek(revScrub, 0, true);
   } catch (err) { $("status").textContent = `${head} saved, but it couldn't be played back.`; $("status").className = "status warn"; }
@@ -2193,6 +2349,7 @@ async function packagedBuffer(d, file) {
   return eng.buffer(w.samples, w.sr);
 }
 function showReviewRow(buf, choose) {
+  $("recBtn").title = choose ? "Redo this take (Space)" : "Record (Space)";
   scrubSet(revScrub, buf);
   $("redoBtn").classList.toggle("hidden", !choose); $("keepBtn").classList.toggle("hidden", !choose); $("useBtn").classList.add("hidden");
   $("review").classList.remove("hidden");
@@ -2215,6 +2372,7 @@ async function useTake() {
   $("useBtn").classList.add("hidden"); renderTakes(); renderDotsOnly(); renderOver();
 }
 function closeReview() {
+  $("recBtn").title = "Record (Space)";
   if ((state.review || state.listen) && eng.playingId === "review") eng.stopPlay();
   state.review = null; state.listen = null;
   $("review").classList.add("hidden");
@@ -2289,12 +2447,12 @@ function cartFile(c) {
   return `${t && !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(t) ? t : c.code}.verger.zip`;
 }
 // Older copies of the same cartridge beside the one just written: its old short name (EX.verger.zip) and the numbered
-// copies iCloud or Finder leave when a file is replaced while it syncs ("BIB.verger 2.zip"). The new file replaces them.
+// copies iCloud or Finder leave when a file is replaced while it syncs ("BIB.verger 2.zip"). Report these without moving or deleting them.
 async function tidyCartridges(folder, c, keep) {
   const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), base = cartFile(c).slice(0, -".verger.zip".length);
   const re = new RegExp(`^(${rx(base)}|${rx(c.code)})( \\d+)?\\.verger( \\d+)?\\.zip$`, "i"), gone = [];
   for await (const [n, h] of folder.entries()) if (h.kind === "file" && re.test(n) && n.toLowerCase() !== keep.toLowerCase()) gone.push(n);
-  for (const n of gone) { try { await folder.removeEntry(n); } catch (e) {} }
+  // Names alone cannot establish ownership. Leave all earlier files in place.
   return gone;
 }
 let CFG = null, DISC_NAME = "", DISC_TIDIED = [];
@@ -2325,7 +2483,7 @@ async function finishDay(d, say) {
   const crc = Finish.crcEnd(Finish.crc32(new Uint8Array(await mp3.arrayBuffer())));
   await writeFile("Finished/" + stage + "/" + d.name + ".mp3", mp3);
   if (Finish.crcEnd(Finish.crc32(await readFile("Finished/" + stage + "/" + d.name + ".mp3"))) !== crc) throw Error("MP3 verification failed");
-  await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
+  if (!qc.recording.imported) await MBH.finished(state.root, { step: d.id, version: qc.finishVersion, removed: qc.fixed, seen: get.seen, mp3, path: `Finished/${stage}/${d.name}.mp3` });
   m.finishedAt = new Date().toISOString(); m.finished = (m.finished || 0) + 1;
   m.qc = { finishVersion: qc.finishVersion, durationS: qc.durationS, loudnessLUFS: qc.loudnessLUFS, truePeakDb: qc.truePeakDb, truePeakMp3Db: qc.truePeakMp3Db, silenceFloorDb: qc.silenceFloorDb,
     sessions: qc.sessions, parts: qc.parts, warnings: qc.warnings, redo: qc.redo, fixed: qc.fixed, mp3: `Finished/${stage}/${d.name}.mp3`, bytes: mp3.size, crc,
@@ -2338,7 +2496,7 @@ async function buildDisc(say) {
   DISC_TIDIED = [];
   if (await hasFile(state.root, "pending-edit.json")) throw Error("An edit stopped before it finished. Open this cartridge again from Home to undo it, then pack.");
   const fin = (await fdFin()) || await dir("Finished"), entries = [];
-  const fh = await fin.getFileHandle(DISC_NAME, { create: true }), w = await fh.createWritable();
+  const w = await beginEdition(fin,{signature:dvSig(), steps:releaseSteps(), count:DAYS.filter(d => state.manifests[d.id]?.finishedAt).length, unit:"recordings"});
   let off = 0;
   const put = async (bytes) => { if (off + bytes.length > 4.1e9 || entries.length >= 65535) throw Error("Cartridge exceeds ZIP limits"); await w.write(bytes); off += bytes.length; };
   let pics = { files: [] };
@@ -2349,11 +2507,11 @@ async function buildDisc(say) {
       const d = DAYS.find((x) => x.id === st.id); let m = null;
       m = d && await loadManifest(d);
       const r = m && m.finishedAt && m.qc && m.qc.recording;   // the facts of the MP3 now in Finished
-      steps.push(r ? Object.assign({}, st, { recording: r }) : st);
+      steps.push(r ? Object.assign({}, st, { recording: r }, r.imported ? { provenance: "imported" } : {}) : st);
     }
     const man = JSON.parse(JSON.stringify(Object.assign({}, DISC, { version: new Date().toISOString().slice(0, 10), steps })));
     pics = await picPack(man);   // its pictures, if it has any (pictures-studio.js): in verger.json, their files at the end
-    applyStepIds(man);
+    applyStepIds(man); man.exportedAt = new Date().toISOString();
     const json = new TextEncoder().encode(JSON.stringify(man));
     let body = json, method = 0;
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
@@ -2361,7 +2519,7 @@ async function buildDisc(say) {
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     const ids = DISC.steps.map((s) => s.id); let i = 0;
     const plain = state.lib ? await plainCopy() : null;
-    const kept = await MBH.has(state.root), printed = [];   // a cartridge with a made-by-hand record carries it (madebyhand-studio.js)
+    const kept = !steps.some(s => s.provenance === "imported") && await MBH.has(state.root), printed = [];   // a cartridge with a made-by-hand record carries it (madebyhand-studio.js)
     for (const sid of ids) {
       const d = DAYS.find((x) => x.id === sid); if (!d) continue;
       const m = state.manifests[d.id];
@@ -2390,12 +2548,9 @@ async function buildDisc(say) {
     try { await writeReport(); } catch (e) {}
     for (const part of Finish.zipCentral(entries, off)) await put(part);
     await w.close();
-    if (plain && i && i === DAYS.filter(d => d.parts).length) await plain.done();
+    if (plain && i && i === DAYS.filter(d => d.parts).length) await plain.done().catch(() => toast("ZIP packed. Check the separate MP3 playlists."));
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   try { DISC_TIDIED = await tidyCartridges(fin, { title: DATA.title, code: CART.code }, DISC_NAME); } catch (e) {}
-  try { await kv.set("release:" + state.root.name, { at: new Date().toISOString(), steps: releaseSteps() }); }
-  catch { toast("Packed, but the change list could not be saved."); }
-  try { await kv.set(`packed:${state.root.name}`, dvSig()); } catch (e) {}   // the director's view says when it's out of date
   return entries.filter(e => e.name.startsWith("audio/")).length;
 }
 // One page to check instead of listening to everything: Finished › Quality report.html, rewritten at every Pack.
@@ -2408,7 +2563,7 @@ async function writeReport() {
     const peak = q.truePeakMp3Db ?? q.truePeakDb, loud = q.loudnessLUFS;
     const notes = [];
     for (const r of q.redo || []) notes.push(`<b class="bad">Redo part ${r.part}:</b> ${esc(r.why)}.`);
-    for (const w of q.warnings || []) if (!/clipped|cut off/.test(w)) notes.push(`<span class="warn">Worth a listen:</span> ${esc(w)}`);
+    for (const w of q.warnings || []) if (!/clipped|cut off/.test(w) || q.recording?.imported) notes.push(`<span class="warn">Worth a listen:</span> ${esc(w)}`);
     for (const f of q.fixed || []) notes.push(`<span class="ok">Taken out:</span> ${esc(f)}`);
     if ((q.redo || []).length) redo.push(d.title); else if (notes.some((n) => n.includes("Worth a listen"))) look.push(d.title);
     const loudOk = Math.abs(loud + 18) <= 1, peakOk = peak <= -3;
@@ -2423,7 +2578,12 @@ async function writeReport() {
   const html = `<!doctype html><meta charset="utf-8"><title>Quality report · ${esc(DATA.title)}</title>
 <style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 18px;color:#29211d;background:#f6f2eb}h1{font:32px Georgia,serif;margin:0}summary{cursor:pointer;margin:22px 0;color:#792e24}@media print{body{background:white}details::details-content{content-visibility:visible}}
 p.top{font-size:18px;margin:10px 0 18px}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #ddd}
-th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}</style>
+th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid #ffffff22;padding:14px 0}
+.artReview img{width:76px;height:80px;object-fit:contain}
+.artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.artReview button,.shelfDraft button{min-height:44px}
+.shelfDraft:not(:empty){display:grid;gap:10px;justify-items:start;padding:16px 0;max-width:100%;overflow:auto}
+</style>
 <h1>${esc(DATA.title)}: quality report</h1><p class="top">${esc(head)}</p>
 ${rows.length ? table(rows) : ""}
 ${good.length ? `<details open><summary>Within targets, without notes (${good.length})</summary>${table(good)}</details>` : ""}
@@ -2485,7 +2645,7 @@ async function finishOne(d) {
     const where = `Finished › ${d.folder.split("/")[0]}`;
     $("packRes").textContent = qc.redo.length
       ? `${d.name}.mp3 is in ${where}, but ${qc.redo.length === 1 ? "one part needs" : "some parts need"} redoing first.`
-      : `Finished. ${d.name}.mp3 is in ${where} (${Lib.clock(qc.durationS)}), and the cartridge for Verger (${DISC_NAME}) now has ${n} ${n === 1 ? T.step : T.steps}.${DISC_TIDIED.length ? ` It replaces ${DISC_TIDIED.join(" and ")}.` : ""}`;
+      : `Finished. ${d.name}.mp3 is in ${where} (${Lib.clock(qc.durationS)}), and the cartridge for Verger (${DISC_NAME}) now has ${n} ${n === 1 ? T.step : T.steps}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}`;
     $("packRes").className = "result " + (qc.redo.length ? "bad" : qc.warnings.length ? "warn" : "good");
     showRedo(d, qc);
     $("hearOne").classList.remove("hidden");
@@ -2511,7 +2671,7 @@ async function packAll(e) {
     }
     btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
-    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} ${n > 1 ? T.steps : T.step}. The MP3s are in Finished${state.lib ? `, and the cartridge for Verger is in ${outName()}` : ""}. Check them all on one page: Finished › Quality report.html.${out}`);
+    toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} · Check the audio in Finished › Quality report.html.${out}`);
   } catch (e) { toast(`Stopped: ${e.message || e}`); }
   btn.textContent = label; btn.disabled = false; state.busy = false;
   if (from === "director") openDirector(); else openLibrary();
@@ -2557,10 +2717,18 @@ const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScr
 const roomScrub = scrubber($("roomScrub").querySelector(".scrub"), $("roomScrub").querySelector(".pbt"), "roomPlay");
 const finScrub = scrubber($("finPB"), $("finPBT"), "fin");
 $("finPP").onclick = () => scrubToggle(finScrub);
-document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b) b.blur(); });
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest("#home")) b.blur(); });
 // From its web address, Sacristan keeps working with no internet (sw.js), and Chrome can install it as an app.
 if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-boot();
+$("homeHelp").onclick=()=>$("quickHelp").showModal();
+$("closeHelp").onclick=()=>$("quickHelp").close();
+$("quickHelp").onclose=()=>$("homeHelp").focus();
+boot().then(()=>{
+  if(state.screen==="home" && new URLSearchParams(location.search).get("open")==="existing"){
+    history.replaceState(null,"",location.pathname);
+    $("recoverOpen").focus();$("recoverOpen").click();
+  }
+});
 </script>
 </body>
 </html>
