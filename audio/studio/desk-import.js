@@ -9,6 +9,7 @@ const DeskImport = (() => {
   const nodes = (w) => (w.tree || []).flatMap((d) => d.children).flatMap((s) => s.children);
   const members = (n, w) => (n.group ? w.items.filter((x) => x.group === n.name).map((x) => x.id) : n.children);
   const titleOf = (x) => Whole.clean(x.title) || "Untitled";
+  const name = (x, none) => Whole.safe(x).replace(/^\.+/, "").slice(0, 90).trim() || none;   // short enough for any disk
   // Is this a Desk source, whole and sound? Throws what's wrong.
   function check(w) {
     const no = () => { throw new Error("This Sacristan.json isn't one this studio can read. Nothing was changed."); };
@@ -28,9 +29,9 @@ const DeskImport = (() => {
     const c = Whole.blank({ title: Whole.clean(w.title) || "Untitled", narrator: "" });
     c.id = idOf(w); c.pace = w.daily ? "daily" : "free"; c.seek = w.daily ? "shelf" : "anywhere"; c.shelf = "";   // as Verger read the ones that Desk packed
     c.words = Object.assign(c.words || {}, w.daily ? { step: "Day", steps: "Days" } : { step: "Reading", steps: "Readings" });
-    const names = new Set(), free = (folder, title, e) => { let k = 1, p; do p = `Recordings/${folder}/${Whole.safe(title)}${k > 1 ? " " + k : ""}.${e}`; while (k++ && (names.has(p.toLowerCase()) || names.has(p.toLowerCase().replace(/\.[^.]+$/, "")))); names.add(p.toLowerCase()); names.add(p.toLowerCase().replace(/\.[^.]+$/, "")); return p; };
+    const names = new Set(), free = (folder, title, e) => { let k = 1, p; do p = `Recordings/${folder}/${name(title, "Untitled")}${k > 1 ? " " + k : ""}.${e}`; while (k++ && (names.has(p.toLowerCase()) || names.has(p.toLowerCase().replace(/\.[^.]+$/, "")))); names.add(p.toLowerCase()); names.add(p.toLowerCase().replace(/\.[^.]+$/, "")); return p; };
     c.recordings = w.items.map((x) => {
-      const r = { id: "t" + x.id, title: titleOf(x), date: "" }, folder = Whole.safe(x.group || "") || "Recordings", words = String(x.body || "").trim();
+      const r = { id: "t" + x.id, title: titleOf(x), date: "" }, folder = name(x.group || "", "Recordings"), words = String(x.body || "").trim();
       for (const label of new Set(x.takes)) {
         if (!Object.hasOwn(w.assets, label)) { lost.add(label); continue; }
         if (label === x.audio) continue;
@@ -40,7 +41,7 @@ const DeskImport = (() => {
         placed.add(x.audio); r.file = free(folder, titleOf(x), ext(x.audio)); r.how = "desk";
         r.from = w.assets[x.audio].kind === "mic" ? "Recorded in the earlier Desk" : x.audio;
         if (w.assets[x.audio].created) r.filed = new Date(w.assets[x.audio].created).toISOString().slice(0, 19) + "Z";
-        files.push({ from: w.assets[x.audio].file, to: r.file });
+        files.push({ from: w.assets[x.audio].file, to: r.file, kept: titleOf(x) });
         if (words) texts.push({ to: r.file.replace(/\.[^.]+$/, "") + ".txt", text: words + "\n" });
         if (x.redo) notes.push(`The words of “${titleOf(x)}” changed after it was read. Listen to it before you pack.`);
       } else { r.draft = true; if (words) r.words = words; }
@@ -65,7 +66,7 @@ const DeskImport = (() => {
       if (ref == null) return;
       const drawn = Number.isInteger(ref);
       if (!drawn && !PICTURE.test(ref)) { notes.push(`The picture for “${name}” couldn't be read.`); return; }
-      if (pictures.some((p) => p.for.toLowerCase() === name.toLowerCase())) return;
+      if (pictures.some((p) => p.for.toLowerCase() === name.toLowerCase())) { notes.push(`More than one part is called “${name}”, so only the first one's picture shows. The others are in Source › Desk.`); return; }
       const credit = drawn ? { source: "Drawn by Sacristan", licence: "Free to use in your cartridges" } : (w.credits || {})[key] || {};
       pictures.push({ for: name, ...(drawn ? { drawn: ref } : { from: ref }), source: credit.source || "", licence: credit.licence || "" });
     };
@@ -102,12 +103,17 @@ const DeskImport = (() => {
     const text = (s) => new File([s], "text.txt");
     let whole = false;
     try {
+      const gone = [];
       for (const [i, f] of plan.files.entries()) {
         if (stopped()) throw new Error("Stopped. Nothing was brought in, and the Desk folder is unchanged.");
         say(`Copying ${i + 1} of ${plan.files.length} recordings and takes…`);
-        let src; try { src = await (await folder.getFileHandle(f.from)).getFile(); } catch (e) { throw new Error(`A recording is missing from the Desk folder: ${f.from}. Nothing was brought in.`); }
+        let src; try { src = await (await folder.getFileHandle(f.from)).getFile(); } catch (e) {
+          if (f.kept) throw new Error(`A recording is missing from the Desk folder: ${f.from}, kept for “${f.kept}”. Nothing was brought in.`);
+          gone.push(f.to.split("/").pop()); continue;   // an earlier take no part uses: the work is whole without it
+        }
         await put(f.to, src);
       }
+      if (gone.length) plan.notes.push(`${gone.length === 1 ? "An earlier take wasn't" : `${gone.length} earlier takes weren't`} in the Desk folder: ${gone.join(", ")}.`);
       for (const t of plan.texts) await put(t.to, text(t.text));
       say("Bringing in the pictures…");
       await put("Source/Desk/" + FILE, await (await folder.getFileHandle(FILE)).getFile());

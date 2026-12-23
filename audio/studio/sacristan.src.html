@@ -2225,6 +2225,7 @@ function renderPart() {
   const dots = $("dots"); dots.innerHTML = "";
   parts.forEach((q, k) => { const i = document.createElement("i"); if (m.parts[q.id] && m.parts[q.id].keep) i.className = "has"; if (k === state.partIdx) i.classList.add("cur"); i.onclick = () => go(k); dots.appendChild(i); });
   $("notes").textContent = d.notes.length ? "Reading note: " + d.notes.join(" ") : "";
+  $("lines").classList.toggle("as-written", !!d.voice);
   $("before").textContent = d.voice ? (d.free ? "Speak freely. Press Space when you're ready, and again to stop." : "") : describeGap(d.items[idx - 1], true);
   $("after").textContent = d.voice ? "" : describeGap(d.items[idx + 1], false);
   const box = $("lines"); box.innerHTML = "";

@@ -78,4 +78,21 @@ const st = { id: "s-0001", title: "x" };
 W.setQuestions(st, ["What stayed with you?", " ", "Who will you tell?"]);
 ok(W.questionsOf(st).join("|") === "What stayed with you?|Who will you tell?" && st.panels[0].after === true && st.panels[0].hint === "2 questions", "questions afterwards go on the step's closing page");
 W.setQuestions(st, []); ok(!st.panels, "and come off it");
+/* ---------- a recording still to be made (whole-voice.js reads it aloud) ---------- */
+{
+  let c = W.blank({ title: "Harbour" }), r;
+  ({ cart: c, rec: r } = W.draft(c, { title: "Open water", date: "2026-12-10", words: "One.\n\nTwo.", place: { section: "" } }));
+  ok(r.draft && !r.file && c.collection.sections[0].title === "2026" && c.collection.sections[0].items[0].tracks[0] === r.id, "a planned recording has its place before it has a file");
+  ok(!W.check(c).errors.length && W.check(c).warnings.some((x) => /still to be recorded/.test(x)), "the check says it's waiting, and it's no error");
+  ok(!W.manifest(c, {}).manifest.tracks.length && !W.manifest(c, {}).manifest.collection, "and it stays out of what's packed");
+  c.collection.sections = [{ title: "Tales", door: "a", items: [] }, { title: "Tales", door: "b", items: [] }]; c.collection.doors = [{ id: "a", title: "A" }, { id: "b", title: "B" }];
+  const two = W.draft(c, { title: "Second", place: { sectionAt: 1 } }).cart;
+  ok(!two.collection.sections[0].items.length && two.collection.sections[1].items.length === 1, "it goes in the very section asked for, though another has the same name");
+  const count = (p) => p.join(" ").split(/\s+/).length, long = W.parts("Out here the water has its own weather. ".repeat(40));
+  ok(long.length === 3 && long.every((p) => count(p) <= 120 && count(p) > 90) && long.flat().join(" ").split(/\s+/).length === 320, "long words are cut into parts of about one length, and none is lost");
+  ok(JSON.stringify(W.parts("Leader:\n> Lord, hear us.\n> Lord, stay.\n\nRoses are red\nViolets are blue")) === JSON.stringify([["Leader:", "> Lord, hear us.\n> Lord, stay.", "Roses are red\nViolets are blue"]]), "a verse keeps its lines, and lines said together stand apart: " + JSON.stringify(W.parts("Leader:\n> Lord, hear us.\n> Lord, stay.\n\nRoses are red\nViolets are blue")));
+  c = W.blank({ title: "X" }); c.recordings = [{ id: "r-0001", title: "First snow", file: "Recordings/2026/2026-12-23 First snow.wav" }];
+  ok(W.freeFile(c, "2026", "2026-12-23", "First snow", "flac") === "Recordings/2026/2026-12-23 First snow 2.flac", "a new file never shares a name with another recording, whatever its kind: the words beside it go by that name");
+  c.recordings = [{ id: "t12", title: "From the Desk", file: "Recordings/a.webm" }]; ok(!W.check(c).errors.length, "ids from the earlier Desk are kept as they are");
+}
 process.exit(fail ? 1 : 0);

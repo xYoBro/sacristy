@@ -130,8 +130,8 @@ async function whRetag(r) {
 // A recording spoken here: its finished MP3 goes in the signed record, with the takes it came from (madebyhand-studio.js).
 async function whMade(r, bytes, p) {
   if (r.how !== "voice" || !MadeByHand.can()) return;
-  const m = await readJSON(`takes/${r.id}/manifest.json`, null), j = m && m.joined;
-  if (!j || j.file !== r.file || !j.from.length) return;
+  const m = await readJSON(`takes/${r.id}/manifest.json`, null), j = voJoined(m, r);
+  if (!j || !j.from.length) return;
   await MBH.note(state.root, { what: "finished", step: r.id, recipe: `Finish ${Finish.VERSION}`, does: MadeByHand.RECIPE[Finish.VERSION] || null, from: j.from,
     mp3: { file: `${whMP3s()}/${p.place.join("/")}`, sha256: await MadeByHand.sha256(bytes), bytes: bytes.length } });
 }
@@ -672,7 +672,7 @@ async function whCopy(fromFile, d, name) {   // writes, then reads back: same si
   const w = await (await d.getFileHandle(name, { create: true })).createWritable();
   try { await w.write(fromFile); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
   const back = await (await d.getFileHandle(name)).getFile();
-  if (back.size !== fromFile.size || (await whCrc(back)) !== (await whCrc(fromFile))) throw new Error(`The copy of ${name} didn't read back the same.`);
+  if (!(await fdBytesSame(fromFile, back))) throw new Error(`The copy of ${name} didn't read back the same.`);
 }
 async function whFreeName(d, name) {
   const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";

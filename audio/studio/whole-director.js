@@ -647,7 +647,7 @@ function whvShelf(sh) {
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
-    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + s.title)); }
+    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + k)); }
     if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);

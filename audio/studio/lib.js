@@ -28,6 +28,14 @@ const Lib = (() => {
     return new Uint8Array(buf);
   }
 
+  // The same file in pieces, for a recording too long to hold whole: its header for n samples, then 24-bit samples.
+  function wavHeader(n, sr, bits) {
+    const u = encodeWav(new Float32Array(0), sr, bits), v = new DataView(u.buffer), size = n * bits / 8;
+    if (36 + size > 4294967295) throw new Error("That's too long for one recording. Make it in two.");
+    v.setUint32(4, 36 + size, true); v.setUint32(40, size, true); return u;
+  }
+  const pcm24 = (samples) => encodeWav(samples, 48000, 24).subarray(44);
+
   // Reads the mono PCM WAVs this page writes (and any plain PCM WAV).
   function decodeWav(u8) {
     const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -254,6 +262,6 @@ const Lib = (() => {
   const takeName = (partId, t) => `${partId}-T${pad(t)}.flac`;
   const clock = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
 
-  return { db, encodeWav, decodeWav, encodeFlac, decodeFlac, decodeAudio, toInt24, analyse, crc32, zip, sessionId, takeName, clock, pad };
+  return { db, encodeWav, wavHeader, pcm24, decodeWav, encodeFlac, decodeFlac, decodeAudio, toInt24, analyse, crc32, zip, sessionId, takeName, clock, pad };
 })();
 if (typeof module !== "undefined") module.exports = Lib;

@@ -67,6 +67,16 @@ require("./journey.js")(async ({ page, shot, press, packed, finished, load, asse
   }, one.r.id);
   assert.deepEqual(same, { did: true, done: true, at: true, sound: true, named: true });
   console.log("PASS a new title only rewrites the MP3's tag; the sound isn't finished again");
+  // looking through it again without reading anything changes nothing
+  await page.evaluate((id) => voOpen(id, 1), one.r.id); await page.waitForFunction(() => state.screen === "record"); await page.keyboard.press("ArrowRight"); await page.getByText("Open water, late is recorded").waitFor(); await page.waitForFunction(() => !state.busy);
+  assert.deepEqual((await saved()).files, two.files);
+  // the disk is full as its cartridge is written: nothing is lost, nothing half-made stays, and Try again works
+  await page.evaluate(async (id) => { window.realWrite = whWrite; whWrite = async () => { throw new DOMException("full", "QuotaExceededError"); }; const d = state.day, m = await loadManifest(d); m.joins = []; await voDone(d); }, one.r.id);
+  await page.getByText("Your takes are saved. The recording itself isn't yet.").waitFor();
+  let bad = await saved(); assert.deepEqual([bad.r, bad.files], [Object.assign({}, two.r, { title: "Open water, late" }), two.files]);
+  await page.evaluate(() => { whWrite = window.realWrite; }); await press("Try again"); await page.getByText("Open water, late is recorded").waitFor(); await page.waitForFunction(() => !state.busy);
+  bad = await saved(); assert.notEqual(bad.r.file, two.r.file); assert(two.files.every((f) => bad.files.includes(f)));
+  console.log("PASS a full disk loses nothing, leaves nothing half-made, and Try again finishes it");
   await page.evaluate(() => showWhole()); await page.locator("#whGo:enabled").click(); await finished();
   const second = await packed("The harbour book.verger.zip");
   // on the phone: the first, listened to; then the update keeps the place

@@ -84,9 +84,10 @@ const Whole = (() => {
 
   // A name for a recording's file that no other recording in this cartridge uses.
   function freeFile(c, folder, date, title, ext) {
-    const taken = new Set((c.recordings || []).map((r) => String(r.file || "").toLowerCase()));
+    // by its name alone, whatever kind of file: the words beside a recording go by that name too
+    const bare = (x) => String(x || "").toLowerCase().replace(/\.[^./]+$/, ""), taken = new Set((c.recordings || []).map((r) => bare(r.file)));
     let name = recordingName(date, title, ext), k = 2;
-    while (taken.has(`recordings/${folder}/${name}`.toLowerCase())) name = recordingName(date, `${title} ${k++}`, ext);
+    while (taken.has(bare(`Recordings/${folder}/${name}`))) name = recordingName(date, `${title} ${k++}`, ext);
     return `Recordings/${folder}/${name}`;
   }
 
@@ -107,11 +108,11 @@ const Whole = (() => {
     return { cart: c, rec, item: shelve(c, rec, sec, note) };
   }
   // A new item for a recording in a section of the collection (made if it isn't there), newest first.
-  function shelve(c, rec, sec, note) {
+  function shelve(c, rec, sec, note, place) {   // place: the section itself, when it's known
     const t = rec.title, d = rec.date || "";
     c.collection = c.collection || { word: "Recordings", title: "", unit: "recording", units: "recordings", sections: [] };
     const S = c.collection.sections = c.collection.sections || [];
-    let s = S.find((x) => x.title === sec);
+    let s = place || S.find((x) => x.title === sec);
     if (!s) {
       s = { title: sec, items: [] };
       // sections named by year stay newest first; any other name goes after them
@@ -127,7 +128,7 @@ const Whole = (() => {
   }
 
   /* ---------- a recording still to be made ---------- */
-  // place: where it will be heard: { section: "2026" } a new item there, { item: "i-0003" } after what that item plays,
+  // place: where it will be heard: { section: "2026" } a new item there (or { sectionAt: 0 }, the first section, whatever it's called), { item: "i-0003" } after what that item plays,
   // { step: "" } a new step on the path, or { step: "s-0002" } after what that step plays. No words: speak freely.
   function draft(c0, { title, date, words, place } = {}) {
     const c = copy(c0), t = clean(title), d = clean(date), at = place || {};
@@ -144,6 +145,9 @@ const Whole = (() => {
       const it = ((c.collection && c.collection.sections) || []).flatMap((s) => s.items || []).find((x) => x.id === at.item);
       if (!it) throw new Error("That item isn't in the collection any more.");
       it.tracks = (it.tracks || []).concat(rec.id);
+    } else if (at.sectionAt != null) {
+      const s = ((c.collection && c.collection.sections) || [])[at.sectionAt]; if (!s) throw new Error("That section isn't in the collection any more.");
+      s.items = s.items || []; shelve(c, rec, s.title, "", s);
     } else if (at.section != null) shelve(c, rec, clean(at.section) || yearOf(d) || "Undated");
     return { cart: c, rec };
   }
@@ -151,12 +155,14 @@ const Whole = (() => {
      stumble costs one part, not the chapter. A line starting with > or in quotes keeps its own look. */
   const PART_WORDS = 120;
   function parts(words) {
-    const paras = String(words || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((x) => x.split("\n").map((l) => l.trim()).filter(Boolean)).filter((x) => x.length);
+    // a paragraph keeps its lines (a verse), and lines starting with > stand on their own, as a prayer does in a script
+    const paras = String(words || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((x) => x.split("\n").map((l) => l.trim()).filter(Boolean)).filter((x) => x.length)
+      .flatMap((ls) => ls.reduce((a, l) => { const p = /^>/.test(l), q = a[a.length - 1]; if (q && /^>/.test(q[0]) === p) q.push(l); else a.push([l]); return a; }, []));
     const out = []; let cur = [], n = 0;
     const count = (x) => x.join(" ").split(/\s+/).filter(Boolean).length;
     const flush = () => { if (cur.length) out.push(cur); cur = []; n = 0; };
     for (const p of paras) {
-      for (const piece of count(p) <= PART_WORDS ? [p] : split(p)) { const k = count(piece); if (n && n + k > PART_WORDS) flush(); cur.push(piece.join(" ")); n += k; }
+      for (const piece of count(p) <= PART_WORDS ? [p] : split(p)) { const k = count(piece); if (n && n + k > PART_WORDS) flush(); cur.push(piece.join("\n")); n += k; }
     }
     flush();
     return out;

@@ -182,3 +182,4 @@ input::placeholder,textarea::placeholder{color:#77716a}
 @media (max-width:620px){.vo-row{flex-wrap:wrap}.vo-t{flex-basis:100%}}
 #deskWorks{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .edition-note .btn,#whCard .btn.primary+span{margin-left:10px}
+#lines.as-written p{white-space:pre-line}
