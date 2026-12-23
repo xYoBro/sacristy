@@ -33,10 +33,11 @@ async function showWorkouts() {
   $("wkEdit").classList.add("hidden"); $("wkPage").classList.add("hidden"); $("wkMain").classList.remove("hidden"); wkSay(""); navPaint();
   $("wkSettings").onclick=workoutSettings;
   $("wkNewPage").onclick = () => wkPageEdit(null);
-  $("wkPack").disabled = true;
+  const ready = (on) => { for (const id of ["wkSettings", "wkNewPage", "wkPics", "wkOpenEdit"]) $(id).disabled = !on; };
+  ready(false); $("wkPack").disabled = true;   // a form opened now would be drawn over when the days arrive
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); ready(true); wkPagesList(); return; }
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
@@ -44,7 +45,7 @@ async function showWorkouts() {
   const notes = r.warnings.slice();
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
   wkNotes(notes);
-  $("wkPack").disabled = false; $("wkOpenEdit").disabled = false;
+  $("wkPack").disabled = false; ready(true);
 }
 // The days, as the cartridge page shows the other kinds (outline.js): the phone beside the list, by week.
 function wkDaysPaint(r) {

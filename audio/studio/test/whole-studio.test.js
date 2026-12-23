@@ -224,7 +224,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await until(() => JSON.parse(txt(home, "cartridge.json")).title === "Our Home", "saved");
   const olders = Object.keys(walk(home)).filter((p) => p.startsWith("Source/Older versions/"));
   ok(olders.length >= olderBefore && olders.length >= 1 && olders.every((p) => JSON.parse(txt(home, p)).title === "Home life"), "the earlier file is kept (one a minute, from before a run of changes)");
-  await sleep(50);
+  await until(() => doc.querySelector("#director .trail b").textContent === "Our Home", "the new name");
   ok(doc.querySelector("#director .trail b").textContent === "Our Home" && /changes not in the cartridge yet/.test($("dvState").textContent), "the page follows the new name, and says the phone's copy is behind");
   // the shelf it sits on: one box, a new shelf typed, then offered by name
   const shelfRow = () => [...doc.querySelectorAll("#dvSheet .r")].find((r) => r.querySelector(".k").textContent === "Shelf");
@@ -304,7 +304,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   await until(() => (JSON.parse(txt(home, "cartridge.json")).steps[0].panels || []).length, "page saved");
   const pg = JSON.parse(txt(home, "cartridge.json")).steps[0].panels[0];
   ok(pg.title === "Before you listen" && pg.guided.moves.length === 2 && pg.guided.moves[1][0] === "Rest" && pg.guided.dimLast === true && pg.blocks.length === 1, "a page with guided moves is written by hand");
-  await sleep(50);
+  await until(() => /Pages: Before you listen/.test($("dvSheet").textContent), "the path again");
   ok(/Pages: Before you listen \(guided\)/.test($("dvSheet").textContent), "the path lists the step's pages");
   [...doc.querySelectorAll("#dvSheet a.e")][0].click();
   [...doc.querySelectorAll("#dvSheet .whv-list input")].find((x) => x.parentNode.textContent.includes("How we keep these")).checked = true;

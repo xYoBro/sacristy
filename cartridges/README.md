@@ -208,7 +208,7 @@ classics or a scripture read over a year. There is no mic and no takes. `cartrid
 }
 ```
 
-**Starting one.** Home › **+ New cartridge** › Start from: **A book you've already recorded**. Name it, choose the folder of
+**Starting one.** Home › **+ New cartridge** › **Recorded chapters**. Name it, choose the folder of
 recordings, say how many chapters a day. Sacristan reads the books and chapters from the file names: "Moby-Dick 1" is
 chapter 1 of Moby-Dick, "Bartleby" a book of one file, "Walden 2_1-7" verses (or paragraphs) 1 to 7 of a chapter
 recorded in parts, "Moby-Dick 0_ Etymology" a prologue. Books go in the order their files sort, so number the folders

@@ -68,19 +68,26 @@ async function whFileOf(r, root = state.root) {   // the filed copy, or why it c
     return { why: `The file isn't there: ${r.file}. Was it moved or renamed?` };
   }
 }
+// Many files looked at together, so a collection of thousands opens in a moment.
+async function whEach(list, fn, lanes = 32) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (next < list.length) await fn(list[next++]); }));
+}
 async function whLoad() {
   WH.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
   WH.files = {};
-  for (const r of WH.cart.recordings || []) WH.files[r.id] = await whFileOf(r);
+  const files = WH.files, root = state.root;
+  await whEach(WH.cart.recordings || [], async (r) => { files[r.id] = await whFileOf(r, root); });
   // a finished MP3 that went missing (or was changed) is made again
   if (!WH.log.mp3s) WH.log.mp3s = await whFindMP3s();
   const out = await dir(whMP3s(), false).catch(() => null);
-  for (const r of WH.cart.recordings || []) {
-    const e = WH.log.recordings[r.id]; if (!e || e.error) continue;
+  const log = WH.log;
+  await whEach(WH.cart.recordings || [], async (r) => {
+    const e = log.recordings[r.id]; if (!e || e.error) return;
     let ok = false;
     try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
     if (!ok) e.sig = "missing";
-  }
+  });
 }
 // The finished MP3s' folder keeps the name it was first given, so renaming the cartridge doesn't finish them all again.
 const whMP3s = () => (WH.log && WH.log.mp3s) || plainMP3s(WH.cart.title);
