@@ -28,7 +28,7 @@ function shPaint() {
   if (box.classList.contains("bar")) { const hd = document.createElement("div"); hd.className = "hd"; trail.replaceWith(hd); hd.append(trail); box = hd; }
   const home = trail.querySelector(".home"); if (home && !home.querySelector("svg")) home.insertAdjacentHTML("afterbegin", SH_MARK);
   for (const old of box.querySelectorAll(":scope > .switcher, :scope > .hd-right")) old.remove();
-  const sw = document.createElement("div"), half = SH_DESK.has(state.screen) || SH_RECORD.has(state.screen) ? shHalves() : null;
+  const sw = Object.assign(document.createElement("div"), { className: "switcher none" }), half = SH_DESK.has(state.screen) || SH_RECORD.has(state.screen) ? shHalves() : null;
   if (half) {
     sw.className = "switcher"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Desk or " + half.name);
     const add = (name, glyph, on, go) => {

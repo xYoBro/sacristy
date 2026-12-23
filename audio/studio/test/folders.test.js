@@ -66,8 +66,11 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   await until(() => !$("fdBox").classList.contains("hidden"), "the folders card");
   ok(/Where your work goes/.test($("fdBox").textContent) && $("fdBox").querySelector("details > summary") && byText("#hmStart button", /^Set up Sacristy$/) && !/iCloud Drive, press New Folder/.test($("fdBox").textContent), "new on this Mac: Home shows one press, Set up Sacristy");
   const used = mk(icloud, "Used"); mk(used, "Sources");
-  picks = [used]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
-  ok(/from before/.test(toastText()) && /named Sacristy/.test(toastText()) && !used.e.has("Sacristy"), "a Cartridges folder from before isn't made into another: " + toastText());
+  const was = { ...store };
+  picks = [used]; byText("#hmStart button", /^Set up Sacristy$/).click(); await until(() => S("state.lib") === used, "opened as it is"); await sleep(80);
+  ok(!used.e.has("Sacristy") && !used.e.has("Studio"), "a folder from before is opened, not made into another");
+  for (const k of Object.keys(store)) delete store[k]; Object.assign(store, was);
+  S(`state.lib = null; state.out = null; state.home = null; $("otherLib").classList.add("hidden")`); await S("fdHome()"); await sleep(40);
   const shared = mk(icloud, "Shared"); put(shared, "A.verger.zip", "x");
   picks = [shared]; byText("#hmStart button", /^Set up Sacristy$/).click(); await sleep(80);
   ok(/is a Cartridges folder/.test(toastText()) && !shared.e.has("Sacristy"), "nor a Cartridges folder: " + toastText());
@@ -77,7 +80,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   icloud.e.delete("Used"); icloud.e.delete("Shared"); icloud.e.delete("Busy");
   mk(icloud, "Photos"); put(icloud, "Photos/a.jpg", "x");
   picks = [icloud]; byText("#hmStart button", /^Set up Sacristy$/).click();
-  await until(() => byText("#fdBox .fd-done", /Made: Sacristy › Studio and Cartridges/), "folders made");
+  await until(() => /Made: Sacristy › Studio and Cartridges/.test(toastText()), "folders made");
   const studio = icloud.e.get("Sacristy").e.get("Studio"), out = icloud.e.get("Sacristy").e.get("Cartridges");
   ok(studio && out && [...icloud.e.get("Sacristy").e.keys()].sort().join("|") === "Cartridges|Studio", "a folder with things in it gets a Sacristy folder, holding Studio and Cartridges side by side");
   ok(studio.e.has("Sources") && studio.e.has("Inbox") && txt(studio.e.get("READ ME FIRST.txt")) === STUDIO_README, "Studio gets Sources, Inbox and its own READ ME FIRST");
@@ -91,7 +94,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   const fresh = mk(icloud, "My Sacristy");
   S(`state.lib = null; state.out = null; state.home = null`); await S("fdHome()");
   picks = [fresh]; byText("#hmStart button", /^Set up Sacristy$/).click();
-  await until(() => byText("#fdBox .fd-done", /Made: My Sacristy › Studio/), "made in the empty folder");
+  await until(() => /Made: My Sacristy › Studio/.test(toastText()), "made in the empty folder"); await sleep(60);
   ok(!fresh.e.has("Sacristy") && fresh.e.get("Studio").e.has("Sources") && fresh.e.has("Cartridges"), "an empty folder is used as it is, with Studio and Cartridges inside");
   icloud.e.delete("My Sacristy"); for (const k of Object.keys(store)) delete store[k]; Object.assign(store, keep);
   S(`state.lib = null; state.out = null; state.home = null`); await sleep(1400);
@@ -99,7 +102,7 @@ const FAMILY_README = fs.readFileSync(path.join(__dirname, "../../../folder/READ
   /* ---------- Sacristy is the one folder picked; Studio and Cartridges are found inside it ---------- */
   const ex = mk(studio, "Sources/Example Workouts"); copyIn(path.join(__dirname, "../../../cartridges/example-workouts"), ex);
   S(`state.lib = null; state.out = null; state.home = null; show("home")`); await sleep(40);
-  picks = [studio]; $("startBtn").click(); await until(() => !$("cartErr").classList.contains("hidden"), "studio refused");
+  $("cartErr").classList.add("hidden"); picks = [studio]; $("startBtn").click(); await until(() => !$("cartErr").classList.contains("hidden"), "studio refused");
   ok(/is the folder you work in\. Pick Sacristy, the folder it's in/.test($("cartErr").textContent) && !S("state.lib"), "picking Studio says to pick Sacristy instead: " + $("cartErr").textContent);
   picks = [out]; $("startBtn").click(); await sleep(120);
   ok(/is the folder you share, with the finished cartridges\. Pick Sacristy/.test($("cartErr").textContent) && !S("state.lib"), "so does picking Cartridges: " + $("cartErr").textContent);

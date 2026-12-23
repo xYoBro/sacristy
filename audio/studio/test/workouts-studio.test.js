@@ -51,8 +51,8 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   if (S("state.screen") !== "workouts") { [...$("cartPick").querySelectorAll(".hm-card")].find((c) => c.querySelector("b").textContent === "Example Workouts").querySelector("button").click(); }
   await until(() => S("state.screen") === "workouts" && !$("wkPack").disabled, "workouts screen");
   ok(S("state.workouts") === true && S("state.readings") === false, "a workouts cartridge opens its own screen: no mic step, no readings");
-  ok($("wkTitle").textContent === "Example Workouts" && /4 days over 2 weeks, from program\.liftoscript/.test($("wkSub").textContent), "title and count: " + $("wkSub").textContent);
-  ok(/Push\s*Bench Press 3×, Overhead Press 3×, Plank 3×/.test($("wkDays").textContent), "the days listed with their exercises");
+  ok($("wkTitle").textContent === "Example Workouts" && /4 days over 2 weeks\. After each rest/.test($("wkSub").textContent), "title and count: " + $("wkSub").textContent);
+  ok(/Push\s*Bench Press 3 × 8, Overhead Press 3 × 10, Plank 3 × 30 s/.test($("wkDays").textContent), "the days listed with their exercises");
   ok(/^\/\/\/ Made from program\.liftoscript/.test(text(cart, "Source/workouts.txt") || ""), "the plain workouts file is written from the program");
   $("wkPack").click();
   await until(() => /Packed/.test($("wkRes").textContent) || /bad/.test($("wkRes").className), "packed");
@@ -86,7 +86,7 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   ok($("wkEditName").textContent === "program.liftoscript" && /Bench Press \/ 3x8/.test($("wkArea").value), "Edit the workouts opens the program");
   $("wkArea").value = $("wkArea").value.replace("Bench Press / 3x8", "Bench Press / 4x8");
   $("wkSave").click();
-  await until(() => !$("wkMain").classList.contains("hidden") && /Bench Press 4×/.test($("wkDays").textContent), "saved");
+  await until(() => !$("wkMain").classList.contains("hidden") && /Bench Press 4 × 8/.test($("wkDays").textContent), "saved");
   ok(/Bench Press \/ 4x8/.test(text(cart, "Source/program.liftoscript")) && /Bench Press \/ 4x8/.test(text(cart, "Source/workouts.txt")), "the edit is saved, and the plain file follows it");
   // the program goes away: the plain file stands in, and once edited it is the source
   cart.e.get("Source").e.delete("program.liftoscript");
@@ -98,7 +98,7 @@ async function until(f, what, ms = 20000) { const t0 = Date.now(); while (!f()) 
   ok($("wkEditName").textContent === "workouts.txt", "and Edit the workouts opens the plain file");
   $("wkArea").value = $("wkArea").value.replace("Overhead Press / 3x10", "Overhead Press / 2x10");
   $("wkSave").click();
-  await until(() => !$("wkMain").classList.contains("hidden") && /Overhead Press 2×/.test($("wkDays").textContent), "saved 2");
+  await until(() => !$("wkMain").classList.contains("hidden") && /Overhead Press 2 × 10/.test($("wkDays").textContent), "saved 2");
   const cj = JSON.parse(text(cart, "cartridge.json")), plain = text(cart, "Source/workouts.txt");
   ok(cj.workouts === "Source/workouts.txt" && !/^\/\/\/ Made from/.test(plain), "after a hand edit the plain file is the source: cartridge.json says so and the 'made from' line is gone");
   ok($("wkNotes").classList.contains("hidden"), "and nothing more to say about it");

@@ -6,7 +6,7 @@ const last = {name:"Walk.zip",at:"2020-01-01"};
 const writes = [];
 let history, staged, busy = false;
 const env = {
-  TextDecoder, state:{root}, DISC_NAME:last.name, Cartridge:{sha1:s=>s}, missingFile:e=>e.message==="absent",
+  TextDecoder, state:{root}, DISC_NAME:last.name, CART:{id:"walk"}, Cartridge:{sha1:s=>s}, missingFile:e=>e.message==="absent",
   writeJSON: async (_,data)=>{history=data},
   writeFile: async (_,data)=>{
     assert(!busy); busy=true; await new Promise(setImmediate); busy=false;
@@ -29,7 +29,7 @@ env.receipt=async()=>({last});
   const log={n:1}, a=env.saveFinished(log);
   log.n++;await Promise.all([a,env.saveFinished(log)]);assert.deepEqual(writes,[1,2]);
   console.log("PASS progress snapshots serialize");
-  const fin={getFileHandle:async()=>({createWritable:async()=>({
+  const fin={getFileHandle:async()=>({getFile:async()=>({size:0}),createWritable:async()=>({
     write:async data=>{staged=data},close:async()=>{throw Error("disk full")},abort:async()=>{staged=null}
   })})};
   const out=await env.beginEdition(fin);await out.write("new");

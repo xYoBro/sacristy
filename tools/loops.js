@@ -45,7 +45,7 @@ const server = require("./serve.js")();
     });
     await page.goto(base);
     await page.click("#toExisting");
-    await page.getByText("Choose working folder").waitFor();
+    await page.getByRole("button", { name: "Open my folder", exact: true }).waitFor();
     await page.keyboard.press("Escape");
     await page.goBack();
     await page.click("#toSacristan");
@@ -243,12 +243,14 @@ const server = require("./serve.js")();
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto(base);
     await page.click("#toExisting");
+    await page.waitForFunction(() => document.activeElement?.id === "resumeBtn");   // it knows this folder, so the way back is Continue
+    await press("Open existing…");
     await page.setInputFiles("#recover input[type=file]", {
       name: "Sunrise.verger.zip",
       mimeType: "application/zip",
       buffer: Buffer.from(bytes),
     });
-    await press("Create source and open Studio");
+    await press("Make it a cartridge I can edit");
     await page.locator("#dvRail .srow").filter({ hasText: "The collection" }).first().click();
     await page.locator("#dvSheet button").filter({ hasText: "+ New book" }).last().click();
     await field("Book title").fill("Tall Hills");
@@ -272,14 +274,8 @@ const server = require("./serve.js")();
     await press("Pack the cartridge");
     await page.getByRole("button", { name: "Open in Verger", exact: true }).first().waitFor();
     const recovered = await page.evaluate(async () => {
-      const home = await (await navigator.storage.getDirectory()).getDirectoryHandle("Demo");
-      for await (const [name, h] of home.entries())
-        if (name.startsWith("Recovered ")) {
-          const dest = await h.getDirectoryHandle("Cartridges");
-          for await (const [n, f] of dest.entries())
-            if (n.endsWith(".zip"))
-              return Array.from(new Uint8Array(await (await f.getFile()).arrayBuffer()));
-        }
+      const { last } = await editionInfo(state.root), f = await (await state.out.getFileHandle(last.name)).getFile();
+      return Array.from(new Uint8Array(await f.arrayBuffer()));
     });
     const repack = checker.readZip(Buffer.from(recovered)),
       m = JSON.parse(repack.get("verger.json")());
@@ -401,16 +397,19 @@ const server = require("./serve.js")();
       "20",
     );
     await fresh.getByRole("button", { name: "+ Add exercise", exact: true }).first().click();
-    await fresh.locator("#restChoices input[aria-label=Exercise]").first().fill("Walk");
+    await fresh.locator("#restChoices input[aria-label=Exercise]").last().fill("Walk");
     await fresh.getByRole("button", { name: "Later", exact: true }).first().click();
     assert.deepEqual(
       await fresh
         .locator("#restChoices input[aria-label=Exercise]")
         .evaluateAll((xs) => xs.map((x) => x.value)),
-      ["Raise arms", "Walk"],
+      ["Walk", "Raise arms"],
     );
     await fresh.getByRole("button", { name: "Remove exercise" }).last().click();
     await fresh.getByRole("button", { name: "+ Add day", exact: true }).click();
+    await fresh.click("#wkSave");
+    await fresh.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Exercise" && !document.activeElement.value);   // a new day has an exercise with no name yet
+    await fresh.locator("#restChoices input[aria-label=Exercise]").last().fill("Stretch");
     await fresh.click("#wkSave");
     await fresh.click("#wkOpenEdit");
     await fresh.waitForSelector("#restChoices input[aria-label=Day]");
@@ -1009,7 +1008,7 @@ async function illustrated(b, base, shots) {
     await p.goto(base);
     await p.click("#toExisting");
     await p.setInputFiles("#recover input[type=file]", zip);
-    await button("Create source and open Studio");
+    await button("Make it a cartridge I can edit");
   };
   await open();
   await p
@@ -1021,7 +1020,7 @@ async function illustrated(b, base, shots) {
   const homes = await p.evaluate(async () => {
     let n = [];
     for await (const k of (await navigator.storage.getDirectory()).keys())
-      if (k.startsWith("Recovered ")) n.push(k);
+      if (k.endsWith("(from its file)")) n.push(k);
     return n;
   });
   assert.deepEqual(homes, []);

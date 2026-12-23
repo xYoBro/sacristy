@@ -27,8 +27,8 @@ function courseSummary() {
   const counts = new Map();
   for (const d of days) {
     const m = state.manifests[d.id];
-    const label = reviewed(d) ? "approved" : m?.review?.issue ? "flagged" :
-      ({ fin: "awaiting review", rec: "recorded", again: "to finish again", half: "partial", redo: "to redo" })[dvDot(d)] || "to record";
+    const label = reviewed(d) ? "listened to" : m?.review?.issue ? "needing another go" :
+      ({ fin: "finished", rec: "recorded", again: "to finish again", half: "partial", redo: "to redo" })[dvDot(d)] || "to record";
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   return " " + [...counts].map(([label,n]) => n + " " + label).join(" · ") + ".";
@@ -36,8 +36,8 @@ function courseSummary() {
 function reviewPanel(sh, d, m) {
   if (!m?.finished) return;
   const section = dvEl("details", "piece listen-review"), q = m.qc || {}, r = m.review || {};
-  section.open = !reviewed(d) && !dv.edit;
-  section.append(dvEl("summary", "", reviewed(d) ? "Approved · review again" : r.issue ? "Flagged for review" : "Review recording"));
+  section.open = !dv.edit && (!!r.issue || dv.listen === d.id); dv.listen = null;
+  section.append(dvEl("summary", "", reviewed(d) ? "Listened to · sounds good" : r.issue ? "Needs another go" : "Listen back (optional)"));
   const action = (text, run) => {
     const button = dvEl("button", "btn", text);
     button.onclick = async () => {
@@ -49,7 +49,7 @@ function reviewPanel(sh, d, m) {
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
   if (m.finishedAt && !finishProblem(d)) {
-    section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
+    section.append(dvEl("p","meta","Hear it as your listener will. If something sounds off, leave yourself a note, or read that part again."));
     action("Play finished recording", () => hearFinished(d));
     for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {
       section.append(dvEl("p", "meta", message));
@@ -61,25 +61,25 @@ function reviewPanel(sh, d, m) {
       const t = q.recording?.timeline?.find(e => e.k === "voice" && e.part === part.p);
       const keep = m.parts[part.id]?.keep;
       section.append(dvEl("p", "meta cue", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
-      if (keep) action("Original take", () => dvHearTake(d, part, keep));
-      if (t) action("Finished join", () => hearFinished(d, Math.max(0, t.at - 2)));
+      if (keep) action("The take you kept", () => dvHearTake(d, part, keep));
+      if (t) action("The same part, finished", () => hearFinished(d, Math.max(0, t.at - 2)));
     }
-    if (q.fixed?.length || r.keepPauses) action(r.keepPauses ? "Enable pause repair for next Finish" : "Keep sounds in pauses for next Finish",
-      async () => { await saveReview(d, {keepPauses: !r.keepPauses}); await dvRender(); toast("Use Finish to rebuild the step with this choice."); });
+    if (q.fixed?.length || r.keepPauses) action(r.keepPauses ? "Clean the pauses next time" : "Leave the pauses as they were read",
+      async () => { await saveReview(d, {keepPauses: !r.keepPauses}); await dvRender(); toast("Press Finish to make it again this way."); });
   }
   const note = dvEl("textarea");
-  note.placeholder = "Private review note";
+  note.placeholder = "A note to yourself. It stays in your studio.";
   note.setAttribute("aria-label", note.placeholder);
   note.value = r.note || "";
   note.style.cssText = "display:block;width:100%;margin:16px 0;padding:12px;font:inherit";
   section.append(note);
-  action(r.issue ? "Resolve flag" : "Flag for review", () => update({ note: note.value, issue: !r.issue }));
+  action(r.issue ? "It's fine now" : "Needs another go", () => update({ note: note.value, issue: !r.issue }));
   action("Save note", () => update({ note: note.value }));
   if (dayStatus(d).cls === "sent" && !r.issue)
-    action(reviewed(d) ? "Withdraw approval" : "Approve recording", () => update({ note: note.value, approved: !reviewed(d) }));
+    action(reviewed(d) ? "Not sure after all" : "Sounds good", () => update({ note: note.value, approved: !reviewed(d) }));
   const next = DAYS.slice(dv.di+1).concat(DAYS.slice(0,dv.di)).find(x => x.parts && state.manifests[x.id]?.finishedAt && !reviewed(x));
   if (next && dayStatus(d).cls === "sent" && !r.issue && !reviewed(d))
-    action("Approve and continue", async () => {
+    action("Sounds good, next one", async () => {
       await saveReview(d, { note: note.value, approved: true });
       dv.di = DAYS.indexOf(next); dvGo({});
     });

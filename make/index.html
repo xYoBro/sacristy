@@ -503,6 +503,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 .olp-phone{width:300px;height:600px}
 .olp-phone .ph-tabs span{cursor:pointer}
 .olp-vg{width:320px;height:669px;background:#F6F2EB}
+.olp-phone.olp-as-vg{width:320px;height:669px}.olp-steady{min-height:3.2em}
 .olp-vg iframe{display:block;border:0;width:390px;height:844px;transform:scale(.7692);transform-origin:0 0}
 .olp-cap{font-size:12px;color:var(--faint);text-align:center;margin:12px 6px 0;line-height:1.45}
 .olp-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 26px 10px}
@@ -907,6 +908,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 html{scrollbar-gutter:stable}
 body{line-height:1.5}
 h1{font-size:46px;letter-spacing:-.025em;overflow-wrap:anywhere} h2{letter-spacing:-.015em}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .btn{border-radius:10px;font-weight:500;min-height:44px;padding:9px 16px;line-height:1.35;transition:background .15s}
 .btn:hover:not(:disabled){background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .btn.primary{border-radius:24px;padding-inline:22px}
@@ -1086,8 +1088,15 @@ input::placeholder,textarea::placeholder{color:#77716a}
 #whWaits{margin-top:18px}
 @media (max-width:620px){.vo-row{flex-wrap:wrap}.vo-t{flex-basis:100%}}
 #deskWorks{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line)}
-.edition-note .btn,#whCard .btn.primary+span{margin-left:10px}
+.edition-note:has(button){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.edition-note span:empty{display:none}
+#whCard .btn.primary+span{margin-left:10px}
 #lines.as-written p{white-space:pre-line}
+
+/* buttons set side by side in running text keep their distance */
+#dvSheet :not(.row,.edrow,.ctrl,.acts,.pic-acts)>.btn+.btn,dialog :not(.row,.edrow)>.btn+.btn{margin-left:10px}
+.switcher.none{background:none;padding:0}
+#unsaved{margin:10px 0 4px}
+.olp-side>.row{margin-bottom:10px}
 
 </style>
 </head>
@@ -1095,8 +1104,10 @@ input::placeholder,textarea::placeholder{color:#77716a}
 
 <!-- Not Chrome -->
 <div id="unsupported" class="wrap hidden">
-  <h1>Open this in Chrome</h1>
-  <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
+  <h1>Making one needs Chrome on a computer</h1>
+  <p class="sub">Open this page in Google Chrome on a Mac or a PC. Sacristan saves into your own folders and uses your microphone, and only Chrome there lets it.</p>
+  <p class="sub">On this one, you can listen.</p>
+  <div class="row"><a class="btn primary" href="../verger/index.html">Open Verger, the player</a><a class="btn" href="../index.html">‹ Sacristy</a></div>
 </div>
 
 <!-- Home: the studio's front desk. Every cartridge by shelf on the left, the one picked on the right. -->
@@ -1295,6 +1306,7 @@ input::placeholder,textarea::placeholder{color:#77716a}
           <button class="stepBtn" id="partNext" title="The next part (→)" aria-label="The next part"><span aria-hidden="true">→</span></button>
         </div>
         <div class="status" id="status" role="status"></div>
+        <div class="row hidden" id="unsaved" style="justify-content:center"><button class="btn primary" id="saveAgain">Save it again</button><button class="btn" id="downloadTake">Download it</button></div>
         <div class="review hidden" id="review">
           <button class="pp" id="pp" title="Play (P)"><i></i></button>
           <div class="scrub" id="pb" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div>
@@ -1331,7 +1343,7 @@ input::placeholder,textarea::placeholder{color:#77716a}
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="rdNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="rdNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
+  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. A whole book takes a few hours the first time: leave the computer plugged in, with this page open.</p>
 </div>
 
 <!-- A cartridge held in one file (cartridge.json version 2, whole.js): recordings filed from the Inbox, finished once, then packed -->
@@ -1419,16 +1431,16 @@ input::placeholder,textarea::placeholder{color:#77716a}
   <h1 id="wkTitle"></h1>
   <p class="sub" id="wkSub"></p>
   <div id="wkMain">
-    <div id="wkDays"></div>
-    <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
-      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
-      <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
-    <div class="row" style="margin-top:18px">
+    <div class="row" style="margin:18px 0 22px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
       <button class="btn" id="wkSettings">Name and pace</button>
       <button class="btn" id="wkPics">Pictures</button>
     </div>
+    <div id="wkDays"></div>
+    <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
+      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
   </div>
   <div id="wkPage" class="hidden"></div>
   <div id="wkEdit" class="hidden">
@@ -1458,6 +1470,7 @@ input::placeholder,textarea::placeholder{color:#77716a}
     <button class="btn" id="toLib">All {steps}</button>
   </div>
   <div class="result" id="packRes"></div>
+  <p class="edition-note hidden" id="doneNote"></p>
   <div class="fprog hidden" id="packProg"><i></i></div>
   <div id="redoList"></div>
 </div>
@@ -1987,7 +2000,7 @@ const Cartridge = (() => {
       if (!d.items.length) { err.push(`${where}: no script under the heading.`); continue; }
       if (!d.items.some((it) => it.t === "part")) err.push(`${where}: nothing to say.`);
       for (let i = 0; i + 1 < d.items.length; i++) if (d.items[i].t === "sil" && d.items[i + 1].t === "sil") { err.push(`${where}: two silences in a row; join them.`); break; }
-      if (!d.aim) warn.push(`${where}: no @aim line.`);
+      if (/^What this .+ is for, in a sentence\.$/.test(d.aim)) d.aim = "";   // the starting line of a new step, never changed: nobody should read it on a phone
       const words = d.items.reduce((a, it) => a + (it.t === "part" ? it.words : 0), 0);
       const est = (words / WPM * 60 + d.items.reduce((a, it) => a + (it.t !== "part" ? it.s : 0), 0)) / 60;
       if (d.target && !(0.8 <= est / d.target && est / d.target <= 1.2)) warn.push(`${where}: runs about ${est.toFixed(1)} min at ${WPM} words a minute; the heading says ${d.target}.`);
@@ -2117,7 +2130,7 @@ const Cartridge = (() => {
     if (W.libraryTitle) words.libraryTitle = W.libraryTitle;
     const meta = {}; for (const k of ["code", "narrator", "language", "genre"]) if (cart[k]) meta[k] = cart[k];
     const man = { verger: 1, id: cart.id, title: cart.title, version: today, pace: cart.pace, words,
-      groups: data.stages.map((s) => ({ id: String(s.n), title: s.name })), steps, meta };
+      groups: data.stages.map((s, _, all) => ({ id: String(s.n), title: all.length === 1 && s.name === "First section" ? cart.title : s.name })), steps, meta };
     if (lib.length) man.library = lib;
     if (cart.end) man.end = cart.end;
     if (cart.shelf) man.shelf = cart.shelf;   // the kind of cartridge, for Verger's shelves
@@ -6913,9 +6926,15 @@ const Workouts = (() => {
   }
 
   // A line per day, for the screen: "Week 1 · Push: Bench Press, Plank".
+  // "3 × 8", "3 × 8–12", or for a timed set "3 × 30 s"
+  function setsLine(sets) {
+    if (!sets.length) return "";
+    const timed = sets.every((s) => s.seconds), n = [...new Set(sets.map((s) => (timed ? s.seconds : s.reps)).filter((x) => x != null))];
+    return !n.length ? ` ${sets.length} sets` : ` ${sets.length} × ${n.length > 1 ? Math.min(...n) + "–" + Math.max(...n) : n[0]}${timed ? " s" : ""}`;
+  }
   function outline(program) {
     const out = [];
-    program.weeks.forEach((wk) => wk.days.forEach((d) => out.push({ week: wk.title, day: d.title, exercises: d.exercises.map((e) => `${e.name} ${e.sets.length}×`) })));
+    program.weeks.forEach((wk) => wk.days.forEach((d) => out.push({ week: wk.title, day: d.title, exercises: d.exercises.map((e) => e.name + setsLine(e.sets)) })));
     return out;
   }
 
@@ -6982,7 +7001,7 @@ const $ = (id) => document.getElementById(id);
 function sayWhy(e) {
   const n = (e && e.name) || "", m = String((e && e.message) || e || "").trim();
   if (n === "QuotaExceededError" || /storage quota|no space left/i.test(m)) return "The disk is full. Free some space, then try again.";
-  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. On Home, press Open my folders and allow it, then try again.";
+  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. Reload this page, press Open my folders, and allow it to save there.";
   if (n === "NotFoundError" && /requested file or directory|could not be found/i.test(m)) return "A file or folder it needs isn't there any more. Was it moved or renamed?";
   if (n === "NoModificationAllowedError") return "That file is open somewhere else. Close the other tab, then try again.";
   if (n === "InvalidStateError" && /cached|state/i.test(m)) return "The folder changed while it was open. Open the cartridge again from Home.";
@@ -7037,15 +7056,19 @@ async function readFile(path) {
   return new Uint8Array(await (await fh.getFile()).arrayBuffer());
 }
 const missingFile = (e) => e.name === "NotFoundError";
+// Loading takes a moment, and another cartridge may be opened meanwhile: what was read then belongs nowhere.
+const stillIn = (root) => { if (state.root !== root) throw Object.assign(new Error("Another cartridge was opened."), { moved: true }); };
 async function readJSON(path, fallback) {
   try {
-    const obj = JSON.parse(new TextDecoder().decode(await readFile(path)));
+    // Chrome makes a new file empty and fills it as it closes, so an empty one was cut off before it was ever written.
+    const text = new TextDecoder().decode(await readFile(path)); if (!text.trim()) return fallback;
+    const obj = JSON.parse(text);
     if (path.endsWith("/manifest.json") && (!obj?.parts || typeof obj.parts !== "object" || Array.isArray(obj.parts) ||
         Object.values(obj.parts).some(e => !Array.isArray(e.takes) || (e.keep && !e.takes.some(t => t.file === e.keep))))) throw Error("Invalid take list");
     return obj;
   } catch (e) {
     if (missingFile(e)) return fallback;
-    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + sayWhy(e));
+    throw Error(`${path.split("/").pop()} in “${state.root ? state.root.name : ""}” can't be read, so nothing was changed. Put back the copy from your last backup, then open this again. ` + sayWhy(e));
   }
 }
 async function writeJSON(path, obj) {
@@ -7063,16 +7086,24 @@ async function saveNewTake(d, p, e, samples, sampleRate = eng.sr) {
   if (!Number.isSafeInteger(n)) throw Error("Invalid take number");
   const names = new Set();
   for await (const [name] of folder.entries()) names.add(name.toLowerCase());
-  if (!existing && [...names].some(name => /\.(wav|flac)$/.test(name))) throw Error("Take list missing. Inspect " + d.folder + " before recording.");
+  const listed = new Set([e, ...Object.values(state.manifests[d.id]?.parts || {})].flatMap((x) => x.takes).map((t) => t.file.toLowerCase()));
+  if (!existing) for await (const [name, h] of folder.entries()) if (/\.(wav|flac)$/i.test(name) && !listed.has(name.toLowerCase()) && (await h.getFile()).size)
+    throw Error(`The list of takes for this one is missing from takes › ${d.folder}, though the takes are there. If your folder is in iCloud, choose Download Now on it in Finder. Then open the cartridge again.`);
   while (names.has(Lib.takeName(p.id, n).toLowerCase()) || names.has(Lib.takeName(p.id, n).replace(/\.flac$/, ".wav").toLowerCase())) n++;
   const file = Lib.takeName(p.id, n);
   const handle = await folder.getFileHandle(file, { create: true });
-  const w = await handle.createWritable({ mode: "exclusive" });
+  let w = null;
   try {
+    w = await handle.createWritable({ mode: "exclusive" });
     if ((await handle.getFile()).size) throw Error("Take already exists");
     await w.write(Lib.encodeFlac(samples, sampleRate));
     await w.close();
-  } catch (error) { await w.abort().catch(() => {}); throw error; }
+  } catch (error) {
+    if (w) await w.abort().catch(() => {});
+    // nothing half-made stays: only the empty file made just now is taken away
+    if (await handle.getFile().then((f) => !f.size, () => false)) await folder.removeEntry(file).catch(() => {});
+    throw error;
+  }
   return { n, file };
 }
 
@@ -7263,8 +7294,26 @@ function emptyManifest(d) {
     scriptVersion: d.version, parts: {}, finishedAt: null };
 }
 async function loadManifest(d) {
-  if (!state.manifests[d.id]) state.manifests[d.id] = await readJSON(manPath(d), null) || emptyManifest(d);
-  return state.manifests[d.id];
+  const all = state.manifests;   // this cartridge's own, whatever is opened while it's read
+  if (!all[d.id]) { const m = await readJSON(manPath(d), null) || await foundTakes(d, emptyManifest(d)); all[d.id] ||= m; }
+  return all[d.id];
+}
+// Takes with no list beside them: Chrome was closed, or the disk filled, just as the first one was saved. They're listed
+// again to choose from, none of them kept. Not when there was a list before: then it's only out of reach.
+async function foundTakes(d, m) {
+  const root = state.root;
+  let folder; try { folder = await dir("takes/" + d.folder, false); } catch (e) { return m; }
+  const files = []; for await (const [name, h] of folder.entries()) { if (/^(\.manifest\.json\.icloud|manifest\.json\.previous)$/.test(name)) return m; if (h.kind === "file") files.push([name, h]); }
+  const sessions = await readJSON("takes/_sessions/index.json", []), last = sessions[sessions.length - 1];
+  for (const [name, h] of files.sort((a, b) => a[0].localeCompare(b[0]))) {
+    const x = /^(P\d+)-T(\d+)\.(flac|wav)$/i.exec(name); if (!x || !last) continue;
+    try {
+      const f = await h.getFile(); if (!f.size) continue;
+      const w = Lib.decodeAudio(new Uint8Array(await f.arrayBuffer())), a = Lib.analyse(w.samples, w.sr, -70);
+      (m.parts[x[1]] ||= { takes: [], keep: null }).takes.push({ n: +x[2], file: name, session: last.id, at: new Date(f.lastModified).toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips, found: true });
+    } catch (e) { /* not a take that can be read: it stays where it is */ }
+  }
+  stillIn(root); return m;
 }
 const finishedPath = d => "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
 // A missing render is repairable. Keep the original receipt so a partial pack
@@ -7289,7 +7338,7 @@ function dayStatus(d) {
   const m = state.manifests[d.id];
   if (!m) return { label: "Not started", cls: "" };
   const have = partsOf(d).filter((p) => m.parts[p.id] && m.parts[p.id].keep).length;
-  if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "Started over" : "Not started", cls: "" };
+  if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "To record again" : "Not started", cls: "" };
   if (have < d.parts) return { label: `${have} of ${d.parts} parts`, cls: "part" };
   if (m.finishedAt) {
     if (finishProblem(d)) return { label: finishProblem(d) + " · finish again", cls: "done" };
@@ -7390,13 +7439,14 @@ async function openLib(lib) {
   whInboxDir(lib).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
   fdHome().catch(() => {});   // the folders card: the one-time move, if it's still to do (folders.js)
   const carts = await cartridgesIn(await lib.getDirectoryHandle("Sources"));
-  if (!carts.length) { $("cartErr").textContent = "Your studio is ready. Start with + New cartridge."; $("cartErr").className = "result good"; $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden"); DeskImport.home(new Set()).catch(() => {}); return null; }
+  if (!carts.length) { $("cartErr").textContent = "Your studio is ready. Start with + New cartridge."; $("cartErr").className = "result good"; $("newBtn").classList.add("primary"); $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden"); DeskImport.home(new Set()).catch(() => {}); return null; }
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
 }
 // Home's cards: every cartridge in Sources, where it stands, and its next step (outline.js). One press opens its page.
 async function homeCards(carts) {
+  $("newBtn").classList.remove("primary");
   await olHomeCards(carts, async (c) => {
     for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
     if (state.busy) return; state.busy = true;
@@ -7769,6 +7819,7 @@ async function openLibrary() {
 
 /* ---------- recording ---------- */
 async function openDay(d, at) {
+  if (d.parts && starterWords(d)) { await openDirector(d); dv.edit = "script"; dvRender(); return toast(`Write ${d.title} first. Then record it.`, 5000); }
   if (!d.parts) return openDirector(d);   // a step to read: nothing to record, so it opens where it's written
   // Recording needs the mic checks first (the reader may have skipped them to finish days): do them, then come back here.
   if (!state.session) { state.pending = [d, at]; beginSetup(); return; }
@@ -7867,40 +7918,61 @@ async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = 
 
 async function toggleRecord() {
   if (state.busy) return;
+  if (!eng.recording && state.unsaved) { toast(UNSAVED); return; }
   if (!eng.recording && state.review) return redo();
   if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("recBtn").title = "Stop recording (Space)"; $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
   state.busy = true;
   const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recBtn").title = "Record (Space)"; $("recTime").innerHTML = "&nbsp;";
   const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
-  const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
-  let n, file;
-  const a = Lib.analyse(samples, eng.sr, state.session.noiseFloorDb);
-  try {
-    ({ n, file } = await saveNewTake(d, p, e, samples));
-  } catch (err) { $("status").textContent = "Couldn't save that take. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
-  const undo = { keep: e.keep, finishedAt: m.finishedAt };
-  e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
+  if (samples.length > eng.sr * 90) { $("status").textContent = "Saving your take…"; $("status").className = "status"; await new Promise((r) => setTimeout(r, 40)); }
+  await saveTake({ d, p, m, samples, sr: eng.sr, stoppedAt, from: state.takeFrom, session: state.session, mic: eng.deviceLabel });
+}
+const UNSAVED = "Your last take isn't saved yet. Press Save it again, or Download it.";
+// A take that couldn't be saved is held until it is: saved again once there's room, or downloaded.
+function holdTake(u, why) {
+  state.unsaved = u; state.busy = false; closeReview();
+  $("status").textContent = "That take isn't saved yet, and it's still here. " + why; $("status").className = "status bad"; $("unsaved").classList.remove("hidden");
+}
+function letGoTake() { state.unsaved = null; $("unsaved").classList.add("hidden"); }
+async function saveAgain() { const u = state.unsaved; if (!u || state.busy) return; state.busy = true; $("status").textContent = "Saving your take…"; $("status").className = "status"; await saveTake(u); }
+function downloadTake() {
+  const u = state.unsaved; if (!u) return;
+  const url = URL.createObjectURL(new Blob([Lib.encodeFlac(u.samples, u.sr)], { type: "audio/flac" })), a = document.createElement("a");
+  a.href = url; a.download = plainName(`${u.d.title} part ${u.p.p}`) + ".flac"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  letGoTake(); $("status").textContent = "It's in your Downloads. Once there's room, use Import audio to bring it in."; $("status").className = "status";
+}
+async function saveTake(u) {
+  const { d, p, m, samples } = u, e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null }), sr = u.sr;
+  const a = u.a ||= Lib.analyse(samples, sr, u.session.noiseFloorDb);
+  if (!u.file) {
+    try { Object.assign(u, await saveNewTake(d, p, e, samples, sr)); }
+    catch (err) { return holdTake(u, sayWhy(err)); }
+  }
+  const { n, file } = u, undo = u.undo ||= { keep: e.keep, finishedAt: m.finishedAt };
+  if (!e.takes.some((t) => t.file === file))
+  e.takes.push({ n, file, session: u.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
   e.keep = file; m.scriptVersion = d.version; if (p.says) e.says = p.says;
   if (m.finishedAt) { m.finishedAt = null; }
   try { await writeJSON(manPath(d), m); }
-  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
+  catch (err) { return holdTake(u, sayWhy(err)); }
+  letGoTake();
   // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
-  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
-    mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
+  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: u.from, stopped: u.stoppedAt,
+    mic: u.mic, session: u.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
   // judge the take
   const notes = []; let cls = "good";
   if (a.speechS < 0.5) { notes.push("I barely heard anything. Was the mic muted?"); cls = "bad"; }
   if (a.clips > 0 || a.peakDb > -3) { notes.push("Too loud in places. Read it again a little farther back."); cls = "bad"; }
-  const ref = state.session.check && state.session.check.speechDb;
+  const ref = u.session.check && u.session.check.speechDb;
   if (ref && a.speechS >= 0.5) { const diff = a.speechDb - ref; if (Math.abs(diff) > 4) { notes.push(`${Math.abs(diff).toFixed(0)} dB ${diff > 0 ? "louder" : "quieter"} than your level check. Check your distance.`); if (cls === "good") cls = "warn"; } }
   if (a.speechS >= 0.5 && a.tailDb > a.speechDb - 8) { notes.push("The end may be cut off. Leave a breath before you stop."); if (cls === "good") cls = "warn"; }
   // a sound in a pause that isn't the reader's voice (a child calling, a stomach): Finish takes it out, so it needs no redo
   let sounds = [];
   if (a.speechS >= 0.5) {   // only between the first word and the last: anything outside them is trimmed off anyway
-    const hp = Finish.highpass(samples), [t0, t1] = Finish.trimSpan(hp, state.session.noiseFloorDb);
-    sounds = Finish.strays(hp, state.session.noiseFloorDb).filter(([x, z]) => x >= t0 && z <= t1);
+    const hp = Finish.highpass(samples), [t0, t1] = Finish.trimSpan(hp, u.session.noiseFloorDb);
+    sounds = Finish.strays(hp, u.session.noiseFloorDb).filter(([x, z]) => x >= t0 && z <= t1);
   }
-  if (sounds.length) notes.push(`${sounds.length === 1 ? "A sound" : "Sounds"} in a pause at ${sounds.map(([x]) => Lib.clock(x / eng.sr)).join(", ")}, not your voice. Finish takes ${sounds.length === 1 ? "it" : "them"} out.`);
+  if (sounds.length) notes.push(`${sounds.length === 1 ? "A sound" : "Sounds"} in a pause at ${sounds.map(([x]) => Lib.clock(x / sr)).join(", ")}, not your voice. Finish takes ${sounds.length === 1 ? "it" : "them"} out.`);
   const head = `Take ${n} · ${Lib.clock(a.durS)}`;
   $("status").textContent = notes.length ? `${head}. ${notes.join(" ")}` : `${head}. Sounds clean.`;
   $("status").className = "status " + cls;
@@ -7977,6 +8049,7 @@ function playPause() {
 }
 async function go(k) {
   if (eng.recording || state.busy) return;
+  if (state.unsaved) { toast(UNSAVED); return; }
   closeReview();
   const parts = partsOf(state.day);
   if (k >= parts.length) return dayDone();
@@ -7993,6 +8066,7 @@ async function dayDone() {
     : `${p.full ? `${p.total === 1 ? `Its one ${W.step.toLowerCase()}` : `All ${p.total} ${W.steps.toLowerCase()}`}${DATA.stages.length === 1 ? "" : `, all ${wordFor(DATA.stages.length)} ${W.groups.toLowerCase()}`}.` : sp.full ? `${st.name}: all ${sp.total} ${W.steps.toLowerCase()}. ${p.done} of ${p.total} recorded in all.` : `${p.done} of ${p.total} recorded · ${W.group} ${st.n}: ${sp.done} of ${sp.total}.`} Press Finish to make its MP3.`;
   $("hearOne").classList.toggle("hidden", !m.finished); $("hearOne").onclick = () => hearFinished(d);
   $("packOne").disabled = !!missing.length; $("packRes").textContent = ""; $("redoList").innerHTML = ""; $("packProg").classList.add("hidden");
+  $("doneNote").replaceChildren(); $("doneNote").classList.add("hidden"); $("packOne").classList.add("primary");
   $("packOne").onclick = () => finishOne(d);
   if (m.finishedAt && m.qc && m.qc.redo) showRedo(d, m.qc);   // what the last Finish found
   const nd = dayByN(d.n + 1);
@@ -8258,8 +8332,14 @@ async function finishOne(d) {
     const where = `Finished › ${d.folder.split("/")[0]}`;
     $("packRes").textContent = qc.redo.length
       ? `${d.name}.mp3 is in ${where}, but ${qc.redo.length === 1 ? "one part needs" : "some parts need"} redoing first.`
-      : `Finished. ${d.name}.mp3 is in ${where} (${Lib.clock(qc.durationS)}), and the cartridge for Verger (${DISC_NAME}) now has ${n} ${n === 1 ? T.step : T.steps}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}`;
-    $("packRes").className = "result " + (qc.redo.length ? "bad" : qc.warnings.length ? "warn" : "good");
+      : `It's in your ${state.lib ? outName() : "Finished"} folder, as “${DISC_NAME}”, with ${n} ${n === 1 ? T.step : T.steps} in it so far. That's the file to send to their phone.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}`;
+    $("packRes").className = "result " + (qc.redo.length ? "bad" : "good");
+    if (!qc.redo.length) {
+      $("doneTitle").textContent = `${d.title} is ready to hear`; $("doneSub").textContent = `${Lib.clock(qc.durationS)} long, cleaned and packed.`;
+      $("packOne").classList.remove("primary"); $("packOne").textContent = "Finish it again";
+      const root = state.root, note = $("doneNote"), copy = await editionInfo(root);
+      if (state.root === root) { note.replaceChildren(); note.classList.remove("hidden"); offerVerger(note, root, copy); note.querySelector("button")?.classList.add("primary"); }
+    }
     showRedo(d, qc);
     $("hearOne").classList.remove("hidden");
   } catch (e) {
@@ -8291,7 +8371,7 @@ async function packAll(e) {
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.
-window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || state.unsaved || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- keys ---------- */
 document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });
@@ -8311,7 +8391,7 @@ $("focusRead").onclick = () => {
   const on = $("record").classList.toggle("focus");
   $("focusRead").setAttribute("aria-pressed", String(on)); $("focusRead").textContent = on ? "Exit focus" : "Focus";
 };
-$("recBtn").onclick = toggleRecord;
+$("recBtn").onclick = toggleRecord; $("saveAgain").onclick = saveAgain; $("downloadTake").onclick = downloadTake;
 $("partPrev").onclick = () => go(state.partIdx - 1);
 $("partNext").onclick = () => go(state.partIdx + 1);
 $("keepBtn").onclick = keepTake;
@@ -8365,17 +8445,18 @@ async function openReadings(h, cj) {
 }
 // Everything about the plan and the files, worked out without opening a recording.
 async function rdResolve() {
-  const R = RD.cart.readings;
-  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
+  const R = RD.cart.readings, root = state.root, cart = RD.cart;
+  const text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
     lists: await rdText(rdListsPath()).catch(() => ""),   // optional: lists that open the shelf (the director's view keeps them)
     pictures: await rdText(PIC.path).catch(() => "") };   // optional: a picture for each book (pictures-studio.js)
-  await picLoad();
+  stillIn(root); RD.text = text;
+  await picLoad(); stillIn(root);
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
-  RD.files = await rdBookFiles(state.root, R, await rdList(recDir, R.recordings));
+  const files = await rdBookFiles(root, R, await rdList(recDir, R.recordings)); stillIn(root); RD.files = files;
   if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick Sacristy again.`);
-  RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
-  RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
+  const log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} }; stillIn(root);
+  RD.r = Readings.resolve(cart, RD.text, RD.files); RD.log = log;
 }
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
@@ -8666,7 +8747,7 @@ async function showReadings() {
   $("rdTitle").textContent = RD.cart.title;
   $("rdSub").textContent = "Looking at your recordings…"; $("rdGo").disabled = true; $("rdNotes").classList.add("hidden"); $("rdRes").classList.add("hidden");
   try { await rdResolve(); }
-  catch (e) { $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
+  catch (e) { if (e.moved) return; $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
   const r = RD.r, books = new Set(r.recordings.map((x) => x.b)).size;
   $("rdSub").textContent = `${fmtN(r.recordings.length)} recordings in ${books} books, on ${r.days.length} days.`;
   if (r.errors.length) { rdResult("The plan needs a fix before this can be finished:\n" + r.errors.slice(0, 12).map((x) => "• " + x).join("\n") + (r.errors.length > 12 ? `\n…and ${r.errors.length - 12} more.` : ""), "bad"); rdPaint(""); return; }
@@ -8734,7 +8815,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport().catch(() => toast("ZIP packed. Could not save the quality report."));
     const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${whMB(out.bytes)}.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.` + qualityAdvice(RD.log), failed || qualityAdvice(RD.log) ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {
@@ -8757,7 +8838,7 @@ const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: nu
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
+  if (!RD.r) { try { await rdResolve(); } catch (e) { if (e.moved) return; toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   await rdCheckFiles();
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
@@ -9162,7 +9243,7 @@ async function rdvWritePlan(days) {
     if (before != null) await writeFile(`Source/Older versions/plan ${dvStamp()}.tsv`, before);
     await writeFile(path, text);
     RD.text.plan = text; RD.r = trial; rdv.P = Readings.parsePlan(text);
-    toast("Saved. The earlier plan is kept in Source › Older versions.");
+    toast("Saved.");
     return "";
   } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }
@@ -10415,10 +10496,10 @@ const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", row
 const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
 
 async function picLoad() {
-  PIC.text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => "");
-  const p = Pictures.parse(PIC.text); PIC.rows = p.rows; PIC.problems = p.problems;
-  PIC.have = new Set();
-  try { for await (const [name] of (await dir(PIC.dir, false)).entries()) PIC.have.add(name); } catch (e) {}
+  const root = state.root, text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => ""), have = new Set();
+  try { for await (const [name] of (await root.getDirectoryHandle("Source").then((d) => d.getDirectoryHandle(PIC.dir.split("/")[1]))).entries()) have.add(name); } catch (e) {}
+  if (state.root !== root) return;   // another cartridge was opened meanwhile
+  const p = Pictures.parse(text); PIC.text = text; PIC.rows = p.rows; PIC.problems = p.problems; PIC.have = have;
   const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
   PIC.loaded = true;
 }
@@ -10458,7 +10539,7 @@ const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) 
 // A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
 async function picOriginal(blob) {
   const name = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("") + ".image";
-  await writeFile(`${PIC.dir}/Originals/${name}`, blob);
+  await writeFile(`${PIC.dir}/Originals/${name}`, blob); PIC.have.add("Originals");
   return name;
 }
 async function picMake(blob, focus, zoom = 1, tone = "auto", preview) {
@@ -10654,8 +10735,7 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  sh.insertBefore(s2, rows.length ? s0 : s1); // the cards come right after the next step; finding new ones and asking again after them
-  if (!rows.length) sh.insertBefore(s0, s2);
+  sh.insertBefore(s2, s0); // the cards come right after the next step; finding new ones and asking again after them
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -10663,10 +10743,13 @@ function picSheet(ctx) {
   const ol = dvEl("ol", "small pic-hand");
   for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
     "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
-    `Copy the page's address. Here, press Change on the ${ctx.unit}, paste it, and press Save.`,
-    "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
+    `Copy the page's address. Here, press Change (or Other ways) on the ${ctx.unit}, paste it, and press Save.`,
+    "For a picture of your own, press Choose a photo.",
     `When every ${ctx.unit} has one, press Get the pictures, then pack the cartridge again.`]) ol.append(dvEl("li", "", t));
   s3.append(ol);
+  // Your own photo needs none of this: everything that finds pictures for you is folded away under one line.
+  const found = dvEl("details", "pic-fold pic-find"); found.open = !!(PIC.finding || PIC.busy || PIC.answer || PIC.findOpen); found.ontoggle = () => { PIC.findOpen = found.open; };
+  found.append(dvEl("summary", "", "Help me find pictures (optional)"), s0, s1, s3); sh.append(found);
 }
 
 function picCopy(text, det, pre) {
@@ -10687,13 +10770,14 @@ function picCard(r, ctx, opts) {
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");
-  if (got) st.append(dvEl("span", "ok", `✓ Fetched${r.licence ? ` · ${r.licence}` : ""}`));
+  if (got) st.append(dvEl("span", "ok", own ? "✓ Your own photo" : `✓ Ready${r.licence ? ` · ${r.licence}` : ""}`));
   else if (r.licence && !Pictures.freeLicence(r.licence)) st.append(dvEl("span", "bad", `Not free to use (${r.licence}): change it`));
   else if (r.file && r.source === "" && r.licence === "" && PIC.lastMissing && PIC.lastMissing.includes(r.for)) st.append(dvEl("span", "bad", "Not found on Commons: change it"));
   else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
   body.append(st);
   const acts = dvEl("div", "pic-acts");
-  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  if (!r.file) { const own1 = dvEl("a", "e", "Choose a photo"); own1.href = "#"; own1.addEventListener("click", (e) => { e.preventDefault(); PIC.edit = id; PIC.pickNow = id; ctx.render(); }); acts.append(own1); }
+  const ch = dvEl("a", "e", r.file ? "Change" : "Other ways"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
   acts.append(ch);
   if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
   else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
@@ -10726,8 +10810,9 @@ function picEditor(r, ctx, opts) {
   const ask = dvEl("button", "btn", "Ask an LLM for another");
   ask.onclick = () => picCopy(Pictures.prompt(opts([Pictures.isCover(r.for) ? "Cartridge" : r.for])) + (r.file ? `\n\nNot this one: ${r.file}` : ""));
   const pick = dvEl("input"); pick.type = "file"; pick.accept = "image/*"; pick.className = "hidden";
-  const mine = dvEl("button", "btn", "Choose a picture from this Mac");
+  const mine = dvEl("button", "btn", "Choose a photo");
   mine.onclick = () => pick.click();
+  if (PIC.pickNow === id) { PIC.pickNow = null; setTimeout(() => pick.click(), 0); }
   pick.onchange = async () => {
     const f = pick.files && pick.files[0]; if (!f) return;
     try {
@@ -10735,8 +10820,8 @@ function picEditor(r, ctx, opts) {
       const original = await picOriginal(f);
       await picKeep(id, made);
       const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
-      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
-      await picSave(next); PIC.edit = id; ctx.render();
+      next.push({ for: r.for, picture: title.value.trim(), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
+      await picSave(next); PIC.edit = id; ctx.render(); toast("Saved. It goes in the next time you pack.");
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
       if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
     } catch (e) { err.textContent = sayWhy(e); err.classList.remove("hidden"); }
@@ -10927,6 +11012,7 @@ function picFinder(ctx, has) {
    there to edit by hand if the program ever goes away. The logic is in workouts.js (tested in Node). */
 const WK = { cart: null, r: null };
 const wkText = async (path) => { try { return new TextDecoder().decode(await readFile(path)); } catch (e) { return null; } };
+const NEW_EXERCISE = "New exercise";
 const wkSay = (text, cls) => { const b = $("wkRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.toggle("hidden", !text); };
 
 // Called by openCartridge when cartridge.json has a "workouts" line.
@@ -10943,7 +11029,7 @@ async function openWorkouts(h, cj) {
 
 // Read the source, work out the days, and keep the plain copy current.
 async function wkBuild() {
-  WK.r = await Workouts.build(WK.cart, wkText);
+  const root = state.root, r = await Workouts.build(WK.cart, wkText); stillIn(root); WK.r = r;
   if (WK.r.plain != null && (await wkText(Workouts.PLAIN)) !== WK.r.plain) await writeFile(Workouts.PLAIN, WK.r.plain);
   return WK.r;
 }
@@ -10959,10 +11045,10 @@ async function showWorkouts() {
   ready(false); $("wkPack").disabled = true;   // a form opened now would be drawn over when the days arrive
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); ready(true); wkPagesList(); return; }
+  try { await wkBuild(); } catch (e) { if (e.moved) return; $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); ready(true); wkPagesList(); return; }
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
-  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
+  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps}${weeks > 1 ? ` over ${weeks} ${T.groups}` : ""}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
   wkDaysPaint(r);
   const notes = r.warnings.slice();
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
@@ -11010,7 +11096,7 @@ function wkShelfRow() {
       if (name) cj.shelf = name; else delete cj.shelf;
       await writeJSON("cartridge.json", cj);
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
-      toast("Saved. Pack for Verger to send it to the phones.");
+      toast("Saved. Press Pack for Verger to make the new file.");
     } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   } });
 }
@@ -11047,7 +11133,7 @@ async function wkPageEdit(file,version,back) {
       if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${dvStamp()}$1`)}`, old);
       await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
       if(back){await back(f,title);wkSay("Page saved. Save the workout to keep the assignment.");return "";}
-      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
+      toast(file ? "Saved." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
       showWorkouts(); return "";
     } });
   window.scrollTo(0, 0); navPaint();
@@ -11121,7 +11207,6 @@ async function wkOpenEdit() {
           const prefix=line.match(/^#+/)[0]+" ";
           const h=dvEl("div");h.dataset.head=i;h.style.margin="20px 0 10px";box.append(h);
           field(h,line.startsWith("##")?"Day":"Week",line.replace(/^#+\s*/,""),v=>lines[i]=prefix+v);
-          if(line.startsWith("##"))h.append(bookButton("+ Add exercise",()=>change(i+1,0,["New exercise / 3x8 60s"],i+1)));
         }
         start=i+1;at=-1;return;
       }
@@ -11139,7 +11224,8 @@ async function wkOpenEdit() {
       const line=lines[i].trim(),m=line.replace(/\s+\/\s+(?=\d+(?:\.\d+)?(?:kg|lb|%|s)\b)/gi," ").match(/^([^/]+?)\s*\/\s*(\d+)x(\d+)(\+?)(\s+\d+(?:\.\d+)?(?:kg|lb|%))?(?:\s+(\d+)s)?$/i);
       if(m){
         const update=()=>{lines[i]=m[1]+" / "+m[2]+"x"+m[3]+m[4]+(m[5]||"")+(m[6]?" "+m[6]+"s":"");};
-        field(grid,"Exercise",m[1],v=>{m[1]=v;update();label.firstChild.textContent=v+" · Rest page";});
+        const name=field(grid,"Exercise",m[1],v=>{m[1]=v;update();label.firstChild.textContent=v+" · Rest page";});
+        if(m[1]===NEW_EXERCISE){name.value="";name.placeholder="Its name, like Squat";name.setCustomValidity("Give this exercise a name.");}
         for(const [index,label] of [[2,"Sets"],[3,m[4]?"Minimum reps":"Reps"],[6,"Rest (seconds)"]]){
           const el=field(grid,label,m[index]??WK.cart.rest??120,v=>{m[index]=v;update();},"number");
           el.min=index===6?0:1;el.max=index===6?86400:1000;
@@ -11176,7 +11262,12 @@ async function wkOpenEdit() {
       }
       actions.append(bookButton("Remove exercise",()=>change(start,i-start+1,[],start)));
     });
-    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day","New exercise / 3x8 60s"],lines.length+1)));
+    for(const h of box.querySelectorAll("[data-head]")){
+      const head=+h.dataset.head;if(!lines[head].trim().startsWith("##"))continue;
+      const last=rows.filter(r=>r.day===head).pop(),at=last?last.i+1:head+1;
+      const add=bookButton("+ Add exercise",()=>change(at,0,[NEW_EXERCISE+" / 3x8 60s"],at));add.style.marginTop="16px";h.append(add);
+    }
+    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day",NEW_EXERCISE+" / 3x8 60s"],lines.length+1)));
     if(typeof focus==="number")(box.querySelector('[data-line="'+focus+'"] input')||box.querySelector("button"))?.focus();
   }
   area.oninput=()=>paint();paint();
@@ -11189,7 +11280,8 @@ async function wkSave() {
   let text = $("wkArea").value.replace(/\r\n?/g, "\n");
   if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
   const before = await wkText(path);
-  if (before && before !== text) await writeFile("Source/Older versions/workouts " + dvStamp() + ".txt",before);
+  if (before === text) { await showWorkouts(); toast("Nothing changed."); return; }   // nothing written, so the packed copy is still up to date
+  if (before) await writeFile("Source/Older versions/workouts " + dvStamp() + ".txt",before);
   await writeFile(path, text);
   try { await Workouts.build(Object.assign({}, WK.cart, { workouts: path }), wkText); }
   catch (e) { wkSay(`Saved, but it needs a fix before it can be packed: ${e.message}`, "bad"); return; }
@@ -11198,7 +11290,7 @@ async function wkSave() {
     if (cj) { cj.workouts = path; await writeJSON("cartridge.json", cj); WK.cart.workouts = path; }
   }
   await showWorkouts();
-  toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
+  toast("Saved. Press Pack for Verger to make the new file.");
 }
 
 /* ---------- Pictures: one for each workout, shown on every day that does it, and one for the cartridge ----------
@@ -11236,7 +11328,7 @@ async function wkPack() {
     const fin = (await fdFin()) || await dir("Finished");
     if(WK.cart.renamedInStudio)await protectRenamedCopy(fin,WK.cart);
     man.exportedAt = new Date().toISOString();
-    const w = await beginEdition(fin,{count:man.steps.length,unit:"days"}), entries = [];
+    const w = await beginEdition(fin,{count:man.steps.length,unit:man.steps.length === 1 ? T.step : T.steps}), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
     const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
@@ -11847,9 +11939,9 @@ const Director = (() => {
   function newDayLines(cart, { group, theme, minutes = 5, read = false }) {
     const W = C.settings(cart).words;
     if (read) return [`=== ${W.step.toUpperCase()} 999 | ${theme || "New " + W.step.toLowerCase()} | ${group} | ${minutes}`,
-      "@aim What this " + W.step.toLowerCase() + " is for, in a sentence.", "@text The words to read go here. Each @text line is a paragraph."];
+      "@text The words to read go here. Each @text line is a paragraph."];
     return [`=== ${W.step.toUpperCase()} 999 | ${theme || "New " + W.step.toLowerCase()} | ${group} | ${minutes}`,
-      "@aim What this " + W.step.toLowerCase() + " is for, in a sentence.", "* bell", "The words to read aloud go here.", "* bell"];
+      "* bell", "The words to read aloud go here.", "* bell"];
   }
   // cartridge.json and scripts.txt for a new cartridge with one step ready to change.
   function newCartridge({ title, step = "Day", group = "Section", pace = "free", narrator = "" }) {
@@ -12225,9 +12317,11 @@ async function openDirector(d) {
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
+  const root = state.root;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   try { await dvManifests(); await checkRenders(); } catch (error) { toast(sayWhy(error)); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
+  if (state.root !== root) return;
   show("director");
   await dvRender();
 }
@@ -12302,7 +12396,7 @@ async function dvState() {
   if (nx) return olBar(`${counted} · next is ${nx.title}, ${nx.theme}`, { buttons: [{ text: `Record ${nx.title}`, go: () => openDay(nx) }, { text: "Import audio", quiet:true, go: () => { dv.di = DAYS.indexOf(nx); dvGo({}); chooseTake(nx,partsOf(nx)[0]); } }].concat(stale ? [update] : []), next: `Record ${nx.title} · ${nx.theme}` });
   if (stale) return olBar(`${counted} · changes not in the cartridge yet`, { buttons: [update], next: "Update the cartridge" });
   const needsReview = rec.filter(d => !reviewed(d));
-  if (needsReview.length) return olBar(needsReview.length + (packed === dvSig() ? " pending review" : " to review · draft cartridge"), { buttons: [{ text: "Review", quiet:dv.built && packed===dvSig(), go: () => { dv.di = DAYS.indexOf(needsReview[0]); dvGo({}); } }] });
+  if (needsReview.length) return olBar(packed === dvSig() ? "✓ Packed and ready to send" : "Recorded and finished", { buttons: [{ text: "Listen back", quiet: true, go: () => { dv.listen = needsReview[0].id; dv.di = DAYS.indexOf(needsReview[0]); dvGo({}); } }] });
   olBar(rec.length ? `✓ Every ${T.step} recorded and in the cartridge` : "✓ In the cartridge", { cls: "ok" });
 }
 function dvRail() {
@@ -12468,7 +12562,7 @@ function dvRow(rows, key, label, shown, editor, cls) {
   }
   rows.append(r);
 }
-async function dvSave(make, extra) { const why = await dvApply(make, extra); if (!why) toast("Saved. The earlier version is kept in Source › Older versions."); return why; }
+async function dvSave(make, extra) { const why = await dvApply(make, extra); if (!why) toast("Saved."); return why; }
 const dvList = (t) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 const dvParas = (t) => t.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
 function dvReadTime(words) { const s = Math.round(words / 130 * 60); return s < 60 ? `about ${Math.max(5, Math.round(s / 5) * 5)} seconds` : `about ${(s / 60).toFixed(1)} minutes`; }
@@ -12496,6 +12590,7 @@ function dvSheet() {
   sh.append(hr);
   if(starter){
     const options=dvEl("div","step-actions headrow");
+    hr.querySelector(".dv-rec")?.remove();   // nothing to read aloud until the words are here
     for(const child of [...hr.children].slice(1))options.append(child);
     sh.append(dvEl("p","meta","No script yet · Not recorded"));
     if(dv.edit==="script") dvRecording(sh,d,di);
@@ -12506,7 +12601,7 @@ function dvSheet() {
     }
     sh.append(options);
   }
-  if(d.parts && !m?.parts?.[partsOf(d)[0]?.id]?.keep)sh.append(dvEl("p","muted small","Record asks for mic access to check the room first. Import needs no mic."));
+  if(d.parts && !starter && !m?.parts?.[partsOf(d)[0]?.id]?.keep)sh.append(dvEl("p","muted small","Record asks for mic access to check the room first. Import needs no mic."));
   if (dv.ask) sh.append(dvAskBox());
   // meta: minutes, reading pace, where it stands
   const meta = dvEl("p", "meta");
@@ -12522,10 +12617,6 @@ function dvSheet() {
     if (m && m.finished && !finishProblem(d)) { const a = dvEl("a", "mlink", m.finishedAt ? "▶ Hear it finished" : "▶ Hear previous finish"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   if(!starter || dv.edit==="minutes")sh.append(meta);
-  else {
-    const plan=meta.querySelector(".mlink");
-    if(plan)sh.append(plan);
-  }
   if (/^https?:$/.test(location.protocol)) {
     const preview = dvEl("details","piece step-preview"), ph = dvEl("p","meta","Loading preview…"), cap = dvEl("p","meta");
     preview.append(dvEl("summary","","Preview this step in Verger"),ph,cap); sh.append(preview);
@@ -12536,7 +12627,6 @@ function dvSheet() {
   reviewPanel(sh, d, m);
   const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
   const issues = warns.filter(w => !/^runs about .*words a minute/.test(w));
-  if (!starter && issues.length !== warns.length) meta.append(dvEl("span","dv-warn"," · Check planned time"));
   if (issues.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + issues.join(" ")));
 
   // What it's for
@@ -13818,7 +13908,7 @@ async function batchReview(root, targets, files) {
             if (!saved) {
               const folder = await dir("takes/" + day.folder);
               for await (const name of folder.keys())
-                if (/\.(flac|wav)$/i.test(name)) throw Error("Take list missing. Check " + day.title);
+                if (/\.(flac|wav)$/i.test(name)) throw Error(`The list of takes for ${day.title} is missing, though the takes are there. Close Sacristan, open this cartridge again, and look at that one first.`);
               await writeJSON(manPath(day), original);
             }
           }
@@ -14123,7 +14213,7 @@ async function makeNewCartridge() {
 async function makeNewWorkouts(say) {
   let made;
   const program=workoutStart();
-  if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
+  if(!program.trim()){ $($("ncFromProgram").checked?"ncProg":"ncExercise").focus(); return say($("ncFromProgram").checked?"Paste a program first.":"Name the first exercise, like Squat, and give its sets, reps and rest."); }
   try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
   catch (e) { return say(sayWhy(e)); }
@@ -14191,6 +14281,8 @@ $("newBtn").onclick = async () => {
     return;
   }
   if (state.busy) return;
+  // new on this computer: choose where work lives first, then go straight on to the new cartridge
+  if (!$("setupHome").classList.contains("hidden")) { $("setupHome").onclick(); if (state.setup) state.setup.create = true; return; }
   const button = $("newBtn");
   const blocked = ["setupHome","orgBtn","recoverOpen","inboxBtn","startBtn"].map($).filter(el => el && !el.disabled);
   blocked.forEach(el => el.disabled = true);
@@ -14236,8 +14328,8 @@ function courseSummary() {
   const counts = new Map();
   for (const d of days) {
     const m = state.manifests[d.id];
-    const label = reviewed(d) ? "approved" : m?.review?.issue ? "flagged" :
-      ({ fin: "awaiting review", rec: "recorded", again: "to finish again", half: "partial", redo: "to redo" })[dvDot(d)] || "to record";
+    const label = reviewed(d) ? "listened to" : m?.review?.issue ? "needing another go" :
+      ({ fin: "finished", rec: "recorded", again: "to finish again", half: "partial", redo: "to redo" })[dvDot(d)] || "to record";
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   return " " + [...counts].map(([label,n]) => n + " " + label).join(" · ") + ".";
@@ -14245,8 +14337,8 @@ function courseSummary() {
 function reviewPanel(sh, d, m) {
   if (!m?.finished) return;
   const section = dvEl("details", "piece listen-review"), q = m.qc || {}, r = m.review || {};
-  section.open = !reviewed(d) && !dv.edit;
-  section.append(dvEl("summary", "", reviewed(d) ? "Approved · review again" : r.issue ? "Flagged for review" : "Review recording"));
+  section.open = !dv.edit && (!!r.issue || dv.listen === d.id); dv.listen = null;
+  section.append(dvEl("summary", "", reviewed(d) ? "Listened to · sounds good" : r.issue ? "Needs another go" : "Listen back (optional)"));
   const action = (text, run) => {
     const button = dvEl("button", "btn", text);
     button.onclick = async () => {
@@ -14258,7 +14350,7 @@ function reviewPanel(sh, d, m) {
   };
   const update = async changes => { await saveReview(d, changes); await dvRender(); };
   if (m.finishedAt && !finishProblem(d)) {
-    section.append(dvEl("p","meta","Listen through, compare any joins with the original takes, then approve or leave a note."));
+    section.append(dvEl("p","meta","Hear it as your listener will. If something sounds off, leave yourself a note, or read that part again."));
     action("Play finished recording", () => hearFinished(d));
     for (const message of [...(q.warnings || []), ...(q.fixed || [])]) {
       section.append(dvEl("p", "meta", message));
@@ -14270,25 +14362,25 @@ function reviewPanel(sh, d, m) {
       const t = q.recording?.timeline?.find(e => e.k === "voice" && e.part === part.p);
       const keep = m.parts[part.id]?.keep;
       section.append(dvEl("p", "meta cue", "Part " + part.p + " · " + part.lines.map(l => l.text).join(" ")));
-      if (keep) action("Original take", () => dvHearTake(d, part, keep));
-      if (t) action("Finished join", () => hearFinished(d, Math.max(0, t.at - 2)));
+      if (keep) action("The take you kept", () => dvHearTake(d, part, keep));
+      if (t) action("The same part, finished", () => hearFinished(d, Math.max(0, t.at - 2)));
     }
-    if (q.fixed?.length || r.keepPauses) action(r.keepPauses ? "Enable pause repair for next Finish" : "Keep sounds in pauses for next Finish",
-      async () => { await saveReview(d, {keepPauses: !r.keepPauses}); await dvRender(); toast("Use Finish to rebuild the step with this choice."); });
+    if (q.fixed?.length || r.keepPauses) action(r.keepPauses ? "Clean the pauses next time" : "Leave the pauses as they were read",
+      async () => { await saveReview(d, {keepPauses: !r.keepPauses}); await dvRender(); toast("Press Finish to make it again this way."); });
   }
   const note = dvEl("textarea");
-  note.placeholder = "Private review note";
+  note.placeholder = "A note to yourself. It stays in your studio.";
   note.setAttribute("aria-label", note.placeholder);
   note.value = r.note || "";
   note.style.cssText = "display:block;width:100%;margin:16px 0;padding:12px;font:inherit";
   section.append(note);
-  action(r.issue ? "Resolve flag" : "Flag for review", () => update({ note: note.value, issue: !r.issue }));
+  action(r.issue ? "It's fine now" : "Needs another go", () => update({ note: note.value, issue: !r.issue }));
   action("Save note", () => update({ note: note.value }));
   if (dayStatus(d).cls === "sent" && !r.issue)
-    action(reviewed(d) ? "Withdraw approval" : "Approve recording", () => update({ note: note.value, approved: !reviewed(d) }));
+    action(reviewed(d) ? "Not sure after all" : "Sounds good", () => update({ note: note.value, approved: !reviewed(d) }));
   const next = DAYS.slice(dv.di+1).concat(DAYS.slice(0,dv.di)).find(x => x.parts && state.manifests[x.id]?.finishedAt && !reviewed(x));
   if (next && dayStatus(d).cls === "sent" && !r.issue && !reviewed(d))
-    action("Approve and continue", async () => {
+    action("Sounds good, next one", async () => {
       await saveReview(d, { note: note.value, approved: true });
       dv.di = DAYS.indexOf(next); dvGo({});
     });
@@ -14482,7 +14574,10 @@ async function sourceFile(root, path) {
   return (await root.getFileHandle(name)).getFile();
 }
 async function sourceText(root, path, fallback) {
-  try { return new TextDecoder().decode(await (await sourceFile(root,path)).arrayBuffer()); }
+  try {
+    const text = new TextDecoder().decode(await (await sourceFile(root,path)).arrayBuffer());
+    return fallback !== undefined && !text.trim() ? fallback : text;   // empty: cut off before it was ever written
+  }
   catch (error) { if (fallback !== undefined && missingFile(error)) return fallback; throw error; }
 }
 const receiptPath = "Finished/listening-copy.json";
@@ -14518,7 +14613,7 @@ async function editionInfo(root) {
     current = !pending && present && last.rev === await sourceRevision(root);
     const partial = last.count < last.total;
     const packed = partial ? last.count + " of " + last.total + " recordings packed" :
-      last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
+      last.count === 1 && /s$/.test(last.unit || "") ? "1 " + last.unit.slice(0, -1) + " packed" : last.count + " " + last.unit + " packed";
     brief = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
       (last.count == null ? "" : " · " + packed) + " · " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     label = brief + " · " + last.path;
@@ -14529,8 +14624,9 @@ async function editionInfo(root) {
 // The File snapshot from this tab's most recent successful write: it becomes unreadable when the file changes.
 // After a reload there is none, and the packed file is opened only if its size and time are exactly the receipt's.
 let recentPack;
-async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
+async function beginEdition(fin, details = {}, outputName) {
   const root = state.root;
+  if (!outputName) outputName = DISC_NAME = await ownName(fin, DISC_NAME, CART.id);
   const { last } = await receipt(root), rev = await sourceRevision(root);
   if (state.root !== root) throw Error("Cartridge changed. Open it again before packing.");
   const name = outputName, path = (state.lib ? outName() : state.root.name + " › Finished") + " › " + name;
@@ -14618,6 +14714,7 @@ async function workSummary(root,cj) {
   if (!copy.current) next ||= "Pack the cartridge";
   return {line,next,copy,resume};
 }
+const packButton = (host) => { const id = {whCard:"whGo",rdCard:"rdGo",wkDays:"wkPack"}[host?.id]; return id ? $(id) : null; };
 function offerVerger(note,root,copy) {
   if(!copy.current || !/^https?:$/.test(location.protocol) || window.top!==window)return;
   const mine=()=>recentPack?.root===root && recentPack.last.at===copy.last.at ? recentPack : null;
@@ -14629,6 +14726,8 @@ function offerVerger(note,root,copy) {
   };
   const b=dvEl("button","btn","Open in Verger");
   if(note.parentNode===$("dvSheet") && dv.built)b.classList.add("primary");
+  const again=packButton(note.parentNode);   // packed: hearing it comes before packing it again
+  if(again){b.classList.add("primary");again.classList.remove("primary");}
   const reason=dvEl("span");reason.role="status";
   function fallback(){
     b.classList.remove("primary");b.textContent="Launch Verger";
@@ -14665,6 +14764,7 @@ function offerVerger(note,root,copy) {
 }
 function showEdition(host) {
   const note = dvEl("p","edition-note");
+  packButton(host)?.classList.add("primary");
   host.querySelector(".edition-note")?.remove(); const actions=host.querySelector(".step-actions");
   if(actions)actions.after(note);else host.prepend(note);
   const root=state.root;
@@ -14690,6 +14790,25 @@ function saveFinished(log) {
 function qualityAdvice(log) {
   const items = Object.values(log.recordings).filter(e => e.qc?.warnings?.some(w => /cut off/i.test(w)));
   return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
+}
+
+// The id of the cartridge inside a packed file: its first entry is always verger.json. "" for an empty or unreadable one.
+async function packedId(file) {
+  try {
+    const head = new DataView(await file.slice(0, 30).arrayBuffer()); if (head.getUint32(0, true) !== 0x04034b50) return "";
+    const method = head.getUint16(8, true), size = head.getUint32(18, true), at = 30 + head.getUint16(26, true) + head.getUint16(28, true);
+    if (new TextDecoder().decode(await file.slice(30, 30 + head.getUint16(26, true)).arrayBuffer()) !== "verger.json" || !size) return "";
+    const body = file.slice(at, at + size), text = await new Response(method ? body.stream().pipeThrough(new DecompressionStream("deflate-raw")) : body).text();
+    return JSON.parse(text).id || "";
+  } catch (e) { return ""; }
+}
+// Two cartridges can have one title. Each keeps its own packed file: the second is "Stories 2.verger.zip", every time.
+async function ownName(fin, name, id) {
+  const base = name.replace(/\.verger\.zip$/i, "");
+  for (let k = 1; ; k++) {
+    const n = k === 1 ? name : `${base} ${k}.verger.zip`, f = await sourceFile(fin, n).catch(() => null);
+    const other = f && f.size ? await packedId(f) : ""; if (!other || other === id) return n;
+  }
 }
 
 async function protectRenamedCopy(fin,cart){
@@ -14843,11 +14962,11 @@ const DeskImport = (() => {
     try { if (!db.objectStoreNames.contains("recent")) return []; return await new Promise((ok) => { const q = db.transaction("recent").objectStore("recent").getAll(); q.onsuccess = () => ok(q.result.filter((r) => r && r.dir && r.uid).sort((a, b) => b.at - a.at)); q.onerror = () => ok([]); }); } finally { db.close(); }
   }
   async function home(have) {   // have: the ids already in the library
-    const box = $("deskWorks"), list = state.lib ? (await recents()).filter((r) => !have.has("desk-" + r.uid)) : [];
+    const box = $("deskWorks"), list = (await recents()).filter((r) => !have.has("desk-" + r.uid));
     box.replaceChildren(); box.classList.toggle("hidden", !list.length); if (!list.length) return;
-    box.append(dvEl("div", "label", "Made in the earlier Desk"), dvEl("p", "meta", "Bring each one in to keep working on it. Its takes and its place on phones come with it. The old folder stays as it is."));
+    box.append(dvEl("div", "label", "Made in the earlier Desk"), dvEl("p", "meta", (state.lib ? "" : "Your work is safe, in the folders you gave it. Set up Sacristy above first. Then ") + (state.lib ? "Bring" : "bring") + " each one in to keep working on it. Its takes and its place on phones come with it. The old folder stays as it is."));
     for (const r of list) {
-      const row = dvEl("div", "vo-row"), t = dvEl("div", "vo-t"), b = dvEl("button", "btn", "Bring it in");
+      const row = dvEl("div", "vo-row"), t = dvEl("div", "vo-t"), b = dvEl("button", "btn", "Bring it in"); b.disabled = !state.lib;
       t.append(dvEl("b", "", r.title || r.dir.name), dvEl("span", "", r.dir.name)); b.setAttribute("aria-label", `Bring in ${r.title || r.dir.name}`);
       b.onclick = async () => { try { if ((await r.dir.requestPermission({ mode: "read" })) !== "granted") return toast("Allow the folder to be read, then try again."); await take(r.dir); } catch (e) { toast(e.name === "NotFoundError" ? "That folder has moved. Use Open existing… and choose it." : sayWhy(e)); } };
       row.append(t, b); box.append(row);
@@ -14993,7 +15112,7 @@ async function write(root,name,data) {
   try { await w.write(data);await w.close(); }
   catch(e) { await w.abort().catch(()=>{});throw e; }
 }
-async function folderProjects(root) {
+async function folderProjects(root,why) {
   const choices=[];
   async function inspect(h,label,depth) {
     if(await hasFile(h,"cartridge.json")){
@@ -15018,37 +15137,38 @@ async function folderProjects(root) {
     for(const [n,d] of desk)button(n,async()=>{await DeskImport.take(d);box.close();});
     button("Back",start);return;
   }
-  if(!choices.length)throw Error("No compatible working source here. For a finished cartridge choose the ZIP itself, even if its folder is named Sacristy.");
-  screen("Working source");
-  const pick=field("Project",make("select"));
+  if(!choices.length)throw Error(why||"There’s no cartridge in this folder.");
+  screen("An older folder");
+  const pick=field("Cartridge",make("select"));
   choices.forEach(({c,label},i)=>option(pick,(c.title||c.id)+" · "+label,i));
-  note("Choose a separate destination. Studio copies the working folder before opening it. Your original stays in place.");
-  button("Choose destination and copy",()=>copy(null,choices[pick.value]),true);
+  note((why?why+" ":"")+"Or copy one cartridge out of it, to a place you choose. The folder itself isn’t changed.");
+  button("Choose where, and copy it",()=>copy(null,choices[pick.value]),true);
   button("Back",start);
 }
 async function start() {
-  screen("Open existing cartridge to edit");
-  note("Recover a separate copy of a book or reading plan with audio tracks. For scripts and workouts, use the Studio folder.");
+  screen("Open what you have");
   const input=make("input");input.style.display="none";input.type="file";input.accept=".zip,application/zip";input.hidden=true;box.append(input);
   input.onchange=async()=>{
     const f=input.files[0];input.value="";
     if(!f)return;
-    try { busy=true;status("Checking the ZIP…");await preview(f); }
-    catch(e){status("Could not open this ZIP. "+sayWhy(e)+" Choose another file.");}
+    try { busy=true;status("Checking the file…");await preview(f); }
+    catch(e){status("Couldn’t open this file. "+sayWhy(e)+" Nothing was changed.");}
     finally{busy=false;}
   };
-  button("Choose finished ZIP",()=>input.click(),true);
-  note("Open a working source or copy an older Studio folder. For a title-only recovery, use the original ZIP.");
-  button("Choose working folder",async()=>{
-    const root=await showDirectoryPicker({mode:"read"});
-    if(await DeskImport.isDesk(root)){await DeskImport.take(root);box.close();return;}
-    if(await hasFile(root,"cartridge.json")){
-      const c=JSON.parse(await sourceText(root,"cartridge.json"));
-      if(c.recovery)throw Error("This is a title-only recovery. Choose the original ZIP to create a separate native Studio project.");
-      if(c.importedEdition && await root.requestPermission({mode:"readwrite"})==="granted"){box.close();return begin(root);}
-    }
-    await folderProjects(root);
-  });
+  button("Open my folder",async()=>{
+    const root=await showDirectoryPicker({id:"sacristan-library",mode:"readwrite"});
+    // Sacristy, or one cartridge's own folder: opened where it is, nothing copied
+    if(!await hasFile(root,"cartridge.json")){
+      if(await DeskImport.isDesk(root)){await DeskImport.take(root);box.close();return;}
+      const f=await fdFromPicked(root);
+      if(f.why){await folderProjects(root,f.why);return;}
+    }else if(JSON.parse(await sourceText(root,"cartridge.json")).recovery)throw Error("This folder only holds a list of titles. Choose the finished file instead.");
+    state.busy=true;
+    try{box.close();await begin(root);}finally{state.busy=false;}
+  },true);
+  note("Pick Sacristy, the folder with Studio and Cartridges in it. Everything is as you left it. A folder with one cartridge, or one made in Desk, works too.");
+  button("I only have the finished file",()=>input.click());
+  note("Makes a new cartridge to edit from a .verger.zip. It has the finished sound, words and pictures. Your takes aren’t in that file, and people listening to the first one keep it.");
   if(input.isConnected)button("Close",()=>box.close());
 }
 // Studio v2 owns all editable content. Keep the original player IDs on recordings
@@ -15076,7 +15196,7 @@ function project(m,original,files){
 function validate(c,initial=false){
   if(c.id===c.importedEdition.original)throw Error("The Studio copy must keep its separate edition ID.");
   const errors=Whole.check(c).errors;
-  if(errors.length)throw Error("Studio cannot safely represent this structure. "+errors[0]);
+  if(errors.length)throw Error("Sacristan can’t hold everything in it, so it left it alone. "+errors[0]);
   const m=manifest(c);
   const paths=new Set(c.importedEdition.files.map(f=>f.name));
   const need=src=>{if(src&&!paths.has(src))throw Error("Missing media: "+src);};
@@ -15109,67 +15229,69 @@ function phone(c){
 }
 async function preview(file) {
   const entries=await readZip(file),v=entries["verger.json"];
-  if(!v||v.size>33554432)throw Error("Expected a Verger ZIP with verger.json at its root.");
+  if(!v||v.size>33554432)throw Error("That file isn't a cartridge.");
   const raw=JSON.parse(await (await entryBlob(file,"verger.json",v)).text());
-  if(raw.verger!==1)throw Error("Unsupported Verger version. Choose a version 1 book or reading plan.");
+  if(raw.verger!==1)throw Error("It was made for a newer Verger than this Sacristan knows. Reload Sacristan and try again.");
   const ids=new Set();
   for(const p of raw.pictures||[]){
-    if(!p?.id||!p.src||ids.has(p.id))throw Error("A picture is missing its ID or file, or shares its ID. Check this edition first.");
+    if(!p?.id||!p.src||ids.has(p.id))throw Error("One of its pictures is damaged.");
     ids.add(p.id);
   }
   for(const ref of [raw.cover,...[...(raw.steps||[]),...(raw.groups||[]),...(raw.tracks||[]),...(raw.collection?.sections||[]).flatMap(s=>s.items||[])].map(o=>o.picture)])
-    if(ref && !ids.has(ref))throw Error("This edition refers to unknown artwork: "+ref);
-  if(raw.seek&&!["shelf","anywhere","nowhere"].includes(raw.seek))throw Error("Unsupported seeking setting.");
+    if(ref && !ids.has(ref))throw Error("One of its pictures is missing: "+ref+".");
+  if(raw.seek&&!["shelf","anywhere","nowhere"].includes(raw.seek))throw Error("It has a setting this Sacristan doesn’t know. Reload Sacristan and try again.");
   const m=checkManifest(raw);
-  if(!m.title||!m.tracks.length||m.steps.some(s=>s.workout||s.audio))throw Error("This editor currently recovers books and reading plans with audio tracks. For script-only or workout ZIPs, choose the original working Studio folder below. To listen, load the ZIP in Verger. Nothing was copied.");
+  if(!m.title||!m.tracks.length||m.steps.some(s=>s.workout||s.audio))throw Error("It’s a written script or a training program. Those can only be changed from the Studio folder they were made in.");
   const original=m.id,token=crypto.randomUUID();
   const missingCredits=m.pictures.filter(p=>!p.licence||!p.source).length;
   m.id="copy-"+token;
   const files=[],audio=new Set(m.tracks.map(t=>t.src)),pageNames=new Set();
   for(const [name,e] of Object.entries(entries)){
     if(name==="verger.json"||/^(Made by hand|__MACOSX)\//i.test(name))continue;
-    if(/(^|\/)\.\.?(\/|$)|^\/|[\\\x00]/.test(name)||![0,8].includes(e.method))throw Error("Unsafe or unsupported ZIP entry.");
+    if(/(^|\/)\.\.?(\/|$)|^\/|[\\\x00]/.test(name)||![0,8].includes(e.method))throw Error("It holds a file that can’t be opened safely.");
     const ext=name.match(/\.[a-z0-9]{1,8}$/i)?.[0]||".bin";
     let file=(audio.has(name)?"Recordings":"Source")+"/Recovered/"+files.length+ext;
     if(name.startsWith("pages/")){
       const key=name.normalize("NFC").toLowerCase();
-      if(name.split("/").length!==2||pageNames.has(key))throw Error("Conflicting or nested page attachment: "+name);
+      if(name.split("/").length!==2||pageNames.has(key))throw Error("Two of its page files share a name: "+name+".");
       pageNames.add(key);file="Source/"+name;
     }
     files.push({name,file,crc:e.crc,size:e.size});
   }
   const available=new Set(files.map(x=>x.name));
-  for(const path of [...audio,...m.steps.map(s=>s.audio),...m.pictures.flatMap(p=>[p.src,p.square])].filter(Boolean))if(!available.has(path))throw Error("The ZIP is incomplete. Missing "+path+". Try a complete export.");
+  for(const path of [...audio,...m.steps.map(s=>s.audio),...m.pictures.flatMap(p=>[p.src,p.square])].filter(Boolean))if(!available.has(path))throw Error("It’s incomplete: "+path+" is missing. Find a complete copy of the file.");
   const c=project(m,original,files);
   screen(m.title);
   note([m.tracks.length+" tracks",m.steps.length+" readings",m.pictures.length+" pictures",files.length+" files",Math.ceil(files.reduce((n,f)=>n+f.size,0)/1048576)+" MB",m.pace].join(" · "));
-  note("Keeps packed audio without re-encoding, pages, labels, order, sections, doors, pacing and available artwork.");
-  note("A new project and listener ID keep this edition separate. No original takes, masters, working history, live proof or listener progress.");
-  if(missingCredits)note(missingCredits+" pictures lack source or licence information. Their original metadata will be kept. Check permissions before sharing.");
-  note("Choose a destination. A new Sacristy library with Studio › Sources and Cartridges will be created there. The ZIP stays untouched.");
-  button("Create source and open Studio",()=>copy({file,entries,c}),true);
+  note("It comes in as a new cartridge, apart from the first: the sound just as it is, the words, the order, the shelf and the pictures. Your takes and anyone’s place aren’t in a finished file.");
+  if(missingCredits)note(missingCredits+(missingCredits===1?" picture doesn’t":" pictures don’t")+" say where it’s from. Check before you share it widely.");
+  note(state.lib?"It goes in your studio, beside the others. The file itself isn’t changed.":"Next, choose where to keep it, like Documents. The file itself isn’t changed.");
+  button("Make it a cartridge I can edit",()=>copy({file,entries,c}),true);
   button("Cancel",start);
 }
 async function copy(zip,legacy) {
-  const parent=await showDirectoryPicker({mode:"readwrite"});
-  if(legacy && await legacy.h.resolve(parent)!==null)throw Error("Choose a destination outside the source folder.");
-  const name="Recovered "+(zip?.c.title||legacy.c.title||"project").replace(/[^a-zA-Z0-9 -]/g,"").slice(0,45)+" "+crypto.randomUUID().slice(0,12);
-  if(await hasDir(parent,name))throw Error("Choose another destination.");
+  const inside=zip&&state.lib&&await fdOk(state.lib,false)?state.lib:null;   // the studio that's open takes it in
+  const parent=inside?await inside.getDirectoryHandle("Sources"):await showDirectoryPicker({mode:"readwrite"});
+  if(legacy && await legacy.h.resolve(parent)!==null)throw Error("Choose a place outside that folder.");
+  const base=(Whole.safe(zip?.c.title||legacy.c.title||"")||"Cartridge").slice(0,60)+" (from its file)";
+  let name=base;for(let k=2;await hasDir(parent,name);k++)name=base+" "+k;
   const home=await parent.getDirectoryHandle(name,{create:true});
   let root=home,studio,out;
   let committed=false;
   busy=true;cancel=false;screen("Copying “"+(zip?.c.title||legacy.c.title)+"”");
   box.classList.add("copying");
-  note("New working copy · "+parent.name+" › "+name+(zip?" › Studio › Sources":""));
+  note("Going into "+(inside?libName()+" › Sources › ":parent.name+" › ")+name+".");
   button("Cancel copy",()=>{cancel=true;}).dataset.cancel="1";
   box.querySelector("[data-cancel]").focus();
   try{
     if(zip){
-      studio=await home.getDirectoryHandle(FD.studio,{create:true});
-      out=await home.getDirectoryHandle(FD.out,{create:true});
-      await fdWrite(studio,"READ ME FIRST.txt",STUDIO_README);
-      await whInboxDir(studio);
-      root=await (await studio.getDirectoryHandle("Sources",{create:true})).getDirectoryHandle(name,{create:true});
+      if(!inside){
+        studio=await home.getDirectoryHandle(FD.studio,{create:true});
+        out=await home.getDirectoryHandle(FD.out,{create:true});
+        await fdWrite(studio,"READ ME FIRST.txt",STUDIO_README);
+        await whInboxDir(studio);
+        root=await (await studio.getDirectoryHandle("Sources",{create:true})).getDirectoryHandle(name,{create:true});
+      }
       const dirs=new Map();
       for(const [i,f] of zip.c.importedEdition.files.entries()){
         stopped();status("Copying "+(i+1)+" of "+zip.c.importedEdition.files.length+"…");
@@ -15200,12 +15322,12 @@ async function copy(zip,legacy) {
     committed=true;
     if(zip){
       validate(JSON.parse(await sourceText(root,"cartridge.json")));
-      status("Opening “"+zip.c.title+"” in Studio…");
+      status("Opening “"+zip.c.title+"”…");
       ++olCardsAt;
       $("cartPick").classList.add("hidden");
       $("hmDetail").replaceChildren();
       $("resumeBtn").classList.add("hidden");
-      await fdUseHome({home,lib:studio,out});
+      if(!inside)await fdUseHome({home,lib:studio,out});
       if(!await openCartridge(root))throw Error($("cartErr").textContent);
       await openCartPage();
       box.close();
@@ -15235,14 +15357,12 @@ async function pack(){
       }
     m.exportedAt=new Date().toISOString();m.version=m.exportedAt.slice(0,10);
     const dest=await fdFin()||await dir("Finished");
-    const name=cartFile(c).replace(/\.verger\.zip$/i,"")+" - "+crypto.randomUUID().slice(0,8)+".verger.zip";
-    if(await hasFile(dest,name))throw Error("This file already exists. Try again.");
     const entries=[];let off=0;
-    w=await beginEdition(dest,{count:m.tracks.length,unit:"imported tracks"},name);
+    w=await beginEdition(dest,{count:m.tracks.length,unit:"imported tracks"});const name=DISC_NAME;
     async function add(name,bytes,expected){
       const crc=Finish.crcEnd(Finish.crc32(bytes)),size=bytes.length;
       if(expected!=null&&crc!==expected)throw Error("Changed media. Check "+name);
-      if(off+size>4100000000||entries.length>=65534)throw Error("Too large for a standard ZIP.");
+      if(off+size>4100000000||entries.length>=65534)throw Error("It would be over 4 GB, too large for a phone to read.");
       entries.push({name,crc,csize:size,size,method:0,off});
       const h=Finish.zipLocal(name,crc,size,size,0);
       await w.write(h);await w.write(bytes);off+=h.length+size;
@@ -15488,6 +15608,7 @@ async function olFileAt(path, base) {
 function olVerger(side, ph, cap, build, step = null, section = null) {
   if (!/^https?:$/.test(location.protocol) || !state.root) return;
   for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
+  ph.classList.add("olp-as-vg"); cap.classList.add("olp-steady");   // the sketch holds the phone's own room, so nothing moves when it arrives
   const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
   let files = new Map();
   window.vergerPreview = {
@@ -15495,7 +15616,7 @@ function olVerger(side, ph, cap, build, step = null, section = null) {
     disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
     names: () => [...files.keys()],
     media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
-    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Draft preview · Current Studio edits. No packing or listener progress changes."; },
+    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "This is Verger, playing what’s here now. Trying it changes nothing."; },
     failed: () => wrap.remove(),
     hash: (h) => { if (step == null) OLV.hash.set(key, h); },
   };
@@ -16238,28 +16359,27 @@ async function whEach(list, fn, lanes = 32) {
   await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (next < list.length) await fn(list[next++]); }));
 }
 async function whLoad() {
-  WH.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
-  WH.files = {};
-  const files = WH.files, root = state.root;
-  await whEach(WH.cart.recordings || [], async (r) => { files[r.id] = await whFileOf(r, root); });
+  const files = {}, root = state.root, cart = WH.cart, log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
+  stillIn(root);
+  await whEach(cart.recordings || [], async (r) => { files[r.id] = await whFileOf(r, root); });
   // a finished MP3 that went missing (or was changed) is made again
-  if (!WH.log.mp3s) WH.log.mp3s = await whFindMP3s();
-  const out = await dir(whMP3s(), false).catch(() => null);
-  const log = WH.log;
-  await whEach(WH.cart.recordings || [], async (r) => {
+  if (!log.mp3s) log.mp3s = await whFindMP3s(log, root, cart);
+  const out = await root.getDirectoryHandle(log.mp3s).catch(() => null);
+  await whEach(cart.recordings || [], async (r) => {
     const e = log.recordings[r.id]; if (!e || e.error) return;
     let ok = false;
     try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
     if (!ok) e.sig = "missing";
   });
+  stillIn(root); WH.log = log; WH.files = files;   // all of it at once, and only into the cartridge it came from
 }
 // The finished MP3s' folder keeps the name it was first given, so renaming the cartridge doesn't finish them all again.
 const whMP3s = () => (WH.log && WH.log.mp3s) || plainMP3s(WH.cart.title);
-async function whFindMP3s() {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
-  if (!Object.keys(WH.log.recordings || {}).length) return plainMP3s(WH.cart.title);
-  const named = plainMP3s(WH.cart.title);
-  if (await state.root.getDirectoryHandle(named).then(() => true, () => false)) return named;
-  const found = []; for await (const [n, h] of state.root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
+async function whFindMP3s(log, root, cart) {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
+  if (!Object.keys(log.recordings || {}).length) return plainMP3s(cart.title);
+  const named = plainMP3s(cart.title);
+  if (await root.getDirectoryHandle(named).then(() => true, () => false)) return named;
+  const found = []; for await (const [n, h] of root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
   return found.length === 1 ? found[0] : named;
 }
 function whIsDone(r) { if (r.track && r.imported) return !!WH.files?.[r.id]?.f; const e = WH.log && WH.log.recordings[r.id], x = WH.files && WH.files[r.id]; return !!(e && !e.error && x && x.f && e.sig === whSig(r, x.f)); }
@@ -16450,7 +16570,7 @@ async function showWhole() {
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   $("whWaitList").replaceChildren(); $("whWaits").classList.toggle("hidden", !voList($("whWaitList")));
   whInboxButtons();
-  try { await whLoad(); } catch (e) { whResult(sayWhy(e), "bad"); return; }
+  try { await whLoad(); } catch (e) { if (!e.moved) whResult(sayWhy(e), "bad"); return; }
   const c = whCounts(), chk = Whole.check(c0);
   const notes = chk.warnings.filter((x) => !/^Nothing to play yet/.test(x)).concat(c.bad.filter((r) => WH.files[r.id] && !WH.files[r.id].f).map((r) => `${r.title}: ${WH.files[r.id].why}`));
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
@@ -16991,6 +17111,36 @@ async function makeNewRecordings(say) {
   toast(`Made “${cart.title}” in ${libName()} › Sources. Record something new, or bring in files.`);
 }
 
+// Audio files brought straight into the open cartridge: each copied in, read back, and given its place, its title and
+// date from its name. The files chosen are never changed. One already here is left out, and said.
+function whBring(section) {
+  const input = dvEl("input"); input.type = "file"; input.multiple = true; input.accept = ".m4a,.mp3,.wav,.aac,.flac,.aif,.aiff,.caf,audio/*";
+  input.onchange = () => whBringFiles([...input.files], section);
+  input.click();
+}
+async function whBringFiles(files, section) {
+  if (!files.length || state.busy || whv.busy || WH.running) return;
+  state.busy = true;
+  const root = state.root, left = []; let n = 0, first = "";
+  try {
+    for (const f of files) {
+      if (!RD_AUDIO.test(f.name) || !f.size) { left.push(`${f.name} (${f.size ? "not a sound file" : "empty"})`); continue; }
+      toast(`Bringing in ${fmtN(n + 1)} of ${fmtN(files.length)}…`, 60000);
+      const same = await matchingRecording(root, WH.cart, f); if (same) { left.push(`${f.name} (already here, as “${same.title}”)`); continue; }
+      const d = whDefaults({ name: f.name, mtime: f.lastModified }), ext = (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toLowerCase();
+      const { cart, rec } = Whole.file(WH.cart, { title: d.title, date: d.date, section, ext, from: f.name }), parts = rec.file.split("/"), name = parts.pop();
+      let home = root; for (const p of parts) home = await home.getDirectoryHandle(p, { create: true });
+      if (await hasFile(home, name)) throw new Error(`${rec.file} is there already.`);
+      await whCopy(f, home, name);
+      const why = await whWrite(cart, root); if (why) { await home.removeEntry(name).catch(() => {}); throw new Error(why); }
+      if (WH.files) WH.files[rec.id] = await whFileOf(rec, root);
+      n++; first ||= rec.title;
+    }
+    toast([n ? (n === 1 ? `“${first}” is in.` : `${fmtN(n)} recordings are in.`) + " Finish and pack puts them in the cartridge." : "Nothing new came in.", left.length ? `Left out: ${left.join(", ")}.` : ""].filter(Boolean).join(" "), 7000);
+  } catch (e) { toast(`${n ? `${fmtN(n)} came in. Then: ` : "Couldn't bring it in: "}${sayWhy(e)}`, 9000); }
+  finally { state.busy = false; }
+  if (state.root === root) { if (state.screen === "director") whvRender(); else if (state.screen === "whole") await showWhole(); }
+}
 // Import a copy. A return from Filed never removes a recording from a cartridge.
 async function inboxImport(files,fromFiled=false){
   if(!files.length||state.busy||LS.running||$("ibRefresh").disabled)return;
@@ -17347,7 +17497,7 @@ async function openWholeDirector() {
     return checkImported();
   }
 
-  if (!WH.log) { try { await whLoad(); } catch (e) {} }
+  if (!WH.log) { const root = state.root; try { await whLoad(); } catch (e) {} if (state.root !== root) return; }
   whv.edit = null; whv.ask = null; whv.place = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   whvRender(false);
@@ -17367,7 +17517,7 @@ function whvRender(keepScroll = true) {
 async function whvSave(next) {
   if (whv.busy || state.busy && next.importedEdition) return "Still saving the last change.";
   whv.busy = true;
-  try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
+  try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved."); } return why; }
   catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { whv.busy = false; }
 }
@@ -17386,7 +17536,7 @@ async function whvState() {
   }
   const chk = Whole.check(WH.cart), finish = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
   if (chk.errors.length) return olBar(`${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`, { next: "Fix what the top bar names" });
-  if (!(WH.cart.recordings || []).length) return olBar("Nothing recorded yet", { buttons: [{ text: "Record something new", go: () => voForm() }, { text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "Record, or file recordings from the Inbox" });
+  if (!(WH.cart.recordings || []).length) return olBar("Nothing recorded yet", { buttons: [{ text: "Record something new", go: () => voForm() }, { text: "Bring in audio files", quiet: true, go: () => whBring() }, { text: "Open the Inbox", quiet: true, go: () => { WH.back = "whole"; openInbox(); } }], next: "Record, or file recordings from the Inbox" });
   const c = WH.log ? whCounts() : null, counted = c && c.all.length ? `${fmtN(c.done.length)} of ${fmtRecs(c.all.length)} finished` : "";
   const wait = (WH.cart.recordings || []).find((r) => r.draft);
   if (wait) {
@@ -17495,7 +17645,7 @@ function whvBuiltSheet(sh) {
   const fin = (ids) => !WH.log ? null : (ids || []).every((id) => { const r = whvRec(id); return r && whIsDone(r); });
   const chipOf = (ids) => (ids || []).some((id) => (whvRec(id) || {}).draft) ? { text: ids.every((id) => (whvRec(id) || {}).draft) ? "To record" : "Partly recorded", cls: "warn" } : c.importedEdition && ids?.length && fin(ids) ? {text:"Imported",cls:"ok"} : !(ids || []).length ? { text: "Plays nothing", cls: "bad" } : fin(ids) === false ? { text: "Not finished", cls: "warn" } : fin(ids) ? { text: "Finished", cls: "ok" } : null;
   const hear = (ids) => (ids || []).length && !(whvRec(ids[0]) || {}).draft ? async () => { const x = WH.files && WH.files[ids[0]]; if (x && x.f) return URL.createObjectURL(x.f); const r = whvRec(ids[0]); return olFileUrl(r.file); } : null;
-  const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `${r.id} · from the Inbox, ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
+  const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `${r.how === "voice" ? "Recorded" : r.how === "desk" ? "From Desk" : "Brought in"} ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
   const save = (change) => { const n = whvCopy(); const why = change(n); return why || whvSave(n).then((x) => { if (!x) whvRender(); return x; }); };
   const title = (pick) => (v) => { const t = Whole.clean(v); if (!t) return "Give it a title."; return save((n) => { pick(n).title = t; }); };
   const date = (pick) => (v) => { const d = Whole.clean(v); if (d && !Whole.DATE.test(d)) return "Write it like 2026-12-10, 2026-12 or 2026."; return save((n) => { const x = pick(n); if (d) x.date = d; else delete x.date; }); };
@@ -17533,14 +17683,14 @@ function whvBuiltSheet(sh) {
   olPage(sh, {
     kind: c.importedEdition?"Imported readings":"Recordings",
     title: c.title, shelf: { value: c.shelf || "", save: (v) => { const n = whvCopy(); n.shelf = v; return whvSave(n); }, done: () => whvRender() }, compactEmpty: !recs.length, about: c.importedEdition?"Imported audio is preserved as packed.":OL_KINDS.recordings.page,
-    line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a collection beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a collection beside it" : ""}.`)
+    line: !recs.length ? "Record something new, or bring in audio files you already have." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a collection beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a collection beside it" : ""}.`)
       : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
     places: [
       { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
         adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
       { key: "shelf", name: "The collection", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing in a collection.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
-        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
+        adds: [...(c.importedEdition ? [] : [{ text: "Record something new", go: () => voForm() }, { text: "Bring in audio files", go: () => whBring() }]), { text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
       { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
         adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
     ],
@@ -17553,7 +17703,7 @@ function whvBuiltSheet(sh) {
         ["How it's made", c.importedEdition?"Imported audio stays byte-for-byte as packed. The source is in Studio › Sources.":`From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs.length)} filed so far.`]]
         .concat((WH.organized || []).length ? [["How it was arranged", whvArranged(WH.organized)]] : []),
       change: [
-        c.importedEdition?["Choose recordings","Edit a reading in The path or a book in The collection."]:["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
+        c.importedEdition?["Choose recordings","Edit a reading in The path or a book in The collection."]:["Add recordings", "Record something new, or Bring in audio files, in The collection. For a pile of loose files, use the Inbox on Home."],
         ["Put them in order", "The path. Leave it empty for a collection alone."],
         ["Group them to play any time", "The collection: sections and items."],
         ["A page to come back to", "The library."],
@@ -17645,7 +17795,7 @@ function whvRecPicker(chosen) {
       l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.draft ? "Still to record" : `${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`}`));
       list.append(l);
     }
-    if (!recs.length) list.append(dvEl("span", "none", "Nothing filed in this cartridge yet. File recordings from the Inbox."));
+    if (!recs.length) list.append(dvEl("span", "none", "Nothing recorded in this cartridge yet."));
   };
   find.oninput = paint; paint();
   if (recs.length > 8) box.append(find);
@@ -17956,7 +18106,7 @@ function whvShelf(sh) {
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
-    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + k)); }
+    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) { whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + k)); whvAddGo(sec, "+ Bring in audio files here", () => whBring(((c.collection || {}).sections || [])[k]?.title)); } }
     if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);
@@ -19678,16 +19828,17 @@ function fdStep(list, n, name, what) {
 }
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
-  $("homeIntro").textContent = "Choose a library folder";
-  $("homeHow").textContent = "Allow access to save here. Choose an empty folder or a parent for a new Sacristy folder. Cancel leaves it unchanged. For an existing library, open the folder containing Studio and Cartridges.";
+  $("homeIntro").textContent = "First, choose where your work lives";
+  $("homeHow").textContent = "Pick a place to keep it, like Documents. Sacristan makes one folder there, called Sacristy. When Chrome asks, press Allow.";
   const sec = fdCard(box, "Where your work goes", "");
+  if (typeof DeskImport !== "undefined") DeskImport.home(new Set()).catch(() => {});   // work from the earlier Desk is shown at once, so nobody thinks it's gone
 
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
-  fdStep(ol, "", FD.studio, "Private scripts, recordings and Inbox.");
-  fdStep(ol, "", FD.out, "Finished ZIPs to share.");
+  fdStep(ol, "", FD.studio, "Your work: scripts, recordings, everything in progress. Just for you.");
+  fdStep(ol, "", FD.out, "The finished files you give away.");
   const b = $("setupHome"); b.classList.remove("hidden"); orgStartMain(false);
   const help = fdEl("details", "ol-more"); sec.append(help);
-  help.append(fdEl("summary", "", "Choosing a folder and allowing access"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
+  help.append(fdEl("summary", "", "More about choosing a place"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
     if (state.busy || state.setup) return;
@@ -19704,18 +19855,26 @@ function fdNewCard(box) {
         status.textContent = e.name === "AbortError" ? "Setup cancelled. No folders were created." : "Couldn’t open the folder picker. Try setup again.";
         b.focus(); return;
       }
-      status.textContent = "Preparing Studio and Cartridges…";
+      status.textContent = "Making your folders…";
+      // folders from before, picked here: they're opened, not refused
+      const was = await hasFile(picked, "cartridge.json") ? { why: "" } : await fdFromPicked(picked);
+      if (was.lib) {
+        b.classList.add("hidden"); status.textContent = ""; $("homeIntro").textContent = "Your library"; $("homeHow").textContent = "";
+        const lib = await fdUseHome(was); await openLib(lib);
+        if (setup.create && state.screen === "home") { WH.afterNew = null; await openNewCartridge(); }
+        return;
+      }
       const made = await fdMakeHome(picked);
       if (!made) {
         status.textContent = $("toast").textContent || "Setup did not finish. Choose a folder again.";
         b.focus(); return;
       }
       b.classList.add("hidden");
-      sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
+      toast(`Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}.`);
       $("homeIntro").textContent = "Your library";
       $("homeHow").textContent = "";
-      status.textContent = "Your folders are ready.";
-      setTimeout(() => fdHome(), 1200);
+      status.textContent = "";
+      openLib(made.studio).catch(() => {});
       if (state.screen !== "home") return;
       if (setup.create) {
         WH.afterNew = null;
@@ -19863,6 +20022,7 @@ function navTrail(id = state.screen) { const way = NAV_WAY[id]; return way ? [[N
 // Why leaving now would lose something, or "".
 function navBusy() {
   if (dvDirty()) return "Save or cancel your edit before leaving.";
+  if (state.unsaved) return UNSAVED;
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
@@ -19912,8 +20072,8 @@ function navHomeShown() {
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 
-// Home's start has one main button: Organize my recordings, unless setting up or carrying on comes first.
-function orgStartMain(on) { const b = $("orgBtn"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
+// Home has one main button: set up, carry on, or (with nothing in it yet) + New cartridge. Organize is never it.
+function orgStartMain() { const b = $("orgBtn"); if (b) b.classList.remove("primary"); }
 
 // Draws this screen's bar. show() calls it; so does a screen that changes its own name or part.
 function navPaint() {
@@ -19996,7 +20156,7 @@ function shPaint() {
   if (box.classList.contains("bar")) { const hd = document.createElement("div"); hd.className = "hd"; trail.replaceWith(hd); hd.append(trail); box = hd; }
   const home = trail.querySelector(".home"); if (home && !home.querySelector("svg")) home.insertAdjacentHTML("afterbegin", SH_MARK);
   for (const old of box.querySelectorAll(":scope > .switcher, :scope > .hd-right")) old.remove();
-  const sw = document.createElement("div"), half = SH_DESK.has(state.screen) || SH_RECORD.has(state.screen) ? shHalves() : null;
+  const sw = Object.assign(document.createElement("div"), { className: "switcher none" }), half = SH_DESK.has(state.screen) || SH_RECORD.has(state.screen) ? shHalves() : null;
   if (half) {
     sw.className = "switcher"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Desk or " + half.name);
     const add = (name, glyph, on, go) => {
@@ -20048,12 +20208,16 @@ if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.se
 $("homeHelp").onclick=()=>$("quickHelp").showModal();
 $("closeHelp").onclick=()=>$("quickHelp").close();
 $("quickHelp").onclose=()=>$("homeHelp").focus();
-boot().then(()=>{
+boot().then(async()=>{
   if(state.screen!=="home")return;
   const q=new URLSearchParams(location.search);
   if(q.size)history.replaceState(null,"",location.pathname);
   if(q.get("from")==="classic")movedHere().catch(()=>{});
-  if(q.has("open")){$("recoverOpen").focus();$("recoverOpen").click();}
+  if(q.has("open")){   // "Open work you've already made": Home has it when this browser knows the folder; otherwise, ask what they have
+    const known=await kv.get("home").catch(()=>null)||await kv.get("lib").catch(()=>null);
+    if(known)($("resumeBtn").classList.contains("hidden")?$("startBtn"):$("resumeBtn")).focus();
+    else{$("recoverOpen").focus();$("recoverOpen").click();}
+  }
 });
 // Someone who came from the old address (sacristan/): said once, with the way back.
 async function movedHere(){

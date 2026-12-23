@@ -7,7 +7,7 @@ const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: nu
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
+  if (!RD.r) { try { await rdResolve(); } catch (e) { if (e.moved) return; toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   await rdCheckFiles();
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
@@ -412,7 +412,7 @@ async function rdvWritePlan(days) {
     if (before != null) await writeFile(`Source/Older versions/plan ${dvStamp()}.tsv`, before);
     await writeFile(path, text);
     RD.text.plan = text; RD.r = trial; rdv.P = Readings.parsePlan(text);
-    toast("Saved. The earlier plan is kept in Source › Older versions.");
+    toast("Saved.");
     return "";
   } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }

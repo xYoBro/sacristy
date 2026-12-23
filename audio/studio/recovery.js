@@ -125,7 +125,7 @@ async function write(root,name,data) {
   try { await w.write(data);await w.close(); }
   catch(e) { await w.abort().catch(()=>{});throw e; }
 }
-async function folderProjects(root) {
+async function folderProjects(root,why) {
   const choices=[];
   async function inspect(h,label,depth) {
     if(await hasFile(h,"cartridge.json")){
@@ -150,37 +150,38 @@ async function folderProjects(root) {
     for(const [n,d] of desk)button(n,async()=>{await DeskImport.take(d);box.close();});
     button("Back",start);return;
   }
-  if(!choices.length)throw Error("No compatible working source here. For a finished cartridge choose the ZIP itself, even if its folder is named Sacristy.");
-  screen("Working source");
-  const pick=field("Project",make("select"));
+  if(!choices.length)throw Error(why||"There’s no cartridge in this folder.");
+  screen("An older folder");
+  const pick=field("Cartridge",make("select"));
   choices.forEach(({c,label},i)=>option(pick,(c.title||c.id)+" · "+label,i));
-  note("Choose a separate destination. Studio copies the working folder before opening it. Your original stays in place.");
-  button("Choose destination and copy",()=>copy(null,choices[pick.value]),true);
+  note((why?why+" ":"")+"Or copy one cartridge out of it, to a place you choose. The folder itself isn’t changed.");
+  button("Choose where, and copy it",()=>copy(null,choices[pick.value]),true);
   button("Back",start);
 }
 async function start() {
-  screen("Open existing cartridge to edit");
-  note("Recover a separate copy of a book or reading plan with audio tracks. For scripts and workouts, use the Studio folder.");
+  screen("Open what you have");
   const input=make("input");input.style.display="none";input.type="file";input.accept=".zip,application/zip";input.hidden=true;box.append(input);
   input.onchange=async()=>{
     const f=input.files[0];input.value="";
     if(!f)return;
-    try { busy=true;status("Checking the ZIP…");await preview(f); }
-    catch(e){status("Could not open this ZIP. "+sayWhy(e)+" Choose another file.");}
+    try { busy=true;status("Checking the file…");await preview(f); }
+    catch(e){status("Couldn’t open this file. "+sayWhy(e)+" Nothing was changed.");}
     finally{busy=false;}
   };
-  button("Choose finished ZIP",()=>input.click(),true);
-  note("Open a working source or copy an older Studio folder. For a title-only recovery, use the original ZIP.");
-  button("Choose working folder",async()=>{
-    const root=await showDirectoryPicker({mode:"read"});
-    if(await DeskImport.isDesk(root)){await DeskImport.take(root);box.close();return;}
-    if(await hasFile(root,"cartridge.json")){
-      const c=JSON.parse(await sourceText(root,"cartridge.json"));
-      if(c.recovery)throw Error("This is a title-only recovery. Choose the original ZIP to create a separate native Studio project.");
-      if(c.importedEdition && await root.requestPermission({mode:"readwrite"})==="granted"){box.close();return begin(root);}
-    }
-    await folderProjects(root);
-  });
+  button("Open my folder",async()=>{
+    const root=await showDirectoryPicker({id:"sacristan-library",mode:"readwrite"});
+    // Sacristy, or one cartridge's own folder: opened where it is, nothing copied
+    if(!await hasFile(root,"cartridge.json")){
+      if(await DeskImport.isDesk(root)){await DeskImport.take(root);box.close();return;}
+      const f=await fdFromPicked(root);
+      if(f.why){await folderProjects(root,f.why);return;}
+    }else if(JSON.parse(await sourceText(root,"cartridge.json")).recovery)throw Error("This folder only holds a list of titles. Choose the finished file instead.");
+    state.busy=true;
+    try{box.close();await begin(root);}finally{state.busy=false;}
+  },true);
+  note("Pick Sacristy, the folder with Studio and Cartridges in it. Everything is as you left it. A folder with one cartridge, or one made in Desk, works too.");
+  button("I only have the finished file",()=>input.click());
+  note("Makes a new cartridge to edit from a .verger.zip. It has the finished sound, words and pictures. Your takes aren’t in that file, and people listening to the first one keep it.");
   if(input.isConnected)button("Close",()=>box.close());
 }
 // Studio v2 owns all editable content. Keep the original player IDs on recordings
@@ -208,7 +209,7 @@ function project(m,original,files){
 function validate(c,initial=false){
   if(c.id===c.importedEdition.original)throw Error("The Studio copy must keep its separate edition ID.");
   const errors=Whole.check(c).errors;
-  if(errors.length)throw Error("Studio cannot safely represent this structure. "+errors[0]);
+  if(errors.length)throw Error("Sacristan can’t hold everything in it, so it left it alone. "+errors[0]);
   const m=manifest(c);
   const paths=new Set(c.importedEdition.files.map(f=>f.name));
   const need=src=>{if(src&&!paths.has(src))throw Error("Missing media: "+src);};
@@ -241,67 +242,69 @@ function phone(c){
 }
 async function preview(file) {
   const entries=await readZip(file),v=entries["verger.json"];
-  if(!v||v.size>33554432)throw Error("Expected a Verger ZIP with verger.json at its root.");
+  if(!v||v.size>33554432)throw Error("That file isn't a cartridge.");
   const raw=JSON.parse(await (await entryBlob(file,"verger.json",v)).text());
-  if(raw.verger!==1)throw Error("Unsupported Verger version. Choose a version 1 book or reading plan.");
+  if(raw.verger!==1)throw Error("It was made for a newer Verger than this Sacristan knows. Reload Sacristan and try again.");
   const ids=new Set();
   for(const p of raw.pictures||[]){
-    if(!p?.id||!p.src||ids.has(p.id))throw Error("A picture is missing its ID or file, or shares its ID. Check this edition first.");
+    if(!p?.id||!p.src||ids.has(p.id))throw Error("One of its pictures is damaged.");
     ids.add(p.id);
   }
   for(const ref of [raw.cover,...[...(raw.steps||[]),...(raw.groups||[]),...(raw.tracks||[]),...(raw.collection?.sections||[]).flatMap(s=>s.items||[])].map(o=>o.picture)])
-    if(ref && !ids.has(ref))throw Error("This edition refers to unknown artwork: "+ref);
-  if(raw.seek&&!["shelf","anywhere","nowhere"].includes(raw.seek))throw Error("Unsupported seeking setting.");
+    if(ref && !ids.has(ref))throw Error("One of its pictures is missing: "+ref+".");
+  if(raw.seek&&!["shelf","anywhere","nowhere"].includes(raw.seek))throw Error("It has a setting this Sacristan doesn’t know. Reload Sacristan and try again.");
   const m=checkManifest(raw);
-  if(!m.title||!m.tracks.length||m.steps.some(s=>s.workout||s.audio))throw Error("This editor currently recovers books and reading plans with audio tracks. For script-only or workout ZIPs, choose the original working Studio folder below. To listen, load the ZIP in Verger. Nothing was copied.");
+  if(!m.title||!m.tracks.length||m.steps.some(s=>s.workout||s.audio))throw Error("It’s a written script or a training program. Those can only be changed from the Studio folder they were made in.");
   const original=m.id,token=crypto.randomUUID();
   const missingCredits=m.pictures.filter(p=>!p.licence||!p.source).length;
   m.id="copy-"+token;
   const files=[],audio=new Set(m.tracks.map(t=>t.src)),pageNames=new Set();
   for(const [name,e] of Object.entries(entries)){
     if(name==="verger.json"||/^(Made by hand|__MACOSX)\//i.test(name))continue;
-    if(/(^|\/)\.\.?(\/|$)|^\/|[\\\x00]/.test(name)||![0,8].includes(e.method))throw Error("Unsafe or unsupported ZIP entry.");
+    if(/(^|\/)\.\.?(\/|$)|^\/|[\\\x00]/.test(name)||![0,8].includes(e.method))throw Error("It holds a file that can’t be opened safely.");
     const ext=name.match(/\.[a-z0-9]{1,8}$/i)?.[0]||".bin";
     let file=(audio.has(name)?"Recordings":"Source")+"/Recovered/"+files.length+ext;
     if(name.startsWith("pages/")){
       const key=name.normalize("NFC").toLowerCase();
-      if(name.split("/").length!==2||pageNames.has(key))throw Error("Conflicting or nested page attachment: "+name);
+      if(name.split("/").length!==2||pageNames.has(key))throw Error("Two of its page files share a name: "+name+".");
       pageNames.add(key);file="Source/"+name;
     }
     files.push({name,file,crc:e.crc,size:e.size});
   }
   const available=new Set(files.map(x=>x.name));
-  for(const path of [...audio,...m.steps.map(s=>s.audio),...m.pictures.flatMap(p=>[p.src,p.square])].filter(Boolean))if(!available.has(path))throw Error("The ZIP is incomplete. Missing "+path+". Try a complete export.");
+  for(const path of [...audio,...m.steps.map(s=>s.audio),...m.pictures.flatMap(p=>[p.src,p.square])].filter(Boolean))if(!available.has(path))throw Error("It’s incomplete: "+path+" is missing. Find a complete copy of the file.");
   const c=project(m,original,files);
   screen(m.title);
   note([m.tracks.length+" tracks",m.steps.length+" readings",m.pictures.length+" pictures",files.length+" files",Math.ceil(files.reduce((n,f)=>n+f.size,0)/1048576)+" MB",m.pace].join(" · "));
-  note("Keeps packed audio without re-encoding, pages, labels, order, sections, doors, pacing and available artwork.");
-  note("A new project and listener ID keep this edition separate. No original takes, masters, working history, live proof or listener progress.");
-  if(missingCredits)note(missingCredits+" pictures lack source or licence information. Their original metadata will be kept. Check permissions before sharing.");
-  note("Choose a destination. A new Sacristy library with Studio › Sources and Cartridges will be created there. The ZIP stays untouched.");
-  button("Create source and open Studio",()=>copy({file,entries,c}),true);
+  note("It comes in as a new cartridge, apart from the first: the sound just as it is, the words, the order, the shelf and the pictures. Your takes and anyone’s place aren’t in a finished file.");
+  if(missingCredits)note(missingCredits+(missingCredits===1?" picture doesn’t":" pictures don’t")+" say where it’s from. Check before you share it widely.");
+  note(state.lib?"It goes in your studio, beside the others. The file itself isn’t changed.":"Next, choose where to keep it, like Documents. The file itself isn’t changed.");
+  button("Make it a cartridge I can edit",()=>copy({file,entries,c}),true);
   button("Cancel",start);
 }
 async function copy(zip,legacy) {
-  const parent=await showDirectoryPicker({mode:"readwrite"});
-  if(legacy && await legacy.h.resolve(parent)!==null)throw Error("Choose a destination outside the source folder.");
-  const name="Recovered "+(zip?.c.title||legacy.c.title||"project").replace(/[^a-zA-Z0-9 -]/g,"").slice(0,45)+" "+crypto.randomUUID().slice(0,12);
-  if(await hasDir(parent,name))throw Error("Choose another destination.");
+  const inside=zip&&state.lib&&await fdOk(state.lib,false)?state.lib:null;   // the studio that's open takes it in
+  const parent=inside?await inside.getDirectoryHandle("Sources"):await showDirectoryPicker({mode:"readwrite"});
+  if(legacy && await legacy.h.resolve(parent)!==null)throw Error("Choose a place outside that folder.");
+  const base=(Whole.safe(zip?.c.title||legacy.c.title||"")||"Cartridge").slice(0,60)+" (from its file)";
+  let name=base;for(let k=2;await hasDir(parent,name);k++)name=base+" "+k;
   const home=await parent.getDirectoryHandle(name,{create:true});
   let root=home,studio,out;
   let committed=false;
   busy=true;cancel=false;screen("Copying “"+(zip?.c.title||legacy.c.title)+"”");
   box.classList.add("copying");
-  note("New working copy · "+parent.name+" › "+name+(zip?" › Studio › Sources":""));
+  note("Going into "+(inside?libName()+" › Sources › ":parent.name+" › ")+name+".");
   button("Cancel copy",()=>{cancel=true;}).dataset.cancel="1";
   box.querySelector("[data-cancel]").focus();
   try{
     if(zip){
-      studio=await home.getDirectoryHandle(FD.studio,{create:true});
-      out=await home.getDirectoryHandle(FD.out,{create:true});
-      await fdWrite(studio,"READ ME FIRST.txt",STUDIO_README);
-      await whInboxDir(studio);
-      root=await (await studio.getDirectoryHandle("Sources",{create:true})).getDirectoryHandle(name,{create:true});
+      if(!inside){
+        studio=await home.getDirectoryHandle(FD.studio,{create:true});
+        out=await home.getDirectoryHandle(FD.out,{create:true});
+        await fdWrite(studio,"READ ME FIRST.txt",STUDIO_README);
+        await whInboxDir(studio);
+        root=await (await studio.getDirectoryHandle("Sources",{create:true})).getDirectoryHandle(name,{create:true});
+      }
       const dirs=new Map();
       for(const [i,f] of zip.c.importedEdition.files.entries()){
         stopped();status("Copying "+(i+1)+" of "+zip.c.importedEdition.files.length+"…");
@@ -332,12 +335,12 @@ async function copy(zip,legacy) {
     committed=true;
     if(zip){
       validate(JSON.parse(await sourceText(root,"cartridge.json")));
-      status("Opening “"+zip.c.title+"” in Studio…");
+      status("Opening “"+zip.c.title+"”…");
       ++olCardsAt;
       $("cartPick").classList.add("hidden");
       $("hmDetail").replaceChildren();
       $("resumeBtn").classList.add("hidden");
-      await fdUseHome({home,lib:studio,out});
+      if(!inside)await fdUseHome({home,lib:studio,out});
       if(!await openCartridge(root))throw Error($("cartErr").textContent);
       await openCartPage();
       box.close();
@@ -367,14 +370,12 @@ async function pack(){
       }
     m.exportedAt=new Date().toISOString();m.version=m.exportedAt.slice(0,10);
     const dest=await fdFin()||await dir("Finished");
-    const name=cartFile(c).replace(/\.verger\.zip$/i,"")+" - "+crypto.randomUUID().slice(0,8)+".verger.zip";
-    if(await hasFile(dest,name))throw Error("This file already exists. Try again.");
     const entries=[];let off=0;
-    w=await beginEdition(dest,{count:m.tracks.length,unit:"imported tracks"},name);
+    w=await beginEdition(dest,{count:m.tracks.length,unit:"imported tracks"});const name=DISC_NAME;
     async function add(name,bytes,expected){
       const crc=Finish.crcEnd(Finish.crc32(bytes)),size=bytes.length;
       if(expected!=null&&crc!==expected)throw Error("Changed media. Check "+name);
-      if(off+size>4100000000||entries.length>=65534)throw Error("Too large for a standard ZIP.");
+      if(off+size>4100000000||entries.length>=65534)throw Error("It would be over 4 GB, too large for a phone to read.");
       entries.push({name,crc,csize:size,size,method:0,off});
       const h=Finish.zipLocal(name,crc,size,size,0);
       await w.write(h);await w.write(bytes);off+=h.length+size;

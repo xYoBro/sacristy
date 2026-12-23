@@ -151,7 +151,7 @@ const Cartridge = (() => {
       if (!d.items.length) { err.push(`${where}: no script under the heading.`); continue; }
       if (!d.items.some((it) => it.t === "part")) err.push(`${where}: nothing to say.`);
       for (let i = 0; i + 1 < d.items.length; i++) if (d.items[i].t === "sil" && d.items[i + 1].t === "sil") { err.push(`${where}: two silences in a row; join them.`); break; }
-      if (!d.aim) warn.push(`${where}: no @aim line.`);
+      if (/^What this .+ is for, in a sentence\.$/.test(d.aim)) d.aim = "";   // the starting line of a new step, never changed: nobody should read it on a phone
       const words = d.items.reduce((a, it) => a + (it.t === "part" ? it.words : 0), 0);
       const est = (words / WPM * 60 + d.items.reduce((a, it) => a + (it.t !== "part" ? it.s : 0), 0)) / 60;
       if (d.target && !(0.8 <= est / d.target && est / d.target <= 1.2)) warn.push(`${where}: runs about ${est.toFixed(1)} min at ${WPM} words a minute; the heading says ${d.target}.`);
@@ -281,7 +281,7 @@ const Cartridge = (() => {
     if (W.libraryTitle) words.libraryTitle = W.libraryTitle;
     const meta = {}; for (const k of ["code", "narrator", "language", "genre"]) if (cart[k]) meta[k] = cart[k];
     const man = { verger: 1, id: cart.id, title: cart.title, version: today, pace: cart.pace, words,
-      groups: data.stages.map((s) => ({ id: String(s.n), title: s.name })), steps, meta };
+      groups: data.stages.map((s, _, all) => ({ id: String(s.n), title: all.length === 1 && s.name === "First section" ? cart.title : s.name })), steps, meta };
     if (lib.length) man.library = lib;
     if (cart.end) man.end = cart.end;
     if (cart.shelf) man.shelf = cart.shelf;   // the kind of cartridge, for Verger's shelves

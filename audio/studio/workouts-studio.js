@@ -5,6 +5,7 @@
    there to edit by hand if the program ever goes away. The logic is in workouts.js (tested in Node). */
 const WK = { cart: null, r: null };
 const wkText = async (path) => { try { return new TextDecoder().decode(await readFile(path)); } catch (e) { return null; } };
+const NEW_EXERCISE = "New exercise";
 const wkSay = (text, cls) => { const b = $("wkRes"); b.textContent = text; b.className = "result " + (cls || ""); b.classList.toggle("hidden", !text); };
 
 // Called by openCartridge when cartridge.json has a "workouts" line.
@@ -21,7 +22,7 @@ async function openWorkouts(h, cj) {
 
 // Read the source, work out the days, and keep the plain copy current.
 async function wkBuild() {
-  WK.r = await Workouts.build(WK.cart, wkText);
+  const root = state.root, r = await Workouts.build(WK.cart, wkText); stillIn(root); WK.r = r;
   if (WK.r.plain != null && (await wkText(Workouts.PLAIN)) !== WK.r.plain) await writeFile(Workouts.PLAIN, WK.r.plain);
   return WK.r;
 }
@@ -37,10 +38,10 @@ async function showWorkouts() {
   ready(false); $("wkPack").disabled = true;   // a form opened now would be drawn over when the days arrive
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); ready(true); wkPagesList(); return; }
+  try { await wkBuild(); } catch (e) { if (e.moved) return; $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); ready(true); wkPagesList(); return; }
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
-  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
+  $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps}${weeks > 1 ? ` over ${weeks} ${T.groups}` : ""}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
   wkDaysPaint(r);
   const notes = r.warnings.slice();
   if (r.fellBack) notes.unshift(`${WK.cart.workouts.split("/").pop()} isn't there, so the plain workouts file is used. Edit that one now.`);
@@ -88,7 +89,7 @@ function wkShelfRow() {
       if (name) cj.shelf = name; else delete cj.shelf;
       await writeJSON("cartridge.json", cj);
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
-      toast("Saved. Pack for Verger to send it to the phones.");
+      toast("Saved. Press Pack for Verger to make the new file.");
     } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   } });
 }
@@ -125,7 +126,7 @@ async function wkPageEdit(file,version,back) {
       if (old != null) await writeFile(`Source/Older versions/${f.replace(/(\.[^.]+)$/, ` ${dvStamp()}$1`)}`, old);
       await writeFile("Source/pages/" + f, `# ${title}\n\n${peMarkdown(bl)}\n`);
       if(back){await back(f,title);wkSay("Page saved. Save the workout to keep the assignment.");return "";}
-      toast(file ? "Saved. The earlier version is kept in Source › Older versions." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
+      toast(file ? "Saved." : `Page saved. Choose it in Edit the workouts › Pages during rests.`);
       showWorkouts(); return "";
     } });
   window.scrollTo(0, 0); navPaint();
@@ -199,7 +200,6 @@ async function wkOpenEdit() {
           const prefix=line.match(/^#+/)[0]+" ";
           const h=dvEl("div");h.dataset.head=i;h.style.margin="20px 0 10px";box.append(h);
           field(h,line.startsWith("##")?"Day":"Week",line.replace(/^#+\s*/,""),v=>lines[i]=prefix+v);
-          if(line.startsWith("##"))h.append(bookButton("+ Add exercise",()=>change(i+1,0,["New exercise / 3x8 60s"],i+1)));
         }
         start=i+1;at=-1;return;
       }
@@ -217,7 +217,8 @@ async function wkOpenEdit() {
       const line=lines[i].trim(),m=line.replace(/\s+\/\s+(?=\d+(?:\.\d+)?(?:kg|lb|%|s)\b)/gi," ").match(/^([^/]+?)\s*\/\s*(\d+)x(\d+)(\+?)(\s+\d+(?:\.\d+)?(?:kg|lb|%))?(?:\s+(\d+)s)?$/i);
       if(m){
         const update=()=>{lines[i]=m[1]+" / "+m[2]+"x"+m[3]+m[4]+(m[5]||"")+(m[6]?" "+m[6]+"s":"");};
-        field(grid,"Exercise",m[1],v=>{m[1]=v;update();label.firstChild.textContent=v+" · Rest page";});
+        const name=field(grid,"Exercise",m[1],v=>{m[1]=v;update();label.firstChild.textContent=v+" · Rest page";});
+        if(m[1]===NEW_EXERCISE){name.value="";name.placeholder="Its name, like Squat";name.setCustomValidity("Give this exercise a name.");}
         for(const [index,label] of [[2,"Sets"],[3,m[4]?"Minimum reps":"Reps"],[6,"Rest (seconds)"]]){
           const el=field(grid,label,m[index]??WK.cart.rest??120,v=>{m[index]=v;update();},"number");
           el.min=index===6?0:1;el.max=index===6?86400:1000;
@@ -254,7 +255,12 @@ async function wkOpenEdit() {
       }
       actions.append(bookButton("Remove exercise",()=>change(start,i-start+1,[],start)));
     });
-    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day","New exercise / 3x8 60s"],lines.length+1)));
+    for(const h of box.querySelectorAll("[data-head]")){
+      const head=+h.dataset.head;if(!lines[head].trim().startsWith("##"))continue;
+      const last=rows.filter(r=>r.day===head).pop(),at=last?last.i+1:head+1;
+      const add=bookButton("+ Add exercise",()=>change(at,0,[NEW_EXERCISE+" / 3x8 60s"],at));add.style.marginTop="16px";h.append(add);
+    }
+    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day",NEW_EXERCISE+" / 3x8 60s"],lines.length+1)));
     if(typeof focus==="number")(box.querySelector('[data-line="'+focus+'"] input')||box.querySelector("button"))?.focus();
   }
   area.oninput=()=>paint();paint();
@@ -267,7 +273,8 @@ async function wkSave() {
   let text = $("wkArea").value.replace(/\r\n?/g, "\n");
   if (path === Workouts.PLAIN) text = text.replace(/^\/\/\/ Made from .*\n/, "");   // edited by hand: it is the source now
   const before = await wkText(path);
-  if (before && before !== text) await writeFile("Source/Older versions/workouts " + dvStamp() + ".txt",before);
+  if (before === text) { await showWorkouts(); toast("Nothing changed."); return; }   // nothing written, so the packed copy is still up to date
+  if (before) await writeFile("Source/Older versions/workouts " + dvStamp() + ".txt",before);
   await writeFile(path, text);
   try { await Workouts.build(Object.assign({}, WK.cart, { workouts: path }), wkText); }
   catch (e) { wkSay(`Saved, but it needs a fix before it can be packed: ${e.message}`, "bad"); return; }
@@ -276,7 +283,7 @@ async function wkSave() {
     if (cj) { cj.workouts = path; await writeJSON("cartridge.json", cj); WK.cart.workouts = path; }
   }
   await showWorkouts();
-  toast(before === text ? "Nothing changed." : "Saved. Pack for Verger to send it to the phones.");
+  toast("Saved. Press Pack for Verger to make the new file.");
 }
 
 /* ---------- Pictures: one for each workout, shown on every day that does it, and one for the cartridge ----------
@@ -314,7 +321,7 @@ async function wkPack() {
     const fin = (await fdFin()) || await dir("Finished");
     if(WK.cart.renamedInStudio)await protectRenamedCopy(fin,WK.cart);
     man.exportedAt = new Date().toISOString();
-    const w = await beginEdition(fin,{count:man.steps.length,unit:"days"}), entries = [];
+    const w = await beginEdition(fin,{count:man.steps.length,unit:man.steps.length === 1 ? T.step : T.steps}), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
     const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };

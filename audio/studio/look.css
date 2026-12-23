@@ -2,6 +2,7 @@
 html{scrollbar-gutter:stable}
 body{line-height:1.5}
 h1{font-size:46px;letter-spacing:-.025em;overflow-wrap:anywhere} h2{letter-spacing:-.015em}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .btn{border-radius:10px;font-weight:500;min-height:44px;padding:9px 16px;line-height:1.35;transition:background .15s}
 .btn:hover:not(:disabled){background:var(--panel2);border-color:var(--line);color:var(--ink)}
 .btn.primary{border-radius:24px;padding-inline:22px}
@@ -181,5 +182,12 @@ input::placeholder,textarea::placeholder{color:#77716a}
 #whWaits{margin-top:18px}
 @media (max-width:620px){.vo-row{flex-wrap:wrap}.vo-t{flex-basis:100%}}
 #deskWorks{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line)}
-.edition-note .btn,#whCard .btn.primary+span{margin-left:10px}
+.edition-note:has(button){display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.edition-note span:empty{display:none}
+#whCard .btn.primary+span{margin-left:10px}
 #lines.as-written p{white-space:pre-line}
+
+/* buttons set side by side in running text keep their distance */
+#dvSheet :not(.row,.edrow,.ctrl,.acts,.pic-acts)>.btn+.btn,dialog :not(.row,.edrow)>.btn+.btn{margin-left:10px}
+.switcher.none{background:none;padding:0}
+#unsaved{margin:10px 0 4px}
+.olp-side>.row{margin-bottom:10px}

@@ -224,16 +224,17 @@ function fdStep(list, n, name, what) {
 }
 // New on this Mac: one press. The reader picks a place, Sacristan makes Sacristy › Studio and Cartridges there.
 function fdNewCard(box) {
-  $("homeIntro").textContent = "Choose a library folder";
-  $("homeHow").textContent = "Allow access to save here. Choose an empty folder or a parent for a new Sacristy folder. Cancel leaves it unchanged. For an existing library, open the folder containing Studio and Cartridges.";
+  $("homeIntro").textContent = "First, choose where your work lives";
+  $("homeHow").textContent = "Pick a place to keep it, like Documents. Sacristan makes one folder there, called Sacristy. When Chrome asks, press Allow.";
   const sec = fdCard(box, "Where your work goes", "");
+  if (typeof DeskImport !== "undefined") DeskImport.home(new Set()).catch(() => {});   // work from the earlier Desk is shown at once, so nobody thinks it's gone
 
   const ol = fdEl("ol", "fd-steps"); sec.append(ol);
-  fdStep(ol, "", FD.studio, "Private scripts, recordings and Inbox.");
-  fdStep(ol, "", FD.out, "Finished ZIPs to share.");
+  fdStep(ol, "", FD.studio, "Your work: scripts, recordings, everything in progress. Just for you.");
+  fdStep(ol, "", FD.out, "The finished files you give away.");
   const b = $("setupHome"); b.classList.remove("hidden"); orgStartMain(false);
   const help = fdEl("details", "ol-more"); sec.append(help);
-  help.append(fdEl("summary", "", "Choosing a folder and allowing access"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
+  help.append(fdEl("summary", "", "More about choosing a place"), fdEl("p", "small faint fd-how", `In the window that opens, pick a folder and press Open. iCloud Drive is a good place: your iPhone can reach it there. If the folder you pick has things in it, ${FD.home} is made inside it. When Chrome asks whether Sacristan may save there, say yes.`),
     fdEl("p", "small faint", `Already have your folders? Press Open my folders above and pick ${FD.home}.`));
   b.onclick = async () => {
     if (state.busy || state.setup) return;
@@ -250,18 +251,26 @@ function fdNewCard(box) {
         status.textContent = e.name === "AbortError" ? "Setup cancelled. No folders were created." : "Couldn’t open the folder picker. Try setup again.";
         b.focus(); return;
       }
-      status.textContent = "Preparing Studio and Cartridges…";
+      status.textContent = "Making your folders…";
+      // folders from before, picked here: they're opened, not refused
+      const was = await hasFile(picked, "cartridge.json") ? { why: "" } : await fdFromPicked(picked);
+      if (was.lib) {
+        b.classList.add("hidden"); status.textContent = ""; $("homeIntro").textContent = "Your library"; $("homeHow").textContent = "";
+        const lib = await fdUseHome(was); await openLib(lib);
+        if (setup.create && state.screen === "home") { WH.afterNew = null; await openNewCartridge(); }
+        return;
+      }
       const made = await fdMakeHome(picked);
       if (!made) {
         status.textContent = $("toast").textContent || "Setup did not finish. Choose a folder again.";
         b.focus(); return;
       }
       b.classList.add("hidden");
-      sec.append(fdEl("p", "fd-done", `Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}`));
+      toast(`Made: ${made.home.name} › ${made.studio.name} and ${made.out.name}.`);
       $("homeIntro").textContent = "Your library";
       $("homeHow").textContent = "";
-      status.textContent = "Your folders are ready.";
-      setTimeout(() => fdHome(), 1200);
+      status.textContent = "";
+      openLib(made.studio).catch(() => {});
       if (state.screen !== "home") return;
       if (setup.create) {
         WH.afterNew = null;

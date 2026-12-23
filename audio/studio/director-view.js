@@ -228,9 +228,11 @@ async function openDirector(d) {
   closeReview && state.review && closeReview();
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
+  const root = state.root;
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
   try { await dvManifests(); await checkRenders(); } catch (error) { toast(sayWhy(error)); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
+  if (state.root !== root) return;
   show("director");
   await dvRender();
 }
@@ -305,7 +307,7 @@ async function dvState() {
   if (nx) return olBar(`${counted} · next is ${nx.title}, ${nx.theme}`, { buttons: [{ text: `Record ${nx.title}`, go: () => openDay(nx) }, { text: "Import audio", quiet:true, go: () => { dv.di = DAYS.indexOf(nx); dvGo({}); chooseTake(nx,partsOf(nx)[0]); } }].concat(stale ? [update] : []), next: `Record ${nx.title} · ${nx.theme}` });
   if (stale) return olBar(`${counted} · changes not in the cartridge yet`, { buttons: [update], next: "Update the cartridge" });
   const needsReview = rec.filter(d => !reviewed(d));
-  if (needsReview.length) return olBar(needsReview.length + (packed === dvSig() ? " pending review" : " to review · draft cartridge"), { buttons: [{ text: "Review", quiet:dv.built && packed===dvSig(), go: () => { dv.di = DAYS.indexOf(needsReview[0]); dvGo({}); } }] });
+  if (needsReview.length) return olBar(packed === dvSig() ? "✓ Packed and ready to send" : "Recorded and finished", { buttons: [{ text: "Listen back", quiet: true, go: () => { dv.listen = needsReview[0].id; dv.di = DAYS.indexOf(needsReview[0]); dvGo({}); } }] });
   olBar(rec.length ? `✓ Every ${T.step} recorded and in the cartridge` : "✓ In the cartridge", { cls: "ok" });
 }
 function dvRail() {
@@ -471,7 +473,7 @@ function dvRow(rows, key, label, shown, editor, cls) {
   }
   rows.append(r);
 }
-async function dvSave(make, extra) { const why = await dvApply(make, extra); if (!why) toast("Saved. The earlier version is kept in Source › Older versions."); return why; }
+async function dvSave(make, extra) { const why = await dvApply(make, extra); if (!why) toast("Saved."); return why; }
 const dvList = (t) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 const dvParas = (t) => t.replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
 function dvReadTime(words) { const s = Math.round(words / 130 * 60); return s < 60 ? `about ${Math.max(5, Math.round(s / 5) * 5)} seconds` : `about ${(s / 60).toFixed(1)} minutes`; }
@@ -499,6 +501,7 @@ function dvSheet() {
   sh.append(hr);
   if(starter){
     const options=dvEl("div","step-actions headrow");
+    hr.querySelector(".dv-rec")?.remove();   // nothing to read aloud until the words are here
     for(const child of [...hr.children].slice(1))options.append(child);
     sh.append(dvEl("p","meta","No script yet · Not recorded"));
     if(dv.edit==="script") dvRecording(sh,d,di);
@@ -509,7 +512,7 @@ function dvSheet() {
     }
     sh.append(options);
   }
-  if(d.parts && !m?.parts?.[partsOf(d)[0]?.id]?.keep)sh.append(dvEl("p","muted small","Record asks for mic access to check the room first. Import needs no mic."));
+  if(d.parts && !starter && !m?.parts?.[partsOf(d)[0]?.id]?.keep)sh.append(dvEl("p","muted small","Record asks for mic access to check the room first. Import needs no mic."));
   if (dv.ask) sh.append(dvAskBox());
   // meta: minutes, reading pace, where it stands
   const meta = dvEl("p", "meta");
@@ -525,10 +528,6 @@ function dvSheet() {
     if (m && m.finished && !finishProblem(d)) { const a = dvEl("a", "mlink", m.finishedAt ? "▶ Hear it finished" : "▶ Hear previous finish"); a.onclick = () => hearFinished(d); meta.append(" · ", a); }
   } else meta.append(st.label);
   if(!starter || dv.edit==="minutes")sh.append(meta);
-  else {
-    const plan=meta.querySelector(".mlink");
-    if(plan)sh.append(plan);
-  }
   if (/^https?:$/.test(location.protocol)) {
     const preview = dvEl("details","piece step-preview"), ph = dvEl("p","meta","Loading preview…"), cap = dvEl("p","meta");
     preview.append(dvEl("summary","","Preview this step in Verger"),ph,cap); sh.append(preview);
@@ -539,7 +538,6 @@ function dvSheet() {
   reviewPanel(sh, d, m);
   const warns = dv.warn.filter((w) => w.startsWith(d.id + " ")).map((w) => w.slice(w.indexOf(":") + 2));
   const issues = warns.filter(w => !/^runs about .*words a minute/.test(w));
-  if (!starter && issues.length !== warns.length) meta.append(dvEl("span","dv-warn"," · Check planned time"));
   if (issues.length) sh.append(dvEl("p", "dv-warn", "Worth a look: " + issues.join(" ")));
 
   // What it's for
@@ -1821,7 +1819,7 @@ async function batchReview(root, targets, files) {
             if (!saved) {
               const folder = await dir("takes/" + day.folder);
               for await (const name of folder.keys())
-                if (/\.(flac|wav)$/i.test(name)) throw Error("Take list missing. Check " + day.title);
+                if (/\.(flac|wav)$/i.test(name)) throw Error(`The list of takes for ${day.title} is missing, though the takes are there. Close Sacristan, open this cartridge again, and look at that one first.`);
               await writeJSON(manPath(day), original);
             }
           }
@@ -2126,7 +2124,7 @@ async function makeNewCartridge() {
 async function makeNewWorkouts(say) {
   let made;
   const program=workoutStart();
-  if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
+  if(!program.trim()){ $($("ncFromProgram").checked?"ncProg":"ncExercise").focus(); return say($("ncFromProgram").checked?"Paste a program first.":"Name the first exercise, like Squat, and give its sets, reps and rest."); }
   try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
   catch (e) { return say(sayWhy(e)); }
@@ -2194,6 +2192,8 @@ $("newBtn").onclick = async () => {
     return;
   }
   if (state.busy) return;
+  // new on this computer: choose where work lives first, then go straight on to the new cartridge
+  if (!$("setupHome").classList.contains("hidden")) { $("setupHome").onclick(); if (state.setup) state.setup.create = true; return; }
   const button = $("newBtn");
   const blocked = ["setupHome","orgBtn","recoverOpen","inboxBtn","startBtn"].map($).filter(el => el && !el.disabled);
   blocked.forEach(el => el.disabled = true);

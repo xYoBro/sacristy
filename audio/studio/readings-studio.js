@@ -44,17 +44,18 @@ async function openReadings(h, cj) {
 }
 // Everything about the plan and the files, worked out without opening a recording.
 async function rdResolve() {
-  const R = RD.cart.readings;
-  RD.text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
+  const R = RD.cart.readings, root = state.root, cart = RD.cart;
+  const text = { books: await rdText(R.books), plan: await rdText(R.plan), splits: R.splits ? await rdText(R.splits).catch(() => "") : "",
     lists: await rdText(rdListsPath()).catch(() => ""),   // optional: lists that open the shelf (the director's view keeps them)
     pictures: await rdText(PIC.path).catch(() => "") };   // optional: a picture for each book (pictures-studio.js)
-  await picLoad();
+  stillIn(root); RD.text = text;
+  await picLoad(); stillIn(root);
   let recDir;
   try { recDir = await dir(R.recordings, false); } catch (e) { throw new Error(`There's no “${R.recordings}” folder in “${state.root.name}”. The recordings go there.`); }
-  RD.files = await rdBookFiles(state.root, R, await rdList(recDir, R.recordings));
+  const files = await rdBookFiles(root, R, await rdList(recDir, R.recordings)); stillIn(root); RD.files = files;
   if (RD.away) throw new Error(`${fmtN(RD.away)} recording${RD.away > 1 ? "s are" : " is"} still only in iCloud, not on this Mac. In Finder, right-click ${libName()} › Sources › ${state.root.name} › ${R.recordings} and choose Download Now. When it's done, press Open something else and pick Sacristy again.`);
-  RD.r = Readings.resolve(RD.cart, RD.text, RD.files);
-  RD.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
+  const log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} }; stillIn(root);
+  RD.r = Readings.resolve(cart, RD.text, RD.files); RD.log = log;
 }
 
 /* where each finished MP3 lives: plain folders, sorted by name they play in order, for any player now or in fifty years */
@@ -345,7 +346,7 @@ async function showReadings() {
   $("rdTitle").textContent = RD.cart.title;
   $("rdSub").textContent = "Looking at your recordings…"; $("rdGo").disabled = true; $("rdNotes").classList.add("hidden"); $("rdRes").classList.add("hidden");
   try { await rdResolve(); }
-  catch (e) { $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
+  catch (e) { if (e.moved) return; $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
   const r = RD.r, books = new Set(r.recordings.map((x) => x.b)).size;
   $("rdSub").textContent = `${fmtN(r.recordings.length)} recordings in ${books} books, on ${r.days.length} days.`;
   if (r.errors.length) { rdResult("The plan needs a fix before this can be finished:\n" + r.errors.slice(0, 12).map((x) => "• " + x).join("\n") + (r.errors.length > 12 ? `\n…and ${r.errors.length - 12} more.` : ""), "bad"); rdPaint(""); return; }
@@ -413,7 +414,7 @@ async function rdStart() {
     const out = await rdPack((msg, f) => rdPaint(msg));
     await rdReport().catch(() => toast("ZIP packed. Could not save the quality report."));
     const where = state.lib ? `${outName()} › ${DISC_NAME}` : `${state.root.name} › Finished › ${DISC_NAME}`;
-    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${(out.bytes / 1e9).toFixed(1)} GB.`);
+    rdPaint(`Packed: ${fmtN(out.tracks)} chapters on ${out.days} ${out.days===1?"day":"days"}${out.pictures ? `, with ${out.pictures} pictures` : ""}, ${whMB(out.bytes)}.`);
     rdResult(`${RD.cart.title} is ready: ${where}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}${failed ? ` ${failed} recording${failed > 1 ? "s" : ""} couldn't be read; the quality report says which.` : ""} The quality report lists anything worth a listen.` + qualityAdvice(RD.log), failed || qualityAdvice(RD.log) ? "warn" : "good");
     $("rdReport").classList.remove("hidden");
   } catch (e) {

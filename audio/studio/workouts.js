@@ -74,9 +74,15 @@ const Workouts = (() => {
   }
 
   // A line per day, for the screen: "Week 1 · Push: Bench Press, Plank".
+  // "3 × 8", "3 × 8–12", or for a timed set "3 × 30 s"
+  function setsLine(sets) {
+    if (!sets.length) return "";
+    const timed = sets.every((s) => s.seconds), n = [...new Set(sets.map((s) => (timed ? s.seconds : s.reps)).filter((x) => x != null))];
+    return !n.length ? ` ${sets.length} sets` : ` ${sets.length} × ${n.length > 1 ? Math.min(...n) + "–" + Math.max(...n) : n[0]}${timed ? " s" : ""}`;
+  }
   function outline(program) {
     const out = [];
-    program.weeks.forEach((wk) => wk.days.forEach((d) => out.push({ week: wk.title, day: d.title, exercises: d.exercises.map((e) => `${e.name} ${e.sets.length}×`) })));
+    program.weeks.forEach((wk) => wk.days.forEach((d) => out.push({ week: wk.title, day: d.title, exercises: d.exercises.map((e) => e.name + setsLine(e.sets)) })));
     return out;
   }
 

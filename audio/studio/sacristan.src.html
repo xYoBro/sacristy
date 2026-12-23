@@ -503,6 +503,7 @@ kbd{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-b
 .olp-phone{width:300px;height:600px}
 .olp-phone .ph-tabs span{cursor:pointer}
 .olp-vg{width:320px;height:669px;background:#F6F2EB}
+.olp-phone.olp-as-vg{width:320px;height:669px}.olp-steady{min-height:3.2em}
 .olp-vg iframe{display:block;border:0;width:390px;height:844px;transform:scale(.7692);transform-origin:0 0}
 .olp-cap{font-size:12px;color:var(--faint);text-align:center;margin:12px 6px 0;line-height:1.45}
 .olp-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 26px 10px}
@@ -910,8 +911,10 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 
 <!-- Not Chrome -->
 <div id="unsupported" class="wrap hidden">
-  <h1>Open this in Chrome</h1>
-  <p class="sub">Sacristan needs Google Chrome, to save into your folders and to use your mic. Open this page in Chrome.</p>
+  <h1>Making one needs Chrome on a computer</h1>
+  <p class="sub">Open this page in Google Chrome on a Mac or a PC. Sacristan saves into your own folders and uses your microphone, and only Chrome there lets it.</p>
+  <p class="sub">On this one, you can listen.</p>
+  <div class="row"><a class="btn primary" href="../verger/index.html">Open Verger, the player</a><a class="btn" href="../index.html">‹ Sacristy</a></div>
 </div>
 
 <!-- Home: the studio's front desk. Every cartridge by shelf on the left, the one picked on the right. -->
@@ -1110,6 +1113,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
           <button class="stepBtn" id="partNext" title="The next part (→)" aria-label="The next part"><span aria-hidden="true">→</span></button>
         </div>
         <div class="status" id="status" role="status"></div>
+        <div class="row hidden" id="unsaved" style="justify-content:center"><button class="btn primary" id="saveAgain">Save it again</button><button class="btn" id="downloadTake">Download it</button></div>
         <div class="review hidden" id="review">
           <button class="pp" id="pp" title="Play (P)"><i></i></button>
           <div class="scrub" id="pb" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div>
@@ -1146,7 +1150,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   </div>
   <div class="result hidden" id="rdRes" style="white-space:pre-wrap"></div>
   <div class="card hidden" id="rdNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="rdNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
-  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. Leave the laptop plugged in: the first time takes a few hours.</p>
+  <p class="small faint" style="margin-top:18px">Your recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges. A whole book takes a few hours the first time: leave the computer plugged in, with this page open.</p>
 </div>
 
 <!-- A cartridge held in one file (cartridge.json version 2, whole.js): recordings filed from the Inbox, finished once, then packed -->
@@ -1234,16 +1238,16 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <h1 id="wkTitle"></h1>
   <p class="sub" id="wkSub"></p>
   <div id="wkMain">
-    <div id="wkDays"></div>
-    <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
-      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
-      <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
-    <div class="row" style="margin-top:18px">
+    <div class="row" style="margin:18px 0 22px">
       <button class="btn primary" id="wkPack" disabled>Pack for Verger</button>
       <button class="btn" id="wkOpenEdit">Edit the workouts</button>
       <button class="btn" id="wkSettings">Name and pace</button>
       <button class="btn" id="wkPics">Pictures</button>
     </div>
+    <div id="wkDays"></div>
+    <div class="card" style="margin-top:18px"><div class="label">Pages <span class="faint" style="text-transform:none;letter-spacing:0;font-weight:400">· Optional · shown during an exercise's rests</span></div><div id="wkPages"></div>
+      <p class="small faint" style="margin:10px 0 0">Choose or create a rest page beside the exercise in Edit the workouts.</p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="wkNewPage">+ New page</button></div></div>
   </div>
   <div id="wkPage" class="hidden"></div>
   <div id="wkEdit" class="hidden">
@@ -1273,6 +1277,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
     <button class="btn" id="toLib">All {steps}</button>
   </div>
   <div class="result" id="packRes"></div>
+  <p class="edition-note hidden" id="doneNote"></p>
   <div class="fprog hidden" id="packProg"><i></i></div>
   <div id="redoList"></div>
 </div>
@@ -1426,7 +1431,7 @@ const $ = (id) => document.getElementById(id);
 function sayWhy(e) {
   const n = (e && e.name) || "", m = String((e && e.message) || e || "").trim();
   if (n === "QuotaExceededError" || /storage quota|no space left/i.test(m)) return "The disk is full. Free some space, then try again.";
-  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. On Home, press Open my folders and allow it, then try again.";
+  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. Reload this page, press Open my folders, and allow it to save there.";
   if (n === "NotFoundError" && /requested file or directory|could not be found/i.test(m)) return "A file or folder it needs isn't there any more. Was it moved or renamed?";
   if (n === "NoModificationAllowedError") return "That file is open somewhere else. Close the other tab, then try again.";
   if (n === "InvalidStateError" && /cached|state/i.test(m)) return "The folder changed while it was open. Open the cartridge again from Home.";
@@ -1481,15 +1486,19 @@ async function readFile(path) {
   return new Uint8Array(await (await fh.getFile()).arrayBuffer());
 }
 const missingFile = (e) => e.name === "NotFoundError";
+// Loading takes a moment, and another cartridge may be opened meanwhile: what was read then belongs nowhere.
+const stillIn = (root) => { if (state.root !== root) throw Object.assign(new Error("Another cartridge was opened."), { moved: true }); };
 async function readJSON(path, fallback) {
   try {
-    const obj = JSON.parse(new TextDecoder().decode(await readFile(path)));
+    // Chrome makes a new file empty and fills it as it closes, so an empty one was cut off before it was ever written.
+    const text = new TextDecoder().decode(await readFile(path)); if (!text.trim()) return fallback;
+    const obj = JSON.parse(text);
     if (path.endsWith("/manifest.json") && (!obj?.parts || typeof obj.parts !== "object" || Array.isArray(obj.parts) ||
         Object.values(obj.parts).some(e => !Array.isArray(e.takes) || (e.keep && !e.takes.some(t => t.file === e.keep))))) throw Error("Invalid take list");
     return obj;
   } catch (e) {
     if (missingFile(e)) return fallback;
-    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + sayWhy(e));
+    throw Error(`${path.split("/").pop()} in “${state.root ? state.root.name : ""}” can't be read, so nothing was changed. Put back the copy from your last backup, then open this again. ` + sayWhy(e));
   }
 }
 async function writeJSON(path, obj) {
@@ -1507,16 +1516,24 @@ async function saveNewTake(d, p, e, samples, sampleRate = eng.sr) {
   if (!Number.isSafeInteger(n)) throw Error("Invalid take number");
   const names = new Set();
   for await (const [name] of folder.entries()) names.add(name.toLowerCase());
-  if (!existing && [...names].some(name => /\.(wav|flac)$/.test(name))) throw Error("Take list missing. Inspect " + d.folder + " before recording.");
+  const listed = new Set([e, ...Object.values(state.manifests[d.id]?.parts || {})].flatMap((x) => x.takes).map((t) => t.file.toLowerCase()));
+  if (!existing) for await (const [name, h] of folder.entries()) if (/\.(wav|flac)$/i.test(name) && !listed.has(name.toLowerCase()) && (await h.getFile()).size)
+    throw Error(`The list of takes for this one is missing from takes › ${d.folder}, though the takes are there. If your folder is in iCloud, choose Download Now on it in Finder. Then open the cartridge again.`);
   while (names.has(Lib.takeName(p.id, n).toLowerCase()) || names.has(Lib.takeName(p.id, n).replace(/\.flac$/, ".wav").toLowerCase())) n++;
   const file = Lib.takeName(p.id, n);
   const handle = await folder.getFileHandle(file, { create: true });
-  const w = await handle.createWritable({ mode: "exclusive" });
+  let w = null;
   try {
+    w = await handle.createWritable({ mode: "exclusive" });
     if ((await handle.getFile()).size) throw Error("Take already exists");
     await w.write(Lib.encodeFlac(samples, sampleRate));
     await w.close();
-  } catch (error) { await w.abort().catch(() => {}); throw error; }
+  } catch (error) {
+    if (w) await w.abort().catch(() => {});
+    // nothing half-made stays: only the empty file made just now is taken away
+    if (await handle.getFile().then((f) => !f.size, () => false)) await folder.removeEntry(file).catch(() => {});
+    throw error;
+  }
   return { n, file };
 }
 
@@ -1707,8 +1724,26 @@ function emptyManifest(d) {
     scriptVersion: d.version, parts: {}, finishedAt: null };
 }
 async function loadManifest(d) {
-  if (!state.manifests[d.id]) state.manifests[d.id] = await readJSON(manPath(d), null) || emptyManifest(d);
-  return state.manifests[d.id];
+  const all = state.manifests;   // this cartridge's own, whatever is opened while it's read
+  if (!all[d.id]) { const m = await readJSON(manPath(d), null) || await foundTakes(d, emptyManifest(d)); all[d.id] ||= m; }
+  return all[d.id];
+}
+// Takes with no list beside them: Chrome was closed, or the disk filled, just as the first one was saved. They're listed
+// again to choose from, none of them kept. Not when there was a list before: then it's only out of reach.
+async function foundTakes(d, m) {
+  const root = state.root;
+  let folder; try { folder = await dir("takes/" + d.folder, false); } catch (e) { return m; }
+  const files = []; for await (const [name, h] of folder.entries()) { if (/^(\.manifest\.json\.icloud|manifest\.json\.previous)$/.test(name)) return m; if (h.kind === "file") files.push([name, h]); }
+  const sessions = await readJSON("takes/_sessions/index.json", []), last = sessions[sessions.length - 1];
+  for (const [name, h] of files.sort((a, b) => a[0].localeCompare(b[0]))) {
+    const x = /^(P\d+)-T(\d+)\.(flac|wav)$/i.exec(name); if (!x || !last) continue;
+    try {
+      const f = await h.getFile(); if (!f.size) continue;
+      const w = Lib.decodeAudio(new Uint8Array(await f.arrayBuffer())), a = Lib.analyse(w.samples, w.sr, -70);
+      (m.parts[x[1]] ||= { takes: [], keep: null }).takes.push({ n: +x[2], file: name, session: last.id, at: new Date(f.lastModified).toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips, found: true });
+    } catch (e) { /* not a take that can be read: it stays where it is */ }
+  }
+  stillIn(root); return m;
 }
 const finishedPath = d => "Finished/" + d.folder.split("/")[0] + "/" + d.name + ".mp3";
 // A missing render is repairable. Keep the original receipt so a partial pack
@@ -1733,7 +1768,7 @@ function dayStatus(d) {
   const m = state.manifests[d.id];
   if (!m) return { label: "Not started", cls: "" };
   const have = partsOf(d).filter((p) => m.parts[p.id] && m.parts[p.id].keep).length;
-  if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "Started over" : "Not started", cls: "" };
+  if (have === 0) return { label: m.finished || (m.restarts && m.restarts.length) ? "To record again" : "Not started", cls: "" };
   if (have < d.parts) return { label: `${have} of ${d.parts} parts`, cls: "part" };
   if (m.finishedAt) {
     if (finishProblem(d)) return { label: finishProblem(d) + " · finish again", cls: "done" };
@@ -1834,13 +1869,14 @@ async function openLib(lib) {
   whInboxDir(lib).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
   fdHome().catch(() => {});   // the folders card: the one-time move, if it's still to do (folders.js)
   const carts = await cartridgesIn(await lib.getDirectoryHandle("Sources"));
-  if (!carts.length) { $("cartErr").textContent = "Your studio is ready. Start with + New cartridge."; $("cartErr").className = "result good"; $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden"); DeskImport.home(new Set()).catch(() => {}); return null; }
+  if (!carts.length) { $("cartErr").textContent = "Your studio is ready. Start with + New cartridge."; $("cartErr").className = "result good"; $("newBtn").classList.add("primary"); $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden"); DeskImport.home(new Set()).catch(() => {}); return null; }
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
 }
 // Home's cards: every cartridge in Sources, where it stands, and its next step (outline.js). One press opens its page.
 async function homeCards(carts) {
+  $("newBtn").classList.remove("primary");
   await olHomeCards(carts, async (c) => {
     for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
     if (state.busy) return; state.busy = true;
@@ -2213,6 +2249,7 @@ async function openLibrary() {
 
 /* ---------- recording ---------- */
 async function openDay(d, at) {
+  if (d.parts && starterWords(d)) { await openDirector(d); dv.edit = "script"; dvRender(); return toast(`Write ${d.title} first. Then record it.`, 5000); }
   if (!d.parts) return openDirector(d);   // a step to read: nothing to record, so it opens where it's written
   // Recording needs the mic checks first (the reader may have skipped them to finish days): do them, then come back here.
   if (!state.session) { state.pending = [d, at]; beginSetup(); return; }
@@ -2311,40 +2348,61 @@ async function saveManifest(d) { const m = state.manifests[d.id]; m.updatedAt = 
 
 async function toggleRecord() {
   if (state.busy) return;
+  if (!eng.recording && state.unsaved) { toast(UNSAVED); return; }
   if (!eng.recording && state.review) return redo();
   if (!eng.recording) { if (state.listen) closeReview(); eng.stopPlay(); eng.start(); state.takeFrom = new Date().toISOString(); $("recBtn").classList.add("on"); $("recBtn").title = "Stop recording (Space)"; $("status").innerHTML = '<span class="recdot">●</span> Recording'; $("status").className = "status"; return; }
   state.busy = true;
   const samples = eng.stop(), stoppedAt = new Date().toISOString(); $("recBtn").classList.remove("on"); $("recBtn").title = "Record (Space)"; $("recTime").innerHTML = "&nbsp;";
   const d = state.day, p = partsOf(d)[state.partIdx], m = state.manifests[d.id];
-  const e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null });
-  let n, file;
-  const a = Lib.analyse(samples, eng.sr, state.session.noiseFloorDb);
-  try {
-    ({ n, file } = await saveNewTake(d, p, e, samples));
-  } catch (err) { $("status").textContent = "Couldn't save that take. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
-  const undo = { keep: e.keep, finishedAt: m.finishedAt };
-  e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
+  if (samples.length > eng.sr * 90) { $("status").textContent = "Saving your take…"; $("status").className = "status"; await new Promise((r) => setTimeout(r, 40)); }
+  await saveTake({ d, p, m, samples, sr: eng.sr, stoppedAt, from: state.takeFrom, session: state.session, mic: eng.deviceLabel });
+}
+const UNSAVED = "Your last take isn't saved yet. Press Save it again, or Download it.";
+// A take that couldn't be saved is held until it is: saved again once there's room, or downloaded.
+function holdTake(u, why) {
+  state.unsaved = u; state.busy = false; closeReview();
+  $("status").textContent = "That take isn't saved yet, and it's still here. " + why; $("status").className = "status bad"; $("unsaved").classList.remove("hidden");
+}
+function letGoTake() { state.unsaved = null; $("unsaved").classList.add("hidden"); }
+async function saveAgain() { const u = state.unsaved; if (!u || state.busy) return; state.busy = true; $("status").textContent = "Saving your take…"; $("status").className = "status"; await saveTake(u); }
+function downloadTake() {
+  const u = state.unsaved; if (!u) return;
+  const url = URL.createObjectURL(new Blob([Lib.encodeFlac(u.samples, u.sr)], { type: "audio/flac" })), a = document.createElement("a");
+  a.href = url; a.download = plainName(`${u.d.title} part ${u.p.p}`) + ".flac"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  letGoTake(); $("status").textContent = "It's in your Downloads. Once there's room, use Import audio to bring it in."; $("status").className = "status";
+}
+async function saveTake(u) {
+  const { d, p, m, samples } = u, e = m.parts[p.id] || (m.parts[p.id] = { takes: [], keep: null }), sr = u.sr;
+  const a = u.a ||= Lib.analyse(samples, sr, u.session.noiseFloorDb);
+  if (!u.file) {
+    try { Object.assign(u, await saveNewTake(d, p, e, samples, sr)); }
+    catch (err) { return holdTake(u, sayWhy(err)); }
+  }
+  const { n, file } = u, undo = u.undo ||= { keep: e.keep, finishedAt: m.finishedAt };
+  if (!e.takes.some((t) => t.file === file))
+  e.takes.push({ n, file, session: u.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
   e.keep = file; m.scriptVersion = d.version; if (p.says) e.says = p.says;
   if (m.finishedAt) { m.finishedAt = null; }
   try { await writeJSON(manPath(d), m); }
-  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
+  catch (err) { return holdTake(u, sayWhy(err)); }
+  letGoTake();
   // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
-  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
-    mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
+  MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: u.from, stopped: u.stoppedAt,
+    mic: u.mic, session: u.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
   // judge the take
   const notes = []; let cls = "good";
   if (a.speechS < 0.5) { notes.push("I barely heard anything. Was the mic muted?"); cls = "bad"; }
   if (a.clips > 0 || a.peakDb > -3) { notes.push("Too loud in places. Read it again a little farther back."); cls = "bad"; }
-  const ref = state.session.check && state.session.check.speechDb;
+  const ref = u.session.check && u.session.check.speechDb;
   if (ref && a.speechS >= 0.5) { const diff = a.speechDb - ref; if (Math.abs(diff) > 4) { notes.push(`${Math.abs(diff).toFixed(0)} dB ${diff > 0 ? "louder" : "quieter"} than your level check. Check your distance.`); if (cls === "good") cls = "warn"; } }
   if (a.speechS >= 0.5 && a.tailDb > a.speechDb - 8) { notes.push("The end may be cut off. Leave a breath before you stop."); if (cls === "good") cls = "warn"; }
   // a sound in a pause that isn't the reader's voice (a child calling, a stomach): Finish takes it out, so it needs no redo
   let sounds = [];
   if (a.speechS >= 0.5) {   // only between the first word and the last: anything outside them is trimmed off anyway
-    const hp = Finish.highpass(samples), [t0, t1] = Finish.trimSpan(hp, state.session.noiseFloorDb);
-    sounds = Finish.strays(hp, state.session.noiseFloorDb).filter(([x, z]) => x >= t0 && z <= t1);
+    const hp = Finish.highpass(samples), [t0, t1] = Finish.trimSpan(hp, u.session.noiseFloorDb);
+    sounds = Finish.strays(hp, u.session.noiseFloorDb).filter(([x, z]) => x >= t0 && z <= t1);
   }
-  if (sounds.length) notes.push(`${sounds.length === 1 ? "A sound" : "Sounds"} in a pause at ${sounds.map(([x]) => Lib.clock(x / eng.sr)).join(", ")}, not your voice. Finish takes ${sounds.length === 1 ? "it" : "them"} out.`);
+  if (sounds.length) notes.push(`${sounds.length === 1 ? "A sound" : "Sounds"} in a pause at ${sounds.map(([x]) => Lib.clock(x / sr)).join(", ")}, not your voice. Finish takes ${sounds.length === 1 ? "it" : "them"} out.`);
   const head = `Take ${n} · ${Lib.clock(a.durS)}`;
   $("status").textContent = notes.length ? `${head}. ${notes.join(" ")}` : `${head}. Sounds clean.`;
   $("status").className = "status " + cls;
@@ -2421,6 +2479,7 @@ function playPause() {
 }
 async function go(k) {
   if (eng.recording || state.busy) return;
+  if (state.unsaved) { toast(UNSAVED); return; }
   closeReview();
   const parts = partsOf(state.day);
   if (k >= parts.length) return dayDone();
@@ -2437,6 +2496,7 @@ async function dayDone() {
     : `${p.full ? `${p.total === 1 ? `Its one ${W.step.toLowerCase()}` : `All ${p.total} ${W.steps.toLowerCase()}`}${DATA.stages.length === 1 ? "" : `, all ${wordFor(DATA.stages.length)} ${W.groups.toLowerCase()}`}.` : sp.full ? `${st.name}: all ${sp.total} ${W.steps.toLowerCase()}. ${p.done} of ${p.total} recorded in all.` : `${p.done} of ${p.total} recorded · ${W.group} ${st.n}: ${sp.done} of ${sp.total}.`} Press Finish to make its MP3.`;
   $("hearOne").classList.toggle("hidden", !m.finished); $("hearOne").onclick = () => hearFinished(d);
   $("packOne").disabled = !!missing.length; $("packRes").textContent = ""; $("redoList").innerHTML = ""; $("packProg").classList.add("hidden");
+  $("doneNote").replaceChildren(); $("doneNote").classList.add("hidden"); $("packOne").classList.add("primary");
   $("packOne").onclick = () => finishOne(d);
   if (m.finishedAt && m.qc && m.qc.redo) showRedo(d, m.qc);   // what the last Finish found
   const nd = dayByN(d.n + 1);
@@ -2702,8 +2762,14 @@ async function finishOne(d) {
     const where = `Finished › ${d.folder.split("/")[0]}`;
     $("packRes").textContent = qc.redo.length
       ? `${d.name}.mp3 is in ${where}, but ${qc.redo.length === 1 ? "one part needs" : "some parts need"} redoing first.`
-      : `Finished. ${d.name}.mp3 is in ${where} (${Lib.clock(qc.durationS)}), and the cartridge for Verger (${DISC_NAME}) now has ${n} ${n === 1 ? T.step : T.steps}.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}`;
-    $("packRes").className = "result " + (qc.redo.length ? "bad" : qc.warnings.length ? "warn" : "good");
+      : `It's in your ${state.lib ? outName() : "Finished"} folder, as “${DISC_NAME}”, with ${n} ${n === 1 ? T.step : T.steps} in it so far. That's the file to send to their phone.${DISC_TIDIED.length ? ` Earlier files kept: ${DISC_TIDIED.join(" and ")}.` : ""}`;
+    $("packRes").className = "result " + (qc.redo.length ? "bad" : "good");
+    if (!qc.redo.length) {
+      $("doneTitle").textContent = `${d.title} is ready to hear`; $("doneSub").textContent = `${Lib.clock(qc.durationS)} long, cleaned and packed.`;
+      $("packOne").classList.remove("primary"); $("packOne").textContent = "Finish it again";
+      const root = state.root, note = $("doneNote"), copy = await editionInfo(root);
+      if (state.root === root) { note.replaceChildren(); note.classList.remove("hidden"); offerVerger(note, root, copy); note.querySelector("button")?.classList.add("primary"); }
+    }
     showRedo(d, qc);
     $("hearOne").classList.remove("hidden");
   } catch (e) {
@@ -2735,7 +2801,7 @@ async function packAll(e) {
 }
 
 // Closing the tab mid-take would lose it: Chrome asks first.
-window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (eng.recording || state.busy || state.unsaved || dvDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- keys ---------- */
 document.addEventListener("keyup", (e) => { if (e.code === "Space") eng.keyUp(); });
@@ -2755,7 +2821,7 @@ $("focusRead").onclick = () => {
   const on = $("record").classList.toggle("focus");
   $("focusRead").setAttribute("aria-pressed", String(on)); $("focusRead").textContent = on ? "Exit focus" : "Focus";
 };
-$("recBtn").onclick = toggleRecord;
+$("recBtn").onclick = toggleRecord; $("saveAgain").onclick = saveAgain; $("downloadTake").onclick = downloadTake;
 $("partPrev").onclick = () => go(state.partIdx - 1);
 $("partNext").onclick = () => go(state.partIdx + 1);
 $("keepBtn").onclick = keepTake;
@@ -2783,12 +2849,16 @@ if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.se
 $("homeHelp").onclick=()=>$("quickHelp").showModal();
 $("closeHelp").onclick=()=>$("quickHelp").close();
 $("quickHelp").onclose=()=>$("homeHelp").focus();
-boot().then(()=>{
+boot().then(async()=>{
   if(state.screen!=="home")return;
   const q=new URLSearchParams(location.search);
   if(q.size)history.replaceState(null,"",location.pathname);
   if(q.get("from")==="classic")movedHere().catch(()=>{});
-  if(q.has("open")){$("recoverOpen").focus();$("recoverOpen").click();}
+  if(q.has("open")){   // "Open work you've already made": Home has it when this browser knows the folder; otherwise, ask what they have
+    const known=await kv.get("home").catch(()=>null)||await kv.get("lib").catch(()=>null);
+    if(known)($("resumeBtn").classList.contains("hidden")?$("startBtn"):$("resumeBtn")).focus();
+    else{$("recoverOpen").focus();$("recoverOpen").click();}
+  }
 });
 // Someone who came from the old address (sacristan/): said once, with the way back.
 async function movedHere(){

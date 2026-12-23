@@ -160,7 +160,7 @@ def manifest(cartridge=None, qc=None):
         "version": date.today().isoformat(),
         "pace": cart["pace"],
         "words": {k: W[k] for k in ("step", "steps", "group", "library") if k in W} | ({"libraryTitle": W["libraryTitle"]} if W.get("libraryTitle") else {}),
-        "groups": [{"id": str(s["n"]), "title": s["name"]} for s in course["stages"]],
+        "groups": [{"id": str(s["n"]), "title": cart["title"] if len(course["stages"]) == 1 and s["name"] == "First section" else s["name"]} for s in course["stages"]],
         "steps": steps,
         "meta": cartridge_meta(cart),
     }

@@ -142,11 +142,11 @@ const DeskImport = (() => {
     try { if (!db.objectStoreNames.contains("recent")) return []; return await new Promise((ok) => { const q = db.transaction("recent").objectStore("recent").getAll(); q.onsuccess = () => ok(q.result.filter((r) => r && r.dir && r.uid).sort((a, b) => b.at - a.at)); q.onerror = () => ok([]); }); } finally { db.close(); }
   }
   async function home(have) {   // have: the ids already in the library
-    const box = $("deskWorks"), list = state.lib ? (await recents()).filter((r) => !have.has("desk-" + r.uid)) : [];
+    const box = $("deskWorks"), list = (await recents()).filter((r) => !have.has("desk-" + r.uid));
     box.replaceChildren(); box.classList.toggle("hidden", !list.length); if (!list.length) return;
-    box.append(dvEl("div", "label", "Made in the earlier Desk"), dvEl("p", "meta", "Bring each one in to keep working on it. Its takes and its place on phones come with it. The old folder stays as it is."));
+    box.append(dvEl("div", "label", "Made in the earlier Desk"), dvEl("p", "meta", (state.lib ? "" : "Your work is safe, in the folders you gave it. Set up Sacristy above first. Then ") + (state.lib ? "Bring" : "bring") + " each one in to keep working on it. Its takes and its place on phones come with it. The old folder stays as it is."));
     for (const r of list) {
-      const row = dvEl("div", "vo-row"), t = dvEl("div", "vo-t"), b = dvEl("button", "btn", "Bring it in");
+      const row = dvEl("div", "vo-row"), t = dvEl("div", "vo-t"), b = dvEl("button", "btn", "Bring it in"); b.disabled = !state.lib;
       t.append(dvEl("b", "", r.title || r.dir.name), dvEl("span", "", r.dir.name)); b.setAttribute("aria-label", `Bring in ${r.title || r.dir.name}`);
       b.onclick = async () => { try { if ((await r.dir.requestPermission({ mode: "read" })) !== "granted") return toast("Allow the folder to be read, then try again."); await take(r.dir); } catch (e) { toast(e.name === "NotFoundError" ? "That folder has moved. Use Open existing… and choose it." : sayWhy(e)); } };
       row.append(t, b); box.append(row);

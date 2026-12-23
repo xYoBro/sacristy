@@ -5,7 +5,10 @@ async function sourceFile(root, path) {
   return (await root.getFileHandle(name)).getFile();
 }
 async function sourceText(root, path, fallback) {
-  try { return new TextDecoder().decode(await (await sourceFile(root,path)).arrayBuffer()); }
+  try {
+    const text = new TextDecoder().decode(await (await sourceFile(root,path)).arrayBuffer());
+    return fallback !== undefined && !text.trim() ? fallback : text;   // empty: cut off before it was ever written
+  }
   catch (error) { if (fallback !== undefined && missingFile(error)) return fallback; throw error; }
 }
 const receiptPath = "Finished/listening-copy.json";
@@ -41,7 +44,7 @@ async function editionInfo(root) {
     current = !pending && present && last.rev === await sourceRevision(root);
     const partial = last.count < last.total;
     const packed = partial ? last.count + " of " + last.total + " recordings packed" :
-      last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
+      last.count === 1 && /s$/.test(last.unit || "") ? "1 " + last.unit.slice(0, -1) + " packed" : last.count + " " + last.unit + " packed";
     brief = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
       (last.count == null ? "" : " · " + packed) + " · " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     label = brief + " · " + last.path;
@@ -52,8 +55,9 @@ async function editionInfo(root) {
 // The File snapshot from this tab's most recent successful write: it becomes unreadable when the file changes.
 // After a reload there is none, and the packed file is opened only if its size and time are exactly the receipt's.
 let recentPack;
-async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
+async function beginEdition(fin, details = {}, outputName) {
   const root = state.root;
+  if (!outputName) outputName = DISC_NAME = await ownName(fin, DISC_NAME, CART.id);
   const { last } = await receipt(root), rev = await sourceRevision(root);
   if (state.root !== root) throw Error("Cartridge changed. Open it again before packing.");
   const name = outputName, path = (state.lib ? outName() : state.root.name + " › Finished") + " › " + name;
@@ -141,6 +145,7 @@ async function workSummary(root,cj) {
   if (!copy.current) next ||= "Pack the cartridge";
   return {line,next,copy,resume};
 }
+const packButton = (host) => { const id = {whCard:"whGo",rdCard:"rdGo",wkDays:"wkPack"}[host?.id]; return id ? $(id) : null; };
 function offerVerger(note,root,copy) {
   if(!copy.current || !/^https?:$/.test(location.protocol) || window.top!==window)return;
   const mine=()=>recentPack?.root===root && recentPack.last.at===copy.last.at ? recentPack : null;
@@ -152,6 +157,8 @@ function offerVerger(note,root,copy) {
   };
   const b=dvEl("button","btn","Open in Verger");
   if(note.parentNode===$("dvSheet") && dv.built)b.classList.add("primary");
+  const again=packButton(note.parentNode);   // packed: hearing it comes before packing it again
+  if(again){b.classList.add("primary");again.classList.remove("primary");}
   const reason=dvEl("span");reason.role="status";
   function fallback(){
     b.classList.remove("primary");b.textContent="Launch Verger";
@@ -188,6 +195,7 @@ function offerVerger(note,root,copy) {
 }
 function showEdition(host) {
   const note = dvEl("p","edition-note");
+  packButton(host)?.classList.add("primary");
   host.querySelector(".edition-note")?.remove(); const actions=host.querySelector(".step-actions");
   if(actions)actions.after(note);else host.prepend(note);
   const root=state.root;
@@ -213,6 +221,25 @@ function saveFinished(log) {
 function qualityAdvice(log) {
   const items = Object.values(log.recordings).filter(e => e.qc?.warnings?.some(w => /cut off/i.test(w)));
   return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
+}
+
+// The id of the cartridge inside a packed file: its first entry is always verger.json. "" for an empty or unreadable one.
+async function packedId(file) {
+  try {
+    const head = new DataView(await file.slice(0, 30).arrayBuffer()); if (head.getUint32(0, true) !== 0x04034b50) return "";
+    const method = head.getUint16(8, true), size = head.getUint32(18, true), at = 30 + head.getUint16(26, true) + head.getUint16(28, true);
+    if (new TextDecoder().decode(await file.slice(30, 30 + head.getUint16(26, true)).arrayBuffer()) !== "verger.json" || !size) return "";
+    const body = file.slice(at, at + size), text = await new Response(method ? body.stream().pipeThrough(new DecompressionStream("deflate-raw")) : body).text();
+    return JSON.parse(text).id || "";
+  } catch (e) { return ""; }
+}
+// Two cartridges can have one title. Each keeps its own packed file: the second is "Stories 2.verger.zip", every time.
+async function ownName(fin, name, id) {
+  const base = name.replace(/\.verger\.zip$/i, "");
+  for (let k = 1; ; k++) {
+    const n = k === 1 ? name : `${base} ${k}.verger.zip`, f = await sourceFile(fin, n).catch(() => null);
+    const other = f && f.size ? await packedId(f) : ""; if (!other || other === id) return n;
+  }
 }
 
 async function protectRenamedCopy(fin,cart){

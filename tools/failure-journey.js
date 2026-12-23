@@ -30,8 +30,30 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   // a take that doesn't fit is said at once, and the takes already there are untouched
   const take = await page.evaluate(async () => { eng.sr = 48000; const d = { folder: "t" }, p = { id: "P01" }, e = { takes: [] }; try { await saveNewTake(d, p, e, voice(20)); return ""; } catch (x) { return x.message || x.name; } });
   assert.match(take, /space|full|room|quota/i, take);
-  await full(false); [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.notDeepEqual(await packed("Full disk.verger.zip"), good);
+  await full(false);
+  // what the failed try left behind doesn't stand in the way of the next one, nor use up the space
+  const again = await page.evaluate(async () => { const d = { folder: "t" }, p = { id: "P01" }, e = { takes: [] }; try { const r = await saveNewTake(d, p, e, voice(2)); const f = await sourceFile(state.root, "takes/t/" + r.file); return f.size; } catch (x) { return x.message || x.name; } });
+  assert(again > 100000, "the next take saves: " + again);
+  [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.notDeepEqual(await packed("Full disk.verger.zip"), good);
   console.log("PASS a full disk: it says so, the packed cartridge and every recording stay, and it finishes once there's room");
+
+  // read aloud with no room left: the take stays in hand, nothing else can be recorded over it, and it saves once there's room
+  await page.evaluate(() => navHome()); await page.locator("#newBtn").click(); await page.fill("#ncName", "Held"); await page.click("#ncMake"); await page.waitForFunction(() => state.screen === "director");
+  await page.evaluate(async () => {
+    const why = await dvSave((t) => dvSetScript(t, 0, "* bell\nSit still for a minute.\n* bell")); if (why) throw new Error(why);
+    eng.sr = 48000; state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null }; await writeFile("takes/_sessions/s1/roomtone.wav", Lib.encodeWav(voice(4), 48000, 24)); await writeJSON("takes/_sessions/s1/session.json", state.session);
+    await openDay(DAYS[0]);
+  });
+  await full(true);
+  await page.evaluate(async () => { const d = state.day, u = { d, p: partsOf(d)[0], m: await loadManifest(d), samples: voice(20), sr: 48000, stoppedAt: new Date().toISOString(), from: new Date().toISOString(), session: state.session, mic: "made-up" }; window.said = u.samples.slice(); state.busy = true; await saveTake(u); });
+  await page.locator("#saveAgain").waitFor(); assert.match(await page.locator("#status").innerText(), /still here/);
+  await page.locator("#recBtn").click(); assert.equal(await page.evaluate(() => eng.recording || false), false, "no new take over the one in hand");
+  await page.locator("#saveAgain").click(); await page.waitForFunction(() => !state.busy); assert(await page.locator("#saveAgain").isVisible(), "still no room, still in hand");
+  await full(false); await page.locator("#saveAgain").click(); await page.waitForFunction(() => !state.unsaved && !state.busy);
+  const held = await page.evaluate(async () => { const d = state.day, m = JSON.parse(new TextDecoder().decode(await readFile(manPath(d)))), t = m.parts[partsOf(d)[0].id].takes, back = Lib.decodeAudio(await readFile(`takes/${d.folder}/${t[0].file}`)).samples; let off = 0; for (let i = 0; i < said.length; i++) off = Math.max(off, Math.abs(back[i] - said[i])); return [t.length, back.length === said.length, off < 1e-4]; });
+  assert.deepEqual(held, [1, true, true], "one take, whole"); await page.evaluate(() => { state.review = null; closeReview(); });
+  console.log("PASS a take read with no room left stays in hand, and saves whole once there's room");
+  await open("Full disk");
 
   // ---------- Chrome no longer lets it write ----------
   await page.evaluate(() => { const P = FileSystemFileHandle.prototype; window.realCW = P.createWritable; P.createWritable = async () => { throw new DOMException("The request is not allowed by the user agent or the platform in the current context.", "NotAllowedError"); }; });
@@ -46,6 +68,9 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   await page.waitForFunction(() => Object.keys(WH.log.recordings).length >= 1 && WH.running); await studio(); assert(await open("Cut short"));
   const left = await page.evaluate(async () => { await showWhole(); return { done: whCounts().done.length, go: $("whGo").textContent }; }); assert(left.done >= 1 && left.done < 6 && left.go === "Carry on", JSON.stringify(left));
   [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.equal(await page.evaluate(() => whCounts().left.length), 0);
+  // the power went while the list of finished recordings was being written: it's rebuilt, not a dead end
+  const list = await page.evaluate(async () => { const all = []; const walk = async (d, at) => { for await (const [k, h] of d.entries()) { if (h.kind === "directory") await walk(h, at + k + "/"); else if (k === "finished.json") all.push(at + k); } }; await walk(state.root, ""); for (const f of all) await putFile(state.root, f, new Uint8Array(0)); return all; });
+  assert(list.length, "there is a finished.json"); await studio(); assert(await open("Cut short"), "opens with an empty finished.json"); [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.equal(await page.evaluate(() => whCounts().left.length), 0);
   // and in the middle of packing: the earlier cartridge is what's there, and it says to pack again
   const before = await packed("Cut short.verger.zip");
   await page.evaluate(async () => { const n = whvCopy(); n.recordings[0].title = "Other"; await whvSave(n); await showWhole(); const real = Finish.zipCentral; Finish.zipCentral = () => { window.midway = true; return [new Promise(() => {})]; }; window.stuck = whStart(); });
@@ -59,10 +84,16 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   await page.evaluate(() => { window.showDirectoryPicker = async () => state.lib; });
   for (const [name, buffer, want] of [["cut short", cut, /isn't a cartridge|damaged/i], ["not a ZIP", Buffer.from("hello"), /isn't a cartridge/i], ["empty", Buffer.alloc(0), /isn't a cartridge|empty/i], ["a changed byte", flip, /damaged|changed/i]]) {
     await page.evaluate(() => navHome()); await page.locator("#recoverOpen").click(); await page.setInputFiles('#recover input[type="file"]', { name: name + ".zip", mimeType: "application/zip", buffer });
-    await page.waitForFunction(() => /Could not|Create source/.test($("recover").innerText)); if (await page.getByRole("button", { name: /Create source|Bring/ }).isVisible().catch(() => false)) { await page.getByRole("button", { name: /Create source|Bring/ }).click(); await page.waitForFunction(() => /Damaged|damaged|changed/.test($("recover").innerText)); }
+    await page.waitForFunction(() => /Couldn.t open this file|Make it a cartridge/.test($("recover").innerText)); if (await page.getByRole("button", { name: /Make it a cartridge|Bring/ }).isVisible().catch(() => false)) { await page.getByRole("button", { name: /Make it a cartridge|Bring/ }).click(); await page.waitForFunction(() => /Damaged file/.test($("recover").innerText)); }
     assert.match(await page.locator("#recover").innerText(), want, name); assert.deepEqual(await sources(), had, name + " leaves nothing behind"); await page.evaluate(() => $("recover").close());
   }
   console.log("PASS ZIPs cut short, damaged, empty or not cartridges are turned away, and leave nothing behind");
+
+  // ---------- two cartridges with one title ----------
+  await make("Stories", 1); await pack(); const firstOne = await packed("Stories.verger.zip");
+  await page.evaluate(async () => { const { h, c } = await whMakeRecordings(state.lib, { title: "Other", shelf: "Family" }); const out = Whole.file({ ...c, title: "Stories" }, { title: "Mine", date: "2021-01-01", ext: "wav" }); await putFile(h, out.rec.file, Lib.encodeWav(voice(2, 200), 48000, 24)); const why = await whWrite(out.cart, h); if (why) throw new Error(why); if (!(await openCartridge(h))) throw new Error("didn't open"); });
+  [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.deepEqual(await packed("Stories.verger.zip"), firstOne, "the first one's file is as it was"); assert((await packed("Stories 2.verger.zip")).length > 1000);
+  console.log("PASS two cartridges with one title: each keeps its own packed file");
 
   // ---------- a very large collection ----------
   const ms = await page.evaluate(async () => {

@@ -197,7 +197,7 @@ const B = "Sources/Bible readings/";
   ok(/Genesis\tThe Creation of Light\tFile:001\.The Creation of Light\.jpg\tThe first words: let there be light\.\tGustave Doré\t1866\tPublic domain\thttps:\/\/commons\.wikimedia\.org\/wiki\/File:001/.test(tsv2), "its licence and page are written beside it");
   ok(/Psalms\t.*\tCC BY-SA 4\.0\t/.test(tsv2), "the one not free to use keeps its licence, so it says why");
   ok(Object.keys(all).some((k) => /Source\/Older versions\/pictures .*\.tsv$/.test(k)), "the earlier file is kept in Source › Older versions");
-  ok(/Not free to use \(CC BY-SA 4\.0\): change it/.test(card("Psalms").textContent) && /✓ Fetched · Public domain/.test(card("Genesis").textContent) && /Not found on Commons/.test(card("Proverbs").textContent), "each card says where it stands");
+  ok(/Not free to use \(CC BY-SA 4\.0\): change it/.test(card("Psalms").textContent) && /✓ Ready · Public domain/.test(card("Genesis").textContent) && /Not found on Commons/.test(card("Proverbs").textContent), "each card says where it stands");
 
   // change one by hand: a link to a Commons page
   link(card("Proverbs"), "Change").click(); await sleep(20);

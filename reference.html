@@ -143,10 +143,10 @@
   .sheet .hd { font-weight: 600; text-align: center; margin-bottom: 10px; }
   .sheet .it { background: #fff; padding: 11px 12px; display: flex; justify-content: space-between; border-bottom: 1px solid #e8e4de; }
   .sheet .it:first-of-type { border-radius: 12px 12px 0 0; } .sheet .it:last-child { border-radius: 0 0 12px 12px; border-bottom: 0; }
-  .home { padding: 40px 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 12px; background: linear-gradient(160deg, #8a7f72, #3e3a35); height: 100%; align-content: start; }
-  .home div { text-align: center; color: #fff; font-size: 10px; }
-  .home span { display: block; width: 46px; height: 46px; margin: 0 auto 5px; border-radius: 12px; background: rgba(255,255,255,.22); }
-  .home img { display: block; width: 46px; height: 46px; margin: 0 auto 5px; border-radius: 12px; }
+  .home { padding: 36px 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; background: linear-gradient(160deg, #8a7f72, #3e3a35); height: 100%; align-content: start; }
+  .home div { text-align: center; color: #fff; font-size: 9px; }
+  .home span { display: block; width: 40px; height: 40px; margin: 0 auto 5px; border-radius: 12px; background: rgba(255,255,255,.22); }
+  .home img { display: block; width: 40px; height: 40px; margin: 0 auto 5px; border-radius: 12px; }
   .files { padding: 52px 14px 0; }
   .files .crumb { color: #2f6bd8; font-size: 12px; }
   .files .ttl { font: 700 24px/1.2 var(--sans); margin: 6px 0 14px; }
@@ -343,13 +343,13 @@
       <li><a href="#play" data-dev="d-phone"><b>listen on a phone</b></a></li>
       <li><a href="#make"><b>make your first cartridge</b></a></li>
       <li><a href="#play" data-dev="d-mac"><b>listen on a Mac</b></a></li>
-      <li><a href="#existing"><b>open a working folder or recover a ZIP</b></a></li>
+      <li><a href="#existing"><b>open work you made before</b></a></li>
       <li><a href="#change"><b>change a cartridge, or add pages</b></a></li>
       <li><a href="#play" data-dev="d-other"><b>play on any other player</b></a></li>
       <li><a href="#have"><b>use recordings you already have</b></a></li>
       <li><a href="#backup"><b>keep a copy safe</b></a></li>
       <li><a href="#llm"><b>let an LLM help</b></a></li>
-      <li><a href="#reference" data-open><b>fix something that went wrong</b></a></li>
+      <li><a href="#wrong" data-open><b>fix something that went wrong</b></a></li>
     </ul>
   </section>
 
@@ -467,7 +467,7 @@
         <div class="note"><div class="n">4</div>
           <h3>Load it into Verger</h3>
           <p>Open Verger and tap <b>Load a cartridge</b>. Find the file and tap it.</p>
-          <p class="alt">Each file is named for what's on it, like <b>A Short Pause.verger.zip</b>. Keep the original ZIP available if you play from the file. A separate recovery edition has its own identity.</p>
+          <p class="alt">Each file is named for what's on it, like <b>A Short Pause.verger.zip</b>. Keep the original ZIP available if you play from the file.</p>
         </div>
         <div class="pic">
           <div class="phone"><div class="s"><div class="bar"><i></i></div>
@@ -590,7 +590,7 @@
       </details>
       <h3>5. Finish and pack</h3>
       <p>Press <b>Finish</b>. Sacristan cleans, levels and joins what you read, and packs it all into one file in Cartridges. You don't have to have recorded everything: what's missing shows in Verger as still to come.</p>
-      <p>Press <b>Open in Verger</b> to hear it as your listener will. On a finished step, <b>Review recording</b> plays it back and lists anything worth checking.</p>
+      <p>Press <b>Open in Verger</b> to hear it as your listener will. On a finished step, <b>Listen back</b> plays it and lists anything worth checking. You don't have to.</p>
       <h3>6. Hand it over</h3>
       <p>Send the <b>.verger.zip</b> to their phone and load it into Verger: see <a href="#play">Play</a>. When you change something, pack it again and send the new file. It takes the old one's place, and their place in it is kept.</p>
     </div>
@@ -598,8 +598,8 @@
   <section class="part" id="existing">
     <header><p class="sc">When you've been here before</p><h2>Open what you have</h2></header>
     <div class="rows">
-      <div><h3>Your Sacristy folder</h3><p>Press <b>Open my folders</b>. If Sacristan has forgotten it, press <b>Open existing… → Choose working folder</b> and pick Sacristy, the folder that holds Studio and Cartridges.</p></div>
-      <div><h3>Only the finished file</h3><p><b>Open existing… → Choose finished ZIP</b> makes a new, separate cartridge to edit from a book, a reading plan or a collection. It holds the finished sound, the words and the pictures. The takes, and your listeners' places, aren't in a finished file. For a script or a workout, open the Studio folder it was made in.</p></div>
+      <div><h3>Your Sacristy folder</h3><p>Press <b>Open my folders</b>. If Sacristan has forgotten it, press <b>Open existing… → Open my folder</b> and pick Sacristy, the folder that holds Studio and Cartridges.</p></div>
+      <div><h3>Only the finished file</h3><p><b>Open existing… → I only have the finished file</b> makes a new, separate cartridge to edit from a book, a reading plan or a collection. It holds the finished sound, the words and the pictures. The takes, and your listeners' places, aren't in a finished file. For a script or a workout, open the Studio folder it was made in.</p></div>
       <div><h3>Made in an earlier Sacristan</h3><p>The studio that used to be at <b>sacristy/sacristan</b>, later called Classic Studio, used these same folders. Open them here; there's nothing to convert.</p></div>
       <div><h3>Made in Desk</h3><p>For a few days in December 2026 Sacristan kept each work in a folder with a file named <b>Sacristan.json</b>. Choose that folder the same way and press <b>Bring it in</b>. Every take comes with it, and the old folder isn't touched.</p></div>
     </div>
@@ -667,7 +667,7 @@
       <div class="hrow"><b>Write down a recording's words</b><span>Type them into a .txt file with the recording's name.</span><span><b>Write down the words</b> uses a speech model on this Mac. Nothing is uploaded. Not an LLM, and never needed.</span></div>
       <div class="hrow"><b>Shape a new cartridge</b><span>Its name, brief, path and shelf, on its own page.</span><span>In a recordings collection, choose <b>Organize with AI</b> and review the proposed changes.</span></div>
       <div class="hrow"><b>Arrange new recordings</b><span><b>Organize my recordings › Arrange them myself</b>: the name, sections and order on one page.</span><span><b>Help me organize this</b> drafts it, on this computer or with an AI you choose. You change anything, and see every change before a file moves.</span></div>
-      <div class="hrow"><b>Pick pictures</b><span><b>Pictures › By hand</b>: one picture for each section or item.</span><span><b>Find pictures for me</b> (Claude, with your own key) or any LLM by copy and paste suggests one public-domain picture for each, from one artist, for you to keep or change.</span></div>
+      <div class="hrow"><b>Pick pictures</b><span><b>Pictures → Choose a photo</b>: one of your own for each section or item.</span><span><b>Help me find pictures</b>: Claude (with your own key) or any LLM by copy and paste suggests one public-domain picture for each, from one artist, for you to keep or change.</span></div>
     </div>
     <div class="step">
       <div class="note">
@@ -724,7 +724,7 @@
         </div>
       </section>
       <section>
-        <h3>If something goes wrong</h3>
+        <h3 id="wrong">If something goes wrong</h3>
         <ul>
           <li><b>Verger shows an old day:</b> load the cartridge again. The place stays.</li>
           <li><b>Verger's address stops working:</b> on a Mac with a copy of the Sacristy repo, open its verger › index.html.</li>
@@ -784,7 +784,7 @@
     if ("open" in a.dataset) document.getElementById("reference").open = true;
   }));
   function openReference() {
-    if (location.hash === "#reference") document.getElementById("reference").open = true;
+    if (/^#(reference|wrong)$/.test(location.hash)) document.getElementById("reference").open = true;
   }
   function faceSection(){
     openReference();
@@ -793,6 +793,7 @@
     const target=dest.querySelector("summary") && dest.id==="reference"?dest.querySelector("summary"):dest;
     target.tabIndex=target.tagName==="SUMMARY"?0:-1;
     target.focus({preventScroll:true});
+    if(dest.id==="wrong")dest.scrollIntoView();   // it sits in a fold that has only just opened
   }
   faceSection();
   addEventListener("hashchange",faceSection);

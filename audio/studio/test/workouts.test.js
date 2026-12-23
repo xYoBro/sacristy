@@ -41,7 +41,7 @@ const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && 
   ok(/no Source\/workouts\.txt/.test(await err(cj, () => null)), "no program and no plain file: says which files to add");
   ok(/no exercises/.test(await err(cj, (p) => (p === cj.workouts ? "# Week 1\n## Day 1\n" : null))), "a program with no exercises says so");
   ok(/advance/.test(await err(Object.assign({}, cj, { advance: "sometimes" }), disk)), "an unknown advance setting says what it can be");
-  ok(W.outline(a.program)[0].exercises[0] === "Bench Press 3×", "the outline for the screen");
+  ok(W.outline(a.program)[0].exercises[0] === "Bench Press 3 × 8", "the outline for the screen");
   // "sessions": the program's days taken in turn, "perWeek" to a week
   const ab = "# Week 1\n## Day A\nSquat / 3x5 / 90s\n\n## Day B\nBench Press / 3x5 / 90s\n";
   const sc = { code: "AB", title: "A and B", workouts: "Source/program.liftoscript", sessions: 7, words: { step: "Session", steps: "Sessions" } };

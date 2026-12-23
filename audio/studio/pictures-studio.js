@@ -9,10 +9,10 @@ const PIC = { path: "Source/pictures.tsv", dir: "Source/Pictures", text: "", row
 const PIC_TONE = { ink: [30, 24, 19], paper: [238, 229, 211] };   // engravings are evened out to one warm paper and ink
 
 async function picLoad() {
-  PIC.text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => "");
-  const p = Pictures.parse(PIC.text); PIC.rows = p.rows; PIC.problems = p.problems;
-  PIC.have = new Set();
-  try { for await (const [name] of (await dir(PIC.dir, false)).entries()) PIC.have.add(name); } catch (e) {}
+  const root = state.root, text = await readFile(PIC.path).then((b) => new TextDecoder().decode(b), () => ""), have = new Set();
+  try { for await (const [name] of (await root.getDirectoryHandle("Source").then((d) => d.getDirectoryHandle(PIC.dir.split("/")[1]))).entries()) have.add(name); } catch (e) {}
+  if (state.root !== root) return;   // another cartridge was opened meanwhile
+  const p = Pictures.parse(text); PIC.text = text; PIC.rows = p.rows; PIC.problems = p.problems; PIC.have = have;
   const a = PIC.rows.map((r) => r.artist).find(Boolean); if (a && !PIC.artist) PIC.artist = a;
   PIC.loaded = true;
 }
@@ -52,7 +52,7 @@ const picBlob = (c, q) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) 
 // A picture with almost no colour (an engraving, an old print) is levelled and set in one warm ink and paper.
 async function picOriginal(blob) {
   const name = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("") + ".image";
-  await writeFile(`${PIC.dir}/Originals/${name}`, blob);
+  await writeFile(`${PIC.dir}/Originals/${name}`, blob); PIC.have.add("Originals");
   return name;
 }
 async function picMake(blob, focus, zoom = 1, tone = "auto", preview) {
@@ -248,8 +248,7 @@ function picSheet(ctx) {
     ...books.filter((r) => !names.some((n) => Pictures.slug(n) === Pictures.slug(r.for)))];
   for (const r of list) grid.append(picCard(r, ctx, opts));
   if (!rows.length) s2.append(go, line);
-  sh.insertBefore(s2, rows.length ? s0 : s1); // the cards come right after the next step; finding new ones and asking again after them
-  if (!rows.length) sh.insertBefore(s0, s2);
+  sh.insertBefore(s2, s0); // the cards come right after the next step; finding new ones and asking again after them
   s2.append(dvEl("p", "small faint", "Only pictures marked public domain (or CC0) on Wikimedia Commons are fetched; anything else is turned away and says why. Each is kept in Source › Pictures. Then pack the cartridge again to put them in it."));
 
   // 3. By hand (optional)
@@ -257,10 +256,13 @@ function picSheet(ctx) {
   const ol = dvEl("ol", "small pic-hand");
   for (const t of ["Open commons.wikimedia.org and search for the artist and the scene, like “Doré Daniel lions”.",
     "Open the picture's page. Under Licensing it must say public domain (or CC0). If it names an author to credit, choose another.",
-    `Copy the page's address. Here, press Change on the ${ctx.unit}, paste it, and press Save.`,
-    "Or press Change, then Choose a picture from this Mac, for a picture of your own.",
+    `Copy the page's address. Here, press Change (or Other ways) on the ${ctx.unit}, paste it, and press Save.`,
+    "For a picture of your own, press Choose a photo.",
     `When every ${ctx.unit} has one, press Get the pictures, then pack the cartridge again.`]) ol.append(dvEl("li", "", t));
   s3.append(ol);
+  // Your own photo needs none of this: everything that finds pictures for you is folded away under one line.
+  const found = dvEl("details", "pic-fold pic-find"); found.open = !!(PIC.finding || PIC.busy || PIC.answer || PIC.findOpen); found.ontoggle = () => { PIC.findOpen = found.open; };
+  found.append(dvEl("summary", "", "Help me find pictures (optional)"), s0, s1, s3); sh.append(found);
 }
 
 function picCopy(text, det, pre) {
@@ -281,13 +283,14 @@ function picCard(r, ctx, opts) {
   if (r.picture) body.append(dvEl("div", "pic-title", r.picture + (r.artist ? ` · ${r.artist}${r.year ? `, ${r.year}` : ""}` : "")));
   if (r.why) body.append(dvEl("div", "pic-why", r.why));
   const st = dvEl("div", "pic-st");
-  if (got) st.append(dvEl("span", "ok", `✓ Fetched${r.licence ? ` · ${r.licence}` : ""}`));
+  if (got) st.append(dvEl("span", "ok", own ? "✓ Your own photo" : `✓ Ready${r.licence ? ` · ${r.licence}` : ""}`));
   else if (r.licence && !Pictures.freeLicence(r.licence)) st.append(dvEl("span", "bad", `Not free to use (${r.licence}): change it`));
   else if (r.file && r.source === "" && r.licence === "" && PIC.lastMissing && PIC.lastMissing.includes(r.for)) st.append(dvEl("span", "bad", "Not found on Commons: change it"));
   else if (r.file) st.append(dvEl("span", "", "Not fetched yet"));
   body.append(st);
   const acts = dvEl("div", "pic-acts");
-  const ch = dvEl("a", "e", r.file ? "Change" : "Choose"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
+  if (!r.file) { const own1 = dvEl("a", "e", "Choose a photo"); own1.href = "#"; own1.addEventListener("click", (e) => { e.preventDefault(); PIC.edit = id; PIC.pickNow = id; ctx.render(); }); acts.append(own1); }
+  const ch = dvEl("a", "e", r.file ? "Change" : "Other ways"); ch.href = "#"; ch.addEventListener("click", e => e.preventDefault()); ch.onclick = () => { PIC.edit = id; ctx.render(); };
   acts.append(ch);
   if (r.source && /^https:\/\/commons\.wikimedia\.org\//.test(r.source)) { const a = dvEl("a", "e", "Its page"); a.href = r.source; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
   else if (name) { const a = dvEl("a", "e", "Its page"); a.href = Pictures.pageOf(name); a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
@@ -320,8 +323,9 @@ function picEditor(r, ctx, opts) {
   const ask = dvEl("button", "btn", "Ask an LLM for another");
   ask.onclick = () => picCopy(Pictures.prompt(opts([Pictures.isCover(r.for) ? "Cartridge" : r.for])) + (r.file ? `\n\nNot this one: ${r.file}` : ""));
   const pick = dvEl("input"); pick.type = "file"; pick.accept = "image/*"; pick.className = "hidden";
-  const mine = dvEl("button", "btn", "Choose a picture from this Mac");
+  const mine = dvEl("button", "btn", "Choose a photo");
   mine.onclick = () => pick.click();
+  if (PIC.pickNow === id) { PIC.pickNow = null; setTimeout(() => pick.click(), 0); }
   pick.onchange = async () => {
     const f = pick.files && pick.files[0]; if (!f) return;
     try {
@@ -329,8 +333,8 @@ function picEditor(r, ctx, opts) {
       const original = await picOriginal(f);
       await picKeep(id, made);
       const next = PIC.rows.filter((x) => Pictures.idOf(x) !== id);
-      next.push({ for: r.for, picture: title.value.trim() || f.name.replace(/\.[^.]+$/, ""), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
-      await picSave(next); PIC.edit = id; ctx.render();
+      next.push({ for: r.for, picture: title.value.trim(), file: `Source/Pictures/${id}.jpg`, why: why.value.trim(), artist: "", year: "", licence: "Your own", source: "Chosen by hand", original, focus: r.focus || "" });
+      await picSave(next); PIC.edit = id; ctx.render(); toast("Saved. It goes in the next time you pack.");
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
       if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
     } catch (e) { err.textContent = sayWhy(e); err.classList.remove("hidden"); }

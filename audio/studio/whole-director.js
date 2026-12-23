@@ -38,7 +38,7 @@ async function openWholeDirector() {
     return checkImported();
   }
 
-  if (!WH.log) { try { await whLoad(); } catch (e) {} }
+  if (!WH.log) { const root = state.root; try { await whLoad(); } catch (e) {} if (state.root !== root) return; }
   whv.edit = null; whv.ask = null; whv.place = "built";   // the cartridge's own page opens on its map (outline.js)
   show("director");
   whvRender(false);
@@ -58,7 +58,7 @@ function whvRender(keepScroll = true) {
 async function whvSave(next) {
   if (whv.busy || state.busy && next.importedEdition) return "Still saving the last change.";
   whv.busy = true;
-  try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
+  try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved."); } return why; }
   catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { whv.busy = false; }
 }
@@ -77,7 +77,7 @@ async function whvState() {
   }
   const chk = Whole.check(WH.cart), finish = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
   if (chk.errors.length) return olBar(`${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`, { next: "Fix what the top bar names" });
-  if (!(WH.cart.recordings || []).length) return olBar("Nothing recorded yet", { buttons: [{ text: "Record something new", go: () => voForm() }, { text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "Record, or file recordings from the Inbox" });
+  if (!(WH.cart.recordings || []).length) return olBar("Nothing recorded yet", { buttons: [{ text: "Record something new", go: () => voForm() }, { text: "Bring in audio files", quiet: true, go: () => whBring() }, { text: "Open the Inbox", quiet: true, go: () => { WH.back = "whole"; openInbox(); } }], next: "Record, or file recordings from the Inbox" });
   const c = WH.log ? whCounts() : null, counted = c && c.all.length ? `${fmtN(c.done.length)} of ${fmtRecs(c.all.length)} finished` : "";
   const wait = (WH.cart.recordings || []).find((r) => r.draft);
   if (wait) {
@@ -186,7 +186,7 @@ function whvBuiltSheet(sh) {
   const fin = (ids) => !WH.log ? null : (ids || []).every((id) => { const r = whvRec(id); return r && whIsDone(r); });
   const chipOf = (ids) => (ids || []).some((id) => (whvRec(id) || {}).draft) ? { text: ids.every((id) => (whvRec(id) || {}).draft) ? "To record" : "Partly recorded", cls: "warn" } : c.importedEdition && ids?.length && fin(ids) ? {text:"Imported",cls:"ok"} : !(ids || []).length ? { text: "Plays nothing", cls: "bad" } : fin(ids) === false ? { text: "Not finished", cls: "warn" } : fin(ids) ? { text: "Finished", cls: "ok" } : null;
   const hear = (ids) => (ids || []).length && !(whvRec(ids[0]) || {}).draft ? async () => { const x = WH.files && WH.files[ids[0]]; if (x && x.f) return URL.createObjectURL(x.f); const r = whvRec(ids[0]); return olFileUrl(r.file); } : null;
-  const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `${r.id} · from the Inbox, ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
+  const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `${r.how === "voice" ? "Recorded" : r.how === "desk" ? "From Desk" : "Brought in"} ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
   const save = (change) => { const n = whvCopy(); const why = change(n); return why || whvSave(n).then((x) => { if (!x) whvRender(); return x; }); };
   const title = (pick) => (v) => { const t = Whole.clean(v); if (!t) return "Give it a title."; return save((n) => { pick(n).title = t; }); };
   const date = (pick) => (v) => { const d = Whole.clean(v); if (d && !Whole.DATE.test(d)) return "Write it like 2026-12-10, 2026-12 or 2026."; return save((n) => { const x = pick(n); if (d) x.date = d; else delete x.date; }); };
@@ -224,14 +224,14 @@ function whvBuiltSheet(sh) {
   olPage(sh, {
     kind: c.importedEdition?"Imported readings":"Recordings",
     title: c.title, shelf: { value: c.shelf || "", save: (v) => { const n = whvCopy(); n.shelf = v; return whvSave(n); }, done: () => whvRender() }, compactEmpty: !recs.length, about: c.importedEdition?"Imported audio is preserved as packed.":OL_KINDS.recordings.page,
-    line: !recs.length ? "Put your audio files in Sacristy › Studio › Inbox. Open the Inbox to add them here." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a collection beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a collection beside it" : ""}.`)
+    line: !recs.length ? "Record something new, or bring in audio files you already have." : steps.length ? (c.pace === "daily" ? `Heard in order, one ${lw(w.step)} a day${secs.length ? ", with a collection beside it" : ""}.` : `Heard in order, at any pace${secs.length ? ", with a collection beside it" : ""}.`)
       : "Listeners can play these in any order. Finish and pack creates the file to share in Verger.",
     phone: { tabs, on: tabs[0], draw }, verger: whvVerger,
     places: [
       { key: "path", name: "The path", how: "In order", groups: steps.length ? pathG : null, empty: "Nothing plays in order.", start: { text: "+ Start a path", go: go("path", "new-step") },
         adds: [{ text: `+ Add a ${lw(w.step)}`, go: go("path", "new-step") }], open: go("path") },
       { key: "shelf", name: "The collection", how: "Any time", groups: secs.length ? shelfG : null, empty: "Nothing in a collection.", start: { text: "+ Add a section", go: go("shelf", "new-sec") },
-        adds: [{ text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
+        adds: [...(c.importedEdition ? [] : [{ text: "Record something new", go: () => voForm() }, { text: "Bring in audio files", go: () => whBring() }]), { text: "+ Add a section", go: go("shelf", "new-sec") }, { text: (c.collection && (c.collection.doors || []).length) ? "Edit the ways in" : "+ Add ways in", go: go("shelf", "doors") }], open: go("shelf") },
       { key: "library", name: "The library", how: "Pages", groups: lib.length ? libG : null, empty: "No pages to come back to.", start: { text: "+ Add a page", go: go("library", "new-page") },
         adds: [{ text: "+ Add a page", go: go("library", "new-page") }], open: go("library") },
     ],
@@ -244,7 +244,7 @@ function whvBuiltSheet(sh) {
         ["How it's made", c.importedEdition?"Imported audio stays byte-for-byte as packed. The source is in Studio › Sources.":`From recordings you already have. Put them in ${libName()} › Inbox, file each one here, then Finish cleans them once and packs. ${fmtN(recs.length)} filed so far.`]]
         .concat((WH.organized || []).length ? [["How it was arranged", whvArranged(WH.organized)]] : []),
       change: [
-        c.importedEdition?["Choose recordings","Edit a reading in The path or a book in The collection."]:["Add recordings", `Put them in ${libName()} › Inbox, then file them from the Inbox.`],
+        c.importedEdition?["Choose recordings","Edit a reading in The path or a book in The collection."]:["Add recordings", "Record something new, or Bring in audio files, in The collection. For a pile of loose files, use the Inbox on Home."],
         ["Put them in order", "The path. Leave it empty for a collection alone."],
         ["Group them to play any time", "The collection: sections and items."],
         ["A page to come back to", "The library."],
@@ -336,7 +336,7 @@ function whvRecPicker(chosen) {
       l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.draft ? "Still to record" : `${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`}`));
       list.append(l);
     }
-    if (!recs.length) list.append(dvEl("span", "none", "Nothing filed in this cartridge yet. File recordings from the Inbox."));
+    if (!recs.length) list.append(dvEl("span", "none", "Nothing recorded in this cartridge yet."));
   };
   find.oninput = paint; paint();
   if (recs.length > 8) box.append(find);
@@ -647,7 +647,7 @@ function whvShelf(sh) {
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
-    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + k)); }
+    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) { whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + k)); whvAddGo(sec, "+ Bring in audio files here", () => whBring(((c.collection || {}).sections || [])[k]?.title)); } }
     if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);

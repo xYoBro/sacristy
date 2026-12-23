@@ -41,7 +41,7 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
       const first = await saveNewTake(d, p, e, tone);
       const original = await readFile("takes/test/" + first.file);
       let refused = false;
-      try { await saveNewTake(d, p, e, tone); } catch (error) { refused = /list missing/.test(error.message); }
+      try { await saveNewTake(d, p, e, tone); } catch (error) { refused = /list of takes/.test(error.message); }
       await writeJSON(manPath(d), {parts:{}});
       const second = await saveNewTake(d, p, e, new Float32Array(48000));
       const back = await readFile("takes/test/" + first.file);

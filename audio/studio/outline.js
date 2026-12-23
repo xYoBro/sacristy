@@ -115,6 +115,7 @@ async function olFileAt(path, base) {
 function olVerger(side, ph, cap, build, step = null, section = null) {
   if (!/^https?:$/.test(location.protocol) || !state.root) return;
   for (const old of document.querySelectorAll(".olp-vg")) old.remove();   // one live preview at a time
+  ph.classList.add("olp-as-vg"); cap.classList.add("olp-steady");   // the sketch holds the phone's own room, so nothing moves when it arrives
   const key = state.root.name, wrap = dvEl("div", "phone olp-phone olp-vg hidden"), fr = document.createElement("iframe");
   let files = new Map();
   window.vergerPreview = {
@@ -122,7 +123,7 @@ function olVerger(side, ph, cap, build, step = null, section = null) {
     disc: async () => { const r = await build(); files = r.files || new Map(); return r.manifest; },
     names: () => [...files.keys()],
     media: async (name) => { const f = files.get(name); if (!f) return null; try { return typeof f === "function" ? await f() : f; } catch (e) { return null; } },
-    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "Draft preview · Current Studio edits. No packing or listener progress changes."; },
+    ready: () => { if (!wrap.isConnected) return; wrap.classList.remove("hidden"); ph.classList.add("hidden"); cap.textContent = "This is Verger, playing what’s here now. Trying it changes nothing."; },
     failed: () => wrap.remove(),
     hash: (h) => { if (step == null) OLV.hash.set(key, h); },
   };

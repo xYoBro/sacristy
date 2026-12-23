@@ -74,28 +74,27 @@ async function whEach(list, fn, lanes = 32) {
   await Promise.all(Array.from({ length: Math.min(lanes, list.length) }, async () => { while (next < list.length) await fn(list[next++]); }));
 }
 async function whLoad() {
-  WH.log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
-  WH.files = {};
-  const files = WH.files, root = state.root;
-  await whEach(WH.cart.recordings || [], async (r) => { files[r.id] = await whFileOf(r, root); });
+  const files = {}, root = state.root, cart = WH.cart, log = await readJSON("Finished/finished.json", null) || { finished: 1, recordings: {} };
+  stillIn(root);
+  await whEach(cart.recordings || [], async (r) => { files[r.id] = await whFileOf(r, root); });
   // a finished MP3 that went missing (or was changed) is made again
-  if (!WH.log.mp3s) WH.log.mp3s = await whFindMP3s();
-  const out = await dir(whMP3s(), false).catch(() => null);
-  const log = WH.log;
-  await whEach(WH.cart.recordings || [], async (r) => {
+  if (!log.mp3s) log.mp3s = await whFindMP3s(log, root, cart);
+  const out = await root.getDirectoryHandle(log.mp3s).catch(() => null);
+  await whEach(cart.recordings || [], async (r) => {
     const e = log.recordings[r.id]; if (!e || e.error) return;
     let ok = false;
     try { const p = e.pieces[0]; ok = (await (await (await out.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).size === p.bytes; } catch (x) {}
     if (!ok) e.sig = "missing";
   });
+  stillIn(root); WH.log = log; WH.files = files;   // all of it at once, and only into the cartridge it came from
 }
 // The finished MP3s' folder keeps the name it was first given, so renaming the cartridge doesn't finish them all again.
 const whMP3s = () => (WH.log && WH.log.mp3s) || plainMP3s(WH.cart.title);
-async function whFindMP3s() {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
-  if (!Object.keys(WH.log.recordings || {}).length) return plainMP3s(WH.cart.title);
-  const named = plainMP3s(WH.cart.title);
-  if (await state.root.getDirectoryHandle(named).then(() => true, () => false)) return named;
-  const found = []; for await (const [n, h] of state.root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
+async function whFindMP3s(log, root, cart) {   // a log from before the folder was kept: the title's folder, else the one MP3 folder there is
+  if (!Object.keys(log.recordings || {}).length) return plainMP3s(cart.title);
+  const named = plainMP3s(cart.title);
+  if (await root.getDirectoryHandle(named).then(() => true, () => false)) return named;
+  const found = []; for await (const [n, h] of root.entries()) if (h.kind === "directory" && / - MP3s$/.test(n)) found.push(n);
   return found.length === 1 ? found[0] : named;
 }
 function whIsDone(r) { if (r.track && r.imported) return !!WH.files?.[r.id]?.f; const e = WH.log && WH.log.recordings[r.id], x = WH.files && WH.files[r.id]; return !!(e && !e.error && x && x.f && e.sig === whSig(r, x.f)); }
@@ -286,7 +285,7 @@ async function showWhole() {
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   $("whWaitList").replaceChildren(); $("whWaits").classList.toggle("hidden", !voList($("whWaitList")));
   whInboxButtons();
-  try { await whLoad(); } catch (e) { whResult(sayWhy(e), "bad"); return; }
+  try { await whLoad(); } catch (e) { if (!e.moved) whResult(sayWhy(e), "bad"); return; }
   const c = whCounts(), chk = Whole.check(c0);
   const notes = chk.warnings.filter((x) => !/^Nothing to play yet/.test(x)).concat(c.bad.filter((r) => WH.files[r.id] && !WH.files[r.id].f).map((r) => `${r.title}: ${WH.files[r.id].why}`));
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
@@ -827,6 +826,36 @@ async function makeNewRecordings(say) {
   toast(`Made “${cart.title}” in ${libName()} › Sources. Record something new, or bring in files.`);
 }
 
+// Audio files brought straight into the open cartridge: each copied in, read back, and given its place, its title and
+// date from its name. The files chosen are never changed. One already here is left out, and said.
+function whBring(section) {
+  const input = dvEl("input"); input.type = "file"; input.multiple = true; input.accept = ".m4a,.mp3,.wav,.aac,.flac,.aif,.aiff,.caf,audio/*";
+  input.onchange = () => whBringFiles([...input.files], section);
+  input.click();
+}
+async function whBringFiles(files, section) {
+  if (!files.length || state.busy || whv.busy || WH.running) return;
+  state.busy = true;
+  const root = state.root, left = []; let n = 0, first = "";
+  try {
+    for (const f of files) {
+      if (!RD_AUDIO.test(f.name) || !f.size) { left.push(`${f.name} (${f.size ? "not a sound file" : "empty"})`); continue; }
+      toast(`Bringing in ${fmtN(n + 1)} of ${fmtN(files.length)}…`, 60000);
+      const same = await matchingRecording(root, WH.cart, f); if (same) { left.push(`${f.name} (already here, as “${same.title}”)`); continue; }
+      const d = whDefaults({ name: f.name, mtime: f.lastModified }), ext = (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toLowerCase();
+      const { cart, rec } = Whole.file(WH.cart, { title: d.title, date: d.date, section, ext, from: f.name }), parts = rec.file.split("/"), name = parts.pop();
+      let home = root; for (const p of parts) home = await home.getDirectoryHandle(p, { create: true });
+      if (await hasFile(home, name)) throw new Error(`${rec.file} is there already.`);
+      await whCopy(f, home, name);
+      const why = await whWrite(cart, root); if (why) { await home.removeEntry(name).catch(() => {}); throw new Error(why); }
+      if (WH.files) WH.files[rec.id] = await whFileOf(rec, root);
+      n++; first ||= rec.title;
+    }
+    toast([n ? (n === 1 ? `“${first}” is in.` : `${fmtN(n)} recordings are in.`) + " Finish and pack puts them in the cartridge." : "Nothing new came in.", left.length ? `Left out: ${left.join(", ")}.` : ""].filter(Boolean).join(" "), 7000);
+  } catch (e) { toast(`${n ? `${fmtN(n)} came in. Then: ` : "Couldn't bring it in: "}${sayWhy(e)}`, 9000); }
+  finally { state.busy = false; }
+  if (state.root === root) { if (state.screen === "director") whvRender(); else if (state.screen === "whole") await showWhole(); }
+}
 // Import a copy. A return from Filed never removes a recording from a cartridge.
 async function inboxImport(files,fromFiled=false){
   if(!files.length||state.busy||LS.running||$("ibRefresh").disabled)return;

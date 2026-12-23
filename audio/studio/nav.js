@@ -33,6 +33,7 @@ function navTrail(id = state.screen) { const way = NAV_WAY[id]; return way ? [[N
 // Why leaving now would lose something, or "".
 function navBusy() {
   if (dvDirty()) return "Save or cancel your edit before leaving.";
+  if (state.unsaved) return UNSAVED;
   if (eng.recording) return "A take is recording. Press Space to stop it first.";
   if ((WH && WH.running) || (RD && RD.running)) return "Finish is still running. Press Stop for now first; what's finished stays finished.";
   if (LS && LS.running) return "Still writing down the words. Press Stop for now first; what's written stays.";
@@ -82,8 +83,8 @@ function navHomeShown() {
   if (typeof whInboxButtons === "function") whInboxButtons();
 }
 
-// Home's start has one main button: Organize my recordings, unless setting up or carrying on comes first.
-function orgStartMain(on) { const b = $("orgBtn"); if (b) b.classList.toggle("primary", !!on && $("setupHome").classList.contains("hidden") && $("resumeBtn").classList.contains("hidden")); }
+// Home has one main button: set up, carry on, or (with nothing in it yet) + New cartridge. Organize is never it.
+function orgStartMain() { const b = $("orgBtn"); if (b) b.classList.remove("primary"); }
 
 // Draws this screen's bar. show() calls it; so does a screen that changes its own name or part.
 function navPaint() {

@@ -126,14 +126,16 @@ footer{border-top:1px solid var(--line);padding-top:26px;color:var(--low);font-s
       <li><a href="reference.html#change">change a cartridge, or add to it</a></li>
       <li><a href="reference.html#backup">keep a safe copy</a></li>
       <li><a href="reference.html#llm">let an AI help, or not</a></li>
-      <li><a href="reference.html#reference">fix something that went wrong</a></li>
+      <li><a href="reference.html#wrong">fix something that went wrong</a></li>
     </ul>
     <a id="classic"></a>
   </section>
 </main>
 <footer>Made by xYoBro and Claude. Free to use and change, under the <a href="LICENSE">MIT license</a>. <a href="https://github.com/xYoBro/sacristy">The code</a> · <a href="https://ko-fi.com/xyobro">Say thanks</a></footer>
 <script>
-document.getElementById("folderHint").hidden = typeof window.showDirectoryPicker === "function";
+const canMake = typeof window.showDirectoryPicker === "function" && !matchMedia("(pointer: coarse) and (max-width: 900px)").matches;
+document.getElementById("folderHint").hidden = canMake;
+if (!canMake) { const make = document.getElementById("toSacristan"), listen = document.getElementById("toVerger"); make.className = ""; listen.className = "go"; listen.after(make); }   // on a phone, listening is what works
 // A copy opened from a folder, with no internet: the apps are files beside this page.
 if (location.protocol === "file:") {
   document.getElementById("toSacristan").href = "make/index.html";

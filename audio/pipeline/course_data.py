@@ -182,8 +182,8 @@ def check(data):
             if a["t"] == "sil" and b["t"] == "sil":
                 err.append(f"{where}: two silences in a row; join them.")
                 break
-        if not d["aim"]:
-            warn.append(f"{where}: no @aim line.")
+        if re.fullmatch(r"What this .+ is for, in a sentence\.", d["aim"]):
+            d["aim"] = ""   # the starting line of a new step, never changed
         words = sum(it.get("words", 0) for it in d["items"] if it["t"] == "part")
         est = (words / WPM * 60 + sum(it["s"] for it in d["items"] if it["t"] != "part")) / 60
         if d["target"] and not 0.8 <= est / d["target"] <= 1.2:

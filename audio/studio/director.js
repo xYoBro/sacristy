@@ -222,9 +222,9 @@ const Director = (() => {
   function newDayLines(cart, { group, theme, minutes = 5, read = false }) {
     const W = C.settings(cart).words;
     if (read) return [`=== ${W.step.toUpperCase()} 999 | ${theme || "New " + W.step.toLowerCase()} | ${group} | ${minutes}`,
-      "@aim What this " + W.step.toLowerCase() + " is for, in a sentence.", "@text The words to read go here. Each @text line is a paragraph."];
+      "@text The words to read go here. Each @text line is a paragraph."];
     return [`=== ${W.step.toUpperCase()} 999 | ${theme || "New " + W.step.toLowerCase()} | ${group} | ${minutes}`,
-      "@aim What this " + W.step.toLowerCase() + " is for, in a sentence.", "* bell", "The words to read aloud go here.", "* bell"];
+      "* bell", "The words to read aloud go here.", "* bell"];
   }
   // cartridge.json and scripts.txt for a new cartridge with one step ready to change.
   function newCartridge({ title, step = "Day", group = "Section", pace = "free", narrator = "" }) {
