@@ -79,6 +79,7 @@ async function fdUseHome(f) {
 // The folder picked in Chrome's window. It's always Sacristy: Studio or Cartridges picked instead get a plain answer.
 async function fdFromPicked(picked) {
   const home = state.home || await kv.get("home").catch(() => null), name = home ? home.name : FD.home;
+  if (await SafeCopy.isCopy(picked)) return { why: `“${picked.name}” is a safe copy, kept as it is. To work from it, press Open existing…, then Bring back a safe copy.` };
   if (await fdIsStudio(picked)) return { why: `“${picked.name}” is the folder you work in. Pick ${name}, the folder it's in: Sacristan finds both folders there.` };
   // from before the split: it opens as it is, and Home says how to put it in a Sacristy folder for the move
   if (await hasDir(picked, "Sources")) return (await oldLayout(picked)) ? { why: `“${picked.name}” still has the old app folders in it. Run Tidy Cartridges once (it keeps every file), then open it here.` } : { home: null, lib: picked, out: picked, due: true };
@@ -203,6 +204,7 @@ async function fdHome() {
   const box = $("fdBox"); if (!box) return;
   $("setupHome").classList.add("hidden"); orgStartMain(true);
   box.replaceChildren(); box.classList.add("hidden");
+  SafeCopy.paint().catch(() => {});
   const home = state.home || await kv.get("home").catch(() => null), lib = state.lib || await kv.get("lib").catch(() => null);
   if (!home && !lib) return fdNewCard(box);
   $("homeIntro").textContent = "Your library";

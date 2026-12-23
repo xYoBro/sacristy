@@ -73,7 +73,7 @@ footer{border-top:1px solid var(--line);padding-top:26px;color:var(--low);font-s
     <div>
       <h1>Read it aloud once. They have it for years.</h1>
       <p>Make a spoken book, a course or a family collection in your own voice. Give someone one file, and they hear it a step at a time.</p>
-      <div class="choices"><a class="go" id="toSacristan" href="make/">Make one</a><a id="toVerger" href="verger/">Listen</a></div>
+      <div class="choices"><a class="go" id="toSacristan" href="make/">Make one</a><a id="toVerger" href="https://xyobro.github.io/verger/">Listen</a></div>
       <p class="under"><a id="toExisting" href="make/?open=existing">Open work you've already made</a></p>
       <p id="folderHint" hidden>Making one needs Google Chrome on a computer. You can listen right here.</p>
     </div>
@@ -112,6 +112,8 @@ footer{border-top:1px solid var(--line);padding-top:26px;color:var(--low);font-s
       <div><h3>Nobody loses their place</h3><p>Send a newer copy and it takes the old one's place. Days already done stay done.</p></div>
       <div><h3>It works offline</h3><p>Once a cartridge is on a phone, it plays in airplane mode, with the screen locked.</p></div>
       <div><h3>It opens without us</h3><p>A cartridge is a zip of ordinary MP3s and one text file. Any computer can read it, years from now.</p></div>
+      <div><h3>One press keeps it safe</h3><p>Sacristan copies everything you've made to a drive, and reads each file back to check it.</p></div>
+      <div id="kit"><h3>The apps are yours too</h3><p><a href="offline/Sacristy-apps.zip" download>Download both apps</a> as one 10 MB file. They work with no internet, and with this page gone.</p></div>
     </div>
     <p>As you record, Sacristan keeps a signed record that the readings came in live. Anyone can <a href="check/">check how a cartridge was made</a>.</p>
   </section>
@@ -136,12 +138,16 @@ footer{border-top:1px solid var(--line);padding-top:26px;color:var(--low);font-s
 const canMake = typeof window.showDirectoryPicker === "function" && !matchMedia("(pointer: coarse) and (max-width: 900px)").matches;
 document.getElementById("folderHint").hidden = canMake;
 if (!canMake) { const make = document.getElementById("toSacristan"), listen = document.getElementById("toVerger"); make.className = ""; listen.className = "go"; listen.after(make); }   // on a phone, listening is what works
+// The player has one address, the one phones keep. Anywhere but on the site itself, it's the copy beside this page.
+if (location.hostname !== "xyobro.github.io") { document.getElementById("toVerger").href = "verger/"; document.getElementById("kit").hidden = true; }
 // A copy opened from a folder, with no internet: the apps are files beside this page.
 if (location.protocol === "file:") {
   document.getElementById("toSacristan").href = "make/index.html";
   document.getElementById("toExisting").href = "make/index.html?open=existing";
   document.getElementById("toVerger").href = "verger/index.html";
 }
+// Opened from a folder, a link to a place opens its page, not a list of files.
+if (location.protocol === "file:") for (const a of document.querySelectorAll("a[href]")) { const h = a.getAttribute("href"); if (!/^[a-z]+:/i.test(h)) a.setAttribute("href", h.replace(/\/(?=$|[?#])/, "/index.html")); }
 </script>
 </body>
 </html>

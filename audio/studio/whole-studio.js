@@ -180,7 +180,7 @@ async function whPack(say) {
   const home = await dir(whMP3s());
   const fin = (await fdFin()) || await dir("Finished");
   m.exportedAt = new Date().toISOString();
-    const w = await beginEdition(fin,{signature:made,count:m.tracks.length,unit:"recordings"}), entries = [];
+    const w = await beginEdition(fin,{signature:made,count:m.tracks.length,unit:"recordings",waiting:(WH.cart.recordings||[]).filter((r) => !done[r.id]).length}), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
   const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };

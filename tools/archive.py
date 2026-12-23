@@ -1,11 +1,17 @@
-"""Local Sacristy archive checks. Only create new destinations, never modify sources."""
+"""Local Sacristy archive checks. Only create new destinations, never modify sources.
+Reads and restores the safe copies Sacristan makes too (audio/studio/safecopy.js): the two share one layout."""
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
+import unicodedata
+
+# Files a computer leaves about by itself, such as Finder's .DS_Store. safecopy.js passes over the same ones.
+JUNK = re.compile(r"(\.DS_Store|\._.*|\.localized|Icon\r|Thumbs\.db|desktop\.ini|\.Trashes|\.Spotlight-V100|\.fseventsd|\.TemporaryItems)$|.*\.crswap$", re.I)
 
 
 def inventory(root):
@@ -13,6 +19,8 @@ def inventory(root):
     def stop(error):
         raise error
     for parent, dirs, files in os.walk(root, onerror=stop):
+        dirs[:] = [d for d in dirs if not JUNK.match(d)]
+        files = [f for f in files if not JUNK.match(f)]
         for name in dirs + files:
             path = Path(parent) / name
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
@@ -60,7 +68,9 @@ def inspect(root):
 
 def compare(root, expected):
     found = inventory(root)
-    changed = [k for k in found.keys() | expected.keys() if found.get(k) != expected.get(k)]
+    spelled = lambda names: {unicodedata.normalize("NFC", k): v for k, v in names.items()}   # some drives spell é another way
+    mine, expected = spelled(found), spelled(expected)
+    changed = [k for k in mine.keys() | expected.keys() if mine.get(k) != expected.get(k)]
     if changed:
         raise ValueError("Verification failed for " + ", ".join(sorted(changed)))
     return found
@@ -82,7 +92,7 @@ def copy_new(src, dst, restore=False):
     target = dst if restore else dst / "Sacristy"
     if not restore:
         dst.mkdir()
-    shutil.copytree(source, target, symlinks=True)
+    shutil.copytree(source, target, symlinks=True, ignore=lambda _, names: [n for n in names if JUNK.match(n)])
     compare(target, expected)
     compare(source, expected)
     if not restore:

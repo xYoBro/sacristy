@@ -168,7 +168,7 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     await page.waitForSelector("#cover:visible"); await see("No record");
     await go("shelf"); await page.click('[data-act="use"][data-id="demo"]'); await see("opens tomorrow");
     const keys=await page.evaluate(()=>caches.keys());
-    for(const app of ["verger","make"]) assert(keys.some(k=>k.startsWith(app+"-v")));
+    for(const app of ["verger /verger/ ","make-v"]) assert(keys.some(k=>k.startsWith(app)), keys.join());
     await ctx.setOffline(true);
     await page.goto(base+"/make/"); assert.match(await page.title(),/Sacristan/);
     await go(""); await see("opens tomorrow");

@@ -321,7 +321,7 @@ async function wkPack() {
     const fin = (await fdFin()) || await dir("Finished");
     if(WK.cart.renamedInStudio)await protectRenamedCopy(fin,WK.cart);
     man.exportedAt = new Date().toISOString();
-    const w = await beginEdition(fin,{count:man.steps.length,unit:man.steps.length === 1 ? T.step : T.steps}), entries = [];
+    const details = {count:man.steps.length,unit:man.steps.length === 1 ? T.step : T.steps}, w = await beginEdition(fin,details), entries = [];
     let off = 0;
     const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
     const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };
@@ -332,7 +332,7 @@ async function wkPack() {
       if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
       await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
       for (const src of r.images) {
-        let data; try { data = await readFile("Source/" + src); } catch (e) { missing.push(src); continue; }
+        let data; try { data = await readFile("Source/" + src); } catch (e) { details.waiting = missing.push(src); continue; }
         await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0);
       }
       for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);

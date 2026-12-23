@@ -928,6 +928,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <button type="button" class="btn" id="closeHelp" autofocus>Back to Studio</button>
 </dialog>
 <dialog id="recover" aria-labelledby="recoverLabel"></dialog>
+<dialog id="safe" aria-labelledby="safeLabel"></dialog>
 <div id="home" class="hidden">
   <header class="hm-top"><div class="hd-in">
     <span class="hm-brand"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M1 4q6 -2 11 2v22q-5 -4 -11 -2zM14 6q5 -4 11 -2v22q-6 -2 -11 2z"/></svg>Sacristan</span>
@@ -959,7 +960,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
     <div id="fdBox" class="hidden"></div>
     <section class="hm-lib">
       <div class="hm-libhead">
-        <div><h2>Library</h2><p class="hm-folder hidden" id="hmFolder"></p></div>
+        <div><h2>Library</h2><p class="hm-folder"><span class="hidden" id="hmFolder"></span><span class="hidden" id="safeLine"><button type="button" class="hm-link" id="safeBtn">Make a safe copy</button></span></p></div>
         <div class="hm-acts">
           <button id="newBtn" class="btn">+ New cartridge</button>
           <button id="recoverOpen" class="btn">Open existing…</button>
@@ -2890,6 +2891,8 @@ async function movedHere(){
   p.append("Sacristan looks different, and it opens the same folders. Nothing of yours changed. If you need the old one, ",a," is still there. ",ok);
   document.querySelector(".hm-main").prepend(p);
 }
+// Opened from a folder, a link to a place opens its page, not a list of files.
+if (location.protocol === "file:") for (const a of document.querySelectorAll("a[href]")) { const h = a.getAttribute("href"); if (!/^[a-z]+:/i.test(h)) a.setAttribute("href", h.replace(/\/(?=$|[?#])/, "/index.html")); }
 </script>
 </body>
 </html>

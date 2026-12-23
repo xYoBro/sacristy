@@ -13,6 +13,8 @@ with TemporaryDirectory() as tmp:
     archive.copy_new(src, backup)
     archive.copy_new(backup, restore, True)
     assert archive.inventory(restore) == archive.inventory(src)
+    (backup / "Sacristy" / ".DS_Store").write_text("left by Finder")
+    archive.verified(backup)
     (backup / "Sacristy" / "extra").write_text("unexpected")
     for action in (lambda: archive.verified(backup), lambda: archive.copy_new(src, restore),
                    lambda: archive.copy_new(src, src / "nested")):

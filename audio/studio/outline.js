@@ -418,12 +418,12 @@ async function olHomeCards(carts, open) {
     for (const r of mine) {
       const card = dvEl("div", "hm-card"); card.dataset.folder = r.c.name; card.tabIndex = -1; card.setAttribute("role", "option");
       const dot = dvEl("i", "hm-dot" + (r.s ? (r.s.next ? " go" : " ok") : ""));
-      const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", r.title), dvEl("span", "hm-line", r.kind + " · " + (r.s ? r.s.line.replace("Draft saved · ","") + " · " + (r.s.copy.current ? "Packed" : r.s.copy.pending ? "Unconfirmed" : r.s.copy.last ? "Changed" : "Draft") : "Check source")));
+      const t = dvEl("div", "hm-t"); t.append(dvEl("b", "", r.title), dvEl("span", "hm-line", [r.kind, r.s ? r.s.line : "Check source"].filter(Boolean).join(" · ")));
       if (r.c.name !== r.title) t.append(dvEl("span","hm-line","Folder · " + r.c.name));
       const b = dvEl("button", "hm-open", "Open"); b.type = "button"; b.title = `Open ${r.title}`; b.setAttribute("aria-label",b.title);
       b.onclick = (e) => { e.stopPropagation(); open(r.c); };
       card.onclick = () => { olPick(r); open(r.c); };
-      card.append(dot, olCover(r), t, b); r.card = card; r.sec = sec; list.append(card);
+      card.append(dot, olCover(r), t); if (r.s?.copy) card.append(standingEl(r.s.copy, r.s.waits)); card.append(b); r.card = card; r.sec = sec; list.append(card);
     }
     sec.append(head, list); all.push(sec);
   }
@@ -463,10 +463,12 @@ function olPick(r, quiet) {
     const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);
   }
   const now = dvEl("div", "hm-now");
-  now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
+  if (r.s?.copy) now.append(standingEl(r.s.copy, r.s.waits));
+  if (!r.s || r.s.line) now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
   if (r.s && r.s.next) now.append(dvEl("p", "hm-v next", "Next: " + r.s.next));
   if (r.s?.copy) {
-    now.append(dvEl("p","edition-note",r.s.copy.brief || r.s.copy.label));
+    const { last, current, present } = r.s.copy, when = last ? "Last packed " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+    if (last) now.append(dvEl("p","edition-note",current && present ? when : standing(r.s.copy).why + " " + when + "."));
   }
   const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Continue");
   b.type = "button"; b.setAttribute("aria-label", `Continue ${r.title}`); b.onclick = () => olOpen && olOpen(r.c);

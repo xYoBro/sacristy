@@ -36,21 +36,45 @@ async function sourceRevision(root) {
 }
 async function editionInfo(root) {
   const { pending, last } = await receipt(root);
-  let current = false, label = "Not packed yet", brief = label;
+  let current = false, present = false, label = "Not packed yet", brief = label;
   if (last) {
     const out = state.lib ? state.out : await root.getDirectoryHandle("Finished");
     const f = out && await sourceFile(out,last.name).catch(() => null);
-    const present = f && f.size === last.bytes && f.lastModified === last.modified;
+    present = f && f.size === last.bytes && f.lastModified === last.modified;
     current = !pending && present && last.rev === await sourceRevision(root);
-    const partial = last.count < last.total;
-    const packed = partial ? last.count + " of " + last.total + " recordings packed" :
+    const partial = last.count < last.total || last.waiting > 0;
+    const packed = last.count < last.total ? last.count + " of " + last.total + " recordings packed" :
       last.count === 1 && /s$/.test(last.unit || "") ? "1 " + last.unit.slice(0, -1) + " packed" : last.count + " " + last.unit + " packed";
     brief = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
       (last.count == null ? "" : " · " + packed) + " · " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     label = brief + " · " + last.path;
   }
   if (pending) { brief = "Packing was interrupted. Pack again before sharing."; label = brief + " " + label; }
-  return { current, label, brief, last, pending };
+  return { current, present: !!present, label, brief, last, pending };
+}
+/* Where a cartridge stands for whoever it's for, in one word beside its name, on Home and on its own page. A cartridge
+   is a Draft until every recording in it is packed and nothing has changed since; only then is it Ready to share.
+   waits: something is still to be recorded, finished or put right, whatever the packed file holds. */
+function standing(copy, waits = false) {
+  const { last } = copy;
+  if (copy.pending) return { cls: "warn", text: "Don't share yet", why: "Packing stopped part way. Pack it again." };
+  if (!last) return { cls: "", text: "Draft", why: "Nothing has been packed, so there's no file to share yet." };
+  if (!copy.present) return { cls: "warn", text: "Pack it again", why: "The packed file isn't where it was, or isn't the one that was packed." };
+  if (!copy.current) return { cls: "warn", text: "Changed since packed", why: "The file in Cartridges is the earlier one. Pack it again to share what's new." };
+  if (last.count < last.total) return { cls: "warn", text: `In part: ${last.count} of ${last.total}`, why: "The packed file works, and holds what's finished so far." };
+  if (last.waiting > 0 || waits) return { cls: "warn", text: "In part", why: "The packed file works, and holds what's finished so far." };
+  return { cls: "ok", text: "Ready to share", why: `Everything is in it: ${last.path}` };
+}
+function standingEl(copy, waits) { const s = standing(copy, waits), el = dvEl("span", "stand " + s.cls, s.text); el.title = s.why; return el; }
+// Beside the open cartridge's name. shell.js paints the name again on each screen, and this with it.
+let standNow = null;
+function showStanding(copy) {
+  const name = $("dvName"); if (!name) return; standNow = { root: state.root, copy };
+  name.querySelector(".stand")?.remove();
+  let waits = false;
+  if (state.whole && WH.cart && !WH.cart.importedEdition) waits = (WH.cart.recordings || []).some((r) => r.draft || (WH.log && WH.files && !whIsDone(r)));
+  else if (state.readings && RD.r) waits = RD.r.errors.length > 0 || (!!RD.log && RD.r.recordings.some((rec) => !rdIsDone(rec)));
+  name.append(standingEl(copy, waits));
 }
 // The File snapshot from this tab's most recent successful write: it becomes unreadable when the file changes.
 // After a reload there is none, and the packed file is opened only if its size and time are exactly the receipt's.
@@ -83,11 +107,11 @@ async function beginEdition(fin, details = {}, outputName) {
 async function workSummary(root,cj) {
   if (cj.importedEdition) {
     const copy=await editionInfo(root);
-    return {line:"Draft saved · "+cj.recordings.length+" imported tracks",next:copy.current?"Resume editing":"Pack the cartridge",copy};
+    return {line:cj.recordings.length+" imported tracks",next:copy.current?"Resume editing":"Pack the cartridge",copy};
   }
   const copy = await editionInfo(root);
-  let line = "Draft saved", next = "", resume;
-  if (await hasFile(root,"pending-edit.json")) return {line:"Edit interrupted",next:"Open to recover",copy};
+  let line = "", next = "", resume;
+  if (await hasFile(root,"pending-edit.json")) return {line:"Edit interrupted",next:"Open to recover",copy,waits:true};
   if (cj.readings || Whole.is(cj)) {
     const log = JSON.parse(await sourceText(root,"Finished/finished.json","{}"));
     let rows, folder = plainMP3s(cj.title);
@@ -142,8 +166,9 @@ async function workSummary(root,cj) {
     const day = days.find(d => (cj.stepIds?.[d.id] || d.id) === saved?.id);
     if (day) resume = {id:saved.id,title:day.theme};
   }
+  const waits = !!next;   // something besides packing it
   if (!copy.current) next ||= "Pack the cartridge";
-  return {line,next,copy,resume};
+  return {line:line.replace(/^ · /, ""),next,copy,resume,waits};
 }
 const packButton = (host) => { const id = {whCard:"whGo",rdCard:"rdGo",wkDays:"wkPack"}[host?.id]; return id ? $(id) : null; };
 function offerVerger(note,root,copy) {
@@ -199,7 +224,7 @@ function showEdition(host) {
   host.querySelector(".edition-note")?.remove(); const actions=host.querySelector(".step-actions");
   if(actions)actions.after(note);else host.prepend(note);
   const root=state.root;
-  editionInfo(root).then(copy => { if(state.root!==root || !note.isConnected)return;
+  editionInfo(root).then(copy => { if(state.root!==root)return; showStanding(copy); if(!note.isConnected)return;
     if (!copy.last && !copy.pending && host.querySelector(".step-actions, .dv-slots") && !DAYS.some(d => state.manifests[d.id]?.finishedAt)) note.remove();
     else {
       note.append(dvEl("span","",copy.label));

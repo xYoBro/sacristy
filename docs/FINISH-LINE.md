@@ -27,6 +27,8 @@ There is one studio, Sacristan, at `make/`. It has two sides: **Desk**, where a 
 | Open any kind made in the studio as it was before (Classic Studio), change it, pack it | `tools/update-journey.js` |
 | Bring in a work made in the short-lived Desk, with every take | `desk-import.test.js`, `tools/desk-import-journey.js` |
 | Make a new cartridge from only a finished `.verger.zip` | `tools/loops.js`, `catalog.test.js` |
+| Tell a draft from one that's ready to share, at a glance | `tools/standing-journey.js`, `tools/edition.test.js` |
+| Keep a checked copy of everything on a drive, and bring it back on a new computer | `tools/safe-copy-journey.js`, `safecopy.test.js` |
 
 ## What an update may never do
 
@@ -48,6 +50,9 @@ Listeners are often children, on phones nobody will debug. So:
 | A full disk, a folder Chrome may no longer write to, or a tab closed midway: it says so in plain words, what was there is still there, and it carries on afterwards | `tools/failure-journey.js`, `tools/voice-journey.js` |
 | A damaged, cut short or wrong ZIP is turned away and leaves nothing behind | `tools/failure-journey.js` |
 | The last good packed copy survives a failed pack | `tools/failure-journey.js` |
+| A safe copy never changes Sacristy, never loses what it replaces, and never says it's finished when it isn't | `tools/safe-copy-journey.js` |
+| The last good apps still open, promptly, whatever a network does: a sign-in page in their place, an error, a page cut short, silence | `tools/offline-journey.js`, `verger/test/offline.test.js` |
+| The apps can be kept without this site: one download, unpacked and compared at every publish | `tools/preserve.py` |
 
 ## How it should feel
 
@@ -80,11 +85,12 @@ a piece at a time as 24-bit WAV, the same sound, because an hour of audio doesn'
 ## What tests can't prove
 
 These need a person, a real device, or real recordings. They were not checked by the tests above.
+[The phone test](PHONE-TEST.md) walks through the ones that matter most, in about twenty minutes.
 
 - An iPhone or iPad with the screen locked, a call coming in, or Bluetooth dropping.
 - An Android phone's own Back button. (Tested in Chrome's own history, not on a phone.)
 - A real microphone, and whether the finished sound pleases the ear.
-- A real folder in iCloud Drive, where files can be away in the cloud.
+- A real folder in iCloud Drive, where files can be away in the cloud, and a real drive on a cable.
 - Chrome's built-in model, and suggestions from Claude with a key.
 
 ## Before each release

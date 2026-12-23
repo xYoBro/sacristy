@@ -265,7 +265,7 @@ async function rdPack(say) {
   const fin = (await fdFin()) || await dir("Finished");
   if(RD.cart.readings.outputTitle) await protectRenamedCopy(fin,RD.cart);
   man.exportedAt = new Date().toISOString();
-    const w = await beginEdition(fin,{signature:rdMadeOf(),count:man.tracks.length,unit:"tracks"}), entries = [];
+    const w = await beginEdition(fin,{signature:rdMadeOf(),count:man.tracks.length,unit:"tracks",waiting:RD.r.errors.length+RD.r.recordings.filter((rec) => !rdIsDone(rec)).length}), entries = [];
   let off = 0;
   const put = async (bytes) => { await w.write(bytes); off += bytes.length; };
   const add = async (name, data, size, crc, meth) => { entries.push({ name, crc, csize: data.length, size, method: meth, off }); await put(Finish.zipLocal(name, crc, data.length, size, meth)); await put(data); };

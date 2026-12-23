@@ -91,7 +91,9 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
 
   // ---------- the tab closed in the middle ----------
   await make("Cut short", 6); await page.evaluate(() => showWhole()); await page.locator("#whGo:enabled").click();
-  await page.waitForFunction(() => Object.keys(WH.log.recordings).length >= 1 && WH.running); await studio(); assert(await open("Cut short"));
+  await page.waitForFunction(() => Object.keys(WH.log.recordings).length >= 1 && WH.running);
+  await page.waitForFunction(() => readFile("Finished/finished.json").then((b) => Object.keys(JSON.parse(new TextDecoder().decode(b)).recordings).length >= 1).catch(() => false)); await studio();   // saved, not only done
+  assert(await open("Cut short"));
   const left = await page.evaluate(async () => { await showWhole(); return { done: whCounts().done.length, go: $("whGo").textContent }; }); assert(left.done >= 1 && left.done < 6 && left.go === "Carry on", JSON.stringify(left));
   [cls, says] = await pack(); assert(!/bad/.test(cls), says); assert.equal(await page.evaluate(() => whCounts().left.length), 0);
   // the power went while the list of finished recordings was being written: it's rebuilt, not a dead end
@@ -110,7 +112,7 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   await page.evaluate(() => { window.showDirectoryPicker = async () => state.lib; });
   for (const [name, buffer, want] of [["cut short", cut, /isn't a cartridge|damaged/i], ["not a ZIP", Buffer.from("hello"), /isn't a cartridge/i], ["empty", Buffer.alloc(0), /isn't a cartridge|empty/i], ["a changed byte", flip, /damaged|changed/i]]) {
     await page.evaluate(() => navHome()); await page.locator("#recoverOpen").click(); await page.setInputFiles('#recover input[type="file"]', { name: name + ".zip", mimeType: "application/zip", buffer });
-    await page.waitForFunction(() => /Couldn.t open this file|Make it a cartridge/.test($("recover").innerText)); if (await page.getByRole("button", { name: /Make it a cartridge|Bring/ }).isVisible().catch(() => false)) { await page.getByRole("button", { name: /Make it a cartridge|Bring/ }).click(); await page.waitForFunction(() => /Damaged file/.test($("recover").innerText)); }
+    await page.waitForFunction(() => /Couldn.t open this file|Make it a cartridge/.test($("recover").innerText)); if (await page.getByRole("button", { name: /^Make it a cartridge/ }).isVisible().catch(() => false)) { await page.getByRole("button", { name: /^Make it a cartridge/ }).click(); await page.waitForFunction(() => /Damaged file/.test($("recover").innerText)); }
     assert.match(await page.locator("#recover").innerText(), want, name); assert.deepEqual(await sources(), had, name + " leaves nothing behind"); await page.evaluate(() => $("recover").close());
   }
   console.log("PASS ZIPs cut short, damaged, empty or not cartridges are turned away, and leave nothing behind");

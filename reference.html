@@ -617,7 +617,7 @@
       <div><h3>This cartridge, Name and pace, Pictures</h3><p>This cartridge shows the real Verger beside every list. Press through it as a listener would; nothing you do there reaches a phone. Rename or redate in place, play a recording, open anything. Then the cartridge as a whole: what it's called, its shelf, how fast it opens, and a picture for each section or item.</p></div>
       <div><h3>Shelves</h3><p>A phone with many cartridges groups them by shelf. Four come ready: Family, Stories, Training and Faith. For one of your own, press <b>Edit</b> (or <b>Add</b>) beside <b>On the shelf</b>, at the top of the cartridge's page, choose <b>New shelf…</b> and type its name. It's offered on every cartridge from then on, and goes away when nothing sits on it. Keep to a few, so the phone stays easy to read.</p></div>
       <div><h3>When you change words</h3><p>Only the parts you changed need recording again, and turn red. The old take is kept. A step you move takes its recordings with it. Nothing is deleted: removed steps go to Set aside.</p></div>
-      <div><h3>Pack it again</h3><p>The page says <b>Changed since it was packed</b> when a phone would hear something older. Press the red button at the top: it finishes what's new and packs the file, then load the new file on each phone. Their place is kept.</p></div>
+      <div><h3>Pack it again</h3><p>Beside its name, a cartridge says where it stands. <b>Draft:</b> nothing to share yet. <b>In part:</b> the file works, and holds what's finished so far. <b>Changed since packed:</b> a phone would hear something older. <b>Ready to share:</b> everything is in the file. Press the red button at the top: it finishes what's new and packs the file, then load the new file on each phone. Their place is kept.</p></div>
       <div><h3>Help</h3><p>At the foot of the list: how the page works, and answers to common questions.</p></div>
     </div>
   </section>
@@ -697,9 +697,10 @@
     <header><p class="sc">When you want to keep a copy safe</p><h2>Back up</h2><span class="tag">After each session</span></header>
     <div class="step">
       <div class="note"><div class="n">1</div>
-        <h3>Copy Sacristy to a drive</h3>
-        <p>Plug in a drive. Drag the <b>Sacristy</b> folder onto it: Studio and Cartridges go together. Keep a dated copy after each recording session.</p>
-        <p class="alt">Studio is the one that matters most: it holds every recording, and every cartridge can be made again from it. In Verger, send your place separately. See the <a href="https://github.com/xYoBro/sacristy/blob/main/docs/RECOVERY.md">backup and restore instructions</a>.</p>
+        <h3>Press Make a safe copy</h3>
+        <p>Plug in a drive. On Sacristan's first screen, press <b>Make a safe copy</b>, then <b>Choose a drive</b>. Everything in Sacristy is copied, and each file is read back and checked. Next time it's <b>Copy now</b>, and only what's new is copied.</p>
+        <p>What a later copy replaces goes to the drive's <b>Earlier</b> folder, so a mistake here never becomes one there. Two drives are better than one: keep one of them somewhere else.</p>
+        <p class="alt"><b>To get it back,</b> on this computer or a new one: <b>Open existing…</b>, then <b>Bring back a safe copy</b>. Without Sacristan, drag the <b>Sacristy</b> folder from the drive. By hand works for copying too. In Verger, send your place separately. More in the <a href="https://github.com/xYoBro/sacristy/blob/main/docs/RECOVERY.md">backup and restore instructions</a>.</p>
       </div>
       <div class="pic"><div class="drive"><div><div class="bigfold">Sacristy</div><div class="bigfold" style="margin-top:34px;opacity:.6">Studio, Cartridges</div></div><div class="arrow">→</div><div class="disk">Drive</div></div></div>
     </div>
@@ -727,7 +728,8 @@
         <h3 id="wrong">If something goes wrong</h3>
         <ul>
           <li><b>Verger shows an old day:</b> load the cartridge again. The place stays.</li>
-          <li><b>Verger's address stops working:</b> on a Mac with a copy of the Sacristy repo, open its verger › index.html.</li>
+          <li><b>Verger's address stops working:</b> phones that have it keep it. For a new one, open <b>Sacristy apps</b> on the drive with your safe copy, or the apps <a href="index.html#keep">downloaded from the front page</a>.</li>
+          <li><b>The safe copy says a file couldn't be copied:</b> it's most often still in iCloud. In Finder, right-click Sacristy, choose Download Now, then press Try again.</li>
           <li><b>A cartridge or MP3 is wrong or missing:</b> open the cartridge, press Record at the top, then Finish recorded. Every MP3 can be made again from the takes.</li>
           <li><b>The quality report says redo a part:</b> redo it, then Finish again.</li>
           <li><b>A sound under your voice:</b> Finish can't take that out. Redo the part.</li>
@@ -815,6 +817,8 @@
     for (const a of document.querySelectorAll("#toSacristan, [data-to=sacristan]")) a.href = "make/index.html";
     for (const a of document.querySelectorAll("#toVerger, [data-to=verger]")) a.href = location.protocol === "file:" ? "verger/index.html" : "verger/";
   }
+  // Opened from a folder, a link to a place opens its page, not a list of files.
+  if (location.protocol === "file:") for (const a of document.querySelectorAll("a[href]")) { const h = a.getAttribute("href"); if (!/^[a-z]+:/i.test(h)) a.setAttribute("href", h.replace(/\/(?=$|[?#])/, "/index.html")); }
 </script>
 </body>
 </html>

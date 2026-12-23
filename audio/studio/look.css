@@ -193,3 +193,27 @@ input::placeholder,textarea::placeholder{color:#77716a}
 .olp-side>.row{margin-bottom:10px}
 #director .starter label.named{display:grid;gap:6px;margin:4px 0 16px}
 #director .starter label.named input{width:100%;max-width:none;box-sizing:border-box}
+
+/* ---------- a safe copy (safecopy.js) ---------- */
+#safe{width:min(600px,94vw);max-height:90dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-sizing:border-box;overflow-wrap:anywhere}
+#safe h2{font-size:28px;line-height:1.15;margin:0 0 14px}
+#safe p{font:16px/1.5 var(--sans);margin:0 0 14px}
+#safe p.small{font-size:14px;color:var(--soft)}
+#safe p.sc-list{white-space:pre-line}
+#safe .btn{min-height:44px;margin:4px 8px 4px 0}
+#safe .btn+.btn{margin-left:0}
+#safe .fd-bar{max-width:none}
+#safe .sc-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+#safe .sc-row:last-of-type{border-bottom:1px solid var(--line);margin-bottom:14px}
+#safe .sc-row b{display:block;font:400 20px var(--serif)} #safe .sc-row span{font:14px/1.5 var(--sans);color:var(--soft)}
+#safe .ol-more{margin:14px 0}
+#hmFolder:not(.hidden)+#safeLine:not(.hidden)::before{content:"·";margin:0 8px}
+#safeBtn{padding:0;font-size:14px;color:var(--accent);min-height:32px}
+
+/* ---------- where a cartridge stands: Draft, In part, Changed since packed, Ready to share (edition.js) ---------- */
+.stand{display:inline-block;flex:none;width:max-content;max-width:100%;box-sizing:border-box;font:600 13px/1.3 var(--sans);letter-spacing:.01em;padding:4px 11px;border-radius:20px;border:1px solid var(--line);color:var(--soft);background:var(--panel)}
+.stand.ok{border-color:var(--good);background:var(--good);color:#fffefa} .stand.ok::before{content:"✓ "}
+.stand.warn{border-color:var(--warn);color:var(--warn)}
+#hmDetail .hm-now>.stand{margin:0 0 10px}
+#dvName{flex-wrap:wrap} #dvName .stand{letter-spacing:.01em}
+@media(max-width:620px){.hm-card{flex-wrap:wrap}}

@@ -48,14 +48,24 @@ changed. Code: `audio/studio/desk-import.js`.
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
 Every day the newest Verger is tried here; it is pinned, and published with Sacristan, only when every check
-passes. GitHub keeps it.
+passes. GitHub keeps it. Its own repo has its own checks before it publishes (`verger/test/all.js`). So Verger is at two
+addresses. **/verger/ is the one to give people**, and the front page's Listen goes there. /sacristy/verger/ is the copy
+Sacristan previews and opens, and stays for anyone who already has it. Each keeps its own offline copy (`sw.js`).
+
+**Offline, and bad networks.** Each app's `sw.js` keeps the last good page and nothing else: a network's sign-in page, an
+error, a redirect or a page cut short is recognised and passed over, and a silent network is waited for three or four
+seconds. A page carries a mark its worker looks for; the tests fail if one is missing.
+
+**Where a cartridge stands.** Beside its name, on Home and on its page: Draft, In part, Changed since packed, or Ready to
+share. Only the last is green, and only when every recording is in the packed file and nothing has changed since. Code:
+`standing` in `audio/studio/edition.js`.
 
 **Your folders.** Scripts, recordings, finished MP3s and the packed `.verger.zip` files, in one folder of your own,
 `Sacristy`, holding `Studio` and `Cartridges`. Only Sacristan writes to them, and only for something you press
 (record, file, change, finish), besides keeping each READ ME FIRST current. No app update touches them. You keep them: it's the one folder to back up.
 
-So a backup is two things: the `Sacristy` folder, and GitHub (which already keeps the apps). A copy of this repo
-on your laptop is the offline spare: open its `index.html` in Chrome with no internet; it links
+**Make a safe copy**, on Home, keeps both on a drive: the `Sacristy` folder, every file checked, and the apps
+([RECOVERY.md](RECOVERY.md); code: `audio/studio/safecopy.js`). A copy of this repo on your laptop is another spare: open its `index.html` in Chrome with no internet; it links
 to `make/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
 
 ### The folders

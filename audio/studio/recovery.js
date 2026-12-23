@@ -182,7 +182,10 @@ async function start() {
   note("Pick Sacristy, the folder with Studio and Cartridges in it. Everything is as you left it. A folder with one cartridge, or one made in Desk, works too.");
   button("I only have the finished file",()=>input.click());
   note("Makes a new cartridge to edit from a .verger.zip. It has the finished sound, words and pictures. Your takes aren’t in that file, and people listening to the first one keep it.");
-  if(input.isConnected)button("Close",()=>box.close());
+  if(!input.isConnected)return;
+  button("Bring back a safe copy",()=>{box.close();return SafeCopy.back();});
+  note("From the drive you made one on, on this computer or a new one.");
+  button("Close",()=>box.close());
 }
 // Studio v2 owns all editable content. Keep the original player IDs on recordings
 // and retain only additional player fields, never a second editable manifest.

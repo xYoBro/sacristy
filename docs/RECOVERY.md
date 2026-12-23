@@ -2,11 +2,27 @@
 
 ## Applications
 
-Keep a copy of the software alongside an independent backup of your personal folder. From a full Git checkout with Verger present, run `python3 tools/preserve.py ../Sacristy-offline.zip`. It writes a new ZIP and checks it after extraction. It includes application files and public examples. Personal projects are backed up separately. Extract the ZIP and open `Sacristy/index.html` for the guide, `Sacristy/make/index.html` in Chrome for the studio, or `Sacristy/verger/index.html` for playback. Use the Load button to choose `verger/samples/a-short-pause.zip` manually. Online picture search, speech model downloads and some embedded previews need a connection or local server. Plain numbered MP3s remain playable independently.
+Keep a copy of the software alongside an independent backup of your personal folder. The front page has them as one download, made and checked by every publish: https://xyobro.github.io/sacristy/offline/Sacristy-apps.zip. Its READ ME FIRST.txt says which versions it holds, and `offline/version.json` beside it has its SHA-256. Sacristan puts the same file on the drive with each safe copy. To make one from a full Git checkout with Verger present, run `python3 tools/preserve.py ../Sacristy-offline.zip`. It writes a new ZIP and checks it after extraction. It includes application files and public examples. Personal projects are backed up separately. Extract the ZIP and open `Sacristy/index.html` for the guide, `Sacristy/make/index.html` in Chrome for the studio, or `Sacristy/verger/index.html` for playback. Use the Load button to choose `verger/samples/a-short-pause.zip` manually. Online picture search, speech model downloads and some embedded previews need a connection or local server. Plain numbered MP3s remain playable independently.
 
 ## Recordings
 
-Stop recording, close Sacristan and download any cloud-only files. Keep the full working folder together, including Studio and Cartridges. Keep independent dated copies on a separate drive and another copy elsewhere. A synced folder can also sync mistakes. After each recording session, run these commands in the software folder with your actual paths. Python 3 is required.
+**Make a safe copy**, on Sacristan's first screen, is the way to do this. Choose a drive the first time; after that it's one press. A synced folder isn't a backup, since it syncs mistakes too. Two drives, one of them kept elsewhere, are better than one.
+
+On the drive, `Sacristy safe copy` holds:
+
+| | |
+|---|---|
+| `Sacristy/` | The whole folder as it is now, file for file |
+| `Earlier/<date and time>/` | What a later copy replaced, or no longer found in Sacristy. Of each packed `.verger.zip`, which can be packed again, only one earlier one is kept, in `Earlier/Packed before` |
+| `SHA256.json` | Every file's fingerprint |
+| `Safe copy.json` | When it was made and last checked in full, and each file's size and date then |
+| `Sacristy apps.zip` | The studio and the player |
+
+Only new and changed files are copied. Each is read back and compared as it's written. Every thirty days the same press also reads the whole copy again, and puts right from Sacristy any file the drive has spoiled. A file that can't be read, most often one still only in iCloud, is named, and the copy isn't called finished until it's there. Nothing in Sacristy is ever changed. **Check a copy** reads every file on a drive again on its own. **Bring one back**, or **Open existing…** then **Bring back a safe copy** on a new computer, makes a new Sacristy folder from it and checks each file. With no Sacristan at all, copy the `Sacristy` folder from the drive. Code: `audio/studio/safecopy.js`. Test: `tools/safe-copy-journey.js`.
+
+### By hand, or by script
+
+`tools/archive.py` does the same job from a terminal, with a full dated copy each time, and it can verify and restore the copies Sacristan makes. Stop recording, close Sacristan and download any cloud-only files first. Python 3 is required.
 
 ```sh
 python3 tools/archive.py inspect "/path/to/Sacristy"
@@ -31,4 +47,4 @@ In Verger open Cartridges and choose Cartridge details and journeys. Check the i
 
 ## Device checks
 
-On the intended iPhone, install Verger, load a sample and open it in airplane mode. Check lock screen playback, interruptions, Bluetooth disconnect, overnight unlock, VoiceOver, larger text and place transfer to a second device. On the recording Mac, test the microphone and compare the original and finished quiet speech on headphones. Repeat the backup and restore exercise after moving to a new device.
+[The phone test](PHONE-TEST.md) is the short version of this, start to finish. Beyond it, check Bluetooth disconnect, overnight unlock, VoiceOver, larger text and place transfer to a second device. On the recording Mac, test the microphone and compare the original and finished quiet speech on headphones. Repeat the backup and restore exercise after moving to a new device.

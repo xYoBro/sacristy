@@ -52,7 +52,7 @@ function shTitle() {
   const name = $("dvName"), t = navTitle();
   const edit = document.createElement("button"); edit.type = "button"; edit.innerHTML = shGlyph("edit", 17); edit.title = "Change its name"; edit.setAttribute("aria-label", "Change its name");
   edit.onclick = () => { const row = [...$("dvRail").querySelectorAll(".srow")].find((r) => /^Name and pace/.test(r.textContent.trim())); if (row) row.click(); };
-  name.replaceChildren(document.createTextNode(t), edit);
+  name.replaceChildren(document.createTextNode(t), edit); if (standNow?.root === state.root) showStanding(standNow.copy);
   const c = $("dvCover"), key = state.root.name + "|" + t;
   if (c.dataset.key === key && !(typeof PIC !== "undefined" && PIC.changed)) return;
   c.dataset.key = key; c.replaceChildren(olCover({ title: t, c: state.root }));

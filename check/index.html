@@ -436,6 +436,8 @@ const pick = $("pick");
 for (const ev of ["dragenter", "dragover"]) pick.addEventListener(ev, (e) => { e.preventDefault(); pick.classList.add("over"); });
 for (const ev of ["dragleave", "drop"]) pick.addEventListener(ev, () => pick.classList.remove("over"));
 pick.addEventListener("drop", (e) => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+// Opened from a folder, a link to a place opens its page, not a list of files.
+if (location.protocol === "file:") for (const a of document.querySelectorAll("a[href]")) { const h = a.getAttribute("href"); if (!/^[a-z]+:/i.test(h)) a.setAttribute("href", h.replace(/\/(?=$|[?#])/, "/index.html")); }
 </script>
 </body>
 </html>
