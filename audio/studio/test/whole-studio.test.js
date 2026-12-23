@@ -285,6 +285,7 @@ const btn = (el, text) => [...el.querySelectorAll("button, a")].find((b) => b.te
   const idsBefore = JSON.parse(txt(home, "cartridge.json")).collection.sections.flatMap((s) => s.items.map((i) => i.id)).sort().join("|");
   btn($("dvSheet"), "Use it").click();
   await until(() => JSON.parse(txt(home, "cartridge.json")).collection.sections.some((s) => s.title === "Christmas at home"), "shape used");
+  await until(() => S('whv.place === "what" && !whv.busy'), "it lands on the cartridge's page");   // the file is written a moment before the screen moves on
   const shaped = JSON.parse(txt(home, "cartridge.json"));
   ok(shaped.collection.sections.flatMap((s) => s.items.map((i) => i.id)).sort().join("|") === idsBefore, "every item keeps its id, so places on phones hold");
   ok(shaped.title === "Our Home" && !S(`Whole.check(${JSON.stringify(shaped)}).errors.length`), "the shaped cartridge passes the check");

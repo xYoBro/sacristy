@@ -19,3 +19,5 @@ __pycache__/
 # Made-up tones and noise (no one's voice) for test/media.test.js: the only sound files in the repo
 !audio/studio/test/fixtures/media/*.wav
 !audio/studio/test/fixtures/media/*.m4a
+# the one exception: a made-up work from the earlier Desk (tones, no one's voice) that desk-import.test.js opens
+!audio/studio/test/fixtures/desk/*
