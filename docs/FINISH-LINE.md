@@ -51,6 +51,7 @@ Listeners are often children, on phones nobody will debug. So:
 
 ## How it should feel
 
+- A listener only ever sees Verger. Nothing in it names the studio or leads there (`verger/test/phone.test.js`).
 - A person who has never seen it can always tell what to press next. One main button on each screen.
 - Every step an AI can help with has a way to do it by hand, put first.
 - Any faith or none, any family, any use: examples, help and guides stay neutral. The names stay.
