@@ -4,15 +4,15 @@
 
 <p align="center">
   <img src="docs/pictures/sacristy.png" width="100%"
-       alt="Sacristan, the studio: a laptop showing every cartridge by shelf, with the one picked and its next step. Verger, the player: a phone showing a day ready to play.">
+       alt="Sacristan, the studio: a laptop showing the cartridge being worked on, its next step, and the library below. Verger, the player: a phone showing a day ready to play.">
 </p>
 
 <p align="center">
-  <a href="https://xyobro.github.io/sacristy/"><b>Read the guide</b></a>
+  <a href="https://xyobro.github.io/sacristy/reference.html"><b>Read the guide</b></a>
   &nbsp;·&nbsp;
   <a href="https://xyobro.github.io/verger/">Open Verger, the player</a>
   &nbsp;·&nbsp;
-  <a href="https://xyobro.github.io/sacristy/sacristan/">Open Sacristan, the studio</a>
+  <a href="https://xyobro.github.io/sacristy/make/">Open Sacristan, the studio</a>
 </p>
 
 <br>
@@ -23,8 +23,9 @@ the people they love, in their own voice, and wants it heard well, one step at a
 
 It is two small apps and one kind of file.
 
-- **Sacristan, the studio.** In Chrome on a Mac, with a mic. Write each step, read it aloud one short part at a
+- **Sacristan, the studio.** In Chrome on a computer, with a mic. Write each step, read it aloud one short part at a
   time, keep or redo each take, and press Finish. It cleans, joins and levels the recordings and packs them.
+  Or start from recordings you already have.
 - **Verger, the player.** On a phone. It plays one step at a time and opens the next when it's time.
 - **A cartridge, the thing you hand over.** One file, ending in `.verger.zip`, that holds a whole course or book.
   Listeners only ever need that file and Verger.
@@ -52,14 +53,14 @@ It is two small apps and one kind of file.
 2. Put a cartridge on the phone, by AirDrop or from Files. Or tap **Try a sample**.
 3. Tap **Load a cartridge**, pick it, and press play.
 
-**To make one**, in Google Chrome on a Mac with a mic (about ten minutes for a first, one-day cartridge):
+**To make one**, in Google Chrome on a computer with a mic (about ten minutes for a first, one-day cartridge):
 
-1. Open [Sacristan](https://xyobro.github.io/sacristy/sacristan/) and press **Set up Sacristy**. It makes one folder,
+1. Open [Sacristan](https://xyobro.github.io/sacristy/make/) and press **Set up Sacristy**. It makes one folder,
    Sacristy, for your work and your finished cartridges.
-2. Press **+ New cartridge**, write the first day, and read it aloud a part at a time.
-3. Press **Finish**, then load the cartridge into Verger.
+2. Press **+ New cartridge** and pick **A script**. Write the first reading, and read it aloud a part at a time.
+3. Press **Finish**, then **Open in Verger**.
 
-The [guide](https://xyobro.github.io/sacristy/) walks through every task with pictures: recordings you already
+The [guide](https://xyobro.github.io/sacristy/reference.html) walks through every task with pictures: recordings you already
 have, a book you've read aloud, pictures, backups, and what to do when something goes wrong.
 
 ## Going deeper
@@ -70,6 +71,7 @@ have, a book you've read aloud, pictures, backups, and what to do when something
   the rules that keep it that way.
 - **[How it works inside](docs/HOW-IT-WORKS.md)**: the folders, Made by hand, how updates reach you, building and
   testing.
+- **[The finish line](docs/FINISH-LINE.md)**: what it must always do, and the test that proves each part.
 - **[Cartridge format](cartridges/README.md)**: what a cartridge holds, for anyone who wants to make one another way.
 - **[Verger](https://github.com/xYoBro/verger)**: the player's own repository.
 
@@ -80,5 +82,3 @@ Made by xYoBro and Claude. If it helped you and you'd like to say thanks,
 
 MIT, with no warranty (see `LICENSE`). The bundled MP3 encoder, lamejs, is LGPL-3.0 and ships unchanged:
 `audio/studio/vendor/README.md`.
-
-[Functional release review and workflow coverage](docs/WORKFLOW-COVERAGE.md)

@@ -57,7 +57,7 @@ const server = require("./serve.js")();
     await guide.close();
     await page.keyboard.press("Escape");
     await page.waitForSelector("#homeHelp:focus");
-    console.log("PASS Classic Studio guide section and focus return");
+    console.log("PASS guide section and focus return");
     const clip = await page.evaluate(async () => {
       const dir = async (h, name) => h.getDirectoryHandle(name, { create: true });
       const home = await dir(await navigator.storage.getDirectory(), "Demo");

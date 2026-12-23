@@ -66,6 +66,7 @@ cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
 run archive python3 tools/archive_test.py
 run edition node tools/edition.test.js
+run offline-copy sh -c "python3 tools/preserve.py $O/offline.zip && echo PASS the offline copy holds every app and page, and unpacks byte for byte"
 run desk-import node "$T/desk-import.test.js"
 run catalog node tools/catalog.test.js
 results

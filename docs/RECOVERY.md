@@ -2,7 +2,7 @@
 
 ## Applications
 
-Keep a copy of the software alongside an independent backup of your personal folder. From a full Git checkout with Verger present, run `python3 tools/preserve.py ../Sacristy-offline.zip`. It writes a new ZIP and checks it after extraction. It includes application files and public examples. Personal projects are backed up separately. Extract the ZIP and open `Sacristy/index.html` for the guide, `Sacristy/sacristan/index.html` in Chrome for the studio, or `Sacristy/verger/index.html` for playback. Use the Load button to choose `verger/samples/a-short-pause.zip` manually. Online picture search, speech model downloads and some embedded previews need a connection or local server. Plain numbered MP3s remain playable independently.
+Keep a copy of the software alongside an independent backup of your personal folder. From a full Git checkout with Verger present, run `python3 tools/preserve.py ../Sacristy-offline.zip`. It writes a new ZIP and checks it after extraction. It includes application files and public examples. Personal projects are backed up separately. Extract the ZIP and open `Sacristy/index.html` for the guide, `Sacristy/make/index.html` in Chrome for the studio, or `Sacristy/verger/index.html` for playback. Use the Load button to choose `verger/samples/a-short-pause.zip` manually. Online picture search, speech model downloads and some embedded previews need a connection or local server. Plain numbered MP3s remain playable independently.
 
 ## Recordings
 

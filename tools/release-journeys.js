@@ -1,6 +1,6 @@
 // Keep the expected outcomes independent of the links and controls present in the app.
 // A suite that silently skips a journey, exits early or prints a failed assertion fails the release.
-const { spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const path = require("node:path"),
   assert = require("node:assert/strict");
 const required = {
@@ -40,8 +40,30 @@ const required = {
     "manual partial",
     "partial to complete",
     "near-end resume",
-    "Classic Studio guide section and focus return",
+    "guide section and focus return",
     "Guide → native book",
+  ],
+  "voice-journey": [
+    "a new recording is planned, read in parts",
+    "recording it again keeps the first recording",
+    "a new title only rewrites the MP3's tag",
+    "a full disk loses nothing",
+    "Verger plays it, and the update keeps the same track",
+    "the cartridge carries its signed record",
+  ],
+  "desk-import-journey": [
+    "a missing take stops it",
+    "every take and picture comes across byte for byte",
+    "on the phone it updates the cartridge in place",
+    "brought in once",
+  ],
+  "update-journey": ["scripts:", "readings:", "recordings:", "workouts:"],
+  "failure-journey": [
+    "a full disk",
+    "a folder Chrome may no longer write to",
+    "a tab closed while finishing or packing",
+    "ZIPs cut short",
+    "3,000 recordings",
   ],
 };
 function verify(name, log) {
@@ -53,18 +75,24 @@ function verify(name, log) {
       name + " did not prove " + key,
     );
 }
-if (require.main === module) {
-  for (const name of Object.keys(required)) {
-    const result = spawnSync(process.execPath, [path.join(__dirname, name + ".js")], {
-      encoding: "utf8",
-      timeout: 300000,
-    });
-    process.stdout.write(result.stdout || "");
-    process.stderr.write(result.stderr || "");
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, name + " failed");
-    verify(name, result.stdout);
+// Several at once, each in its own Chrome with its own storage; told in order, so a log reads the same every time.
+const run = (name) => new Promise((done) => {
+  const child = spawn(process.execPath, [path.join(__dirname, name + ".js")]), out = [], err = [];
+  const timer = setTimeout(() => child.kill("SIGKILL"), 300000);
+  child.stdout.on("data", (d) => out.push(d)); child.stderr.on("data", (d) => err.push(d));
+  child.on("close", (status) => { clearTimeout(timer); done({ name, status, stdout: Buffer.concat(out).toString(), stderr: Buffer.concat(err).toString() }); });
+});
+if (require.main === module) (async () => {
+  const names = Object.keys(required), results = {}, lanes = Math.max(1, Math.min(4, require("node:os").cpus().length - 1));
+  let next = 0;
+  await Promise.all(Array.from({ length: lanes }, async () => { while (next < names.length) { const name = names[next++]; results[name] = await run(name); } }));
+  let bad = 0;
+  for (const name of names) {
+    const r = results[name];
+    process.stdout.write(`== ${name}\n${r.stdout}`); process.stderr.write(r.stderr);
+    try { assert.equal(r.status, 0, name + " failed"); verify(name, r.stdout); } catch (e) { bad++; console.error("FAIL " + e.message); }
   }
+  if (bad) process.exit(1);
   console.log("PASS all " + Object.values(required).flat().length + " required browser outcomes");
-}
+})();
 module.exports = { verify, required };

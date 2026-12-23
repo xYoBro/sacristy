@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Classic Studio guide · Sacristy</title>
+<title>The guide · Sacristy</title>
 <meta name="description" content="Material meant to be gone through a step at a time, and two small apps: Sacristan to make it by hand, Verger to play it.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#f5f1ea">
 <script>
   // Sacristan used to be at this address. If it was kept in the Dock from here, that window opens the studio, not this page.
-  if (matchMedia("(display-mode: standalone)").matches) location.replace("sacristan/");
+  if (matchMedia("(display-mode: standalone)").matches) location.replace("make/");
 </script>
 <style>
   /* How this page is set, and Sacristan with it:
@@ -327,15 +327,15 @@
 <body>
 <main>
   <header class="mast">
-    <a href="./">← Sacristy</a><h1>Classic Studio guide</h1>
+    <a href="./">← Sacristy</a><h1>The guide</h1>
     <p class="lede">A place to make and listen to spoken books, courses and recordings.</p>
   </header>
   <nav class="entry" aria-label="Start here">
     <a id="toVerger" href="https://xyobro.github.io/verger/"><strong>Listen</strong><span>Load a .verger.zip in Verger</span></a>
-    <a id="toSacristan" href="sacristan/"><strong>Make</strong><span>Start a cartridge in Sacristan</span></a>
-    <a id="toExisting" href="sacristan/index.html?open=existing"><strong>Open to edit</strong><span>Studio source or book / reading-plan ZIP</span></a>
+    <a id="toSacristan" href="make/"><strong>Make</strong><span>Start a cartridge in Sacristan</span></a>
+    <a id="toExisting" href="make/?open=existing"><strong>Open to edit</strong><span>A folder, a finished ZIP, or work from an earlier Sacristan</span></a>
   </nav>
-  <p class="hold">Use Chrome on a Mac to edit. To listen, all you need is Verger and the cartridge file.</p>
+  <p class="hold">To make a cartridge, use Google Chrome on a computer. To listen, all you need is Verger and the cartridge file.</p>
   <nav class="guide" aria-label="Guide"><a href="#moves">Contents</a><a href="#play">Listen</a><a href="#make">Make</a><a href="#reference" data-open>Help</a></nav>
   <section class="part" id="moves">
     <header><p class="sc">Find your place</p><h2>When you want to…</h2></header>
@@ -554,60 +554,70 @@
 
   <!-- MAKE -->
   <a id="record" aria-hidden="true"></a><section class="part" id="make">
-    <header><p class="sc">Make with Classic Studio</p><h2>Your first cartridge</h2></header>
+    <header><p class="sc">When you want to make one</p><h2>Your first cartridge</h2><span class="tag">Core · in order</span></header>
     <div class="prose">
-      <p>Start with a single short reading. You can add another whenever you like.</p>
-      <a class="btn" href="sacristan/" data-to="sacristan">Open Sacristan</a>
-      <h3>Choose where to work</h3>
-      <p>In Chrome on a Mac, choose <b>Set up Sacristy</b>. Pick an empty folder, or a parent where Studio can create a Sacristy folder. Allow access so it can save. Cancel the picker to leave the folder alone. If you start with <b>+ New cartridge</b>, pick an empty folder and confirm to create Studio and Cartridges there.</p>
-      <p>Keep <b>Studio</b> private. The finished ZIP goes in <b>Cartridges</b>.</p>
-      <h3>Write the first reading</h3>
-      <p>Choose <b>+ New cartridge</b> and <b>A script</b>. Give it a name. Under <b>Labels, pace and narrator</b>, choose Day, Episode or another label before creating it. Match your script headings. When the script is blank, you can approve a different label in the file import preview.</p>
-      <p>Write what you want to say in the empty field. Choose whether to keep the opening and closing bells, then press <b>Save script</b>. The title and description can be edited separately.</p>
+      <p>Start with one short reading. About ten minutes, and you can add to it whenever you like.</p>
+      <a class="btn" href="make/" data-to="sacristan">Open Sacristan</a>
+      <h3>1. Choose where your work lives</h3>
+      <p>Press <b>Set up Sacristy</b> and choose a place, like Documents. Sacristan makes one folder there, Sacristy, with <b>Studio</b> and <b>Cartridges</b> inside. When Chrome asks, allow it to save there.</p>
+      <h3>2. Say what you're starting with</h3>
+      <p>Press <b>+ New cartridge</b>, pick one of the four, give it a name, and press <b>Create cartridge</b>. Everything but the kind can be changed later.</p>
+    </div>
+    <div class="pic" style="min-height:0;margin:0 0 30px"><img class="shot" src="shots/new.png" alt="Start a new cartridge: A script, Recorded chapters, A collection or A training program, with a phone beside them showing how it will look"></div>
+    <div class="rows">
+      <div><h3>A script</h3><p>You write it, then read it aloud a part at a time: a course, a story in episodes, a daily reading.</p></div>
+      <div><h3>Recorded chapters</h3><p>A book you've already read aloud, one file for each chapter. Sacristan sets out a plan of a few chapters a day.</p></div>
+      <div><h3>A collection</h3><p>Stories, talks, voice notes. Record new ones here, or bring in files. Listeners play them in any order.</p></div>
+      <div><h3>A training program</h3><p>Workouts with sets and timed rests. Nothing to record.</p></div>
+    </div>
+    <div class="prose">
+      <h3>3. Write the words</h3>
+      <p>For a script, type what you want to say in the empty field and press <b>Save script</b>. For a collection, press <b>Record something new</b>, give it a name, and paste the words to read, or leave them empty and just talk.</p>
       <details><summary>Pauses, extra pages and help with writing</summary>
         <p>In the whole script editor, <code>* bell</code> rings a bell. A line like <code>~ 0:05</code> adds five seconds of quiet and starts a new part. Under <b>The library</b>, use <b>+ Add a page</b> for a map, questions or pictures. You can link a page to a reading.</p>
-        <p><b>Write with AI or import</b> lets you inspect a brief, paste a draft from your writing tool or choose a script file. Check private details before copying. Review each proposed episode and keep or edit its parts before accepting. Nothing goes to a service automatically.</p>
+        <p><b>Write with AI or import</b> brings in a draft from any writing tool, or a script file. You see each change, and keep or edit it, before it's saved. Nothing is sent anywhere for you.</p>
       </details>
-      <h3>Record or bring in audio</h3>
-      <p>With words saved, choose <b>Record Day 1</b> or the equivalent for your label. The first visit checks the mic, level and room. You can return with <b>Back to script</b>. When ready, press Space to record and again to stop. Listen back, then <b>Keep</b> or <b>Redo</b>. Redo sets the take aside and starts recording again.</p>
-      <p>For an existing clip, choose <b>Import audio</b>. With several parts, use <b>Import several takes</b>, match each clip, preview and approve it. An exact title may suggest a part. Check each match before approval. To restore previous selections before the next change, open <b>This cartridge</b> → <b>Edit takes</b> → <b>Last batch</b>. Import needs no microphone and carries no live reading proof.</p>
-      <details><summary>Can I listen before every recording is ready?</summary>
-        <p>Yes. Finish the recordings you have, then choose <b>Open in Verger</b>. A partial copy shows how many recordings are packed. Verger marks unfinished episodes as pending. Finish the rest and open the updated ZIP to hear them.</p>
+      <h3>4. Read it aloud</h3>
+      <p>Press <b>Record</b>. The first time, Sacristan checks the mic, your level and the room's own quiet. Then press <b>Space</b> to record and <b>Space</b> again to stop. Listen back, then <b>Keep</b> or <b>Redo</b>. A redo never erases the take before it.</p>
+    </div>
+    <div class="pic" style="min-height:0;margin:0 0 30px"><img class="shot" src="shots/record.png" alt="The Record screen: the words of one part in large type, and one red Record button with Space beside it"></div>
+    <div class="prose">
+      <details><summary>Bring in a clip instead</summary>
+        <p>Choose <b>Import audio</b> on the reading. With several parts, use <b>Import several takes</b>, match each clip to its part, listen, and approve it. To put the earlier choices back, open <b>This cartridge → Edit takes → Last batch</b>. A clip brought in needs no microphone, and isn't covered by the Made by hand record.</p>
       </details>
-      <details><summary>Replacing a take or moving an episode</summary>
-        <p>Check the current and incoming names. <b>Replace kept take</b> changes the selection while preserving the earlier take under Change. <b>Add another · keep current</b> keeps the selection. Cancel leaves the draft alone. Replacing a take leaves the old ZIP untouched until you finish again.</p>
-        <p>Under <b>Move or remove</b>, check which steps will be renumbered. Moving keeps the audio and may require Finish again. Parts awaiting a new recording from earlier edits still need one. Verger keeps your place in unchanged recordings when it can match them across editions.</p>
+      <details><summary>Record one again, or move it</summary>
+        <p>Open it and record: the new take is used and the earlier one stays under Change. A finished recording in a collection has <b>Record it again</b>; the first file stays in its folder. Moving a step takes its recordings with it, and nobody listening loses their place.</p>
       </details>
-      <h3>Finish and listen</h3>
-      <p>Choose <b>Finish</b> for the recorded steps. Wait for <b>Listening copy current</b> and check the ZIP name. Open <b>Review recording</b> on a finished step to listen through and check warnings. A packed copy can still need review.</p>
-      <p>Pending review means audio still needs checking, even after packing. <b>Open in Verger</b> opens the copy just packed in a new tab and waits for Play. If you see <b>Launch Verger</b>, use <b>Load a cartridge</b> and select the ZIP yourself. If the file is gone or the draft changed, repack first.</p>
-      <p>For another device, share the .verger.zip. Keep it intact. Large cartridges can play directly from that file, so keep it available to reconnect.</p>
+      <h3>5. Finish and pack</h3>
+      <p>Press <b>Finish</b>. Sacristan cleans, levels and joins what you read, and packs it all into one file in Cartridges. You don't have to have recorded everything: what's missing shows in Verger as still to come.</p>
+      <p>Press <b>Open in Verger</b> to hear it as your listener will. On a finished step, <b>Review recording</b> plays it back and lists anything worth checking.</p>
+      <h3>6. Hand it over</h3>
+      <p>Send the <b>.verger.zip</b> to their phone and load it into Verger: see <a href="#play">Play</a>. When you change something, pack it again and send the new file. It takes the old one's place, and their place in it is kept.</p>
     </div>
   </section>
   <section class="part" id="existing">
-    <header><p class="sc">Open to edit</p><h2>What do you have?</h2></header>
-    <div class="prose">
-      <h3>A library or working folder</h3>
-      <p>For a library, choose <b>Open my folders</b> or <b>Open another folder</b> in Sacristan. Select the folder containing both Studio and Cartridges. For an individual source, use <b>Choose working folder</b>. Allow access only to the intended folder.</p>
-      <h3>A finished .verger.zip</h3>
-      <p><b>Choose finished ZIP</b> can recover supported books and reading plans with audio tracks. Check the preview and choose a destination for a separate project and edition. The original ZIP stays intact. Packed audio and available artwork survive. The ZIP cannot restore masters, live proof, editing history or listening progress.</p>
-      <p>For scripts and workouts, open the original working Studio folder to edit, or use Verger to listen.</p>
-      <a class="btn" data-to="existing" href="sacristan/index.html?open=existing">Open existing cartridge to edit</a>
+    <header><p class="sc">When you've been here before</p><h2>Open what you have</h2></header>
+    <div class="rows">
+      <div><h3>Your Sacristy folder</h3><p>Press <b>Open my folders</b>. If Sacristan has forgotten it, press <b>Open existing… → Choose working folder</b> and pick Sacristy, the folder that holds Studio and Cartridges.</p></div>
+      <div><h3>Only the finished file</h3><p><b>Open existing… → Choose finished ZIP</b> makes a new, separate cartridge to edit from a book, a reading plan or a collection. It holds the finished sound, the words and the pictures. The takes, and your listeners' places, aren't in a finished file. For a script or a workout, open the Studio folder it was made in.</p></div>
+      <div><h3>Made in an earlier Sacristan</h3><p>The studio that used to be at <b>sacristy/sacristan</b>, later called Classic Studio, used these same folders. Open them here; there's nothing to convert.</p></div>
+      <div><h3>Made in Desk</h3><p>For a few days in December 2026 Sacristan kept each work in a folder with a file named <b>Sacristan.json</b>. Choose that folder the same way and press <b>Bring it in</b>. Every take comes with it, and the old folder isn't touched.</p></div>
     </div>
+    <div class="prose"><a class="btn" data-to="existing" href="make/?open=existing">Open existing work</a></div>
   </section>
 
   <!-- CHANGE -->
   <section class="part" id="change">
     <header><p class="sc">When you want to change one</p><h2>The cartridge's page</h2><span class="tag">Core</span>
-      <p>Open a cartridge from Sacristan’s first screen. <b>This cartridge</b> previews your draft. The listening copy changes only when you pack it.</p></header>
-    <div class="pic" style="min-height:0;margin:0 0 30px"><img class="shot" src="shots/cartridge.png" alt="A cartridge's page: Verger in a phone on the left showing Day 1, and the path, the library and the collection on the right"></div>
+      <p>Open a cartridge from Sacristan’s first screen. <b>This cartridge</b> previews your draft. What's on a phone changes only when you pack it and send the new file.</p></header>
+    <div class="pic" style="min-height:0;margin:0 0 30px"><img class="shot" src="shots/cartridge.png" alt="A cartridge's page: its days down the left, the path in the middle, and Verger in a phone on the right showing Day 1"></div>
     <div class="rows">
       <div><h3>The path</h3><p>Every step in order, grouped in sections. Click one to change what it's for, its words part by part, what comes with it, and its notes. A dot beside each says where it stands: not recorded, recorded, finished, or changed since.</p></div>
       <div><h3>The library</h3><p>Pages open any time. Each one opens in the same editor, with pictures.</p></div>
       <div><h3>This cartridge, Name and pace, Pictures</h3><p>This cartridge shows the real Verger beside every list. Press through it as a listener would; nothing you do there reaches a phone. Rename or redate in place, play a recording, open anything. Then the cartridge as a whole: what it's called, its shelf, how fast it opens, and a picture for each section or item.</p></div>
       <div><h3>Shelves</h3><p>A phone with many cartridges groups them by shelf. Four come ready: Family, Stories, Training and Faith. For one of your own, press <b>Edit</b> beside <b>On the shelf</b>, at the top of the cartridge's page, choose <b>New shelf…</b> and type its name. It's offered on every cartridge from then on, and goes away when nothing sits on it. Keep to a few, so the phone stays easy to read.</p></div>
       <div><h3>When you change words</h3><p>Only the parts you changed need recording again, and turn red. The old take is kept. A step you move takes its recordings with it. Nothing is deleted: removed steps go to Set aside.</p></div>
-      <div><h3>Update the cartridge</h3><p>When the bar says so, press it, then load the new file on each phone. Their place is kept.</p></div>
+      <div><h3>Pack it again</h3><p>The page says <b>Changed since it was packed</b> when a phone would hear something older. Press <b>Pack the cartridge</b> (or <b>Finish and pack</b>, whichever it shows), then load the new file on each phone. Their place is kept.</p></div>
       <div><h3>Help</h3><p>At the foot of the list: how the page works, and answers to common questions.</p></div>
     </div>
   </section>
@@ -635,16 +645,16 @@
     <div class="step solo">
       <div class="note"><div class="n">3</div>
         <h3>A book read chapter by chapter</h3>
-        <p>Press <b>+ New cartridge</b> and pick <b>Recorded chapters</b>. Choose the folder of recordings, named by chapter (Genesis 1, Genesis 2). Sacristan sets out a first plan of a few chapters a day, to change on its own page.</p>
+        <p>Press <b>+ New cartridge</b> and pick <b>Recorded chapters</b>. Choose the folder of recordings, named by chapter (Emma 1, Emma 2). Sacristan sets out a first plan of a few chapters a day, to change on its own page.</p>
         <p>Already editing a reading plan? Choose <b>Every book → + New book</b>. Name it, choose its section, then add audio or record a chapter. Preview the order and choose <b>Save book</b>. The reading plan keeps its own order. Expand a book to edit it. <b>Earlier versions</b> lets you restore a draft before packing again.</p>
-        <p>In a copy recovered from a listening ZIP, open <b>The collection</b>. Choose <b>+ New book</b> in the destination section. Use <b>Edit chapters</b> for an existing book.</p>
+        <p>In a cartridge made from a finished ZIP, open <b>The collection</b>. Choose <b>+ New book</b> in the destination section. Use <b>Edit chapters</b> for an existing book.</p>
         <p class="alt">The first Finish and pack of a big book takes a few hours. Leave the Mac plugged in with Chrome open. Stop for now keeps what's done.</p>
       </div>
     </div>
   </section>
 
-  <section class="part"><h2>Make a workout</h2>
-    <p>Choose a training program under <b>+ New cartridge</b>. Enter the first exercise, sets, reps and rest. In <b>Edit the workouts</b>, add days or exercises and choose <b>+ New rest page</b> beside an exercise. Save the page and the workout, then choose <b>Pack for Verger</b> and <b>Open in Verger</b>.</p>
+  <section class="part" id="workout"><header><p class="sc">When it's training, not listening</p><h2>Make a workout</h2></header>
+    <p>Choose <b>A training program</b> under <b>+ New cartridge</b>. Enter the first exercise, sets, reps and rest. In <b>Edit the workouts</b>, add days or exercises and choose <b>+ New rest page</b> beside an exercise. Save the page and the workout, then choose <b>Pack for Verger</b> and <b>Open in Verger</b>.</p>
   </section>
   <!-- LLM -->
   <section class="part" id="llm">
@@ -662,7 +672,7 @@
     <div class="step">
       <div class="note">
         <h3>Where the helpers sit</h3>
-        <p>Use <b>Write with AI or import</b> for a script, <b>Organize with AI</b> for a collection, or <b>Transcription and assisted sorting</b> in Inbox.</p>
+        <p>Use <b>Write with AI or import</b> for a script, <b>Organize with AI</b> for a collection, or <b>Write down the words, or sort with help</b> in the Inbox.</p>
         <p class="alt">Use <b>See the prompt</b> before copying. Review the answer in Sacristan before applying changes.</p>
       </div>
       <div class="pic"><img class="shot" src="shots/helpers.png" alt="The Inbox's helpers, below the recordings, each marked Optional"></div>
@@ -718,7 +728,7 @@
         <ul>
           <li><b>Verger shows an old day:</b> load the cartridge again. The place stays.</li>
           <li><b>Verger's address stops working:</b> on a Mac with a copy of the Sacristy repo, open its verger › index.html.</li>
-          <li><b>A cartridge or MP3 is wrong or missing:</b> on the cartridge's page, press Finish recorded days.</li>
+          <li><b>A cartridge or MP3 is wrong or missing:</b> open the cartridge, press Record at the top, then Finish recorded. Every MP3 can be made again from the takes.</li>
           <li><b>The quality report says redo a part:</b> redo it, then Finish again.</li>
           <li><b>A sound under your voice:</b> Finish can't take that out. Redo the part.</li>
           <li><b>The mic is silent:</b> pick your mic in Chrome's pop-up. A laptop's own mic is off with the lid closed.</li>
@@ -764,7 +774,7 @@
 
   <footer>
     <span>Made by xYoBro and Claude. Free to use and change, under the <a href="LICENSE">MIT license</a>. <a href="https://github.com/xYoBro/sacristy">The code</a>.</span>
-    <span>Updated 18 December 2026. Kept current whenever the system changes.</span>
+    <span>Updated 23 December 2026. Kept current whenever the system changes.</span>
   </footer>
 </main>
 <script>
@@ -801,7 +811,7 @@
   });
   // A copy of the repository opened with no internet: the apps are files beside this page.
   if (location.protocol === "file:" || ["127.0.0.1","localhost","[::1]"].includes(location.hostname)) {
-    for (const a of document.querySelectorAll("#toSacristan, [data-to=sacristan]")) a.href = "sacristan/index.html";
+    for (const a of document.querySelectorAll("#toSacristan, [data-to=sacristan]")) a.href = "make/index.html";
     for (const a of document.querySelectorAll("#toVerger, [data-to=verger]")) a.href = location.protocol === "file:" ? "verger/index.html" : "verger/";
   }
 </script>

@@ -54,6 +54,7 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, finished, packe
   await page.locator('[data-folder="The Harbour Book"] button').first().click(); await page.waitForTimeout(2500); await save(page, "cartridge.png");
   await page.evaluate(async () => { state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null }; await openDay(DAYS[1]); }); await page.waitForTimeout(700); await save(page, "record.png");
   await page.evaluate(() => navHome()); await page.locator("#inboxBtn").click(); await page.waitForTimeout(900); await save(page, "inbox.png");
+  const help = page.locator("details", { has: page.locator("summary", { hasText: "Write down the words, or sort with help" }) }).last(); await help.locator("summary").first().click(); await page.waitForTimeout(500); await help.screenshot({ path: path.join(R, "shots/helpers.png") });
   await page.evaluate(() => navHome()); await page.waitForTimeout(400); await page.locator("#newBtn").click(); await page.waitForTimeout(500); await save(page, "new.png");
   const phone = await load(await packed("The Harbour Book.verger.zip")); await phone.goto(base + "/verger/#/"); await phone.reload(); await phone.waitForTimeout(900); await phone.screenshot({ path: path.join(R, "shots/phone.png") });
   // the README's: a laptop and a phone, side by side

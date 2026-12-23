@@ -1,7 +1,7 @@
 # How Sacristy works inside
 
 The reference for anyone changing or keeping up the code. To use the apps, start with the guide,
-**https://xyobro.github.io/sacristy/** (`index.html` here), which is written by hand first and kept current.
+**https://xyobro.github.io/sacristy/reference.html** (`reference.html` here), which is kept current.
 What the suite is for, and the rules that keep it that way: [VISION.md](https://github.com/xYoBro/verger/blob/main/VISION.md).
 The short tour is the [README](../README.md).
 
@@ -11,8 +11,11 @@ Three things, each in one place, and each with one job.
 
 **Sacristan, the studio.** Chrome on a laptop: read each step into a mic, keep or redo each take, press Finish. It
 cleans and levels the recordings and packs the cartridge. It lives in this repo and is served at
-https://xyobro.github.io/sacristy/sacristan/. Every push to `main` that passes every check goes live; the page
-fetches itself fresh whenever there's internet (`sacristan/sw.js`). GitHub keeps it.
+https://xyobro.github.io/sacristy/make/. Every push to `main` that passes every check goes live; the page
+fetches itself fresh whenever there's internet (`make/sw.js`). GitHub keeps it.
+
+What the studio must be able to do, the test that proves each part, and why there is only one:
+[The finish line](FINISH-LINE.md).
 
 Sacristan's Home shows each cartridge as a card with its next step. **+ New cartridge** starts one of four kinds:
 words you write, then read aloud (scripts); a book you've already recorded (readings); recordings you already have;
@@ -26,13 +29,21 @@ Stories, Training, Faith or one of your own); it shows as **On the shelf** at th
 **collection** is the recordings a listener can play any time, on their own tab. **Words it uses** (what a step and a
 group are called) can be changed after a cartridge is made, under Name and pace: headings change, ids don't.
 
-**Desk and Classic Studio's cartridges.** Desk (`make/`) opens cartridges made in Classic Studio to look through and
-play, and writes nothing to them (`make/classic.js`). Open existing… › Made in Classic Studio takes the Sacristy
-folder: Desk finds Studio and Cartridges by what they hold, as Classic Studio does, lists every cartridge in
-`Studio/Sources` joined to its `.verger.zip` by id, and shows the newest copy's days, shelf and pages. A Classic
-`.verger.zip` chosen under Recover a Desk ZIP opens the same way. Changing them in Desk comes kind by kind; until then
-the page links to Classic Studio. Checks: `tools/classic.test.js` (in `tools/test.sh`) and `tools/desk-classic.cjs`
-(in `tools/desk-journeys.js`, which needs Chrome).
+**Two sides, and old addresses.** An open cartridge has a **Desk** side (write and arrange) and a **Record** side (read
+aloud), switched at the top. Sacristan used to be at `sacristan/`; that address goes straight on to `make/` and is kept
+for good, because bookmarks and older READ ME FIRST files point there. Beside it, `sacristan/classic.html` is the studio
+exactly as it was before the two sides, frozen as a way back. It reads and writes the same folders. Never edit it.
+
+**Spoken straight into a collection.** **Record something new** saves a recording that has a name and a place but no
+file yet (`draft` in `cartridge.json`), with its words, if any. It's read on the same Record screen as a script, a part
+at a time, and its takes are kept in `takes/<its id>/`. When every part has a kept take they are joined, with the room's
+own quiet between them, into one lossless file in `Recordings/`; from then on it's a recording like any other. Record it
+again and there's a new file beside the first, under the same id. Code: `audio/studio/whole-voice.js`.
+
+**Work made in Desk.** For a few days in December 2026 a separate app called Desk kept each work in a folder with a
+`Sacristan.json`. Opening that folder offers to bring it in: a new cartridge is made in Studio with every take, picture
+and page, checked byte for byte, and with the ids the Desk packed, so phones update in place. The old folder isn't
+changed. Code: `audio/studio/desk-import.js`.
 
 **Verger, the player.** A phone plays any well-formed cartridge, a step at a time. It has its own repo, served at
 https://xyobro.github.io/verger/, and is pinned here as the `verger/` submodule, which Sacristan builds against.
@@ -45,7 +56,7 @@ passes. GitHub keeps it.
 
 So a backup is two things: the `Sacristy` folder, and GitHub (which already keeps the apps). A copy of this repo
 on your laptop is the offline spare: open its `index.html` in Chrome with no internet; it links
-to `sacristan/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
+to `make/index.html` and `verger/index.html`. Bring it up to date with `git pull --recurse-submodules`.
 
 ### The folders
 
@@ -186,7 +197,8 @@ version needs its plain-words line in `RECIPE`; `test/madebyhand.test.js` checks
 ## How a change reaches you
 
 1. A change is pushed to `main` (or, each morning, a newer Verger is found).
-2. GitHub runs every check (`tools/test.sh`, from `.github/workflows/publish.yml`).
+2. GitHub runs every check (`tools/test.sh`, then `tools/release-journeys.js` in Chrome, from
+   `.github/workflows/publish.yml`).
 3. Only if all of it is green: a newer Verger is pinned, and the site is published to GitHub Pages.
 4. The next time Sacristan opens with internet, it is the new version. Your cartridges are not touched.
 
@@ -200,18 +212,20 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 | Folder | Holds |
 |---|---|
 | `README.md` | The short tour GitHub shows |
-| `docs/` | This page, and the README's picture (`docs/pictures/`) |
-| `index.html` | The front page: opens both apps, and how it all works (edited by hand) |
-| `shots/` | The pictures the front page shows, taken from the real apps |
-| `sacristan/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker and manifest |
+| `docs/` | This page, [the finish line](FINISH-LINE.md), [keeping a copy safe](RECOVERY.md), [Organize my recordings](ORGANIZE.md), and the README's picture |
+| `index.html` | The front page: opens both apps, and what it all is (edited by hand) |
+| `reference.html` | The guide: every task, step by step (edited by hand) |
+| `shots/` | The pictures on the front page and in the guide, taken from the real apps by `tools/pictures.js` |
+| `make/` | Sacristan, built (`index.html`, never edit it by hand), with its service worker |
+| `sacristan/` | The old address: goes on to `make/`. `classic.html` is the earlier studio, frozen |
 | `check/` | How this was made, built (`index.html`, never edit it by hand): reads a cartridge's Made by hand record |
-| `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` sends you to the front page |
+| `sw.js`, `guide.html` | Left for old links: `sw.js` retires the service worker from when Sacristan lived at the top; `guide.html` and `make/guide.html` send you to the guide |
 | `audio/studio/` | Sacristan's source: the page (`sacristan.src.html`), the cartridge reader, Finish, the readings studio, the director's view, and the tests |
 | `audio/pipeline/` | The same finishing in Python, for batch rebuilds, checked against the page |
 | `cartridges/` | What a cartridge is and its formats, a prompt for drafting one with an LLM, and two small examples |
 | `pack/` | Packs a cartridge from the command line, the backup for Sacristan's Finish |
 | `folder/` | The two `READ ME FIRST` files Sacristan keeps, one in Studio and one in Cartridges |
-| `tools/` | `test.sh` (every check), `Tidy Cartridges.command` (one-time clean-up of an older Cartridges folder; Sacristan's Move then does the rest), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
+| `tools/` | `test.sh` (every check), `release-journeys.js` (every job, start to finish, in real Chrome), `Tidy Cartridges.command` (one-time clean-up of an older Cartridges folder; Sacristan's Move then does the rest), `Make readable copies.command` (Mac helper, a backstop for a recording Sacristan can't open) |
 | `sacristan/listen/` | The listener that writes down a recording's words, kept unchanged (see its `README.md`) |
 | `verger/` | The player, as a submodule |
 
@@ -219,9 +233,10 @@ One-time setting, in the repo on GitHub: **Settings › Pages › Build and depl
 
     git clone --recurse-submodules https://github.com/xYoBro/sacristy.git
     npm ci --ignore-scripts
-    python3 audio/studio/build.py        # writes sacristan/index.html; commit it with the change that caused it
+    python3 audio/studio/build.py        # writes make/index.html; commit it with the change that caused it
     python3 audio/studio/build_check.py  # writes check/index.html, the same way
     tools/test.sh                        # every check; GREEN or RED at the end
+    CHROME=/path/to/chrome node tools/release-journeys.js   # every job, from nothing to playing
 
 The tests run on public fixtures in `audio/studio/test/fixtures/`: a long daily course with its words scrambled,
 and a readings cartridge. To run them on real cartridges, point `SACRISTY_FIXTURES` at a folder holding your own

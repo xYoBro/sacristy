@@ -1,9 +1,8 @@
-# Sacristan redesign: Organize my recordings
+# Organize my recordings
 
-The redesign from FABLE-SACRISTAN.md. Everything Sacristan did before still works the same way;
-this adds one calm route for someone who has recordings and no idea about audio, file names or cartridges.
+The calm way in for someone who has recordings and no idea about audio, file names or cartridges.
 
-## The new route, step by step
+## The route, step by step
 
 Home opens with **Organize my recordings** (also in the top bar beside Inbox and + New cartridge).
 
@@ -41,7 +40,7 @@ or delete anything.
 
 ## Find pictures for me
 
-Every Pictures page (all four kinds) now opens with **Find pictures for me**: Claude, with the same key the maker
+Every Pictures page (all four kinds) opens with **Find pictures for me**: Claude, with the same key the maker
 keeps for Organize, suggests one public-domain Commons picture for each part and the cover. The page says what is
 sent (the cartridge's name and its parts' names, and what the maker wrote about the artist) and shows the exact
 text under "See exactly what would be sent". The answer goes through the same `Pictures.readAnswer` check as a
@@ -59,24 +58,16 @@ domain and CC0. Without a key, the copy-and-paste way and choosing by hand sit r
   at its top: the recordings are unverified at capture, how many there are, and the same AI-help line. Verger
   still shows its "How this was made" page only for a signed record, so this file is read by unzipping.
 
-## Plainer words elsewhere
-
-- The collection's "doors" are now **ways in**, edited as labeled fields instead of a pipe-separated line.
-- The microphone step no longer assumes a podcast mic ("Pick the microphone you'll read into").
-- Home's first line says what Verger is: "the listening app for phones".
-- The shape prompt that goes to an LLM speaks of "ways in", keeping DOOR only as its keyword.
-- Help's reference names the new route ("Arrange new recordings with help") and shows "How it was arranged".
-
 ## Tests
 
-- `bash tools/test.sh` runs everything, including `audio/studio/test/organize-studio.test.js` (the whole route
+- `tools/test.sh` runs everything, including `audio/studio/test/organize-studio.test.js` (the whole route
   in jsdom: by hand, with a helper, asking again, adding to an existing cartridge, failures and stops).
 - `CHROME=/path/to/chrome node tools/organize-smoke.js` walks the route in real Chrome with made-up tones in
   browser storage (no microphone, no private files) and checks nothing is requested from any other address.
   `SHOTS=/some/folder` saves a picture of each step.
 - `node tools/browser-smoke.js` as before.
 
-## Limits, as of this change
+## Limits
 
 - Claude, Chrome's built-in model and Find pictures for me have not been tried live: no key was used and no
   private material sent. They are tested against a stand-in that answers in Claude's shape.

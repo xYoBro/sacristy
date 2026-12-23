@@ -9,7 +9,7 @@ import zipfile
 from archive import inventory, compare
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ("sacristan/", "shots/", "check/", "docs/", "cartridges/", "tools/", "folder/", "pack/", "audio/")
+PUBLIC = ("make/", "sacristan/", "shots/", "check/", "docs/", "cartridges/", "tools/", "folder/", "pack/", "audio/")
 PLAYER = ("samples/", "tools/")
 def include(folder, prefixes):
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=folder).decode().split("\0")
@@ -29,7 +29,7 @@ def build(target):
             dst = tree / src.relative_to(ROOT)
             dst.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(src, dst)
-        for required in ["sacristan/index.html", "verger/index.html", "verger/FORMAT.md",
+        for required in ["index.html", "reference.html", "coast.svg", "make/index.html", "sacristan/classic.html", "verger/index.html", "verger/FORMAT.md",
                          "verger/samples/a-short-pause.zip", "verger/tools/check.js", "docs/RECOVERY.md"]:
             if not (tree / required).is_file():
                 raise ValueError(required)

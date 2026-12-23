@@ -17,7 +17,7 @@ of scripts that works.
 1. **Write** `cartridge.json`, and `scripts.txt` in its `Source` folder, in a new folder in
    `Studio/Sources`. **+ New cartridge** on Sacristan's Home makes both and opens the first step to write;
    or write them by hand, or with an LLM ([WRITE-WITH-AN-LLM.md](WRITE-WITH-AN-LLM.md)).
-2. **Open** it in Sacristan (https://xyobro.github.io/sacristy/sacristan/, or `sacristan/index.html` in your copy of this repository, in Chrome): press **Open my folders**, pick your Sacristy folder, then pick the cartridge. It checks the
+2. **Open** it in Sacristan (https://xyobro.github.io/sacristy/make/, or `make/index.html` in your copy of this repository, in Chrome): press **Open my folders**, pick your Sacristy folder, then pick the cartridge. It checks the
    cartridge as it opens: anything that must be fixed (two steps with one number, a heading it can't read, a
    step with nothing to say, two silences in a row) is listed, and it won't record until it's fixed.
    For the full report, with what's worth a look too (timing, a missing aim, a part too long to read in one
@@ -331,7 +331,7 @@ in each week, so 12 weeks. Each week is named by its days ("Day A, Day B, Day A"
 `{"step": "Session", "steps": "Sessions"}` to count them as sessions. Packing again after the program changes keeps
 every place, because the ids stay the same. The plain file stays the program itself, not the written-out run.
 
-To start one, Home › **+ New cartridge** › Start from: **A training program**. Name it, paste the Liftoscript (or write
+To start one, Home › **+ New cartridge** › **A training program**. Name it, paste the Liftoscript (or write
 the days by hand in the same shape), and Sacristan shows what it read as you paste. It makes the folder in Sources with
 `cartridge.json` and `Source/program.liftoscript`, then opens the cartridge.
 
@@ -345,7 +345,7 @@ Tests: `node audio/studio/test/workouts.test.js` (the program, the plain file, V
 
 ## Recordings: one file for everything (cartridge.json version 2)
 
-For recordings already made that aren't a book: family audio, game nights, talks. The whole cartridge is one
+For recordings that aren't a book: family audio, game nights, talks, whether already made or spoken here. The whole cartridge is one
 file, `cartridge.json` with `"cartridge": 2`: Verger's own fields (as in `verger/FORMAT.md`) plus what only the
 maker needs (the brief, where each recording came from). Nothing else describes it, so the director's view can edit
 all of it, and it packs the same way every time. Cartridges of scripts, readings and workouts keep their own files and screens.
@@ -378,8 +378,12 @@ all of it, and it packs the same way every time. Cartridges of scripts, readings
 - **collection** is the collection: recordings to play any time, on their own tab. With no steps, the cartridge is a collection alone: Verger opens on it. (Not to be mixed up with `shelf`, the shelf in the phone's Cartridges list.)
 - **library** is Verger's library (pages and First letters).
 - When packed, only finished recordings go in; a step, item or section with nothing finished is left off the phone.
+- **A recording still to be made** has `"draft": true`, its `words` if there are any, and no `file` yet. It's read in Record;
+  its takes are in `takes/<its id>/`. Once read, `draft` and `words` go, `file` names the joined recording, `"how": "voice"`
+  says how it was made, and the words are in the `.txt` beside it. Recorded again, `file` is the new one and
+  `earlierFiles` lists the ones before, which stay in their folder.
 
-**The way in.** + New cartridge › Start from: **Recordings you already have**, with its shelf (one of the starters, one already in use, a new one, or None).
+**The way in.** + New cartridge › **A collection**, with its shelf (one of the starters, one already in use, a new one, or None).
 Then put recordings in `Studio/Inbox` and press **Inbox** on Sacristan's home page. Each one is shown with its
 date and length; ▶ Hear it plays it. **File it…** asks the cartridge, the title and the date (both read from the
 file name: `2026-12-10 First snow.m4a`, `20261210_First_snow.m4a`) and the section (empty means its year). A folder
