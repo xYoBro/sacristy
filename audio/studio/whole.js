@@ -13,6 +13,10 @@
          "date": "2026-12-10", "from": "Inbox/First snow.m4a", "filed": "2026-12-14T21:30:00Z" } ],
        "next": { "r": 2, "i": 2, "s": 1, "g": 1, "p": 1 } }
 
+   A recording still to be made has no file yet: { "id": "r-0002", "title": "Open water", "draft": true, "words": "…" }.
+   It has its place already (a step or an item names it), and it stays out of the cartridge until it's recorded in
+   Sacristan (whole-voice.js) or given a file. Its words, once recorded, go in a .txt beside the recording.
+
    Older cartridges (a course's scripts.txt, a readings plan, a lifting program) keep their own files and screens.
    No browser APIs here: it runs in Node too (test/whole.test.js). The page does the files (whole-studio.js). */
 const Whole = (() => {
@@ -78,6 +82,14 @@ const Whole = (() => {
   const isoDay = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`; };
   const yearOf = (date) => (DATE.test(date || "") ? date.slice(0, 4) : "");
 
+  // A name for a recording's file that no other recording in this cartridge uses.
+  function freeFile(c, folder, date, title, ext) {
+    const taken = new Set((c.recordings || []).map((r) => String(r.file || "").toLowerCase()));
+    let name = recordingName(date, title, ext), k = 2;
+    while (taken.has(`recordings/${folder}/${name}`.toLowerCase())) name = recordingName(date, `${title} ${k++}`, ext);
+    return `Recordings/${folder}/${name}`;
+  }
+
   /* ---------- filing a recording ---------- */
   // Adds a recording, with a new item for it on the shelf: in the section given (made if it isn't there; by default
   // the recording's year), newest first. Returns the new cartridge, the recording, and where its file goes.
@@ -88,14 +100,15 @@ const Whole = (() => {
     if (d && !DATE.test(d)) throw new Error(`Write the date like 2026-12-10, not “${d}”.`);
     const sec = clean(section) || yearOf(d) || "Undated";
     const rec = { id: newId(c, "r"), file: "", title: t, date: d };
-    const folder = safe(sec) || "Undated";
-    let name = recordingName(d, t, ext), k = 2;
-    const taken = new Set((c.recordings || []).map((r) => r.file.toLowerCase()));
-    while (taken.has(`recordings/${folder}/${name}`.toLowerCase())) name = recordingName(d, `${t} ${k++}`, ext);
-    rec.file = `Recordings/${folder}/${name}`;
+    rec.file = freeFile(c, safe(sec) || "Undated", d, t, ext);
     if (from) rec.from = from;
     rec.filed = filed || new Date().toISOString().slice(0, 19) + "Z";
     c.recordings = (c.recordings || []).concat(rec);
+    return { cart: c, rec, item: shelve(c, rec, sec, note) };
+  }
+  // A new item for a recording in a section of the collection (made if it isn't there), newest first.
+  function shelve(c, rec, sec, note) {
+    const t = rec.title, d = rec.date || "";
     c.collection = c.collection || { word: "Recordings", title: "", unit: "recording", units: "recordings", sections: [] };
     const S = c.collection.sections = c.collection.sections || [];
     let s = S.find((x) => x.title === sec);
@@ -110,8 +123,54 @@ const Whole = (() => {
     if (clean(note)) item.note = clean(note);
     const at = d ? s.items.findIndex((x) => !x.date || x.date < d) : -1;
     if (at < 0) s.items.push(item); else s.items.splice(at, 0, item);
-    return { cart: c, rec, item };
+    return item;
   }
+
+  /* ---------- a recording still to be made ---------- */
+  // place: where it will be heard: { section: "2026" } a new item there, { item: "i-0003" } after what that item plays,
+  // { step: "" } a new step on the path, or { step: "s-0002" } after what that step plays. No words: speak freely.
+  function draft(c0, { title, date, words, place } = {}) {
+    const c = copy(c0), t = clean(title), d = clean(date), at = place || {};
+    if (!t) throw new Error("Give the recording a title.");
+    if (d && !DATE.test(d)) throw new Error(`Write the date like 2026-12-10, not “${d}”.`);
+    const rec = { id: newId(c, "r"), title: t, date: d, draft: true };
+    const w = String(words || "").replace(/\r\n?/g, "\n").trim(); if (w) rec.words = w;
+    c.recordings = (c.recordings || []).concat(rec);
+    if (at.step != null) {
+      const s = (c.steps || []).find((x) => x.id === at.step);
+      if (s) s.tracks = (s.tracks || []).concat(rec.id);
+      else c.steps = (c.steps || []).concat({ id: newId(c, "s"), title: t, tracks: [rec.id] });
+    } else if (at.item) {
+      const it = ((c.collection && c.collection.sections) || []).flatMap((s) => s.items || []).find((x) => x.id === at.item);
+      if (!it) throw new Error("That item isn't in the collection any more.");
+      it.tracks = (it.tracks || []).concat(rec.id);
+    } else if (at.section != null) shelve(c, rec, clean(at.section) || yearOf(d) || "Undated");
+    return { cart: c, rec };
+  }
+  /* The words, cut into parts to read one at a time: at blank lines, and never past a breath's worth (LONG words), so a
+     stumble costs one part, not the chapter. A line starting with > or in quotes keeps its own look. */
+  const PART_WORDS = 120;
+  function parts(words) {
+    const paras = String(words || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((x) => x.split("\n").map((l) => l.trim()).filter(Boolean)).filter((x) => x.length);
+    const out = []; let cur = [], n = 0;
+    const count = (x) => x.join(" ").split(/\s+/).filter(Boolean).length;
+    const flush = () => { if (cur.length) out.push(cur); cur = []; n = 0; };
+    for (const p of paras) {
+      for (const piece of count(p) <= PART_WORDS ? [p] : split(p)) { const k = count(piece); if (n && n + k > PART_WORDS) flush(); cur.push(piece.join(" ")); n += k; }
+    }
+    flush();
+    return out;
+  }
+  // A paragraph longer than a part, cut into pieces of about the same length, at the ends of sentences (or, with none, at the nearest comma or word).
+  function split(lines) {
+    const bits = lines.join(" ").match(/[^.!?…]+(?:[.!?…]+["”’)]*|$)\s*/g) || [lines.join(" ")], out = []; let cur = "";
+    const n = (x) => x.split(/\s+/).filter(Boolean).length;
+    const all = n(lines.join(" ")), goal = all / Math.ceil(all / PART_WORDS);
+    for (const b0 of bits) for (const b of n(b0) <= PART_WORDS ? [b0] : chunk(b0)) { if (cur && (n(cur) + n(b) > PART_WORDS || n(cur) >= goal - n(b) / 2)) { out.push([cur.trim()]); cur = ""; } cur += b; }
+    if (cur.trim()) out.push([cur.trim()]);
+    return out;
+  }
+  function chunk(b) { const w = b.split(/\s+/).filter(Boolean), out = []; while (w.length) { let k = Math.min(PART_WORDS, w.length); if (k < w.length) for (let i = k; i > k / 2; i--) if (/[,;:]$/.test(w[i - 1])) { k = i; break; } out.push(w.splice(0, k).join(" ") + " "); } return out; }
   // Every place a recording is heard: steps and shelf items, in words.
   function usedBy(c, rid) {
     const out = [];
@@ -132,11 +191,11 @@ const Whole = (() => {
     if (c.shelf != null && typeof c.shelf !== "string") errors.push("Its shelf should be a name, like Family.");
     const recs = new Map(), files = new Set();
     for (const r of c.recordings || []) {
-      if (!/^r-\d+$/.test(r.id || "") || recs.has(r.id)) errors.push(`Two recordings share the id ${r.id || "(none)"}.`);
+      if (!/^(r-|t)\d+$/.test(r.id || "") || recs.has(r.id)) errors.push(`Two recordings share the id ${r.id || "(none)"}.`);
       recs.set(r.id, r);
-      if (!r.file) errors.push(`${r.id} has no file.`);
+      if (!r.file) { if (!r.draft) errors.push(`${r.id} has no file.`); }
       else if (files.has(r.file.toLowerCase())) errors.push(`Two recordings use the same file: ${r.file}.`);
-      files.add(String(r.file).toLowerCase());
+      if (r.file) files.add(r.file.toLowerCase());
       if (!clean(r.title)) errors.push(`${r.id} has no title.`);
       if (r.date && !DATE.test(r.date)) errors.push(`${r.title || r.id}: write its date like 2026-12-10.`);
     }
@@ -162,7 +221,9 @@ const Whole = (() => {
     }
     const items = (col.sections || []).flatMap((s) => s.items || []);
     if (!(c.steps || []).length && !items.length) warnings.push("Nothing to play yet: file a recording, or add a step or a collection item.");
-    const unused = (c.recordings || []).filter((r) => !usedBy(c, r.id).length);
+    const waits = (c.recordings || []).filter((r) => r.draft);
+    if (waits.length) warnings.push(waits.length === 1 ? `${waits[0].title} is still to be recorded, so it isn't packed.` : `${waits.length} recordings are still to be made, so they aren't packed.`);
+    const unused = (c.recordings || []).filter((r) => !r.draft && !usedBy(c, r.id).length);
     if (unused.length) warnings.push(`${unused.length === 1 ? `${unused[0].title} (${unused[0].id}) isn't` : `${unused.length} recordings aren't`} on the path or in the collection yet, so ${unused.length === 1 ? "it isn't" : "they aren't"} packed.`);
     return { errors, warnings };
   }
@@ -195,7 +256,9 @@ const Whole = (() => {
         const items = (sec.items || []).map((it) => Object.assign(it, { tracks: keep(it.tracks) })).filter((it) => it.tracks.length);
         if (items.length) { sec.items = items; sections.push(sec); for (const it of items) for (const id of it.tracks) heard.add(id); }
       }
-      if (!(col.doors || []).length) delete col.doors;
+      // a way in with nothing behind it isn't shown, and one way in alone is no choice
+      const doors = (col.doors || []).filter((d) => sections.some((s) => (s.door || col.doors[0].id) === d.id));
+      if (doors.length > 1) col.doors = doors; else delete col.doors;
       if (sections.length) { col.sections = sections; m.collection = col; }
     }
     const recs = new Map((c.recordings || []).map((r) => [r.id, r]));
@@ -245,6 +308,6 @@ const Whole = (() => {
     ["library", "The library", "Pages to come back to on their own tab, like the grace before meals."],
     ["recordings", "Recordings", "Every recording filed into this cartridge, and where each is heard."],
   ];
-  return { VERSION, SHELVES, DATE, is, blank, newId, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
+  return { VERSION, SHELVES, DATE, is, blank, newId, draft, parts, freeFile, safe, recordingName, fromName, isoDay, yearOf, file, usedBy, check, manifest, PLACES, plural, codeFor, idFor, textBlocks, blocksText, questionsOf, setQuestions, clean };
 })();
 if (typeof module !== "undefined") module.exports = Whole;

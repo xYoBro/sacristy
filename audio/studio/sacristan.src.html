@@ -964,6 +964,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
         </div>
       </div>
       <div class="hm-cards hidden" id="cartPick" aria-label="Your cartridges"></div>
+      <section class="hidden" id="deskWorks"></section>
       <p class="hm-foot"><a class="skip hidden" id="otherLib">Open another folder</a></p>
     </section>
   </main>
@@ -1160,12 +1161,14 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
       <button class="btn primary" id="whGo" disabled>Finish and pack</button>
       <button class="btn hidden" id="whStop">Stop for now</button>
       <button class="btn hidden" id="whReport">Open the quality report</button>
+      <button class="btn" id="whNew">Record something new</button>
       <button class="btn" id="whInbox">Inbox</button>
       <button class="btn hidden" id="whDirector">Director's view</button>
       <button class="btn hidden" id="whShape">Shape it with an LLM</button>
     </div>
   </div>
   <div class="result hidden" id="whRes" style="white-space:pre-wrap"></div>
+  <section class="card hidden" id="whWaits"><div class="label">Still to be recorded</div><div id="whWaitList"></div></section>
   <div class="card hidden" id="whNotes" style="margin-top:18px"><div class="label">Worth knowing</div><ul id="whNoteList" class="small muted" style="margin:0;padding-left:18px"></ul></div>
   <p class="small faint" style="margin-top:18px">New recordings go in <span class="libname">Studio</span> › Inbox; file each one into this cartridge from there. Filed recordings are only read, never changed. The finished MP3s go in the cartridge's own folder in Sources (“… - MP3s”), the cartridge at the top of Cartridges.</p>
 </div>
@@ -1296,7 +1299,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <div class="nc-kinds" id="ncKinds" role="radiogroup" aria-label="Start from">
     <button type="button" role="radio" data-k="scripts"><b>A script</b><span>Write or review an AI draft. Record or import audio.</span></button>
     <button type="button" role="radio" data-k="readings"><b>Recorded chapters</b><span>Build a listening plan from chapter files.</span></button>
-    <button type="button" role="radio" data-k="recordings"><b>Loose recordings</b><span>Organize voice notes or talks by year.</span></button>
+    <button type="button" role="radio" data-k="recordings"><b>A collection</b><span>Stories, talks, voice notes. Record new ones, or bring in files.</span></button>
     <button type="button" role="radio" data-k="workouts"><b>A training program</b><span>Create workouts with timed rests.</span></button>
   </div>
   <p class="hint nc-kind-says" id="ncKindSays" aria-live="polite"></p>
@@ -1410,7 +1413,8 @@ let DATA = null, DISC = null, CART = null, W = null, T = null;
 // Page text says {step}, {steps}, {Step}, {Steps}, {group}, {groups}: filled in once, from the cartridge.
 function fillWords(root) {
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), sub = { step: T.step, steps: T.steps, Step: W.step, Steps: W.steps, group: T.group, groups: T.groups };
-  for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.nodeValue.includes("{")) n.nodeValue = n.nodeValue.replace(/\{(step|steps|Step|Steps|group|groups)\}/g, (_, k) => sub[k]);
+  // each cartridge has its own words, so the page keeps the text they go in
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.tpl || n.nodeValue.includes("{")) n.nodeValue = (n.tpl ||= n.nodeValue).replace(/\{(step|steps|Step|Steps|group|groups)\}/g, (_, k) => sub[k]);
 }
 const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] || String(n);
 </script>
@@ -1769,12 +1773,13 @@ async function openCartridge(h) {
   return ok;
 }
 async function readCartridge(h) {
-  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return false; };
+  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.className = "result bad"; return false; };
   box.classList.add("hidden"); $("cartPick").classList.add("hidden");
   if (state.out) refreshReadme(state.out).catch(() => {});   // READ ME FIRST.txt, in the background (only from the web address)
   if (state.lib && state.lib !== state.out) refreshReadme(state.lib, false, STUDIO_README).catch(() => {});   // and the studio's own (folders.js)
   // recordings made before Sacristan, with a plan (the Bible): no mic and no takes, see readings-studio.js
-  state.readings = false; state.workouts = false; state.whole = false;
+  state.readings = false; state.workouts = false; state.whole = false; state.manifests = {}; state.day = null;
+  if (state.root !== h) { state.session = null; state.pending = null; }   // the mic checks and room tone are kept in the cartridge they were made for
   picReset();   // another cartridge's pictures (pictures-studio.js)
   let cj = null;
   try { cj = JSON.parse(new TextDecoder().decode(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); } catch (e) {}
@@ -1805,7 +1810,7 @@ async function readCartridge(h) {
 // The folder the reader picked: Sacristy (folders.js finds Studio and Cartridges in it), or one cartridge folder on its own.
 // Resolves to the cartridge to open, or shows a choice when the studio holds several.
 async function openPicked(picked) {
-  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.classList.remove("hidden"); return null; };
+  const box = $("cartErr"), say = (msg) => { box.textContent = msg; box.className = "result bad"; return null; };
   box.classList.add("hidden");
   if (await hasFile(picked, "cartridge.json") && !(await hasDir(picked, "Sources"))) { state.lib = null; state.out = null; return picked; }
   const f = await fdFromPicked(picked); if (f.why) return say(f.why);
@@ -1817,7 +1822,7 @@ async function openLib(lib) {
   whInboxDir(lib).then(whInboxButtons).catch(() => {});   // the studio's Inbox, where new recordings go (whole-studio.js)
   fdHome().catch(() => {});   // the folders card: the one-time move, if it's still to do (folders.js)
   const carts = await cartridgesIn(await lib.getDirectoryHandle("Sources"));
-  if (!carts.length) { $("cartErr").textContent = `${lib.name} is ready, with nothing in it yet. Start with + New cartridge below.`; $("cartErr").classList.remove("hidden"); return null; }
+  if (!carts.length) { $("cartErr").textContent = "Your studio is ready. Start with + New cartridge."; $("cartErr").className = "result good"; $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden"); DeskImport.home(new Set()).catch(() => {}); return null; }
   if (carts.length === 1) return carts[0];
   await homeCards(carts);
   return null;   // the reader picks one above
@@ -1921,16 +1926,18 @@ async function boot() {
 
 /* ---------- setup: mic, level, room tone ---------- */
 function setStep(i) {
-  if (i === 1 && CART && DAYS.length) levelLine();   // the words may have changed in the director's view since the cartridge opened
+  const waiting = state.pending && state.pending[0];
+  if (i === 1 && waiting && waiting.voice) voLevelLine(waiting); else if (i === 1 && CART && !state.whole && DAYS.length) levelLine();   // the words may have changed in the director's view since the cartridge opened
   ["s-mic", "s-level", "s-room"].forEach((id, k) => $(id).classList.toggle("hidden", k !== i));
   document.querySelectorAll("#setup .steps span").forEach((s, k) => s.classList.toggle("on", k <= i));
 }
 async function beginSetup() {
   if (state.readings) return showReadings();
   if (state.workouts) return showWorkouts();
-  if (state.whole) return showWhole();
+  if (state.whole && !(state.pending && state.pending[0] && state.pending[0].voice)) return showWhole();
   await dir("takes/_sessions");
   show("setup"); setStep(0);
+  if (state.whole) $("roomNext").textContent = "Start recording"; else fillWords($("roomNext"));
   $("micNext").onclick = () => { eng.lockChan = true; setStep(1); kv.set("micLabel", eng.deviceLabel); };
   $("micReturn").onclick = () => {
     const d=state.pending?.[0];
@@ -2213,13 +2220,13 @@ function renderPart() {
   const d = state.day, parts = partsOf(d), p = parts[state.partIdx], m = state.manifests[d.id];
   const idx = d.items.indexOf(p);
   $("where").innerHTML = ""; const w = $("where");
-  const b = document.createElement("b"); b.textContent = `${d.title} · ${d.theme}`; w.appendChild(b);
+  const b = document.createElement("b"); b.textContent = d.theme ? `${d.title} · ${d.theme}` : d.title; w.appendChild(b);
   w.appendChild(document.createTextNode(`  ·  Part ${state.partIdx + 1} of ${parts.length}`));
   const dots = $("dots"); dots.innerHTML = "";
   parts.forEach((q, k) => { const i = document.createElement("i"); if (m.parts[q.id] && m.parts[q.id].keep) i.className = "has"; if (k === state.partIdx) i.classList.add("cur"); i.onclick = () => go(k); dots.appendChild(i); });
   $("notes").textContent = d.notes.length ? "Reading note: " + d.notes.join(" ") : "";
-  $("before").textContent = describeGap(d.items[idx - 1], true);
-  $("after").textContent = describeGap(d.items[idx + 1], false);
+  $("before").textContent = d.voice ? (d.free ? "Speak freely. Press Space when you're ready, and again to stop." : "") : describeGap(d.items[idx - 1], true);
+  $("after").textContent = d.voice ? "" : describeGap(d.items[idx + 1], false);
   const box = $("lines"); box.innerHTML = "";
   for (const l of p.lines) {
     const el = document.createElement("p"); if (l.kind === "prayer") el.className = "prayer";
@@ -2250,6 +2257,7 @@ function renderTakes() {
 function renderOver() {
   const d = state.day, m = state.manifests[d.id];
   const any = Object.values(m.parts).some((e) => e.keep);
+  $("overBtn").textContent = `Start ${d.voice ? "this recording" : "this " + T.step} over`;
   $("over").classList.toggle("hidden", !any); $("overBtn").classList.remove("hidden"); $("overAsk").classList.add("hidden");
 }
 function askOver() {
@@ -2303,7 +2311,7 @@ async function toggleRecord() {
   } catch (err) { $("status").textContent = "Couldn't save that take. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
   const undo = { keep: e.keep, finishedAt: m.finishedAt };
   e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
-  e.keep = file; m.scriptVersion = d.version;
+  e.keep = file; m.scriptVersion = d.version; if (p.says) e.says = p.says;
   if (m.finishedAt) { m.finishedAt = null; }
   try { await writeJSON(manPath(d), m); }
   catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
@@ -2406,7 +2414,9 @@ async function go(k) {
   state.partIdx = Math.max(0, k); renderPart();
 }
 async function dayDone() {
+  if (state.day.voice) return voDone(state.day);
   const d = state.day, m = state.manifests[d.id];
+  $("packOne").textContent = "Finish it"; $("hearOne").textContent = "Hear it finished"; $("toLib").textContent = `All ${T.steps}`;
   const missing = partsOf(d).filter((p) => !(m.parts[p.id] && m.parts[p.id].keep)).map((p) => partsOf(d).indexOf(p) + 1);
   const p = progress(), sp = p.stages[d.stage], st = DATA.stages.find((x) => x.n === d.stage);
   $("doneTitle").textContent = missing.length ? `${d.title} is almost done` : p.full ? `${DATA.title} is all recorded` : sp.full ? `${W.group} ${st.n} is recorded` : `${d.title} is recorded`;

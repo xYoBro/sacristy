@@ -66,6 +66,7 @@ cd "$R"
 run cartridges python3 cartridges/test_cartridges.py
 run archive python3 tools/archive_test.py
 run edition node tools/edition.test.js
+run desk-import node "$T/desk-import.test.js"
 run catalog node tools/catalog.test.js
 run classic node tools/classic.test.js
 results

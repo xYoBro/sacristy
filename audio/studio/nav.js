@@ -18,7 +18,7 @@ const navFromCart = () => WH.back === "whole" && state.whole;   // the Inbox, op
 const NAV_WAY = {
   library: () => [[navTitle(), navCart], ["Record"]],
   readings: () => [[navTitle(), navCart], ["Finish"]],
-  whole: () => [[navTitle(), navCart], ["Finish"]],
+  whole: () => [[navTitle(), navCart], ["Record and finish"]],
   workouts: () => (navEditing() ? [[navTitle(), navCart], ["Edit the workouts"]] : [[navTitle()]]),
   setup: () => [[navTitle(), navCart], ["Set up the mic"]],
   record: () => [[navTitle(), navCart], [state.day ? state.day.title : W.step]],

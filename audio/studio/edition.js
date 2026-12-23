@@ -33,7 +33,7 @@ async function sourceRevision(root) {
 }
 async function editionInfo(root) {
   const { pending, last } = await receipt(root);
-  let current = false, label = "No confirmed export yet";
+  let current = false, label = "Not packed yet";
   if (last) {
     const out = state.lib ? state.out : await root.getDirectoryHandle("Finished");
     const f = out && await sourceFile(out,last.name).catch(() => null);
@@ -42,10 +42,10 @@ async function editionInfo(root) {
     const partial = last.count < last.total;
     const packed = partial ? last.count + " of " + last.total + " recordings packed" :
       last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
-    label = (current ? (partial ? "Partial listening copy" : "Listening copy current") : present ? "Changed since export" : "Check listening copy") +
-      " · Packed " + new Date(last.at).toLocaleString() + " · " + last.path + (last.count == null ? "" : " · " + packed);
+    label = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
+      " · Packed " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + " · " + last.path + (last.count == null ? "" : " · " + packed);
   }
-  if (pending) label = "Export unconfirmed · update before sharing. " + label;
+  if (pending) label = "Packing was interrupted. Pack again before sharing. " + label;
   return { current, label, last, pending };
 }
 // Keep only the actual File snapshot returned by this tab's most recent successful write.
@@ -63,7 +63,7 @@ async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
   return {
     write: data => writable.write(data), abort: () => writable.abort(),
     async close() {
-      if (state.root !== root || rev !== await sourceRevision(root)) throw Error("Source changed while packing. Update the listening copy again.");
+      if (state.root !== root || rev !== await sourceRevision(root)) throw Error("Source changed while packing. Pack it again.");
       await writable.close();
       try {
         const file = await fh.getFile();
@@ -78,7 +78,7 @@ async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
 async function workSummary(root,cj) {
   if (cj.importedEdition) {
     const copy=await editionInfo(root);
-    return {line:"Draft saved · "+cj.recordings.length+" imported tracks",next:copy.current?"Resume editing":"Pack listening copy",copy};
+    return {line:"Draft saved · "+cj.recordings.length+" imported tracks",next:copy.current?"Resume editing":"Pack the cartridge",copy};
   }
   const copy = await editionInfo(root);
   let line = "Draft saved", next = "", resume;
@@ -97,7 +97,9 @@ async function workSummary(root,cj) {
       rows = result.recordings.map(rec => [rec.key,rdSig(rec)]);
     } else {
       folder = log.mp3s || folder;
-      rows = await Promise.all((cj.recordings || []).map(async r => {
+      const waits = (cj.recordings || []).filter(r => r.draft);
+      if (waits.length) { line += ` · ${waits.length} to record`; next = "Record · " + waits[0].title; }
+      rows = await Promise.all((cj.recordings || []).filter(r => !r.draft).map(async r => {
         const { f } = await whFileOf(r,root);
         return [r.id,f && whSig(r,f)];
       }));
@@ -109,7 +111,7 @@ async function workSummary(root,cj) {
       const valid = await Promise.all(e.pieces.map(async p => (await sourceFile(root,[folder,...p.place].join("/")).catch(() => null))?.size === p.bytes));
       if (valid.every(Boolean)) done++;
     }
-    line += ` · ${done} of ${rows.length} recordings finished`;
+    line += ` · ${done} of ${fmtRecs(rows.length)} finished`;
 
     if (!rows.length) next ||= "File recordings";
     else if (rows.length > done) next ||= "Finish " + (rows.length - done) + " recordings";
@@ -135,7 +137,7 @@ async function workSummary(root,cj) {
     const day = days.find(d => (cj.stepIds?.[d.id] || d.id) === saved?.id);
     if (day) resume = {id:saved.id,title:day.theme};
   }
-  if (!copy.current) next ||= "Update listening copy";
+  if (!copy.current) next ||= "Pack the cartridge";
   return {line,next,copy,resume};
 }
 function offerVerger(note,root,copy) {

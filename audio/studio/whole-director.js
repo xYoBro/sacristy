@@ -73,12 +73,17 @@ async function whvState() {
     if(WH.check.cancelled || WH.check.failed)return olBar(WH.check.cancelled?"Audio check cancelled.":"Could not check imported audio. Check folder access.",{buttons:[retry]});
     const missing=WH.cart.recordings.filter(r=>!whIsDone(r));
     return olBar(missing.length?"Missing imported audio: "+missing[0].title+" · Restore "+missing[0].file+" in this source or recover a new copy from the ZIP.":fmtN(WH.cart.recordings.length)+" imported tracks · original audio retained",
-      {buttons:missing.length?[retry]:[{text:"Pack listening copy",go:Recovery.pack}]});
+      {buttons:missing.length?[retry]:[{text:"Pack the cartridge",go:Recovery.pack}]});
   }
   const chk = Whole.check(WH.cart), finish = async () => { if (whv.busy || WH.running) return; await whvLeave(); whStart(); };
   if (chk.errors.length) return olBar(`${chk.errors.length} ${chk.errors.length === 1 ? "thing" : "things"} to fix: ${chk.errors[0]}`, { next: "Fix what the top bar names" });
-  if (!(WH.cart.recordings || []).length) return olBar("Nothing filed yet", { buttons: [{ text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "File recordings from the Inbox" });
-  const c = WH.log ? whCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  if (!(WH.cart.recordings || []).length) return olBar("Nothing recorded yet", { buttons: [{ text: "Record something new", go: () => voForm() }, { text: "Open the Inbox", go: () => { WH.back = "whole"; openInbox(); } }], next: "Record, or file recordings from the Inbox" });
+  const c = WH.log ? whCounts() : null, counted = c && c.all.length ? `${fmtN(c.done.length)} of ${fmtRecs(c.all.length)} finished` : "";
+  const wait = (WH.cart.recordings || []).find((r) => r.draft);
+  if (wait) {
+    const n = WH.cart.recordings.filter((r) => r.draft).length, more = c && c.left.length ? [{ text: "Finish and pack", go: finish }] : c && c.all.length && !(await whUpToDate()) ? [{ text: "Update the cartridge", go: finish }] : [];
+    return olBar([counted, `${fmtN(n)} still to record`].filter(Boolean).join(" · "), { buttons: [{ text: `Record ${wait.title}`, go: () => voOpen(wait.id) }, ...more], next: `Record · ${wait.title}` });
+  }
   if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
   if (await whUpToDate()) return olBar(`✓ ${counted} · ${Whole.manifest(WH.cart, whDone()).manifest.tracks.length} in the cartridge`, { cls: "ok" });
   olBar(`${counted ? counted + " · " : ""}changes not in the cartridge yet`, { buttons: [{ text: "Update the cartridge", go: finish }], next: "Update the cartridge" });
@@ -179,8 +184,8 @@ function whvBuiltSheet(sh) {
   const go = (key, edit) => () => { whv.place = key; whv.edit = edit || null; whv.ask = null; whvRender(false); window.scrollTo(0, 0); };
   const recs = c.recordings || [], word = (c.collection && c.collection.word) || "Recordings";
   const fin = (ids) => !WH.log ? null : (ids || []).every((id) => { const r = whvRec(id); return r && whIsDone(r); });
-  const chipOf = (ids) => c.importedEdition && ids?.length && fin(ids) ? {text:"Imported",cls:"ok"} : !(ids || []).length ? { text: "Plays nothing", cls: "bad" } : fin(ids) === false ? { text: "Not finished", cls: "warn" } : fin(ids) ? { text: "Finished", cls: "ok" } : null;
-  const hear = (ids) => (ids || []).length ? async () => { const x = WH.files && WH.files[ids[0]]; if (x && x.f) return URL.createObjectURL(x.f); const r = whvRec(ids[0]); return olFileUrl(r.file); } : null;
+  const chipOf = (ids) => (ids || []).some((id) => (whvRec(id) || {}).draft) ? { text: ids.every((id) => (whvRec(id) || {}).draft) ? "To record" : "Partly recorded", cls: "warn" } : c.importedEdition && ids?.length && fin(ids) ? {text:"Imported",cls:"ok"} : !(ids || []).length ? { text: "Plays nothing", cls: "bad" } : fin(ids) === false ? { text: "Not finished", cls: "warn" } : fin(ids) ? { text: "Finished", cls: "ok" } : null;
+  const hear = (ids) => (ids || []).length && !(whvRec(ids[0]) || {}).draft ? async () => { const x = WH.files && WH.files[ids[0]]; if (x && x.f) return URL.createObjectURL(x.f); const r = whvRec(ids[0]); return olFileUrl(r.file); } : null;
   const filedOn = (id) => { const r = whvRec(id); return r && r.filed ? `${r.id} · from the Inbox, ${olDay(r.filed.slice(0, 10)).replace(/ \d{4}$/, "")}` : ""; };
   const save = (change) => { const n = whvCopy(); const why = change(n); return why || whvSave(n).then((x) => { if (!x) whvRender(); return x; }); };
   const title = (pick) => (v) => { const t = Whole.clean(v); if (!t) return "Give it a title."; return save((n) => { pick(n).title = t; }); };
@@ -246,7 +251,7 @@ function whvBuiltSheet(sh) {
         ["Arrange new recordings with help", "Organize my recordings, on Home. What it suggests stays a draft until you choose Make it."],
         c.importedEdition?["Change illustrations","Pictures, at the top of the list."]:["Organize with AI", "Review an optional proposal before applying it."],
         ["Rename it, or how it opens", "Name and pace, at the top of the list."],
-        ["Send it to the phones", c.importedEdition?"Pack listening copy writes a separate edition to Cartridges.":"Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
+        ["Send it to the phones", c.importedEdition?"Pack the cartridge writes a new file in Cartridges.":"Finish and pack, or Update the cartridge, on the top bar. Then AirDrop the .verger.zip."]] },
   });
 }
 
@@ -328,7 +333,7 @@ function whvRecPicker(chosen) {
         else{picked.delete(r.id);for(let i=order.length-1;i>=0;i--)if(order[i]===r.id)order.splice(i,1);}
         redraw();
       };
-      l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`));
+      l.append(cb, document.createTextNode(` ${r.date ? r.date + " · " : ""}${r.title} · ${r.draft ? "Still to record" : `${r.file.split("/").pop()} · ${whIsDone(r) ? "Finished" : "Not finished"}`}`));
       list.append(l);
     }
     if (!recs.length) list.append(dvEl("span", "none", "Nothing filed in this cartridge yet. File recordings from the Inbox."));
@@ -353,6 +358,7 @@ function whvRow(rows, key, label, shown, form) {
   rows.append(r);
 }
 const whvAdd = (sec, text, key) => { const a = dvEl("a", "add", text); a.onclick = () => { whv.edit = key; whv.ask = null; whvRender(); }; sec.append(a); return a; };
+const whvAddGo = (sec, text, go) => { const a = dvEl("a", "add", text); a.onclick = go; sec.append(a); return a; };
 const whvMove = (list, from, to) => { list.splice(to, 0, list.splice(from, 1)[0]); };
 function whvMoves(out, list, k, save) {   // adds Move up / Move down links to the list out
   if (k > 0) { const a = dvEl("a", "mlink", "Move up"); a.onclick = () => save(k - 1); out.push(a); }
@@ -641,7 +647,7 @@ function whvShelf(sh) {
       rows.append(r);
     });
     if (whv.edit === "new-item-" + k) { const r = dvEl("div", "r"); r.style.gridTemplateColumns = "1fr"; const b = dvEl("div", "rbox"); r.append(b); whvItemForm(b, k, -1); rows.append(r); }
-    else whvAdd(sec, "+ Add an item", "new-item-" + k);
+    else { whvAdd(sec, "+ Add an item", "new-item-" + k); if (!c.importedEdition) whvAddGo(sec, "+ Record something new here", () => voForm(null, "sec:" + s.title)); }
     if(c.importedEdition)sec.append(bookButton("+ New book",()=>recoveredBook(k)));
   });
   const ns = dvEl("div", "whv-newsec"); sh.append(ns);
@@ -787,9 +793,15 @@ function importedAudio(r){
 }
 function whvRecordings(sh) {
   const c = WH.cart, recs = c.recordings || [];
-  const sec = dvSection(sh, "Filed", true), rows = dvRows(sec);
-  if (!recs.length) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing filed yet.")); rows.append(r); }
+  if (!c.importedEdition) {
+    const planned = dvSection(sh, "Still to record", true);
+    if (!voList(planned, true)) planned.append(dvEl("p", "meta", "Read something aloud here, from words you wrote or freely."));
+    whvAddGo(planned, "+ Record something new", () => voForm());
+  }
+  const sec = dvSection(sh, "Recorded", true), rows = dvRows(sec);
+  if (!recs.some((r) => !r.draft)) { const r = dvEl("div", "r"); r.append(dvEl("span", "none", "Nothing recorded or filed yet.")); rows.append(r); }
   for (const r0 of recs) {
+    if (r0.draft) continue;
     const r = dvEl("div", "r"); r.append(dvEl("div", "k", r0.date ? whWhen(r0.date) : "No date"));
     const v = dvEl("div", "v"); r.append(v);
     if (whv.edit === r0.id) {
@@ -814,6 +826,7 @@ function whvRecordings(sh) {
       let s = n.collection.sections.find((x) => x.title === sec2); if (!s) { s = { title: sec2, items: [] }; n.collection.sections.push(s); }
       const it = { id: Whole.newId(n, "i"), title: r0.title, tracks: [r0.id] }; if (r0.date) it.date = r0.date; s.items.unshift(it); whvDo(n);
     }); v.append(a); }
+    if (!c.importedEdition && (r0.how === "voice" || r0.how === "desk")) { const again = whvLink("Record it again", () => voOpen(r0.id)); again.style.marginRight = "14px"; v.append(again); }
     const e = dvEl("a", "e", "Edit"); e.onclick = () => { whv.edit = r0.id; whvRender(); }; r.append(e);
     rows.append(r);
   }

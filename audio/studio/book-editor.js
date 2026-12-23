@@ -77,7 +77,7 @@ function bookPanel(title, afterSave = () => rdvRender(false)) {
               if (!state.workouts) target.tabIndex = -1;
               target.focus();
             }
-            toast("Draft saved. Finish to update the listening copy.");
+            toast("Draft saved. Pack again to update the cartridge.");
           } catch (e) {
             note.textContent = e.message || String(e);
             note.scrollIntoView({ block: "nearest" });

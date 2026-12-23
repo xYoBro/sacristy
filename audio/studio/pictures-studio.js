@@ -193,7 +193,7 @@ function picSheet(ctx) {
     nx.append(dvEl("div", "pic-next-h", left ? `Next: get the ${left === 1 ? "picture" : `${left} pictures`}` : "Pictures saved"),
       dvEl("p", "small", left ? "Sacristan fetches each one from Wikimedia Commons and keeps it in Source › Pictures. Keep this tab open while it works; it takes a few minutes." : (!state.whole && !state.readings && DAYS.some(d => d.parts && dvAgain(d).length)
         ? "Resolve the changed words and audio first. Finish will include these pictures in the ZIP."
-        : "Updated pictures go into the next listening copy. Check This cartridge before sharing.")),
+        : "New pictures go in the next time you pack.")),
       go, line);
     sh.append(nx);
   }

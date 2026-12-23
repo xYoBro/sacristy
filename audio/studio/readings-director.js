@@ -81,7 +81,7 @@ async function rdvState() {
   const finish = async () => { if (rdv.busy || RD.running) return; await rdvLeave(); rdStart(); };
   const errs = (RD.r && RD.r.errors) || [];
   if (errs.length) return olBar(`${errs.length} ${errs.length === 1 ? "line of the plan needs" : "lines of the plan need"} a fix`, { buttons: [{ text: "Show them", go: () => { rdv.view = "plan"; rdv.edit = null; rdv.ask = null; rdvRender(false); } }], next: "Fix the plan" });
-  const c = RD.log ? rdCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtN(c.all.length)} recordings finished` : "";
+  const c = RD.log ? rdCounts() : null, counted = c ? `${fmtN(c.done.length)} of ${fmtRecs(c.all.length)} finished` : "";
   if (c && c.left.length) return olBar(counted, { buttons: [{ text: "Finish and pack", go: finish }], next: `Finish ${fmtN(c.left.length)} ${c.left.length === 1 ? "recording" : "recordings"}` });
   const copy = await editionInfo(state.root);
   if (copy.current && copy.last.signature === rdMadeOf()) return olBar(`✓ ${counted} · ${copy.last.count} tracks in the cartridge`, { cls: "ok" });

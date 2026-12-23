@@ -8,6 +8,7 @@
 const RD = { away: 0, cart: null, text: null, r: null, files: null, log: null, running: false, stop: false, wake: null };
 const RD_AUDIO = /\.(m4a|mp3|wav|aac|flac|aif|aiff|caf)$/i;
 const fmtN = (n) => n.toLocaleString("en-US");
+const fmtRecs = (n) => `${fmtN(n)} ${n === 1 ? "recording" : "recordings"}`;
 const hm = (s) => { s = Math.max(0, Math.round(s / 60)); const h = Math.floor(s / 60), m = s % 60; return h ? `${h} h ${m} min` : `${Math.max(1, m)} min`; };
 
 const rdListsPath = () => (RD.cart.readings && RD.cart.readings.lists) || "Source/lists.tsv";
@@ -334,7 +335,7 @@ function rdCounts() {
 }
 function rdPaint(line) {
   const c = rdCounts();
-  $("rdBig").innerHTML = `${fmtN(c.done.length)} <span>of ${fmtN(c.all.length)} recordings finished</span>`;
+  $("rdBig").innerHTML = `${fmtN(c.done.length)} <span>of ${fmtRecs(c.all.length)} finished</span>`;
   $("rdBar").style.width = `${(c.done.length / Math.max(1, c.all.length)) * 100}%`;
   $("rdCard").classList.toggle("full", c.left.length === 0);
   if (line != null) $("rdLine").textContent = line;

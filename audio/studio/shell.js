@@ -14,7 +14,7 @@ const shGlyph = (k, size = 19) => `<svg aria-hidden="true" width="${size}" heigh
 // The two halves of the open cartridge, or null where there is only one (a training program has nothing to record).
 function shHalves() {
   if (!navOpen() || state.workouts) return null;
-  if (state.whole) return WH.cart.importedEdition ? null : { name: "Finish", glyph: "finish", go: () => showWhole() };
+  if (state.whole) return WH.cart.importedEdition ? null : { name: "Record", glyph: "record", go: () => showWhole() };
   if (state.readings) return { name: "Finish", glyph: "finish", go: () => showReadings() };
   return { name: "Record", glyph: "record", go: () => openLibrary() };
 }

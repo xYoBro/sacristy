@@ -1220,7 +1220,7 @@ function reviewScript(b, box, row, cancel, error) {
     dvEl(
       "p",
       "guide",
-      "Approve each change or keep the original. Editing clears approval. The current listening copy stays untouched.",
+      "Approve each change or keep the original. Editing clears approval. The packed cartridge stays as it is until you pack again.",
     ),
   );
   function build() {
@@ -1635,7 +1635,7 @@ function batchControls(host) {
   };
 }
 function takeEffect(copy) {
-  if(copy.pending)return "Export unconfirmed. Check the ZIP before sharing.";
+  if(copy.pending)return "Packing was interrupted. Pack again before sharing.";
   if(!copy.last)return "Draft only. No confirmed ZIP yet.";
   return copy.last.name+" stays unchanged. "+(copy.current?"Replacing the selection makes it out of date.":"It is already out of date or unavailable.")+" Finish again to repack.";
 }
@@ -1993,7 +1993,7 @@ function ncKindShown() {
   $("ncKindSays").textContent = (OL_KINDS[kind] || {}).choose || "";
   $("ncRead").classList.toggle("hidden", work || rdg || rec); $("ncWork").classList.toggle("hidden", !work); $("ncRdg").classList.toggle("hidden", !rdg); $("ncRec").classList.toggle("hidden", !rec);
   $("ncSub").textContent = rec
-    ? "Name your collection. You’ll add recordings from the Inbox next."
+    ? "Name your collection. Then record straight into it, or bring in files."
     : work ? "Name your program and start with one exercise."
     : rdg ? "Choose a folder, then preview and edit the chapter names and order."
     : "Choose labels now. They’re fixed after creation.";

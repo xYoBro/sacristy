@@ -53,8 +53,11 @@ async function whWrite(next, root = state.root) {
 }
 
 /* ---------- finishing: each filed recording once, then the cartridge ---------- */
-const whSig = (r, f) => [f.size, f.lastModified, Finish.VERSION, r.title, r.date || ""].join("|");
+// What a finished MP3 was made from: the sound (the file and Finish's version), then what's written in its tag.
+const whSound = (f) => [f.size, f.lastModified, Finish.VERSION].join("|") + "|";
+const whSig = (r, f) => whSound(f) + [r.title, r.date || ""].join("|");
 async function whFileOf(r, root = state.root) {   // the filed copy, or why it can't be read
+  if (r.draft) return { why: "It hasn't been recorded yet." };
   const parts = r.file.split("/"), name = parts.pop();
   let d = root;
   try { for (const p of parts) d = await d.getDirectoryHandle(p); }
@@ -105,16 +108,42 @@ async function whMp3Peak(bytes) {
   for (const a of at) tp = Math.max(tp, Finish.truePeakDb(await dec(bytes.subarray(a, a + S))));
   return tp;
 }
+const whTag = (r) => ({ title: r.title, album: WH.cart.title, artist: WH.cart.narrator, albumArtist: WH.cart.title, grouping: whPlace(r)[0],
+  genre: WH.cart.genre || "Spoken Word", year: (r.date || "").slice(0, 4) || CFG.year, language: WH.cart.language === "en" ? "eng" : WH.cart.language || null,
+  encoder: `Sacristan (LAME, ${CFG.kbps} kbps mono)`, comment: null, user: { CARTRIDGE: WH.cart.id, TRACK_ID: r.id, SOURCE_FILE: r.file, ...(r.date ? { RECORDED: r.date } : {}) } });
+// Only its title or date changed: the sound is the same, so its MP3 gets a new tag and nothing is finished again.
+// Returns false when the MP3 isn't there as it was left, so it's finished from the recording instead.
+async function whRetag(r) {
+  const x = WH.files[r.id], e = WH.log.recordings[r.id], p = e && !e.error && e.pieces && e.pieces[0];
+  if (!p || !x || !x.f || e.source !== r.file || !String(e.sig).startsWith(whSound(x.f)) || e.sig === whSig(r, x.f)) return false;
+  let d, u;
+  try { d = await (await dir(whMP3s(), false)).getDirectoryHandle(p.place[0]); u = new Uint8Array(await (await (await d.getFileHandle(p.place[1])).getFile()).arrayBuffer()); } catch (err) { return false; }
+  if (Finish.crcEnd(Finish.crc32(u)) !== p.crc || u[0] !== 73 || u[1] !== 68 || u[2] !== 51) return false;
+  const start = 10 + u.slice(6, 10).reduce((n, b) => n * 128 + b, 0), head = Finish.id3(whTag(r)), out = new Uint8Array(head.length + u.length - start);
+  out.set(head); out.set(u.subarray(start), head.length);
+  const wr = await (await d.getFileHandle(p.place[1])).createWritable(); await wr.write(out); await wr.close();
+  const was = p.crc;
+  Object.assign(p, { title: r.title, bytes: out.length, crc: Finish.crcEnd(Finish.crc32(out)) }); e.sig = whSig(r, x.f);
+  await markAudio(p, out, was); await whMade(r, out, p);
+  return true;
+}
+// A recording spoken here: its finished MP3 goes in the signed record, with the takes it came from (madebyhand-studio.js).
+async function whMade(r, bytes, p) {
+  if (r.how !== "voice" || !MadeByHand.can()) return;
+  const m = await readJSON(`takes/${r.id}/manifest.json`, null), j = m && m.joined;
+  if (!j || j.file !== r.file || !j.from.length) return;
+  await MBH.note(state.root, { what: "finished", step: r.id, recipe: `Finish ${Finish.VERSION}`, does: MadeByHand.RECIPE[Finish.VERSION] || null, from: j.from,
+    mp3: { file: `${whMP3s()}/${p.place.join("/")}`, sha256: await MadeByHand.sha256(bytes), bytes: bytes.length } });
+}
 async function whOne(w, r, say) {
   const x = WH.files[r.id];
   if (!x.f) throw new Error(x.why);
+  if (await whRetag(r)) return;
   let src = null;
   try { src = await Media.open(x.f); } catch (e) { src = null; }
   const long = !!(src && src.seconds > WH_LONG_S);
   const samples = long ? null : await rdDecode({ file: { handle: x.h, path: r.file } }), unread = samples && samples.unread;
-  const tag = { title: r.title, album: WH.cart.title, artist: WH.cart.narrator, albumArtist: WH.cart.title, grouping: whPlace(r)[0],
-    genre: WH.cart.genre || "Spoken Word", year: (r.date || "").slice(0, 4) || CFG.year, language: WH.cart.language === "en" ? "eng" : WH.cart.language || null,
-    encoder: `Sacristan (LAME, ${CFG.kbps} kbps mono)`, comment: null, user: { CARTRIDGE: WH.cart.id, TRACK_ID: r.id, SOURCE_FILE: r.file, ...(r.date ? { RECORDED: r.date } : {}) } };
+  const tag = whTag(r);
   const job = long ? { long: true, file: x.f, kbps: CFG.kbps, tags: [tag] } : { samples, sr: Finish.SR, splits: null, kbps: CFG.kbps, tags: [tag] };
   const out = await rdRun(w, job, long && say ? (text) => say(`${r.title} (${hm(src.seconds)} long): ${text}`) : null);
   const p = out.pieces[0], warn = (out.qc.warnings || []).slice(), place = whPlace(r);
@@ -130,6 +159,7 @@ async function whOne(w, r, say) {
     qc: { checks: 2, roomFloorDb: out.qc.roomFloorDb, noiseReduction: out.qc.noiseReduction, warnings: warn, fixed: out.qc.fixed || [], finishVersion: out.qc.finishVersion, ...(out.qc.inPieces ? { inPieces: true } : {}) } };
   const piece=WH.log.recordings[r.id].pieces[0];
   await markAudio(piece,p.bytes,piece.crc);
+  await whMade(r, p.bytes, piece);
 }
 const whSave = () => saveFinished(WH.log);
 // What's in the cartridge, as a mark: its manifest and, once it has any, its pictures (with none, exactly as before).
@@ -163,6 +193,7 @@ async function whPack(say) {
     if (window.CompressionStream) { body = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); method = 8; }
     await add("verger.json", body, json.length, Finish.crcEnd(Finish.crc32(json)), method);
     let i = 0;
+    const spoken = m.tracks.some((t) => (WH.cart.recordings.find((r) => r.id === t.id) || {}).how === "voice") && await MBH.has(state.root), printed = [];
     for (const t of m.tracks) {
       const p = WH.log.recordings[t.id].pieces[0];
       const data = new Uint8Array(await (await (await (await home.getDirectoryHandle(p.place[0])).getFileHandle(p.place[1])).getFile()).arrayBuffer());
@@ -170,6 +201,7 @@ async function whPack(say) {
       if (crc !== p.crc) throw new Error(`${p.place.join(" › ")} changed after it was finished. Press Pack again to make it once more.`);
       if (off + data.length > 4.1e9) throw new Error("The cartridge would be over 4 GB, too large for a phone to read.");
       await add(t.src, data, data.length, crc, 0);
+      if (spoken) printed.push({ name: t.src, sha256: await MadeByHand.sha256(data) });
       if (++i % 10 === 0) say(`Packing the cartridge for Verger: ${fmtN(i)} of ${fmtN(m.tracks.length)}`);
     }
     for (const f of pics.files) await add(f.src, f.data, f.data.length, Finish.crcEnd(Finish.crc32(f.data)), 0);
@@ -178,7 +210,8 @@ async function whPack(say) {
     const blocksOf = [...(m.library || []), ...(m.steps || []), ...(m.steps || []).flatMap((s) => s.panels || [])].flatMap((x) => x.blocks || []);
     for (const b of blocksOf) if ((b.t === "image" || b.t === "file") && /^pages\//.test(b.src || "") && !inZip.has(b.src)) media.add(b.src);
     for (const src of media) { let data = null; try { data = await readFile(`Source/${src}`); } catch (e) {} if (data) await add(src, data, data.length, Finish.crcEnd(Finish.crc32(data)), 0); }
-    await MBH.plain(state.root, WH.cart.title, m.tracks.length, add);   // How this was made: brought in from files, and any AI help (madebyhand-studio.js)
+    // How this was made: the signed record when any of it was spoken here; otherwise that it was brought in from files, and any AI help (madebyhand-studio.js)
+    if (!(spoken && await MBH.pack(state.root, WH.cart.title, printed, add))) await MBH.plain(state.root, WH.cart.title, m.tracks.length, add);
     for (const part of Finish.zipCentral(entries, off)) await w.write(part);
     await w.close();
   } catch (e) { try { await w.abort(); } catch (e2) {} throw e; }
@@ -224,13 +257,13 @@ ${look.length ? `<h2>Worth a listen</h2><ul>${look.join("")}</ul>` : ""}
 
 /* ---------- the screen ---------- */
 function whCounts() {
-  const all = WH.cart.recordings || [], done = all.filter(whIsDone);
+  const every = WH.cart.recordings || [], all = every.filter((r) => !r.draft), waits = every.length - all.length, done = all.filter(whIsDone);
   const bad = all.filter((r) => { const e = WH.log.recordings[r.id], x = WH.files[r.id]; return (e && e.error) || (x && !x.f); });
-  return { all, done, bad, left: all.filter((r) => !whIsDone(r)) };
+  return { all, done, bad, waits, left: all.filter((r) => !whIsDone(r)) };
 }
 function whPaint(line) {
   const c = whCounts();
-  $("whBig").innerHTML = `${fmtN(c.done.length)} <span>of ${fmtN(c.all.length)} recordings finished</span>`;
+  $("whBig").innerHTML = `${fmtN(c.done.length)} <span>of ${fmtRecs(c.all.length)} finished</span>`;
   $("whBar").style.width = `${(c.done.length / Math.max(1, c.all.length)) * 100}%`;
   $("whCard").classList.toggle("full", c.all.length > 0 && c.left.length === 0);
   if (line != null) $("whLine").textContent = line;
@@ -244,6 +277,7 @@ async function showWhole() {
     (c0.steps || []).length ? `${fmtN(c0.steps.length)} ${(c0.steps.length === 1 ? T.step : T.steps)} on the path` : "",
     items ? `${fmtN(items)} in the collection` : ""].filter(Boolean).join(", ") + ".";
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
+  $("whWaitList").replaceChildren(); $("whWaits").classList.toggle("hidden", !voList($("whWaitList")));
   whInboxButtons();
   try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }
   const c = whCounts(), chk = Whole.check(c0);
@@ -252,7 +286,7 @@ async function showWhole() {
   $("whNotes").classList.toggle("hidden", !notes.length);
   $("whReport").classList.toggle("hidden", !(await readFile("Finished/Quality report.html").then(() => true, () => false)));
   if (chk.errors.length) { whPaint(""); whResult("The cartridge needs a fix before it can be packed. Fix it on the cartridge's page:\n" + chk.errors.slice(0, 8).map((x) => "• " + x).join("\n"), "bad"); return; }
-  if (!c.all.length) { whPaint(`Nothing is filed in it yet. New recordings go in ${libName()} › Inbox; open the Inbox to file one here.`); $("whGo").textContent = "Finish and pack"; return; }
+  if (!c.all.length) { whPaint(c.waits ? "Record what's planned below. Finish and pack comes once there's something to finish." : `Nothing is recorded or filed in it yet. Record something new here, or put recordings in ${libName()} › Inbox and file them from there.`); $("whGo").textContent = "Finish and pack"; return; }
   const fresh = await whUpToDate();
   whPaint(c.left.length ? "Each recording is finished once, then the cartridge is packed. You can stop any time and carry on later." : fresh ? "Everything is finished, and the cartridge is up to date." : "Everything is finished. Press Pack again to put the latest changes in the cartridge.");
   $("whGo").textContent = c.left.length ? (c.done.length ? "Carry on" : "Finish and pack") : "Pack again";
@@ -319,6 +353,7 @@ async function whStart() {
 }
 $("whGo").onclick = whStart;
 $("whStop").onclick = () => { WH.stop = true; $("whStop").disabled = true; $("whLine").textContent = "Stopping after the recordings in hand…"; };
+$("whNew").onclick = () => { if (!WH.running) voForm(); };
 $("whReport").onclick = async () => {
   try { await navReport(await readFile("Finished/Quality report.html")); }
   catch (e) { toast("The report is in the Finished folder."); }
@@ -782,7 +817,7 @@ async function makeNewRecordings(say) {
   }
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${cart.title}” in ${libName()} › Sources. File recordings into it from the Inbox.`);
+  toast(`Made “${cart.title}” in ${libName()} › Sources. Record something new, or bring in files.`);
 }
 
 // Import a copy. A return from Filed never removes a recording from a cartridge.

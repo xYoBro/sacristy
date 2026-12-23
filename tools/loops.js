@@ -269,7 +269,7 @@ const server = require("./serve.js")();
     await dialog.getByText(/3 tracks/).waitFor();
     await dialog.getByText("Cancel").click();
     await shot("04-recovered");
-    await press("Pack listening copy");
+    await press("Pack the cartridge");
     await page.getByRole("button", { name: "Open in Verger", exact: true }).first().waitFor();
     const recovered = await page.evaluate(async () => {
       const home = await (await navigator.storage.getDirectory()).getDirectoryHandle("Demo");

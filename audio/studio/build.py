@@ -41,8 +41,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*WORKOUTS*/', open(LIFTO, encoding='utf-8').read().replace('</script', '<\\/script') + read('workouts.js').replace('</script', '<\\/script'))   # Verger's converter (verger/tools/liftoscript.js)
           .replace('/*WORKOUTS_STUDIO*/', read('workouts-studio.js'))
           .replace('/*WHOLE*/', (read('whole.js') + '\n' + read('listen.js') + '\n' + read('sort.js') + '\n' + read('shape.js') + '\n' + read('producer.js') + '\n' + read('producer-ai.js')).replace('</script', '<\\/script'))   # the one cartridge file (pure)
-          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js') + '\n' + read('organize-studio.js'))   # its screen, the Inbox, its outline
-          .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('review.js') + read('director-help.js') + read('edition.js') + read('recovery.js') + read('outline.js') + read('phone.js') + read('page-editor.js'))   # Help, the same on every kind
+          .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-voice.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js') + '\n' + read('organize-studio.js'))   # its screen, the Inbox, its outline
+          .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('review.js') + read('director-help.js') + read('edition.js') + read('desk-import.js') + read('recovery.js') + read('outline.js') + read('phone.js') + read('page-editor.js'))   # Help, the same on every kind
           .replace('/*MADEBYHAND*/', read('madebyhand.js') + read('madebyhand-studio.js'))   # the signed record of how each recording was made
           .replace('/*LOOK*/', read('look.css'))   # the shell's own rules, after every screen's
           .replace('/*SHELL*/', read('shell.js'))   # the header on every screen: Desk or Record, the guide, covers

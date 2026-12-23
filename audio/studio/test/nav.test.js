@@ -106,7 +106,7 @@ function barOk(want, what) {
   up().click(); await until(() => scr() === "director", "back to the page");
   ok(true, "one step back from that Inbox is the cartridge's page");
   await S("showWhole()"); await until(() => scr() === "whole", "Finish");
-  barOk("Sacristan › Home life › Finish", "Finish is a page under the cartridge's own");
+  barOk("Sacristan › Home life › Record and finish", "Finish is a page under the cartridge's own");
   await back();
   ok(scr() === "director", "the browser's Back takes one step: Finish to the cartridge's page (" + scr() + ")");
   homeLink().click(); await until(() => scr() === "home", "home from the page");

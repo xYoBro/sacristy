@@ -142,6 +142,14 @@ async function folderProjects(root) {
     }
   }
   await inspect(root,root.name,0);
+  const desk=[];
+  if(!choices.length)for await(const [n,d] of root.entries())if(d.kind==="directory"&&await DeskImport.isDesk(d))desk.push([n,d]);
+  if(desk.length){
+    screen("Made in the earlier Desk");
+    note("Each is copied into your studio with all its takes. The old folder stays as it is.");
+    for(const [n,d] of desk)button(n,async()=>{await DeskImport.take(d);box.close();});
+    button("Back",start);return;
+  }
   if(!choices.length)throw Error("No compatible working source here. For a finished cartridge choose the ZIP itself, even if its folder is named Sacristy.");
   screen("Working source");
   const pick=field("Project",make("select"));
@@ -165,6 +173,7 @@ async function start() {
   note("Open a working source or copy an older Studio folder. For a title-only recovery, use the original ZIP.");
   button("Choose working folder",async()=>{
     const root=await showDirectoryPicker({mode:"read"});
+    if(await DeskImport.isDesk(root)){await DeskImport.take(root);box.close();return;}
     if(await hasFile(root,"cartridge.json")){
       const c=JSON.parse(await sourceText(root,"cartridge.json"));
       if(c.recovery)throw Error("This is a title-only recovery. Choose the original ZIP to create a separate native Studio project.");

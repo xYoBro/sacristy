@@ -102,7 +102,7 @@ async function fdLib(forNew = false) {
   const known = await fdKnown(true); if (known) return known;
   let picked; try { picked = await window.showDirectoryPicker({ id: "sacristan-library", mode: "readwrite" }); } catch (e) { return null; }
   if (forNew && await fdEmpty(picked)) {
-    if (!window.confirm(`Create Studio for private work and Cartridges for listening copies inside “${picked.name}”?`)) {
+    if (!window.confirm(`Create Studio for private work and Cartridges for finished ones inside “${picked.name}”?`)) {
       $("setupStatus").textContent = "Cancelled. No folders were created.";
       $("newBtn").focus();
       return null;

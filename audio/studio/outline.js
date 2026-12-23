@@ -350,12 +350,12 @@ const OL_KINDS = {
   scripts: { choose: "You write each part here, then record it with the space bar. Its page lists the parts in the order they're heard.",
     page: "A written cartridge: each part is written here and recorded with the space bar. This page follows the phone: the path first, in the order it's heard, then any pages in the library." },
   readings: { choose: "Your chapter files become a reading plan. Its page is built around books, with the plan of what's heard each day and lists of favorite readings, so it looks different from the other kinds." },
-  recordings: { choose: "Nothing to record: you bring in recordings you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
-    page: "A recordings cartridge: made from recordings you already have, so there's nothing to record here. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
+  recordings: { choose: "Speak or read new recordings here, and bring in ones you already have. Its page lays them out as the phone does: a path to hear in order, a collection to play any time, and a library of pages.",
+    page: "A collection: recordings you make here or bring in from files. This page follows the phone: the path (in order), the collection (any time) and the library (pages)." },
   workouts: { choose: "Start with one exercise or paste a training program.",
     page: "Workouts with sets and timed rests." },
 };
-const olKindOf = (cj) => !cj ? "Cartridge" : cj.importedEdition ? "Imported readings" : cj.cartridge === 2 ? "Recordings" : cj.workouts ? "Training program"
+const olKindOf = (cj) => !cj ? "Cartridge" : cj.importedEdition ? "Imported readings" : cj.cartridge === 2 ? "Collection" : cj.workouts ? "Training program"
   : cj.readings ? "A book already recorded" : "Script";
 async function olReadCj(h) {
   try { return JSON.parse(new TextDecoder().decode(new Uint8Array(await (await (await h.getFileHandle("cartridge.json")).getFile()).arrayBuffer()))); }
@@ -431,6 +431,7 @@ async function olHomeCards(carts, open) {
   const f = $("hmFolder");
   if (home && home.name) { f.replaceChildren("Folder ", dvEl("b", "", home.name)); f.classList.remove("hidden"); } else f.classList.add("hidden");
   box.replaceChildren(...all); box.classList.remove("hidden");
+  DeskImport.home(new Set(rows.map((r) => r.cj && r.cj.id))).catch(() => {});   // works made in the earlier Desk, not brought in yet
   olPick(olRows.find((r) => r.c.name === picked) || olRows.find((r) => r.c.name === last) || olRows[0], true);
 }
 // The picture beside it: the cartridge's own cover, or the bay every Sacristy page opens on.
