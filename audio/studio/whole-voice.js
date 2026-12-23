@@ -127,7 +127,7 @@ async function voSave(d, say) {
 async function voDone(d) {
   const m = await loadManifest(d), missing = partsOf(d).filter((p) => !(m.parts[p.id] && m.parts[p.id].keep));
   const first = $("packOne"), hear = $("hearOne"), next = $("nextDay"), back = $("toLib"), res = $("packRes");
-  hear.classList.add("hidden"); next.classList.add("hidden"); $("packProg").classList.add("hidden"); $("redoList").innerHTML = ""; res.textContent = ""; res.className = "result";
+  hear.classList.add("hidden"); next.classList.add("hidden"); $("packProg").classList.add("hidden"); $("redoList").innerHTML = ""; res.textContent = ""; res.className = "result"; $("doneNote").replaceChildren(); $("doneNote").classList.add("hidden"); first.classList.add("primary");
   back.textContent = "Back to the cartridge"; back.onclick = () => navCart();
   if (missing.length) {
     $("doneTitle").textContent = `${d.title} is almost done`; $("doneSub").textContent = `Part ${missing.map((p) => p.p).join(", ")} still ${missing.length === 1 ? "needs" : "need"} a take.`;

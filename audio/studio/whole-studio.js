@@ -835,25 +835,31 @@ function whBring(section) {
 }
 async function whBringFiles(files, section) {
   if (!files.length || state.busy || whv.busy || WH.running) return;
-  state.busy = true;
-  const root = state.root, left = []; let n = 0, first = "";
+  state.busy = whv.bringing = true;   // nothing else writes the cartridge until they're in
+  const root = state.root, left = []; let n = 0, first = "", now = null;
   try {
     for (const f of files) {
+      now = f;
       if (!RD_AUDIO.test(f.name) || !f.size) { left.push(`${f.name} (${f.size ? "not a sound file" : "empty"})`); continue; }
       toast(`Bringing in ${fmtN(n + 1)} of ${fmtN(files.length)}…`, 60000);
       const same = await matchingRecording(root, WH.cart, f); if (same) { left.push(`${f.name} (already here, as “${same.title}”)`); continue; }
-      const d = whDefaults({ name: f.name, mtime: f.lastModified }), ext = (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toLowerCase();
-      const { cart, rec } = Whole.file(WH.cart, { title: d.title, date: d.date, section, ext, from: f.name }), parts = rec.file.split("/"), name = parts.pop();
-      let home = root; for (const p of parts) home = await home.getDirectoryHandle(p, { create: true });
-      if (await hasFile(home, name)) throw new Error(`${rec.file} is there already.`);
-      await whCopy(f, home, name);
-      const why = await whWrite(cart, root); if (why) { await home.removeEntry(name).catch(() => {}); throw new Error(why); }
+      // the day the file was saved says when it was recorded, unless that's only the day it was copied here
+      const d = whDefaults({ name: f.name, mtime: f.lastModified }), date = Whole.fromName(f.name).date || (Date.now() - f.lastModified < 2 * 864e5 ? "" : d.date);
+      const ext = (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toLowerCase();
+      const { cart, rec } = Whole.file(WH.cart, { title: d.title, date, section, ext, from: f.name }), parts = rec.file.split("/"), folder = parts.slice(0, -1).join("/");
+      let home = root; for (const p of parts.slice(0, -1)) home = await home.getDirectoryHandle(p, { create: true });
+      // a file of that name nothing lists was left by a try that was cut off: used if it's this very recording, let be if not
+      let name = parts[parts.length - 1], there = await home.getFileHandle(name).then((h) => h.getFile(), () => null), ours = false;
+      if (there && there.size && !(there.size === f.size && await fdBytesSame(f, there))) { name = await whFreeName(home, name); there = null; }
+      if (!there || !there.size) { ours = true; try { await whCopy(f, home, name); } catch (e) { await home.removeEntry(name).catch(() => {}); throw e; } }
+      (cart.recordings.find((r) => r.id === rec.id) || rec).file = rec.file = `${folder}/${name}`;
+      const why = await whWrite(cart, root); if (why) { if (ours) await home.removeEntry(name).catch(() => {}); throw new Error(why); }
       if (WH.files) WH.files[rec.id] = await whFileOf(rec, root);
       n++; first ||= rec.title;
     }
     toast([n ? (n === 1 ? `“${first}” is in.` : `${fmtN(n)} recordings are in.`) + " Finish and pack puts them in the cartridge." : "Nothing new came in.", left.length ? `Left out: ${left.join(", ")}.` : ""].filter(Boolean).join(" "), 7000);
-  } catch (e) { toast(`${n ? `${fmtN(n)} came in. Then: ` : "Couldn't bring it in: "}${sayWhy(e)}`, 9000); }
-  finally { state.busy = false; }
+  } catch (e) { toast(`${n ? `${fmtN(n)} came in, but not “${now.name}”: ` : `Couldn't bring in “${now.name}”: `}${sayWhy(e)} Then choose the same files again; the ones already here are left out.`, 12000); }
+  finally { state.busy = whv.bringing = false; }
   if (state.root === root) { if (state.screen === "director") whvRender(); else if (state.screen === "whole") await showWhole(); }
 }
 // Import a copy. A return from Filed never removes a recording from a cartridge.

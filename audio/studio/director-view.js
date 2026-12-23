@@ -568,9 +568,12 @@ function dvRecording(sh, d, di) {
     const text = d.items.map((it) => (it.t === "bell" ? "* bell" : it.t === "sil" ? `~ ${dvClock(it.s)}` : Director.partText(it))).join("\n");
     const anyKept = partsOf(d).some((p) => dvPart(d, p).cls === "sent" || dvPart(d, p).cls === "done");
     if(starter){
+      const title=dvEl("input","nc-in"),named=dvEl("label","small named","What it’s called");
+      title.value=/^(Beginning|New .+)$/.test(d.theme)?"":d.theme;title.placeholder=d.theme;title.setAttribute("aria-label","What "+d.title+" is called");named.append(title);
       const bells=dvEl("input"), l=dvEl("label","small");bells.type="checkbox";bells.checked=true;
       l.append(bells," Opening and closing bells");
-      dvEditor(box,{value:"",rows:4,save:v=>dvSave(t=>dvSetScript(t,di,bells.checked&&!/^\s*\* bell/m.test(v)?"* bell\n"+v+"\n* bell":v))});
+      dvEditor(box,{value:"",rows:4,save:v=>dvSave(t=>{const called=Director.setHeading(t,di,{theme:title.value.replace(/[|\s]+/g," ").trim()||d.theme});const made=dvSetScript(called.text,di,bells.checked&&!/^\s*\* bell/m.test(v)?"* bell\n"+v+"\n* bell":v);return {...made,follow:Director.chain(called.follow,made.follow)};})});
+      box.before(named);
       const ta=box.querySelector("textarea"), save=box.querySelector("button.primary");
       ta.placeholder="Write the words you’ll read aloud…";ta.setAttribute("aria-label","Script for "+d.title);
       save.textContent="Save script";save.disabled=true;
@@ -2108,9 +2111,7 @@ async function makeNewCartridge() {
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
   // the same code as a cartridge already there would mix their files: give this one its own
-  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
-  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
-  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  await ncOwn(made, sources);
   const h = await sources.getDirectoryHandle(name, { create: true });
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
@@ -2120,6 +2121,15 @@ async function makeNewCartridge() {
   await openDirector(DAYS[0]);
   dv.edit = "script"; dvRender(false);
 
+}
+// A code and an id no other cartridge here has: one code would mix their files, and one id would mix two listeners' places.
+async function ncOwn(made, sources) {
+  const codes = new Set(), ids = new Set();
+  for (const c of await cartridgesIn(sources)) { try { const j = JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())); codes.add(j.code); ids.add(j.id); } catch (e) {} }
+  const own = (v, taken, sep) => { let x = v, k = 2; while (taken.has(x)) x = v + sep + k++; return x; };
+  // a name with no letters an id can hold gives only the word "cartridge", the same for everyone's: a few characters of its own go with it
+  const id = made.cart.id === "cartridge" ? "cartridge-" + crypto.randomUUID().slice(0, 8) : made.cart.id;
+  Object.assign(made.cart, { code: own(made.cart.code, codes, ""), id: own(id, ids, "-") }); made.json = JSON.stringify(made.cart, null, 2) + "\n";
 }
 async function makeNewWorkouts(say) {
   let made;
@@ -2131,9 +2141,7 @@ async function makeNewWorkouts(say) {
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
-  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
-  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
-  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  await ncOwn(made, sources);
   const h = await sources.getDirectoryHandle(name, { create: true });
   const put = async (d, n, text) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };
   await put(h, "cartridge.json", made.json);
@@ -2157,9 +2165,7 @@ async function makeNewReadings(say) {
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
-  const codes = new Set(); for (const c of await cartridgesIn(sources)) { try { codes.add(JSON.parse(new TextDecoder().decode(await (await (await c.getFileHandle("cartridge.json")).getFile()).arrayBuffer())).code); } catch (e) {} }
-  let code = made.cart.code, k = 2; while (codes.has(code)) code = made.cart.code + k++;
-  if (code !== made.cart.code) { made.cart.code = code; made.json = JSON.stringify(made.cart, null, 2) + "\n"; }
+  await ncOwn(made, sources);
   const left = new Set(made.unplaced), copy = nc.files.filter((f) => !left.has(f.path));
   const h = await sources.getDirectoryHandle(name, { create: true }), ch = await h.getDirectoryHandle("Chapters", { create: true });
   const put = async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
@@ -2178,7 +2184,7 @@ async function makeNewReadings(say) {
   ncRdSummary();
   if (!(await openCartridge(h))) return say("It was made, but couldn't be opened. Open it from Home.");
   await openCartPage();
-  toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
+  toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} ${made.bookCount === 1 ? "book" : "books"}, ${fmtN(made.days)} ${made.days === 1 ? T.step : T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
 $("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${sayWhy(e)}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };

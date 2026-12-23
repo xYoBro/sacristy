@@ -191,3 +191,5 @@ input::placeholder,textarea::placeholder{color:#77716a}
 .switcher.none{background:none;padding:0}
 #unsaved{margin:10px 0 4px}
 .olp-side>.row{margin-bottom:10px}
+#director .starter label.named{display:grid;gap:6px;margin:4px 0 16px}
+#director .starter label.named input{width:100%;max-width:none;box-sizing:border-box}

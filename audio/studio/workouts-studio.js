@@ -260,7 +260,7 @@ async function wkOpenEdit() {
       const last=rows.filter(r=>r.day===head).pop(),at=last?last.i+1:head+1;
       const add=bookButton("+ Add exercise",()=>change(at,0,[NEW_EXERCISE+" / 3x8 60s"],at));add.style.marginTop="16px";h.append(add);
     }
-    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## New day",NEW_EXERCISE+" / 3x8 60s"],lines.length+1)));
+    box.append(bookButton("+ Add day",()=>change(lines.length,0,["## "+W.step+" "+(lines.filter(l=>/^##\s/.test(l)).length+1),NEW_EXERCISE+" / 3x8 60s"],lines.length+1)));
     if(typeof focus==="number")(box.querySelector('[data-line="'+focus+'"] input')||box.querySelector("button"))?.focus();
   }
   area.oninput=()=>paint();paint();

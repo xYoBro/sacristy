@@ -57,7 +57,7 @@ async function editionInfo(root) {
 let recentPack;
 async function beginEdition(fin, details = {}, outputName) {
   const root = state.root;
-  if (!outputName) outputName = DISC_NAME = await ownName(fin, DISC_NAME, CART.id);
+  if (!outputName) outputName = DISC_NAME = await ownName(fin, DISC_NAME, CART.id, (await receipt(state.root)).last);
   const { last } = await receipt(root), rev = await sourceRevision(root);
   if (state.root !== root) throw Error("Cartridge changed. Open it again before packing.");
   const name = outputName, path = (state.lib ? outName() : state.root.name + " › Finished") + " › " + name;
@@ -223,7 +223,7 @@ function qualityAdvice(log) {
   return items.length ? " Review possible cut-off endings before sharing. Preview " + items.map(e => e.pieces[0].title || e.source).join(", ") + "." : "";
 }
 
-// The id of the cartridge inside a packed file: its first entry is always verger.json. "" for an empty or unreadable one.
+// The id of the cartridge inside a packed file: its first entry is always verger.json. "" for one that isn't a cartridge, null for one that can't be read.
 async function packedId(file) {
   try {
     const head = new DataView(await file.slice(0, 30).arrayBuffer()); if (head.getUint32(0, true) !== 0x04034b50) return "";
@@ -231,14 +231,20 @@ async function packedId(file) {
     if (new TextDecoder().decode(await file.slice(30, 30 + head.getUint16(26, true)).arrayBuffer()) !== "verger.json" || !size) return "";
     const body = file.slice(at, at + size), text = await new Response(method ? body.stream().pipeThrough(new DecompressionStream("deflate-raw")) : body).text();
     return JSON.parse(text).id || "";
-  } catch (e) { return ""; }
+  } catch (e) { return null; }
 }
 // Two cartridges can have one title. Each keeps its own packed file: the second is "Stories 2.verger.zip", every time.
-async function ownName(fin, name, id) {
+async function ownName(fin, name, id, last) {
   const base = name.replace(/\.verger\.zip$/i, "");
+  // the file it was packed as last time is its own, whatever has happened to the other one since
+  if (last?.name && last.name.startsWith(base) && /^( \d+)?\.verger\.zip$/i.test(last.name.slice(base.length))) {
+    const f = await sourceFile(fin, last.name).catch(() => null), whose = f && f.size ? await packedId(f) : "";
+    if (f && (whose === id || whose === null && f.size === last.bytes && f.lastModified === last.modified)) return last.name;
+  }
   for (let k = 1; ; k++) {
     const n = k === 1 ? name : `${base} ${k}.verger.zip`, f = await sourceFile(fin, n).catch(() => null);
-    const other = f && f.size ? await packedId(f) : ""; if (!other || other === id) return n;
+    const other = f && f.size ? await packedId(f) : "";
+    if (other === "" || other === id) return n;   // null: it can't be read just now, so it may be another's
   }
 }
 

@@ -41,7 +41,7 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   await page.evaluate(() => navHome()); await page.locator("#newBtn").click(); await page.fill("#ncName", "Held"); await page.click("#ncMake"); await page.waitForFunction(() => state.screen === "director");
   await page.evaluate(async () => {
     const why = await dvSave((t) => dvSetScript(t, 0, "* bell\nSit still for a minute.\n* bell")); if (why) throw new Error(why);
-    eng.sr = 48000; state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null }; await writeFile("takes/_sessions/s1/roomtone.wav", Lib.encodeWav(voice(4), 48000, 24)); await writeJSON("takes/_sessions/s1/session.json", state.session);
+    eng.sr = 48000; state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null }; await writeFile("takes/_sessions/s1/roomtone.wav", Lib.encodeWav(voice(4), 48000, 24)); await writeJSON("takes/_sessions/s1/session.json", state.session); await writeJSON("takes/_sessions/index.json", [{ id: "s1", at: new Date().toISOString(), mic: "made-up" }]);
     await openDay(DAYS[0]);
   });
   await full(true);
@@ -53,7 +53,33 @@ require("./journey.js")(async ({ page, ctx, base, studio, press, packed, finishe
   const held = await page.evaluate(async () => { const d = state.day, m = JSON.parse(new TextDecoder().decode(await readFile(manPath(d)))), t = m.parts[partsOf(d)[0].id].takes, back = Lib.decodeAudio(await readFile(`takes/${d.folder}/${t[0].file}`)).samples; let off = 0; for (let i = 0; i < said.length; i++) off = Math.max(off, Math.abs(back[i] - said[i])); return [t.length, back.length === said.length, off < 1e-4]; });
   assert.deepEqual(held, [1, true, true], "one take, whole"); await page.evaluate(() => { state.review = null; closeReview(); });
   console.log("PASS a take read with no room left stays in hand, and saves whole once there's room");
-  await open("Full disk");
+  // that take's list lost: a list cut short lists it again, and the next take saves beside it
+  await page.evaluate(async () => { await putFile(state.root, manPath(state.day), new Uint8Array(0)); state.day = null; state.review = null; navHome(); });
+  await open("Held");
+  assert.deepEqual(await page.evaluate(async () => { const d = DAYS[0], m = await loadManifest(d), e = m.parts[partsOf(d)[0].id]; state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null }; const r = await saveNewTake(d, partsOf(d)[0], e, voice(2)); return [e.takes.length, e.takes[0].found, r.n]; }), [1, true, 2]);
+  console.log("PASS takes whose list was lost are listed again, and recording carries on");
+
+  // two days recorded, then finished with one press; and a second mic check starts clean
+  await page.evaluate(async () => {
+    const why = await dvSave((t) => ({ text: t + "\n=== DAY 2 | Again | Section 1: First section | 2\n* bell\nOnce more.\n* bell\n", follow: [0, null] })); if (why) throw new Error(why);
+    eng.sr = 48000; state.session = { id: "s1", mic: "made-up", noiseFloorDb: -70, check: null };
+    for (const d of DAYS) { const m = await loadManifest(d); for (const p of partsOf(d)) { const e = m.parts[p.id] ||= { takes: [], keep: null }, { n, file } = await saveNewTake(d, p, e, voice(3)); e.takes.push({ n, file, session: "s1", at: new Date().toISOString(), durS: 3, peakDb: -12, speechDb: -20, clips: 0 }); e.keep = file; } m.scriptVersion = d.version; await writeJSON(manPath(d), m); state.day = d; }
+    await dayDone();
+  });
+  assert.equal(await page.locator("#packOne").innerText(), "Finish all 2 days"); await page.locator("#packOne").click(); await page.waitForFunction(() => !state.busy && state.screen === "director", null, { timeout: 60000 });
+  assert.equal((await packed("Held.verger.zip")).toString("latin1").split(".mp3").length > 4, true, "both days are in the file");
+  await page.evaluate(async () => { $("roomNext").classList.remove("hidden"); $("roomRes").textContent = "Quiet room"; await beginSetup(); }); assert(!(await page.locator("#roomNext").isVisible()) && await page.evaluate(() => !$("roomRes").textContent && $("roomNext").classList.contains("hidden")));
+  console.log("PASS every recorded day is finished with one press, and a second mic check starts clean");
+  await page.evaluate(() => navHome()); await open("Full disk");
+
+  // files brought in: one that a cut-off try left behind doesn't stop the next try, and an edit can't be written over
+  const bring = (list) => page.evaluate(async (list) => { await openCartPage(); window.wavs ||= Object.fromEntries([["one", 200], ["two", 230], ["three", 260]].map(([n, hz]) => [n, new File([Lib.encodeWav(voice(2, hz), 48000, 24)], n + ".wav", { lastModified: Date.parse("2019-05-04") })]));
+    const real = whCopy; if (list.cut) whCopy = async (f, h, n) => { if (/^.*two/.test(f.name)) { await putFile(h, n, new Uint8Array(0)); throw new DOMException("x", "QuotaExceededError"); } return real(f, h, n); };
+    const job = whBringFiles(list.names.map((n) => wavs[n])); const n = whvCopy(); n.title = "Written over"; const said = await whvSave(n); await job; whCopy = real; return [WH.cart.recordings.length, WH.cart.title, said, $("studioNotice").textContent + $("toast").textContent]; }, list);
+  const had0 = await page.evaluate(() => WH.cart.recordings.length), b1 = await bring({ names: ["one", "two", "three"], cut: true });
+  assert.equal(b1[0], had0 + 1); assert.equal(b1[1], "Full disk"); assert.match(b1[2], /coming in/); assert.match(b1[3], /two/);
+  const b2 = await bring({ names: ["one", "two", "three"] }); assert.equal(b2[0], had0 + 3, b2[3]); assert.match(b2[3], /already here/);
+  console.log("PASS files brought in carry on after a try that was cut off, and nothing else writes the cartridge meanwhile");
 
   // ---------- Chrome no longer lets it write ----------
   await page.evaluate(() => { const P = FileSystemFileHandle.prototype; window.realCW = P.createWritable; P.createWritable = async () => { throw new DOMException("The request is not allowed by the user agent or the platform in the current context.", "NotAllowedError"); }; });

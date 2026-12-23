@@ -57,6 +57,7 @@ function whvRender(keepScroll = true) {
 // Saves a changed copy of the cartridge; the screen shows what's saved. Returns why it can't, or "".
 async function whvSave(next) {
   if (whv.busy || state.busy && next.importedEdition) return "Still saving the last change.";
+  if (whv.bringing) return "Recordings are still coming in. Save again when they're here.";
   whv.busy = true;
   try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved."); } return why; }
   catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
