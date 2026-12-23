@@ -1367,7 +1367,7 @@ input::placeholder,textarea::placeholder{color:#77716a}
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
   <div id="ibList"></div>
   <details id="ibHelp" class="ib-help">
-  <summary class="ib-hh">Transcription and assisted sorting</summary>
+  <summary class="ib-hh">Write down the words, or sort with help</summary>
 
   <div class="card ib-sort hidden" id="ibSort">
     <div class="label ib-h">Sort with an LLM <span class="ib-tag">Optional</span></div>
@@ -2085,7 +2085,7 @@ const Cartridge = (() => {
       const own = (d.pages || []).map((p, i) => { const g = pages[p.file]; if (!g) fail(`${d.id}: @page ${p.file} isn't in Source/pages.`); return { p, g, i }; });
       const afterPage = own.some((x) => x.p.after);
       if (d.reflect.length) {
-        const q = { id: "after", title: cart.afterPanel ?? "Afterwards", hint: `${d.reflect.length} questions`, after: true,
+        const q = { id: "after", title: cart.afterPanel ?? "Afterwards", hint: `${d.reflect.length} ${d.reflect.length === 1 ? "question" : "questions"}`, after: true,
           blocks: [{ t: "questions", items: d.reflect.map((r) => r.trim()) }] };
         if (afterPage) delete q.after;   // the page marked "after" opens when it ends; the questions stay a row
         panels.push(q);
@@ -6977,6 +6977,17 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
+// What went wrong, in plain words and as a whole sentence: Chrome's own messages name its machinery, not what to do.
+function sayWhy(e) {
+  const n = (e && e.name) || "", m = String((e && e.message) || e || "").trim();
+  if (n === "QuotaExceededError" || /storage quota|no space left/i.test(m)) return "The disk is full. Free some space, then try again.";
+  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. On Home, press Open my folders and allow it, then try again.";
+  if (n === "NotFoundError" && /requested file or directory|could not be found/i.test(m)) return "A file or folder it needs isn't there any more. Was it moved or renamed?";
+  if (n === "NoModificationAllowedError") return "That file is open somewhere else. Close the other tab, then try again.";
+  if (n === "InvalidStateError" && /cached|state/i.test(m)) return "The folder changed while it was open. Open the cartridge again from Home.";
+  if (n === "NotReadableError") return "A file couldn't be read. Is its drive still connected, and is it on this computer and not only in iCloud?";
+  return /[.!?…:)]$/.test(m) ? m : m + ".";
+}
 const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox", "organize"];
 function clearStudioNotice(){
   const notice=$("studioNotice");
@@ -7033,7 +7044,7 @@ async function readJSON(path, fallback) {
     return obj;
   } catch (e) {
     if (missingFile(e)) return fallback;
-    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + e.message);
+    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + sayWhy(e));
   }
 }
 async function writeJSON(path, obj) {
@@ -7865,13 +7876,13 @@ async function toggleRecord() {
   const a = Lib.analyse(samples, eng.sr, state.session.noiseFloorDb);
   try {
     ({ n, file } = await saveNewTake(d, p, e, samples));
-  } catch (err) { $("status").textContent = "Couldn't save that take. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
+  } catch (err) { $("status").textContent = "Couldn't save that take. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
   const undo = { keep: e.keep, finishedAt: m.finishedAt };
   e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
   e.keep = file; m.scriptVersion = d.version; if (p.says) e.says = p.says;
   if (m.finishedAt) { m.finishedAt = null; }
   try { await writeJSON(manPath(d), m); }
-  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
+  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
   // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
   MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
     mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
@@ -8252,7 +8263,7 @@ async function finishOne(d) {
     $("hearOne").classList.remove("hidden");
   } catch (e) {
     $("packProg").classList.add("hidden");
-    $("packRes").textContent = `Couldn't finish ${d.title}: ${e.message || e}`; $("packRes").className = "result bad";
+    $("packRes").textContent = `Couldn't finish ${d.title}: ${sayWhy(e)}`; $("packRes").className = "result bad";
   }
   state.busy = false; $("packOne").disabled = false;
 }
@@ -8273,7 +8284,7 @@ async function packAll(e) {
     btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
     toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} · Check the audio in Finished › Quality report.html.${out}`);
-  } catch (e) { toast(`Stopped: ${e.message || e}`); }
+  } catch (e) { toast(`Stopped: ${sayWhy(e)}`); }
   btn.textContent = label; btn.disabled = false; state.busy = false;
   if (from === "director") openDirector(); else openLibrary();
 }
@@ -8654,7 +8665,7 @@ async function showReadings() {
   $("rdTitle").textContent = RD.cart.title;
   $("rdSub").textContent = "Looking at your recordings…"; $("rdGo").disabled = true; $("rdNotes").classList.add("hidden"); $("rdRes").classList.add("hidden");
   try { await rdResolve(); }
-  catch (e) { $("rdSub").textContent = ""; rdResult(e.message || String(e), "bad"); return; }
+  catch (e) { $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
   const r = RD.r, books = new Set(r.recordings.map((x) => x.b)).size;
   $("rdSub").textContent = `${fmtN(r.recordings.length)} recordings in ${books} books, on ${r.days.length} days.`;
   if (r.errors.length) { rdResult("The plan needs a fix before this can be finished:\n" + r.errors.slice(0, 12).map((x) => "• " + x).join("\n") + (r.errors.length > 12 ? `\n…and ${r.errors.length - 12} more.` : ""), "bad"); rdPaint(""); return; }
@@ -8700,7 +8711,7 @@ async function rdStart() {
       while (!RD.stop && next < todo.length) {
         const rec = todo[next++];
         try { await rdOne(w, rec); }
-        catch (e) { failed++; RD.log.recordings[rec.key] = { sig: rdSig(rec), source: rec.file.path, error: (e && e.message) || String(e) }; }
+        catch (e) { failed++; RD.log.recordings[rec.key] = { sig: rdSig(rec), source: rec.file.path, error: sayWhy(e) }; }
         finished++;
         if (++since >= 10) { since = 0; await rdSave(); }
         tick();
@@ -8727,7 +8738,7 @@ async function rdStart() {
     $("rdReport").classList.remove("hidden");
   } catch (e) {
     await rdSave().catch(() => {});
-    rdResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
+    rdResult(`Couldn't finish: ${sayWhy(e)} Everything finished so far is kept.`, "bad");
   } finally {
     for (const w of workers) w.terminate();
     showEdition($("rdBig").parentElement);
@@ -8745,7 +8756,7 @@ const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: nu
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
+  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   await rdCheckFiles();
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
@@ -8807,7 +8818,7 @@ async function rdvWrite(sections) {
     for (const s of fresh) if (!rdv.L.sections.some((x) => x.title === s.title)) rdv.L.sections.push(s);
     toast("Saved. The earlier list is kept in Source › Older versions.");
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }
 }
 const rdvCopy = () => rdv.L.sections.map((s) => ({ title: s.title, items: s.items.map((it) => ({ title: it.title, readings: it.readings.slice() })) }));
@@ -9141,7 +9152,7 @@ async function rdvWritePlan(days) {
   const path = RD.cart.readings.plan, text = Readings.planText(days, Readings.planHead(RD.text.plan));
   if (text === RD.text.plan) return "";
   let trial;
-  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: text }), RD.files); } catch (e) { return `That can't be read: ${e.message || e}`; }
+  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: text }), RD.files); } catch (e) { return `That can't be read: ${sayWhy(e)}`; }
   const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
   if (fresh.length) return fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "");
   rdv.busy = true;
@@ -9152,7 +9163,7 @@ async function rdvWritePlan(days) {
     RD.text.plan = text; RD.r = trial; rdv.P = Readings.parsePlan(text);
     toast("Saved. The earlier plan is kept in Source › Older versions.");
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }
 }
 const rdvPlanCopy = () => rdv.P.map((d) => ({ part: d.part, readings: d.readings.slice(), question: d.question }));
@@ -9378,7 +9389,7 @@ function rdvCartSheet() {
         await writeFile(`Source/Older versions/cartridge ${dvStamp()}.json`, JSON.stringify(raw, null, 2) + "\n");
         raw.seek = sel.value; await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
         RD.cart.seek = sel.value; rdv.edit = null;
-      } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
+      } catch (e) { err.textContent = `Couldn't save: ${sayWhy(e)}`; err.classList.remove("hidden"); return; }
       finally { rdv.busy = false; }
       rdvRender();
     };
@@ -9408,7 +9419,7 @@ function rdvShelfRow() {
       if (name) raw.shelf = name; else delete raw.shelf;
       await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
       if (name) RD.cart.shelf = name; else delete RD.cart.shelf;
-    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+    } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
     finally { rdv.busy = false; }
   }, () => { rdv.edit = null; rdvRender(); });
   return r;
@@ -9465,7 +9476,7 @@ function rdvDoorsRow() {
         R.doors = sel.value === "one" ? false : sel.value === "books" ? [keep("books"), keep("lists")] : [keep("lists"), keep("books")];
         await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
         RD.cart.readings = { ...(RD.cart.readings || {}), doors: R.doors }; rdv.edit = null;
-      } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
+      } catch (e) { err.textContent = `Couldn't save: ${sayWhy(e)}`; err.classList.remove("hidden"); return; }
       finally { rdv.busy = false; }
       rdvRender();
     };
@@ -9501,7 +9512,7 @@ function rdvLlmCheck() {
   }
   let trial;
   try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: Readings.planText(a.plan, Readings.planHead(RD.text.plan)) }), RD.files); }
-  catch (e) { return { cls: "bad", text: `That can't be read: ${e.message || e}` }; }
+  catch (e) { return { cls: "bad", text: `That can't be read: ${sayWhy(e)}` }; }
   const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
   if (fresh.length) return { cls: "bad", text: fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "") };
   return { cls: "ok", text: `${a.summary} Every reading plays.`, apply: async () => { const why = await rdvWritePlan(a.plan); if (why) return why; rdv.view = "plan"; return ""; } };
@@ -9634,7 +9645,7 @@ function bookPanel(title, afterSave = () => rdvRender(false)) {
             }
             toast("Draft saved. Pack again to update the cartridge.");
           } catch (e) {
-            note.textContent = e.message || String(e);
+            note.textContent = sayWhy(e);
             note.scrollIntoView({ block: "nearest" });
           } finally {
             rdv.busy = form.inert = actions.inert = false;
@@ -10278,7 +10289,7 @@ function priorTextButton(label, matches, choose) {
             await choose(selection);
             d.close();
           } catch (e) {
-            note.textContent = e.message;
+            note.textContent = sayWhy(e);
             use.disabled = false;
           }
         },
@@ -10565,7 +10576,7 @@ function pagePreview(man, files) {
 function picSheet(ctx) {
   PIC.ctx = ctx;
   const sh = $("dvSheet"); sh.innerHTML = "";
-  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(e.message || String(e))); return; }
+  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(sayWhy(e))); return; }
   const names = ctx.names(), rows = Pictures.order(PIC.rows, names), have = rows.filter((r) => picHas(Pictures.idOf(r))).length;
   const cover = rows.find((r) => Pictures.isCover(r.for)), books = rows.filter((r) => !Pictures.isCover(r.for));
   sh.append(dvEl("div", "eyebrow", "Pictures"));
@@ -10627,7 +10638,7 @@ function picSheet(ctx) {
     const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
     PIC.busy = true; use.disabled = true;
     try { await picSave(Pictures.merge(PIC.rows, a.rows)); await picHelped("paste", a.rows.length); PIC.answer = ""; PIC.line = ""; }
-    catch (e) { toast(`Couldn't save: ${e.message || e}`); }
+    catch (e) { toast(`Couldn't save: ${sayWhy(e)}`); }
     finally { PIC.busy = false; }
     ctx.render();
     // The next step is now at the top: show it, not the bottom of the page.
@@ -10727,7 +10738,7 @@ function picEditor(r, ctx, opts) {
       await picSave(next); PIC.edit = id; ctx.render();
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
       if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
-    } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+    } catch (e) { err.textContent = sayWhy(e); err.classList.remove("hidden"); }
   };
   row.append(ok, no);
   const more = dvEl("div", "edrow"); more.append(mine, pick, ask);
@@ -10774,7 +10785,7 @@ function picEditor(r, ctx, opts) {
       const crop = picSquare(full, focus(), z.value/100);
       for (const v of views) { v.width = v.height = crop.width; v.getContext("2d").drawImage(crop,0,0); }
     }
-    const fail = e => { err.textContent = e.message || String(e); err.classList.remove("hidden"); };
+    const fail = e => { err.textContent = sayWhy(e); err.classList.remove("hidden"); };
     async function render() {
       const current = ++version;
       try {
@@ -10842,7 +10853,7 @@ async function picRun(ctx, get, stop, line, again) {
     if (PIC.stop) bits.push("Stopped; press Get the pictures to carry on.");
     else if (!out.turned.length && !out.missing.length && !out.failed.length) bits.push("Pack the cartridge again to put them in it.");
     PIC.line = bits.join(" "); PIC.lineCls = out.turned.length || out.missing.length || out.failed.length ? "warn" : "ok";
-  } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
+  } catch (e) { PIC.line = sayWhy(e); PIC.lineCls = "bad"; }
   finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
   ctx.render();
 }
@@ -10902,7 +10913,7 @@ function picFinder(ctx, has) {
       const top = $("dvSheet"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" });
       return;
     } catch (e) {
-      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (e.message || String(e));
+      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (sayWhy(e));
     } finally { PIC.busy = false; PIC.finding = null; go.disabled = false; stop.classList.add("hidden"); }
   };
   return box;
@@ -10946,7 +10957,7 @@ async function showWorkouts() {
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
@@ -10998,7 +11009,7 @@ function wkShelfRow() {
       await writeJSON("cartridge.json", cj);
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
       toast("Saved. Pack for Verger to send it to the phones.");
-    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+    } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   } });
 }
 // Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
@@ -11196,7 +11207,7 @@ function wkPicCtx() {
     names: () => (WK.r ? Pictures.names(WK.r.manifest, { steps: true }) : []), render: () => wkPicRender(), saved: () => {}, busy: () => {} };
 }
 async function wkPictures() {
-  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(e.message || String(e), "bad"); return; } }
+  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(sayWhy(e), "bad"); return; } }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   PIC.edit = null; show("director"); wkPicRender(); window.scrollTo(0, 0);
 }
@@ -11246,7 +11257,7 @@ async function wkPack() {
     wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nKeep this ZIP to share or listen later.", missing.length ? "bad" : "good");
-  } catch (e) { wkSay(e.message || String(e), "bad"); }
+  } catch (e) { wkSay(sayWhy(e), "bad"); }
   state.busy = false; $("wkPack").disabled = false;
   showEdition($("wkDays"));
   const result=$("wkRes");
@@ -12111,7 +12122,7 @@ function dvUndoButton(h) {
     if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Undoing…";
     const was = state.root; state.root = h;
     try { await dvUndoStopped(); }
-    catch (e) { state.root = was; state.busy = false; b.remove(); $("cartErr").textContent = e.message; return; }
+    catch (e) { state.root = was; state.busy = false; b.remove(); $("cartErr").textContent = sayWhy(e); return; }
     state.busy = false;
     toast("The edit is undone. Everything is as it was before it.");
     if (await openCartridge(h)) await openCartPage();
@@ -12147,11 +12158,11 @@ async function dvApply(make, extra = {}) {
   try {
     const cart = Cartridge.settings(JSON.parse(await dvText("cartridge.json"))), sp = cart.scripts, before = await dvText(sp);
     let r;
-    try { r = make(before, cart); } catch (e) { return e.message; }
+    try { r = make(before, cart); } catch (e) { return sayWhy(e); }
     const over = Object.assign({ [sp]: r.text }, extra);
     if (r.text === before && !Object.keys(extra).length) return "";
     let res;
-    try { res = await dvLoad(over); } catch (e) { return e.message; }
+    try { res = await dvLoad(over); } catch (e) { return sayWhy(e); }
     if (res.check.err.length) return res.check.err.join(" ");
     const stamp = dvStamp(), plan = Director.plan(DAYS, res.data.days, r.follow, await dvManifests());
     const ids = Director.stepIds(DAYS, res.data.days, r.follow, cart.stepIds);
@@ -12177,7 +12188,7 @@ async function dvApply(make, extra = {}) {
     await state.root.removeEntry("pending-edit.json");
     dv.saved = plan;
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { dv.busy = false; }
 }
 
@@ -12213,7 +12224,7 @@ async function openDirector(d) {
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
-  try { await dvManifests(); await checkRenders(); } catch (error) { toast(error.message); return; }
+  try { await dvManifests(); await checkRenders(); } catch (error) { toast(sayWhy(error)); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
@@ -12279,7 +12290,7 @@ async function dvState() {
   const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
     const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
     try { await buildDisc(); toast(`${DISC_NAME} is up to date in ${outName()}.`); }
-    catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
+    catch (x) { toast(`Couldn't update it: ${sayWhy(x)}`); }
     state.busy = false; dvRender();
   } };
   if (nx && starterWords(nx) && dvPlace()!=="bring" && (dvPlace()!=="step" || nx!==dvDay()))
@@ -12426,7 +12437,7 @@ function dvEditor(box, { value, rows = 3, note, live, save, tip, input }) {
     ok.disabled = no.disabled = ta.readOnly = true; ok.textContent = "Saving…";
     let why;
     try { why = await save(ta.value); }
-    catch (error) { why = error.message || "Couldn’t save. Your edit is still here."; }
+    catch (error) { why = "Couldn’t save. Your edit is still here. " + sayWhy(error); }
     no.disabled = ta.readOnly = false;
     if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
     const wrote=box.closest(".starter") && dv.edit==="script";
@@ -13092,7 +13103,7 @@ async function dvBringRead(files, detectLabel=false) {
     const count = DAYS.filter(d=>d.n>0).length;
     return {err:`This draft uses ${mismatch} headings. This cartridge uses ${W.step}. A heading like “${mismatch} 1” would be treated as an introduction and could replace ${count} existing ${count===1?T.step:T.steps}. Change the draft headings to ${W.step.toUpperCase()} 1, ${W.step.toUpperCase()} 2, etc., or import the file into a blank cartridge. Nothing was changed.`};
   }
-  let res; try { res = await dvLoad(over); } catch (e) { return { err: e.message }; }
+  let res; try { res = await dvLoad(over); } catch (e) { return { err: sayWhy(e) }; }
   if (res.check.err.length) return { err: res.check.err.join(" ") };
   const b = Director.bringIn(DAYS, res.data.days, await dvManifests());
   let lib = null;
@@ -13279,7 +13290,7 @@ function reviewScript(b, box, row, cancel, error) {
       return true;
     } catch (e) {
       if (n === ticket) {
-        error.textContent = e.message;
+        error.textContent = sayWhy(e);
         error.classList.remove("hidden");
       }
     }
@@ -13612,7 +13623,7 @@ function batchControls(host) {
       $("dvSheet").querySelector(".batch-edit summary")?.focus();
       toast("Earlier choices restored. Imported takes are still available.");
     } catch (e) {
-      toast(e.message, 6000);
+      toast(sayWhy(e), 6000);
     } finally {
       state.busy = false;
     }
@@ -13755,7 +13766,7 @@ async function batchReview(root, targets, files) {
           (Finish.endCheck(samples, Finish.SR).cutOff ? "Check the ending." : "");
         // Wait for all hashes before offering even a tentative match.
       } catch (e) {
-        msg.textContent = "Skipped. " + e.message;
+        msg.textContent = "Skipped. " + sayWhy(e);
       }
     }
     if (!panel.open) return;
@@ -13834,14 +13845,14 @@ async function batchReview(root, targets, files) {
         $("dvSheet").querySelector(".batch-edit summary,.batch-start")?.focus();
         toast("Saved. Undo before the next change in This cartridge › Edit takes › Last batch.");
       } catch (e) {
-        info.textContent = e.message;
+        info.textContent = sayWhy(e);
         enabled.forEach((el) => (el.disabled = false));
       } finally {
         state.busy = false;
       }
     };
   } catch (e) {
-    info.textContent = e.message;
+    info.textContent = sayWhy(e);
   }
 }
 
@@ -13883,7 +13894,7 @@ async function chooseTake(d, initial) {
         await writeJSON(manPath(d),m); state.manifests[d.id] = m;
         panel.close(); await dvRender(); toast("Take saved. Earlier audio is still available under Change.");
       } catch (error) {
-        status.textContent = "Could not save this take. " + error.message;
+        status.textContent = "Could not save this take. " + sayWhy(error);
         for (const el of panel.querySelectorAll("button,input,select")) el.disabled = false;
       } finally { state.busy = false; }
     };
@@ -13930,7 +13941,7 @@ async function chooseTake(d, initial) {
       const add = select => (part,e) => storeLocalTake(d,part,e,file,hash,samples,select);
       action(entry?.keep ? "Replace kept take" : "Keep this take",add(true));
       if (entry?.keep) action("Add another · keep current",add(false));
-    } catch (error) { if (seq === token) status.textContent = "Could not import " + file.name + ". " + error.message; }
+    } catch (error) { if (seq === token) status.textContent = "Could not import " + file.name + ". " + sayWhy(error); }
   }
   function play(samples,sr) {
     if (url) URL.revokeObjectURL(url);
@@ -13980,7 +13991,7 @@ function ncKindShown() {
     ? "Name your collection. Then record straight into it, or bring in files."
     : work ? "Name your program and start with one exercise."
     : rdg ? "Choose a folder, then preview and edit the chapter names and order."
-    : "Choose labels now. They’re fixed after creation.";
+    : "Give it a name. Everything but its kind can be changed later.";
   if (!nc.shelfSet) ncShelfMount();
   if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
@@ -14088,7 +14099,7 @@ async function makeNewCartridge() {
   if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
@@ -14113,7 +14124,7 @@ async function makeNewWorkouts(say) {
   if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
   try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
@@ -14138,7 +14149,7 @@ async function makeNewReadings(say) {
       made.cart.readings.chapters = nc.order.map(f => ({path:f.path,title:f.caption.trim()}));
       made.json = JSON.stringify(made.cart,null,2);
     } }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
@@ -14155,7 +14166,7 @@ async function makeNewReadings(say) {
     if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
     let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
     try { await put(d, file, await f.handle.getFile()); }
-    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${sayWhy(e)} What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
   }
   const src = await h.getDirectoryHandle("Source", { create: true });
   await put(src, "books.tsv", made.books);
@@ -14167,7 +14178,7 @@ async function makeNewReadings(say) {
   toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
-$("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
+$("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${sayWhy(e)}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
 $("skipDirector").onclick = () => { eng.close(); state.session = null; state.pending = null; openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.setup) {
@@ -14238,7 +14249,7 @@ function reviewPanel(sh, d, m) {
     const button = dvEl("button", "btn", text);
     button.onclick = async () => {
       button.disabled = true;
-      try { await run(); } catch (err) { toast(err.message, 6000); }
+      try { await run(); } catch (err) { toast(sayWhy(err), 6000); }
       finally { button.disabled = false; }
     };
     section.append(button, " ");
@@ -14497,7 +14508,7 @@ async function sourceRevision(root) {
 }
 async function editionInfo(root) {
   const { pending, last } = await receipt(root);
-  let current = false, label = "Not packed yet";
+  let current = false, label = "Not packed yet", brief = label;
   if (last) {
     const out = state.lib ? state.out : await root.getDirectoryHandle("Finished");
     const f = out && await sourceFile(out,last.name).catch(() => null);
@@ -14506,14 +14517,15 @@ async function editionInfo(root) {
     const partial = last.count < last.total;
     const packed = partial ? last.count + " of " + last.total + " recordings packed" :
       last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
-    label = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
-      " · Packed " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + " · " + last.path + (last.count == null ? "" : " · " + packed);
+    brief = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
+      (last.count == null ? "" : " · " + packed) + " · " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    label = brief + " · " + last.path;
   }
-  if (pending) label = "Packing was interrupted. Pack again before sharing. " + label;
-  return { current, label, last, pending };
+  if (pending) { brief = "Packing was interrupted. Pack again before sharing."; label = brief + " " + label; }
+  return { current, label, brief, last, pending };
 }
-// Keep only the actual File snapshot returned by this tab's most recent successful write.
-// It becomes unreadable when the underlying file changes. Never substitute a path lookup.
+// The File snapshot from this tab's most recent successful write: it becomes unreadable when the file changes.
+// After a reload there is none, and the packed file is opened only if its size and time are exactly the receipt's.
 let recentPack;
 async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
   const root = state.root;
@@ -14606,18 +14618,23 @@ async function workSummary(root,cj) {
 }
 function offerVerger(note,root,copy) {
   if(!copy.current || !/^https?:$/.test(location.protocol) || window.top!==window)return;
-  const pack=recentPack;
+  const mine=()=>recentPack?.root===root && recentPack.last.at===copy.last.at ? recentPack : null;
+  const packedFile=async()=>{
+    if(mine())return mine().file;
+    const f=await sourceFile(state.lib ? state.out : await root.getDirectoryHandle("Finished"),copy.last.name);
+    if(f.size!==copy.last.bytes || f.lastModified!==copy.last.modified)throw Error();
+    return f;
+  };
   const b=dvEl("button","btn","Open in Verger");
   if(note.parentNode===$("dvSheet") && dv.built)b.classList.add("primary");
   const reason=dvEl("span");reason.role="status";
   function fallback(){
     b.classList.remove("primary");b.textContent="Launch Verger";
-    reason.textContent="Load the ZIP yourself in Verger. Check the file and repack if needed.";
+    reason.textContent="In Verger, press Load a cartridge and pick the ZIP.";
     b.disabled=false;
     b.onclick=()=>window.open("../verger/","_blank","noopener");
   }
   note.append(b,reason);
-  if(pack?.root!==root || pack.last.at!==copy.last.at){fallback();return;}
   b.onclick=()=>{
     const target=window.open("about:blank","_blank");
     if(!target){fallback();return;}
@@ -14631,9 +14648,10 @@ function offerVerger(note,root,copy) {
       stop();
       try{
         const now=await editionInfo(root);
-        if(root!==state.root||!note.isConnected||pack!==recentPack||!now.current||now.last.at!==pack.last.at||state.busy)throw Error();
-        await pack.file.slice(0,1).arrayBuffer();
-        target.postMessage({studioCopy:token,file:pack.file},origin);
+        if(root!==state.root||!note.isConnected||!now.current||now.last.at!==copy.last.at||state.busy)throw Error();
+        const file=await packedFile();
+        await file.slice(0,1).arrayBuffer();
+        target.postMessage({studioCopy:token,file},origin);
       }catch{
         target.postMessage({studioCopy:token},origin);
         fallback();
@@ -14829,7 +14847,7 @@ const DeskImport = (() => {
     for (const r of list) {
       const row = dvEl("div", "vo-row"), t = dvEl("div", "vo-t"), b = dvEl("button", "btn", "Bring it in");
       t.append(dvEl("b", "", r.title || r.dir.name), dvEl("span", "", r.dir.name)); b.setAttribute("aria-label", `Bring in ${r.title || r.dir.name}`);
-      b.onclick = async () => { try { if ((await r.dir.requestPermission({ mode: "read" })) !== "granted") return toast("Allow the folder to be read, then try again."); await take(r.dir); } catch (e) { toast(e.name === "NotFoundError" ? "That folder has moved. Use Open existing… and choose it." : e.message || String(e)); } };
+      b.onclick = async () => { try { if ((await r.dir.requestPermission({ mode: "read" })) !== "granted") return toast("Allow the folder to be read, then try again."); await take(r.dir); } catch (e) { toast(e.name === "NotFoundError" ? "That folder has moved. Use Open existing… and choose it." : sayWhy(e)); } };
       row.append(t, b); box.append(row);
     }
   }
@@ -14957,7 +14975,7 @@ function button(title,action,primary=false) {
   b.onclick=async()=>{
     if (busy && !b.dataset.cancel) return;
     try { await action(); }
-    catch(e) { if(e.name !== "AbortError") status(e.message||String(e)); }
+    catch(e) { if(e.name !== "AbortError") status(sayWhy(e)); }
   };
   box.append(b);return b;
 }
@@ -15014,7 +15032,7 @@ async function start() {
     const f=input.files[0];input.value="";
     if(!f)return;
     try { busy=true;status("Checking the ZIP…");await preview(f); }
-    catch(e){status("Could not open this ZIP. "+e.message+" Choose another file.");}
+    catch(e){status("Could not open this ZIP. "+sayWhy(e)+" Choose another file.");}
     finally{busy=false;}
   };
   button("Choose finished ZIP",()=>input.click(),true);
@@ -15194,7 +15212,7 @@ async function copy(zip,legacy) {
     }else {box.close();await begin(root);}
   }catch(e){
     if(!committed)await parent.removeEntry(name,{recursive:true}).catch(()=>{});
-    busy=false;await start();status((committed?"Copy saved in "+name+". ":"")+e.message);
+    busy=false;await start();status((committed?"Copy saved in "+name+". ":"")+sayWhy(e));
   }finally{busy=false;}
 }
 async function pack(){
@@ -15235,7 +15253,7 @@ async function pack(){
     for(const part of Finish.zipCentral(entries,off))await w.write(part);
     await w.close();w=null;
     whvRender();toast("Packed "+name);
-  }catch(e){if(w)await w.abort().catch(()=>{});olBar("Could not confirm export. "+e.message,{buttons:[{text:"Retry",go:pack}]});}
+  }catch(e){if(w)await w.abort().catch(()=>{});olBar("Could not confirm export. "+sayWhy(e),{buttons:[{text:"Retry",go:pack}]});}
   finally{whv.busy=state.busy=false;}
 }
 function pictures(sh,editIndex=null,query="") {
@@ -15323,8 +15341,8 @@ function pictures(sh,editIndex=null,query="") {
     const blob=await sourceFile(state.root,f.file);if(seq!==ticket||!image.isConnected)return;
     const url=URL.createObjectURL(blob);urls.push(url);image.src=url;image.alt=p.title||"Artwork";image.hidden=false;
   }
-  where.onchange=()=>{const {obj,key}=selected();pic.value=obj[key]||"";input.value="";paint().catch(e=>toast(e.message));};
-  pic.onchange=()=>{input.value="";paint().catch(e=>toast(e.message));};
+  where.onchange=()=>{const {obj,key}=selected();pic.value=obj[key]||"";input.value="";paint().catch(e=>toast(sayWhy(e)));};
+  pic.onchange=()=>{input.value="";paint().catch(e=>toast(sayWhy(e)));};
   input.onchange=()=>{const f=input.files[0];if(!f)return;release();const u=URL.createObjectURL(f);urls.push(u);image.src=u;image.hidden=false;info.textContent="New picture · "+f.name;source.parentElement.hidden=rights.parentElement.hidden=false;};
   where.value=String(editIndex);where.onchange();
   save.onclick=async()=>{
@@ -15345,7 +15363,7 @@ function pictures(sh,editIndex=null,query="") {
       if(!sh.contains(save))return;
       const why=await whvSave(c);if(why)throw Error(why);
       const at=where.value;whvRender();(sh.querySelector('[data-target="'+at+'"]')||sh.querySelector("input"))?.focus();
-    }catch(e){info.textContent=e.message;}finally{save.disabled=false;}
+    }catch(e){info.textContent=sayWhy(e);}finally{save.disabled=false;}
   };
 }
 $("recoverOpen").onclick=start;
@@ -15818,8 +15836,7 @@ function olPick(r, quiet) {
   now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
   if (r.s && r.s.next) now.append(dvEl("p", "hm-v next", "Next: " + r.s.next));
   if (r.s?.copy) {
-    now.append(dvEl("p","edition-note",r.s.copy.label));
-    if (r.s.copy.last) now.append(dvEl("p","edition-note","Verger › Load a cartridge opens the ZIP. Keep Studio › Sources private."));
+    now.append(dvEl("p","edition-note",r.s.copy.brief || r.s.copy.label));
   }
   const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Continue");
   b.type = "button"; b.setAttribute("aria-label", `Continue ${r.title}`); b.onclick = () => olOpen && olOpen(r.c);
@@ -16117,7 +16134,7 @@ function pageEditor(box, o) {
     if (nm && !name) return say("Give the page a name.");
     if (!blocks.length) return say("Write what the page says, or add a picture.");
     ok.disabled = true; ok.textContent = "Saving…";
-    let why; try { why = await o.save({ name, blocks }); } catch (e) { why = e.message || String(e); }
+    let why; try { why = await o.save({ name, blocks }); } catch (e) { why = sayWhy(e); }
     if (why) { say(why); ok.disabled = false; ok.textContent = "Save"; }
   };
   render();
@@ -16424,7 +16441,7 @@ async function showWhole() {
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   $("whWaitList").replaceChildren(); $("whWaits").classList.toggle("hidden", !voList($("whWaitList")));
   whInboxButtons();
-  try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }
+  try { await whLoad(); } catch (e) { whResult(sayWhy(e), "bad"); return; }
   const c = whCounts(), chk = Whole.check(c0);
   const notes = chk.warnings.filter((x) => !/^Nothing to play yet/.test(x)).concat(c.bad.filter((r) => WH.files[r.id] && !WH.files[r.id].f).map((r) => `${r.title}: ${WH.files[r.id].why}`));
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
@@ -16463,7 +16480,7 @@ async function whStart() {
       while (!WH.stop && next < todo.length) {
         const r = todo[next++], x = WH.files[r.id];
         try { await whOne(w, r, (text) => { if (!WH.stop) $("whLine").textContent = `${text}. Keep this window open; the screen can dim.`; }); }
-        catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: (e && e.message) || String(e) }; }
+        catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: sayWhy(e) }; }
         finished++; await whSave(); tick();
       }
     };
@@ -16487,7 +16504,7 @@ async function whStart() {
     $("whReport").classList.remove("hidden");
   } catch (e) {
     await whSave().catch(() => {});
-    whResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
+    whResult(`Couldn't finish: ${sayWhy(e)} Everything finished so far is kept.`, "bad");
   } finally {
     for (const w of workers) w.terminate();
     showEdition($("whCard"));
@@ -16607,7 +16624,7 @@ async function whInboxPaint(msg, pending) {
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${sayWhy(e)}`, "bad"); return; }
   if (scan !== inboxScan) return;
   $("ibRefresh").disabled = false;
   if (state.screen !== "inbox" || lib !== state.lib) return;
@@ -16782,7 +16799,7 @@ function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ titl
       const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
       WH.pick = c.h.name; (WH.sections ||= {})[c.h.name] = F.sec.value;
       await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. ${out.words ? "Its words went with it. " : ""}The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
-    } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
+    } catch (e) { F.err.textContent = sayWhy(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
     finally { filingBusy(F,false); }
   };
 }
@@ -16805,7 +16822,7 @@ function whBatchForm(box, these, carts, pending) {
       WH.pick = c.h.name;
       await whInboxPaint({ text: `Filed all ${these.length} in ${c.c.title}. The originals are in Inbox › Filed.`, cls: "good", open: c });
     } catch (e) {
-      F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${e.message || e}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
+      F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${sayWhy(e)}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
     } finally { filingBusy(F,false); }
   };
 }
@@ -16888,7 +16905,7 @@ async function whFile(x, cc, { title, date, section }) {
   if (x.words) {
     const wn = Listen.wordsName(name);
     try { if (await hasFile(d, wn)) throw new Error(`${wn} is already in the cartridge`); await whCopy(await x.words.getFile(), d, wn); wordsIn = true; }
-    catch (e) { note = ` Its words couldn't go with it (${e.message || e}), so they're still in the Inbox.`; }
+    catch (e) { note = ` Its words couldn't go with it (${sayWhy(e)}), so they're still in the Inbox.`; }
   }
   const why = await whWrite(cart, root);
   if (why) throw new Error(why);
@@ -16912,7 +16929,7 @@ async function whToFiled(x, src, wordsIn) {
     // a batch folder left empty goes too, so the Inbox shows only what's waiting
     if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
       for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
-  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${sayWhy(e)}), so it's still in the Inbox; the cartridge has its own copy.`; }
   return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
@@ -16949,7 +16966,7 @@ async function whMakeRecordings(lib, { title, shelf, brief }) {
 async function makeNewRecordings(say) {
   let made;
   try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncShelf").value }); }
-  catch (e) { return say(e.message || String(e)); }
+  catch (e) { return say(sayWhy(e)); }
   const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
@@ -16990,7 +17007,7 @@ async function inboxImport(files,fromFiled=false){
       }
       dialog.close();
       if(state.lib===lib&&state.screen==="inbox")await whInboxPaint({text:n+" copied to Inbox. Originals kept.",cls:"good"});
-    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+e.message+" Check Inbox before retrying.";}
+    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+sayWhy(e)+" Check Inbox before retrying.";}
     finally{writing=state.busy=false;list.inert=save.disabled=cancel.disabled=false;}
   },true);
   save.disabled=true;
@@ -17017,7 +17034,7 @@ async function inboxImport(files,fromFiled=false){
       rows.push({tick,name,label,file});known.push({name,file:()=>file,size:file.size});list.append(label);
     }
     note.textContent="";enable();
-  }catch(e){note.textContent="Could not check the files. "+e.message;}
+  }catch(e){note.textContent="Could not check the files. "+sayWhy(e);}
 }
 async function inboxEqual(a,b){
   if(a.size!==b.size)return false;
@@ -17163,7 +17180,7 @@ async function voSave(d, say) {
   if (wrote) delete r.words; else r.words = words;
   (m.joins ||= []).push({ file: r.file, at: new Date().toISOString(), seconds, keeps: voKeeps(d, m), from: from.filter((x) => x.sound) });
   await saveManifest(d);
-  let why; try { why = await whWrite(next, root); } catch (e) { why = e.message || String(e); }
+  let why; try { why = await whWrite(next, root); } catch (e) { why = sayWhy(e); }
   if (why) { await home.removeEntry(name).catch(() => {}); if (wrote && words) await home.removeEntry(Listen.wordsName(name)).catch(() => {}); m.joins.pop(); await saveManifest(d).catch(() => {}); throw new Error(why); }   // only the copy just made; every take is still there
   if (WH.files) WH.files[r.id] = await whFileOf(r, root);
   return { r, seconds };
@@ -17192,7 +17209,7 @@ async function voDone(d) {
     first.disabled = false; first.onclick = async () => { await showWhole(); whStart(); };
   } catch (e) {
     $("doneSub").textContent = "Your takes are saved. The recording itself isn't yet.";
-    res.textContent = e.message || String(e); res.className = "result bad";
+    res.textContent = sayWhy(e); res.className = "result bad";
     first.textContent = "Try again"; first.disabled = false; first.onclick = () => voDone(d);
   } finally { state.busy = false; }
 }
@@ -17230,7 +17247,7 @@ function voForm(r, place) {
         const out = Whole.draft(WH.cart, { title: title.value, words: words.value, date: Whole.isoDay(Date.now()), place: k === "step" ? { step: v } : k === "item" ? { item: v } : v === "" ? { section: "" } : { sectionAt: Number(v) } });
         next = out.cart; id = out.rec.id;
       }
-    } catch (e) { err.textContent = e.message.replace("the recording a title", "it a name"); title.focus(); return; }
+    } catch (e) { err.textContent = sayWhy(e).replace("the recording a title", "it a name"); title.focus(); return; }
     go.disabled = later.disabled = true;
     const why = await whvSave(next); go.disabled = later.disabled = false;
     if (why) { err.textContent = why; return; }
@@ -17263,7 +17280,7 @@ function voImport(r) {
       state.busy = false;
       toast(`${x.title} has its recording. Finish and pack puts it in the cartridge.`);
       if (state.screen === "director") whvRender(); else await showWhole();
-    } catch (e) { toast(`Couldn't bring it in: ${e.message || e}`); } finally { state.busy = false; }
+    } catch (e) { toast(`Couldn't bring it in: ${sayWhy(e)}`); } finally { state.busy = false; }
   };
   input.click();
 }
@@ -17342,7 +17359,7 @@ async function whvSave(next) {
   if (whv.busy || state.busy && next.importedEdition) return "Still saving the last change.";
   whv.busy = true;
   try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
-  catch (e) { return `Couldn't save: ${e.message || e}`; }
+  catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { whv.busy = false; }
 }
 
@@ -18306,7 +18323,7 @@ async function lsRun() {
           line.textContent = `Writing down ${fmtN(k + 1)} of ${fmtN(todo.length)}: ${x.name}, ${lsMin(at)} of ${lsMin(secs)}${left}. Keep this window open; the screen can dim.`;
         });
         if (done) made++;
-      } catch (e) { if (!LS.stop) bad.push(`${x.name}: ${(e && e.message) || e}`); }
+      } catch (e) { if (!LS.stop) bad.push(`${x.name}: ${sayWhy(e)}`); }
     }
   } catch (e) {
     const m = String((e && e.message) || e);
@@ -18581,7 +18598,7 @@ $("ibsFile").onclick = async () => {
     await whInboxPaint({ text: `Filed ${done.length === 1 ? `“${done[0]}”` : `all ${done.length}`} in ${[...into.values()].map((q) => q.c.title).join(", ")}. ` +
       `${done.length === 1 ? "The original is" : "The originals are"} in Inbox › Filed.${briefs ? ` ${briefs === 1 ? "A cartridge got its brief" : `${briefs} cartridges got their briefs`}.` : ""}${notes.length ? " " + notes.join(" ") : ""}`, cls: "good", open: into.size === 1 ? first : null });
   } catch (e) {
-    await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${e.message || e} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
+    await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${sayWhy(e)} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
   } finally { state.busy = false; b.disabled = false; for(const el of locked)el.disabled=false; }
 };
 
@@ -18614,7 +18631,7 @@ async function soFind(x, c, btn) {
     const D = await soDecode(x);
     SO.cuts[x.path] = c.parts.slice(1).map((p) => Object.assign({ want: p.from }, Sort.snap(D.L, D.sr, p.from)));
     soCheck();
-  } catch (e) { whIbResult(e.message || String(e), "bad"); btn.disabled = false; btn.textContent = "Find the pauses"; }
+  } catch (e) { whIbResult(sayWhy(e), "bad"); btn.disabled = false; btn.textContent = "Find the pauses"; }
   finally { state.busy = false; }
 }
 function soCutRow(x, c, k) {
@@ -18691,7 +18708,7 @@ async function soSplit(x, c, btn) {
     await whInboxPaint({ text: `Split “${x.name}” into ${c.parts.length} lossless pieces, checked against the original sample for sample. Filed ${filed.map((f) => `“${f.title}” in ${f.cart}`).join(", ")}.` +
       `${left ? ` ${left === 1 ? "The part left out is" : `The ${left} parts left out are`} in Inbox › Left out, yours to keep or delete.` : ""} The original is in Inbox › Filed.${note}`, cls: "good" });
   } catch (e) {
-    await whInboxPaint({ text: `${filed.length ? `${filed.length} ${filed.length === 1 ? "part was" : "parts were"} filed (${filed.map((f) => `“${f.title}”`).join(", ")}), then this stopped it: ` : ""}${e.message || e}${filed.length ? " The original is still in the Inbox: don't split it again, file what's missing by hand from Inbox › Left out or ask me." : ""}`, cls: "bad" });
+    await whInboxPaint({ text: `${filed.length ? `${filed.length} ${filed.length === 1 ? "part was" : "parts were"} filed (${filed.map((f) => `“${f.title}”`).join(", ")}), then this stopped it: ` : ""}${sayWhy(e)}${filed.length ? " The original is still in the Inbox: don't split it again, file what's missing by hand from Inbox › Left out or ask me." : ""}`, cls: "bad" });
   } finally { state.busy = false; }
 }
 // One piece into its cartridge, as filing a recording does: copied in and read back, its words beside it, then the
@@ -19015,7 +19032,7 @@ async function orPick() {
     for (const [i, h] of hs.entries()) {
       $("orSub").textContent = `Copying ${i + 1} of ${hs.length}…`;
       try { const f = await h.getFile(); if (!RD_AUDIO.test(f.name)) { bad.push(`${f.name} (not a recording)`); continue; } await whCopy(f, ib, await whFreeName(ib, f.name)); done.push(f.name); }
-      catch (e) { bad.push(`${h.name} (${e.message || e})`); }
+      catch (e) { bad.push(`${h.name} (${sayWhy(e)})`); }
     }
   } finally { OR.busy = false; }
   await orLoad();
@@ -19143,7 +19160,7 @@ async function orSuggest(sectionId) {
     if (!r.draft) { OR.note = { text: "The suggestion wasn't used, so nothing changed:\n" + r.problems.join("\n"), cls: "bad" }; orPaint(); return; }
     orTake(r, only, sectionId);
   } catch (e) {
-    OR.note = { text: e.stopped ? "Stopped. Nothing changed." : `${e.message || e} Nothing changed. You can try again, choose another helper, or arrange them yourself.`, cls: e.stopped ? "" : "bad" };
+    OR.note = { text: e.stopped ? "Stopped. Nothing changed." : `${sayWhy(e)} Nothing changed. You can try again, choose another helper, or arrange them yourself.`, cls: e.stopped ? "" : "bad" };
     orPaint();
   } finally { OR.busy = false; OR.ctl = null; const s = $("orStop"); if (s) s.remove(); }
 }
@@ -19164,7 +19181,7 @@ function orDraft(box) {
   const set = (next) => { if (next !== OR.draft) orRemember(); OR.draft = next; orSave(); orPaint(); };
   // typing in a field saves without redrawing the page, so the button pressed next still gets its press
   const keep = (next) => { if (next !== OR.draft) { orRemember(); const u = document.querySelector(".or-undo"); if (u) u.disabled = false; } OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
-  const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(e.message || String(e)); } };
+  const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(sayWhy(e)); } };
 
   // the whole
   const top = orEl("div", "card or-card");
@@ -19355,7 +19372,7 @@ async function orApply() {
       if (!x) { kept.push(`${it.title} (not in the Inbox any more)`); continue; }
       say(`Filing ${i + 1} of ${items.length}: ${it.title}`);
       try { const r = await whFile(x, cc, { title: it.title, date: it.date || "", section: s.title }); filed++; if (r.note) kept.push(`${it.title}:${r.note}`); }
-      catch (e) { kept.push(`${it.title} (${e.message || e})`); }
+      catch (e) { kept.push(`${it.title} (${sayWhy(e)})`); }
     }
     if (OR.ctl.signal.aborted) {
       say(""); OR.note = { text: `Stopped after ${orN(filed, "recording", "recordings")}. What's filed is safe in “${cc.c.title}”. Carry on whenever you like.`, cls: "warn" };
@@ -19373,7 +19390,7 @@ async function orApply() {
     whInboxButtons();
     orPaint(); window.scrollTo(0, 0);
   } catch (e) {
-    OR.note = { text: `${e.message || e}${filed ? ` ${orN(filed, "recording was", "recordings were")} filed before this; they're safe. Carry on to file the rest.` : " Nothing was filed."}`, cls: "bad" };
+    OR.note = { text: `${sayWhy(e)}${filed ? ` ${orN(filed, "recording was", "recordings were")} filed before this; they're safe. Carry on to file the rest.` : " Nothing was filed."}`, cls: "bad" };
     orSave(); orPaint();
   } finally { OR.busy = false; OR.ctl = null; if (stop.isConnected) stop.remove(); }
 }
@@ -19613,7 +19630,7 @@ async function fdMove(from, to, progress = () => {}) {
       let have = null; try { have = await dh.getFile(); } catch (e) {}
       if (!(await fdBytesSame(src, have))) { const w = await dh.createWritable(); await w.write(src); await w.close(); }
       if (!(await fdBytesSame(src, await dh.getFile()))) bad.push(x.path);
-    } catch (e) { bad.push(`${x.path} (${e.message || e})`); }
+    } catch (e) { bad.push(`${x.path} (${sayWhy(e)})`); }
     done++; doneBytes += x.size;
   }
   progress({ done, of: s.files.length, bytes: doneBytes, total: s.bytes, path: "" });
@@ -19725,7 +19742,7 @@ async function fdMakeHome(picked) {
     await refreshReadme(out, true).catch(() => {});
     await fdUseHome({ home, lib: studio, out });
     return { home, studio, out };
-  } catch (e) { return no(`Couldn't make the folders there: ${e.message || e}. Pick another place.`); }
+  } catch (e) { return no(`Couldn't make the folders there: ${sayWhy(e)} Pick another place.`); }
 }
 // The studio is known, the Cartridges folder isn't yet.
 function fdOutCard(box, lib) {
@@ -19769,7 +19786,7 @@ async function fdStudioIn(home) {
 }
 async function fdReady(out, from, getTo) {
   out.replaceChildren(fdEl("p", "small faint", "Counting the files…"));
-  let s; try { s = await fdSurvey(from); } catch (e) { out.replaceChildren(fdEl("p", "result bad", `Couldn't read ${from.name}: ${e.message || e}`)); return; }
+  let s; try { s = await fdSurvey(from); } catch (e) { out.replaceChildren(fdEl("p", "result bad", `Couldn't read ${from.name}: ${sayWhy(e)}`)); return; }
   if (s.away.length) {
     const again = fdEl("button", "btn", "Check again");
     out.replaceChildren(fdEl("p", "result bad", `${fmtN(s.away.length)} ${s.away.length === 1 ? "file is" : "files are"} still only in iCloud, not on this Mac, so it can't be copied yet. In Finder, select ${from.name} › Sources and Inbox, right-click and choose Download Now. When the cloud icons are gone, press Check again.`), again);
@@ -19784,7 +19801,7 @@ async function fdReady(out, from, getTo) {
     const guard = (e) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", guard);
     let r, to;
     try { to = await getTo(); r = await fdMove(from, to, (p) => { fill.style.width = `${p.total ? Math.round((p.bytes / p.total) * 100) : 100}%`; line.textContent = p.path ? `${fmtN(p.done)} of ${fmtN(p.of)}: ${p.path}` : "Checking…"; }); }
-    catch (e) { r = to ? { bad: [e.message || String(e)] } : { stop: e.message || String(e) }; }
+    catch (e) { r = to ? { bad: [sayWhy(e)] } : { stop: sayWhy(e) }; }
     finally { window.removeEventListener("beforeunload", guard); state.busy = false; }
     if (r.stop) { const again = fdEl("button", "btn primary", "Try the move again"); out.replaceChildren(fdEl("p", "result bad", `${r.stop} Nothing was moved.`), again); again.onclick = () => fdReady(out, from, getTo); return; }
     if (r.away) return fdReady(out, from, getTo);

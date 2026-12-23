@@ -118,7 +118,7 @@ async function voSave(d, say) {
   if (wrote) delete r.words; else r.words = words;
   (m.joins ||= []).push({ file: r.file, at: new Date().toISOString(), seconds, keeps: voKeeps(d, m), from: from.filter((x) => x.sound) });
   await saveManifest(d);
-  let why; try { why = await whWrite(next, root); } catch (e) { why = e.message || String(e); }
+  let why; try { why = await whWrite(next, root); } catch (e) { why = sayWhy(e); }
   if (why) { await home.removeEntry(name).catch(() => {}); if (wrote && words) await home.removeEntry(Listen.wordsName(name)).catch(() => {}); m.joins.pop(); await saveManifest(d).catch(() => {}); throw new Error(why); }   // only the copy just made; every take is still there
   if (WH.files) WH.files[r.id] = await whFileOf(r, root);
   return { r, seconds };
@@ -147,7 +147,7 @@ async function voDone(d) {
     first.disabled = false; first.onclick = async () => { await showWhole(); whStart(); };
   } catch (e) {
     $("doneSub").textContent = "Your takes are saved. The recording itself isn't yet.";
-    res.textContent = e.message || String(e); res.className = "result bad";
+    res.textContent = sayWhy(e); res.className = "result bad";
     first.textContent = "Try again"; first.disabled = false; first.onclick = () => voDone(d);
   } finally { state.busy = false; }
 }
@@ -185,7 +185,7 @@ function voForm(r, place) {
         const out = Whole.draft(WH.cart, { title: title.value, words: words.value, date: Whole.isoDay(Date.now()), place: k === "step" ? { step: v } : k === "item" ? { item: v } : v === "" ? { section: "" } : { sectionAt: Number(v) } });
         next = out.cart; id = out.rec.id;
       }
-    } catch (e) { err.textContent = e.message.replace("the recording a title", "it a name"); title.focus(); return; }
+    } catch (e) { err.textContent = sayWhy(e).replace("the recording a title", "it a name"); title.focus(); return; }
     go.disabled = later.disabled = true;
     const why = await whvSave(next); go.disabled = later.disabled = false;
     if (why) { err.textContent = why; return; }
@@ -218,7 +218,7 @@ function voImport(r) {
       state.busy = false;
       toast(`${x.title} has its recording. Finish and pack puts it in the cartridge.`);
       if (state.screen === "director") whvRender(); else await showWhole();
-    } catch (e) { toast(`Couldn't bring it in: ${e.message || e}`); } finally { state.busy = false; }
+    } catch (e) { toast(`Couldn't bring it in: ${sayWhy(e)}`); } finally { state.busy = false; }
   };
   input.click();
 }

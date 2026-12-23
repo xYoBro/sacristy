@@ -345,7 +345,7 @@ async function showReadings() {
   $("rdTitle").textContent = RD.cart.title;
   $("rdSub").textContent = "Looking at your recordings…"; $("rdGo").disabled = true; $("rdNotes").classList.add("hidden"); $("rdRes").classList.add("hidden");
   try { await rdResolve(); }
-  catch (e) { $("rdSub").textContent = ""; rdResult(e.message || String(e), "bad"); return; }
+  catch (e) { $("rdSub").textContent = ""; rdResult(sayWhy(e), "bad"); return; }
   const r = RD.r, books = new Set(r.recordings.map((x) => x.b)).size;
   $("rdSub").textContent = `${fmtN(r.recordings.length)} recordings in ${books} books, on ${r.days.length} days.`;
   if (r.errors.length) { rdResult("The plan needs a fix before this can be finished:\n" + r.errors.slice(0, 12).map((x) => "• " + x).join("\n") + (r.errors.length > 12 ? `\n…and ${r.errors.length - 12} more.` : ""), "bad"); rdPaint(""); return; }
@@ -391,7 +391,7 @@ async function rdStart() {
       while (!RD.stop && next < todo.length) {
         const rec = todo[next++];
         try { await rdOne(w, rec); }
-        catch (e) { failed++; RD.log.recordings[rec.key] = { sig: rdSig(rec), source: rec.file.path, error: (e && e.message) || String(e) }; }
+        catch (e) { failed++; RD.log.recordings[rec.key] = { sig: rdSig(rec), source: rec.file.path, error: sayWhy(e) }; }
         finished++;
         if (++since >= 10) { since = 0; await rdSave(); }
         tick();
@@ -418,7 +418,7 @@ async function rdStart() {
     $("rdReport").classList.remove("hidden");
   } catch (e) {
     await rdSave().catch(() => {});
-    rdResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
+    rdResult(`Couldn't finish: ${sayWhy(e)} Everything finished so far is kept.`, "bad");
   } finally {
     for (const w of workers) w.terminate();
     showEdition($("rdBig").parentElement);

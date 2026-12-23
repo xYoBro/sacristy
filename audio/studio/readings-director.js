@@ -7,7 +7,7 @@ const rdv = { view: "plan", tab: "books", per: 0, fresh: null, list: 0, edit: nu
   llm: { kind: "questions", scope: "per", want: "", answer: "" } };
 
 async function openReadingsDirector() {
-  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(e.message || String(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
+  if (!RD.r) { try { await rdResolve(); } catch (e) { toast(sayWhy(e)); return showReadings(); } }   // its files aren't all there: Finish says what's missing
   await rdCheckFiles();
   rdv.L = Readings.groupLists(RD.text.lists); rdv.P = Readings.parsePlan(RD.text.plan);
   rdv.list = Math.min(rdv.list, Math.max(0, rdv.L.sections.length - 1)); rdv.edit = null; rdv.ask = null;
@@ -69,7 +69,7 @@ async function rdvWrite(sections) {
     for (const s of fresh) if (!rdv.L.sections.some((x) => x.title === s.title)) rdv.L.sections.push(s);
     toast("Saved. The earlier list is kept in Source › Older versions.");
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }
 }
 const rdvCopy = () => rdv.L.sections.map((s) => ({ title: s.title, items: s.items.map((it) => ({ title: it.title, readings: it.readings.slice() })) }));
@@ -403,7 +403,7 @@ async function rdvWritePlan(days) {
   const path = RD.cart.readings.plan, text = Readings.planText(days, Readings.planHead(RD.text.plan));
   if (text === RD.text.plan) return "";
   let trial;
-  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: text }), RD.files); } catch (e) { return `That can't be read: ${e.message || e}`; }
+  try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: text }), RD.files); } catch (e) { return `That can't be read: ${sayWhy(e)}`; }
   const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
   if (fresh.length) return fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "");
   rdv.busy = true;
@@ -414,7 +414,7 @@ async function rdvWritePlan(days) {
     RD.text.plan = text; RD.r = trial; rdv.P = Readings.parsePlan(text);
     toast("Saved. The earlier plan is kept in Source › Older versions.");
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { rdv.busy = false; }
 }
 const rdvPlanCopy = () => rdv.P.map((d) => ({ part: d.part, readings: d.readings.slice(), question: d.question }));
@@ -640,7 +640,7 @@ function rdvCartSheet() {
         await writeFile(`Source/Older versions/cartridge ${dvStamp()}.json`, JSON.stringify(raw, null, 2) + "\n");
         raw.seek = sel.value; await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
         RD.cart.seek = sel.value; rdv.edit = null;
-      } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
+      } catch (e) { err.textContent = `Couldn't save: ${sayWhy(e)}`; err.classList.remove("hidden"); return; }
       finally { rdv.busy = false; }
       rdvRender();
     };
@@ -670,7 +670,7 @@ function rdvShelfRow() {
       if (name) raw.shelf = name; else delete raw.shelf;
       await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
       if (name) RD.cart.shelf = name; else delete RD.cart.shelf;
-    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+    } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
     finally { rdv.busy = false; }
   }, () => { rdv.edit = null; rdvRender(); });
   return r;
@@ -727,7 +727,7 @@ function rdvDoorsRow() {
         R.doors = sel.value === "one" ? false : sel.value === "books" ? [keep("books"), keep("lists")] : [keep("lists"), keep("books")];
         await writeFile("cartridge.json", JSON.stringify(raw, null, 2) + "\n");
         RD.cart.readings = { ...(RD.cart.readings || {}), doors: R.doors }; rdv.edit = null;
-      } catch (e) { err.textContent = `Couldn't save: ${e.message || e}`; err.classList.remove("hidden"); return; }
+      } catch (e) { err.textContent = `Couldn't save: ${sayWhy(e)}`; err.classList.remove("hidden"); return; }
       finally { rdv.busy = false; }
       rdvRender();
     };
@@ -763,7 +763,7 @@ function rdvLlmCheck() {
   }
   let trial;
   try { trial = Readings.resolve(RD.cart, Object.assign({}, RD.text, { plan: Readings.planText(a.plan, Readings.planHead(RD.text.plan)) }), RD.files); }
-  catch (e) { return { cls: "bad", text: `That can't be read: ${e.message || e}` }; }
+  catch (e) { return { cls: "bad", text: `That can't be read: ${sayWhy(e)}` }; }
   const fresh = trial.errors.filter((e) => !RD.r.errors.includes(e));
   if (fresh.length) return { cls: "bad", text: fresh.slice(0, 3).join(" ") + (fresh.length > 3 ? ` And ${fresh.length - 3} more.` : "") };
   return { cls: "ok", text: `${a.summary} Every reading plays.`, apply: async () => { const why = await rdvWritePlan(a.plan); if (why) return why; rdv.view = "plan"; return ""; } };

@@ -18,13 +18,13 @@ const microphone = () => {
 };
 
 // run(name, async (j) => …): j.page is Sacristan's Home with an empty studio open; j.phone(zip) loads a cartridge into Verger.
-module.exports = async function journey(fn, { mic = false } = {}) {
+module.exports = async function journey(fn, { mic = false, scale = 1 } = {}) {
   const server = require("./serve.js")(), errors = []; let browser;
   try {
     await new Promise((r) => server.listen(0, "127.0.0.1", r));
     const base = "http://127.0.0.1:" + server.address().port, outside = [], shots = process.env.SHOTS;
     browser = await chromium.launch({ executablePath: process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: scale, acceptDownloads: true });
     const page = await ctx.newPage(); page.setDefaultTimeout(20000);
     const watch = (p, who) => { p.on("pageerror", (e) => errors.push(who + e.message)); p.on("request", (r) => { if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) outside.push(r.url()); }); };
     watch(page, ""); page.on("dialog", (d) => d.accept());

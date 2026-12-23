@@ -79,7 +79,7 @@ function bookPanel(title, afterSave = () => rdvRender(false)) {
             }
             toast("Draft saved. Pack again to update the cartridge.");
           } catch (e) {
-            note.textContent = e.message || String(e);
+            note.textContent = sayWhy(e);
             note.scrollIntoView({ block: "nearest" });
           } finally {
             rdv.busy = form.inert = actions.inert = false;
@@ -723,7 +723,7 @@ function priorTextButton(label, matches, choose) {
             await choose(selection);
             d.close();
           } catch (e) {
-            note.textContent = e.message;
+            note.textContent = sayWhy(e);
             use.disabled = false;
           }
         },

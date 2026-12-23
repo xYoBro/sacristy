@@ -127,7 +127,7 @@ function dvUndoButton(h) {
     if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Undoing…";
     const was = state.root; state.root = h;
     try { await dvUndoStopped(); }
-    catch (e) { state.root = was; state.busy = false; b.remove(); $("cartErr").textContent = e.message; return; }
+    catch (e) { state.root = was; state.busy = false; b.remove(); $("cartErr").textContent = sayWhy(e); return; }
     state.busy = false;
     toast("The edit is undone. Everything is as it was before it.");
     if (await openCartridge(h)) await openCartPage();
@@ -163,11 +163,11 @@ async function dvApply(make, extra = {}) {
   try {
     const cart = Cartridge.settings(JSON.parse(await dvText("cartridge.json"))), sp = cart.scripts, before = await dvText(sp);
     let r;
-    try { r = make(before, cart); } catch (e) { return e.message; }
+    try { r = make(before, cart); } catch (e) { return sayWhy(e); }
     const over = Object.assign({ [sp]: r.text }, extra);
     if (r.text === before && !Object.keys(extra).length) return "";
     let res;
-    try { res = await dvLoad(over); } catch (e) { return e.message; }
+    try { res = await dvLoad(over); } catch (e) { return sayWhy(e); }
     if (res.check.err.length) return res.check.err.join(" ");
     const stamp = dvStamp(), plan = Director.plan(DAYS, res.data.days, r.follow, await dvManifests());
     const ids = Director.stepIds(DAYS, res.data.days, r.follow, cart.stepIds);
@@ -193,7 +193,7 @@ async function dvApply(make, extra = {}) {
     await state.root.removeEntry("pending-edit.json");
     dv.saved = plan;
     return "";
-  } catch (e) { return `Couldn't save: ${e.message || e}`; }
+  } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { dv.busy = false; }
 }
 
@@ -229,7 +229,7 @@ async function openDirector(d) {
   if (d) dv.di = Math.max(0, DAYS.indexOf(d));
   Object.assign(dv, DV_CLOSED(), { built: !d });   // the cartridge's own page opens on its map; a step asked for opens that step
   if (!dv.warn.length) { try { dv.warn = (await Cartridge.fromFolder(state.root)).check.warn; } catch (e) {} }
-  try { await dvManifests(); await checkRenders(); } catch (error) { toast(error.message); return; }
+  try { await dvManifests(); await checkRenders(); } catch (error) { toast(sayWhy(error)); return; }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   show("director");
   await dvRender();
@@ -295,7 +295,7 @@ async function dvState() {
   const update = { text: "Update the cartridge", quiet: !!nx, go: async (e) => {
     const b = e.currentTarget; if (state.busy) return; state.busy = true; b.disabled = true; b.textContent = "Updating…";
     try { await buildDisc(); toast(`${DISC_NAME} is up to date in ${outName()}.`); }
-    catch (x) { toast(`Couldn't update it: ${x.message || x}`); }
+    catch (x) { toast(`Couldn't update it: ${sayWhy(x)}`); }
     state.busy = false; dvRender();
   } };
   if (nx && starterWords(nx) && dvPlace()!=="bring" && (dvPlace()!=="step" || nx!==dvDay()))
@@ -442,7 +442,7 @@ function dvEditor(box, { value, rows = 3, note, live, save, tip, input }) {
     ok.disabled = no.disabled = ta.readOnly = true; ok.textContent = "Saving…";
     let why;
     try { why = await save(ta.value); }
-    catch (error) { why = error.message || "Couldn’t save. Your edit is still here."; }
+    catch (error) { why = "Couldn’t save. Your edit is still here. " + sayWhy(error); }
     no.disabled = ta.readOnly = false;
     if (why) { err.textContent = why; err.classList.remove("hidden"); ok.disabled = false; ok.textContent = "Save"; return; }
     const wrote=box.closest(".starter") && dv.edit==="script";
@@ -1108,7 +1108,7 @@ async function dvBringRead(files, detectLabel=false) {
     const count = DAYS.filter(d=>d.n>0).length;
     return {err:`This draft uses ${mismatch} headings. This cartridge uses ${W.step}. A heading like “${mismatch} 1” would be treated as an introduction and could replace ${count} existing ${count===1?T.step:T.steps}. Change the draft headings to ${W.step.toUpperCase()} 1, ${W.step.toUpperCase()} 2, etc., or import the file into a blank cartridge. Nothing was changed.`};
   }
-  let res; try { res = await dvLoad(over); } catch (e) { return { err: e.message }; }
+  let res; try { res = await dvLoad(over); } catch (e) { return { err: sayWhy(e) }; }
   if (res.check.err.length) return { err: res.check.err.join(" ") };
   const b = Director.bringIn(DAYS, res.data.days, await dvManifests());
   let lib = null;
@@ -1295,7 +1295,7 @@ function reviewScript(b, box, row, cancel, error) {
       return true;
     } catch (e) {
       if (n === ticket) {
-        error.textContent = e.message;
+        error.textContent = sayWhy(e);
         error.classList.remove("hidden");
       }
     }
@@ -1628,7 +1628,7 @@ function batchControls(host) {
       $("dvSheet").querySelector(".batch-edit summary")?.focus();
       toast("Earlier choices restored. Imported takes are still available.");
     } catch (e) {
-      toast(e.message, 6000);
+      toast(sayWhy(e), 6000);
     } finally {
       state.busy = false;
     }
@@ -1771,7 +1771,7 @@ async function batchReview(root, targets, files) {
           (Finish.endCheck(samples, Finish.SR).cutOff ? "Check the ending." : "");
         // Wait for all hashes before offering even a tentative match.
       } catch (e) {
-        msg.textContent = "Skipped. " + e.message;
+        msg.textContent = "Skipped. " + sayWhy(e);
       }
     }
     if (!panel.open) return;
@@ -1850,14 +1850,14 @@ async function batchReview(root, targets, files) {
         $("dvSheet").querySelector(".batch-edit summary,.batch-start")?.focus();
         toast("Saved. Undo before the next change in This cartridge › Edit takes › Last batch.");
       } catch (e) {
-        info.textContent = e.message;
+        info.textContent = sayWhy(e);
         enabled.forEach((el) => (el.disabled = false));
       } finally {
         state.busy = false;
       }
     };
   } catch (e) {
-    info.textContent = e.message;
+    info.textContent = sayWhy(e);
   }
 }
 
@@ -1899,7 +1899,7 @@ async function chooseTake(d, initial) {
         await writeJSON(manPath(d),m); state.manifests[d.id] = m;
         panel.close(); await dvRender(); toast("Take saved. Earlier audio is still available under Change.");
       } catch (error) {
-        status.textContent = "Could not save this take. " + error.message;
+        status.textContent = "Could not save this take. " + sayWhy(error);
         for (const el of panel.querySelectorAll("button,input,select")) el.disabled = false;
       } finally { state.busy = false; }
     };
@@ -1946,7 +1946,7 @@ async function chooseTake(d, initial) {
       const add = select => (part,e) => storeLocalTake(d,part,e,file,hash,samples,select);
       action(entry?.keep ? "Replace kept take" : "Keep this take",add(true));
       if (entry?.keep) action("Add another · keep current",add(false));
-    } catch (error) { if (seq === token) status.textContent = "Could not import " + file.name + ". " + error.message; }
+    } catch (error) { if (seq === token) status.textContent = "Could not import " + file.name + ". " + sayWhy(error); }
   }
   function play(samples,sr) {
     if (url) URL.revokeObjectURL(url);
@@ -1996,7 +1996,7 @@ function ncKindShown() {
     ? "Name your collection. Then record straight into it, or bring in files."
     : work ? "Name your program and start with one exercise."
     : rdg ? "Choose a folder, then preview and edit the chapter names and order."
-    : "Choose labels now. They’re fixed after creation.";
+    : "Give it a name. Everything but its kind can be changed later.";
   if (!nc.shelfSet) ncShelfMount();
   if (typeof ncKindCards === "function") { ncKindCards(); ncPreview(); }
 }
@@ -2104,7 +2104,7 @@ async function makeNewCartridge() {
   if ($("ncKind").value === "recordings") return makeNewRecordings(say);   // whole-studio.js
   let made;
   try { made = Director.newCartridge({ title: $("ncName").value, step: $("ncStep").value, group: $("ncGroup").value, pace: $("ncPace").value, narrator: $("ncNarr").value.trim() }); }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
@@ -2129,7 +2129,7 @@ async function makeNewWorkouts(say) {
   if(!program.trim())return say($("ncFromProgram").checked?"Paste a program first.":"Enter an exercise name, sets, reps and rest seconds.");
   try { made = Workouts.newCartridge({ title: $("ncName").value, program, step: $("ncWStep").value, advance: $("ncAdv").value,
     sessions: $("ncSess").value.trim(), perWeek: $("ncPer").value, shelf: $("ncShelf").value }); }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
   if (await hasDir(sources, name)) return say(`${libName()} › Sources already has “${name}”. Pick another name.`);
@@ -2154,7 +2154,7 @@ async function makeNewReadings(say) {
       made.cart.readings.chapters = nc.order.map(f => ({path:f.path,title:f.caption.trim()}));
       made.json = JSON.stringify(made.cart,null,2);
     } }
-  catch (e) { return say(e.message); }
+  catch (e) { return say(sayWhy(e)); }
   ncShelfOn(made);
   const name = plainName(made.cart.title);
   const sources = await state.lib.getDirectoryHandle("Sources", { create: true });
@@ -2171,7 +2171,7 @@ async function makeNewReadings(say) {
     if (i % 10 === 0) $("ncRdSum").textContent = `Copying the recordings: ${fmtN(i)} of ${fmtN(copy.length)}…`;
     let d = ch; for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
     try { await put(d, file, await f.handle.getFile()); }
-    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${e.message || e}. What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
+    catch (e) { ncRdSummary(); return say(`Couldn't copy “${f.rel}”: ${sayWhy(e)} What was copied is in ${libName()} › Sources › ${name}. Remove that folder, then try again.`); }
   }
   const src = await h.getDirectoryHandle("Source", { create: true });
   await put(src, "books.tsv", made.books);
@@ -2183,7 +2183,7 @@ async function makeNewReadings(say) {
   toast(`Made “${made.cart.title}” in ${libName()} › Sources: ${fmtN(made.bookCount)} books, ${fmtN(made.days)} ${T.steps}. Change the plan here, then Finish and pack.`);
 }
 $("libDirector").onclick = () => openDirector();
-$("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${e.message || e}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
+$("ncMake").onclick = async () => { if (state.busy) return; state.busy = true; try { await makeNewCartridge(); } catch (e) { $("ncErr").textContent = `Couldn't make it: ${sayWhy(e)}`; $("ncErr").classList.remove("hidden"); } finally { state.busy = false; } };
 $("skipDirector").onclick = () => { eng.close(); state.session = null; state.pending = null; openDirector(); };
 $("newBtn").onclick = async () => {
   if (state.setup) {

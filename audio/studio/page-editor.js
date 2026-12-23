@@ -158,7 +158,7 @@ function pageEditor(box, o) {
     if (nm && !name) return say("Give the page a name.");
     if (!blocks.length) return say("Write what the page says, or add a picture.");
     ok.disabled = true; ok.textContent = "Saving…";
-    let why; try { why = await o.save({ name, blocks }); } catch (e) { why = e.message || String(e); }
+    let why; try { why = await o.save({ name, blocks }); } catch (e) { why = sayWhy(e); }
     if (why) { say(why); ok.disabled = false; ok.textContent = "Save"; }
   };
   render();

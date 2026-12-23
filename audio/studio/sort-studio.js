@@ -253,7 +253,7 @@ $("ibsFile").onclick = async () => {
     await whInboxPaint({ text: `Filed ${done.length === 1 ? `“${done[0]}”` : `all ${done.length}`} in ${[...into.values()].map((q) => q.c.title).join(", ")}. ` +
       `${done.length === 1 ? "The original is" : "The originals are"} in Inbox › Filed.${briefs ? ` ${briefs === 1 ? "A cartridge got its brief" : `${briefs} cartridges got their briefs`}.` : ""}${notes.length ? " " + notes.join(" ") : ""}`, cls: "good", open: into.size === 1 ? first : null });
   } catch (e) {
-    await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${e.message || e} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
+    await whInboxPaint({ text: `${done.length ? `${done.length} filed. ` : ""}Then this stopped it: ${sayWhy(e)} What's filed stays filed; the rest is still in the Inbox.`, cls: "bad" });
   } finally { state.busy = false; b.disabled = false; for(const el of locked)el.disabled=false; }
 };
 
@@ -286,7 +286,7 @@ async function soFind(x, c, btn) {
     const D = await soDecode(x);
     SO.cuts[x.path] = c.parts.slice(1).map((p) => Object.assign({ want: p.from }, Sort.snap(D.L, D.sr, p.from)));
     soCheck();
-  } catch (e) { whIbResult(e.message || String(e), "bad"); btn.disabled = false; btn.textContent = "Find the pauses"; }
+  } catch (e) { whIbResult(sayWhy(e), "bad"); btn.disabled = false; btn.textContent = "Find the pauses"; }
   finally { state.busy = false; }
 }
 function soCutRow(x, c, k) {
@@ -363,7 +363,7 @@ async function soSplit(x, c, btn) {
     await whInboxPaint({ text: `Split “${x.name}” into ${c.parts.length} lossless pieces, checked against the original sample for sample. Filed ${filed.map((f) => `“${f.title}” in ${f.cart}`).join(", ")}.` +
       `${left ? ` ${left === 1 ? "The part left out is" : `The ${left} parts left out are`} in Inbox › Left out, yours to keep or delete.` : ""} The original is in Inbox › Filed.${note}`, cls: "good" });
   } catch (e) {
-    await whInboxPaint({ text: `${filed.length ? `${filed.length} ${filed.length === 1 ? "part was" : "parts were"} filed (${filed.map((f) => `“${f.title}”`).join(", ")}), then this stopped it: ` : ""}${e.message || e}${filed.length ? " The original is still in the Inbox: don't split it again, file what's missing by hand from Inbox › Left out or ask me." : ""}`, cls: "bad" });
+    await whInboxPaint({ text: `${filed.length ? `${filed.length} ${filed.length === 1 ? "part was" : "parts were"} filed (${filed.map((f) => `“${f.title}”`).join(", ")}), then this stopped it: ` : ""}${sayWhy(e)}${filed.length ? " The original is still in the Inbox: don't split it again, file what's missing by hand from Inbox › Left out or ask me." : ""}`, cls: "bad" });
   } finally { state.busy = false; }
 }
 // One piece into its cartridge, as filing a recording does: copied in and read back, its words beside it, then the

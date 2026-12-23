@@ -250,7 +250,7 @@ const Cartridge = (() => {
       const own = (d.pages || []).map((p, i) => { const g = pages[p.file]; if (!g) fail(`${d.id}: @page ${p.file} isn't in Source/pages.`); return { p, g, i }; });
       const afterPage = own.some((x) => x.p.after);
       if (d.reflect.length) {
-        const q = { id: "after", title: cart.afterPanel ?? "Afterwards", hint: `${d.reflect.length} questions`, after: true,
+        const q = { id: "after", title: cart.afterPanel ?? "Afterwards", hint: `${d.reflect.length} ${d.reflect.length === 1 ? "question" : "questions"}`, after: true,
           blocks: [{ t: "questions", items: d.reflect.map((r) => r.trim()) }] };
         if (afterPage) delete q.after;   // the page marked "after" opens when it ends; the questions stay a row
         panels.push(q);

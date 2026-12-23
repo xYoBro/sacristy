@@ -109,7 +109,7 @@ function button(title,action,primary=false) {
   b.onclick=async()=>{
     if (busy && !b.dataset.cancel) return;
     try { await action(); }
-    catch(e) { if(e.name !== "AbortError") status(e.message||String(e)); }
+    catch(e) { if(e.name !== "AbortError") status(sayWhy(e)); }
   };
   box.append(b);return b;
 }
@@ -166,7 +166,7 @@ async function start() {
     const f=input.files[0];input.value="";
     if(!f)return;
     try { busy=true;status("Checking the ZIP…");await preview(f); }
-    catch(e){status("Could not open this ZIP. "+e.message+" Choose another file.");}
+    catch(e){status("Could not open this ZIP. "+sayWhy(e)+" Choose another file.");}
     finally{busy=false;}
   };
   button("Choose finished ZIP",()=>input.click(),true);
@@ -346,7 +346,7 @@ async function copy(zip,legacy) {
     }else {box.close();await begin(root);}
   }catch(e){
     if(!committed)await parent.removeEntry(name,{recursive:true}).catch(()=>{});
-    busy=false;await start();status((committed?"Copy saved in "+name+". ":"")+e.message);
+    busy=false;await start();status((committed?"Copy saved in "+name+". ":"")+sayWhy(e));
   }finally{busy=false;}
 }
 async function pack(){
@@ -387,7 +387,7 @@ async function pack(){
     for(const part of Finish.zipCentral(entries,off))await w.write(part);
     await w.close();w=null;
     whvRender();toast("Packed "+name);
-  }catch(e){if(w)await w.abort().catch(()=>{});olBar("Could not confirm export. "+e.message,{buttons:[{text:"Retry",go:pack}]});}
+  }catch(e){if(w)await w.abort().catch(()=>{});olBar("Could not confirm export. "+sayWhy(e),{buttons:[{text:"Retry",go:pack}]});}
   finally{whv.busy=state.busy=false;}
 }
 function pictures(sh,editIndex=null,query="") {
@@ -475,8 +475,8 @@ function pictures(sh,editIndex=null,query="") {
     const blob=await sourceFile(state.root,f.file);if(seq!==ticket||!image.isConnected)return;
     const url=URL.createObjectURL(blob);urls.push(url);image.src=url;image.alt=p.title||"Artwork";image.hidden=false;
   }
-  where.onchange=()=>{const {obj,key}=selected();pic.value=obj[key]||"";input.value="";paint().catch(e=>toast(e.message));};
-  pic.onchange=()=>{input.value="";paint().catch(e=>toast(e.message));};
+  where.onchange=()=>{const {obj,key}=selected();pic.value=obj[key]||"";input.value="";paint().catch(e=>toast(sayWhy(e)));};
+  pic.onchange=()=>{input.value="";paint().catch(e=>toast(sayWhy(e)));};
   input.onchange=()=>{const f=input.files[0];if(!f)return;release();const u=URL.createObjectURL(f);urls.push(u);image.src=u;image.hidden=false;info.textContent="New picture · "+f.name;source.parentElement.hidden=rights.parentElement.hidden=false;};
   where.value=String(editIndex);where.onchange();
   save.onclick=async()=>{
@@ -497,7 +497,7 @@ function pictures(sh,editIndex=null,query="") {
       if(!sh.contains(save))return;
       const why=await whvSave(c);if(why)throw Error(why);
       const at=where.value;whvRender();(sh.querySelector('[data-target="'+at+'"]')||sh.querySelector("input"))?.focus();
-    }catch(e){info.textContent=e.message;}finally{save.disabled=false;}
+    }catch(e){info.textContent=sayWhy(e);}finally{save.disabled=false;}
   };
 }
 $("recoverOpen").onclick=start;

@@ -171,7 +171,7 @@ function pagePreview(man, files) {
 function picSheet(ctx) {
   PIC.ctx = ctx;
   const sh = $("dvSheet"); sh.innerHTML = "";
-  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(e.message || String(e))); return; }
+  if (!PIC.loaded) { sh.append(dvEl("p", "meta", "Looking at the pictures…")); picLoad().then(() => ctx.render(), (e) => toast(sayWhy(e))); return; }
   const names = ctx.names(), rows = Pictures.order(PIC.rows, names), have = rows.filter((r) => picHas(Pictures.idOf(r))).length;
   const cover = rows.find((r) => Pictures.isCover(r.for)), books = rows.filter((r) => !Pictures.isCover(r.for));
   sh.append(dvEl("div", "eyebrow", "Pictures"));
@@ -233,7 +233,7 @@ function picSheet(ctx) {
     const a = paintCheck(); if (!a || !a.rows.length || PIC.busy) return;
     PIC.busy = true; use.disabled = true;
     try { await picSave(Pictures.merge(PIC.rows, a.rows)); await picHelped("paste", a.rows.length); PIC.answer = ""; PIC.line = ""; }
-    catch (e) { toast(`Couldn't save: ${e.message || e}`); }
+    catch (e) { toast(`Couldn't save: ${sayWhy(e)}`); }
     finally { PIC.busy = false; }
     ctx.render();
     // The next step is now at the top: show it, not the bottom of the page.
@@ -333,7 +333,7 @@ function picEditor(r, ctx, opts) {
       await picSave(next); PIC.edit = id; ctx.render();
       // A phone shows a picture about 900 px tall at most; smaller ones look soft there.
       if (made.from && Math.max(...made.from) < 900) toast(`That picture is small (${made.from[0]} × ${made.from[1]}), so it will look soft on a phone. One 1,200 px or more on its long side looks sharp.`, 9000);
-    } catch (e) { err.textContent = e.message || String(e); err.classList.remove("hidden"); }
+    } catch (e) { err.textContent = sayWhy(e); err.classList.remove("hidden"); }
   };
   row.append(ok, no);
   const more = dvEl("div", "edrow"); more.append(mine, pick, ask);
@@ -380,7 +380,7 @@ function picEditor(r, ctx, opts) {
       const crop = picSquare(full, focus(), z.value/100);
       for (const v of views) { v.width = v.height = crop.width; v.getContext("2d").drawImage(crop,0,0); }
     }
-    const fail = e => { err.textContent = e.message || String(e); err.classList.remove("hidden"); };
+    const fail = e => { err.textContent = sayWhy(e); err.classList.remove("hidden"); };
     async function render() {
       const current = ++version;
       try {
@@ -448,7 +448,7 @@ async function picRun(ctx, get, stop, line, again) {
     if (PIC.stop) bits.push("Stopped; press Get the pictures to carry on.");
     else if (!out.turned.length && !out.missing.length && !out.failed.length) bits.push("Pack the cartridge again to put them in it.");
     PIC.line = bits.join(" "); PIC.lineCls = out.turned.length || out.missing.length || out.failed.length ? "warn" : "ok";
-  } catch (e) { PIC.line = e.message || String(e); PIC.lineCls = "bad"; }
+  } catch (e) { PIC.line = sayWhy(e); PIC.lineCls = "bad"; }
   finally { PIC.busy = false; if (ctx.busy) ctx.busy(false); }
   ctx.render();
 }
@@ -508,7 +508,7 @@ function picFinder(ctx, has) {
       const top = $("dvSheet"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" });
       return;
     } catch (e) {
-      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (e.message || String(e));
+      say.className = "rdv-says " + (e.stopped ? "" : "rdv-bad"); say.textContent = e.stopped ? "Stopped. Nothing was changed." : (sayWhy(e));
     } finally { PIC.busy = false; PIC.finding = null; go.disabled = false; stop.classList.add("hidden"); }
   };
   return box;

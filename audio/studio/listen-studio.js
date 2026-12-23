@@ -185,7 +185,7 @@ async function lsRun() {
           line.textContent = `Writing down ${fmtN(k + 1)} of ${fmtN(todo.length)}: ${x.name}, ${lsMin(at)} of ${lsMin(secs)}${left}. Keep this window open; the screen can dim.`;
         });
         if (done) made++;
-      } catch (e) { if (!LS.stop) bad.push(`${x.name}: ${(e && e.message) || e}`); }
+      } catch (e) { if (!LS.stop) bad.push(`${x.name}: ${sayWhy(e)}`); }
     }
   } catch (e) {
     const m = String((e && e.message) || e);

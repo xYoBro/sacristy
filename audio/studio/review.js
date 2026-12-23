@@ -42,7 +42,7 @@ function reviewPanel(sh, d, m) {
     const button = dvEl("button", "btn", text);
     button.onclick = async () => {
       button.disabled = true;
-      try { await run(); } catch (err) { toast(err.message, 6000); }
+      try { await run(); } catch (err) { toast(sayWhy(err), 6000); }
       finally { button.disabled = false; }
     };
     section.append(button, " ");

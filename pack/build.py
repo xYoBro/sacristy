@@ -124,7 +124,7 @@ def manifest(cartridge=None, qc=None):
                 panel["guided"] = {"moves": rp["moves"], "dimLast": True, "end": rp.get("end", "Done")}
             panels.append(panel)
         if d["reflect"]:
-            panels.append({"id": "after", "title": cart.get("afterPanel", "Afterwards"), "hint": f"{len(d['reflect'])} questions", "after": True,
+            panels.append({"id": "after", "title": cart.get("afterPanel", "Afterwards"), "hint": f"{len(d['reflect'])} question{'' if len(d['reflect']) == 1 else 's'}", "after": True,
                            "blocks": [{"t": "questions", "items": [r.strip() for r in d["reflect"]]}]})
         step = {
             "id": d["id"],

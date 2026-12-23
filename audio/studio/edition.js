@@ -33,7 +33,7 @@ async function sourceRevision(root) {
 }
 async function editionInfo(root) {
   const { pending, last } = await receipt(root);
-  let current = false, label = "Not packed yet";
+  let current = false, label = "Not packed yet", brief = label;
   if (last) {
     const out = state.lib ? state.out : await root.getDirectoryHandle("Finished");
     const f = out && await sourceFile(out,last.name).catch(() => null);
@@ -42,14 +42,15 @@ async function editionInfo(root) {
     const partial = last.count < last.total;
     const packed = partial ? last.count + " of " + last.total + " recordings packed" :
       last.count === 1 && last.unit === "recordings" ? "1 recording packed" : last.count + " " + last.unit + " packed";
-    label = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
-      " · Packed " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + " · " + last.path + (last.count == null ? "" : " · " + packed);
+    brief = (current ? (partial ? "Partly packed" : "Up to date") : present ? "Changed since it was packed" : "The packed file has moved or changed") +
+      (last.count == null ? "" : " · " + packed) + " · " + new Date(last.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    label = brief + " · " + last.path;
   }
-  if (pending) label = "Packing was interrupted. Pack again before sharing. " + label;
-  return { current, label, last, pending };
+  if (pending) { brief = "Packing was interrupted. Pack again before sharing."; label = brief + " " + label; }
+  return { current, label, brief, last, pending };
 }
-// Keep only the actual File snapshot returned by this tab's most recent successful write.
-// It becomes unreadable when the underlying file changes. Never substitute a path lookup.
+// The File snapshot from this tab's most recent successful write: it becomes unreadable when the file changes.
+// After a reload there is none, and the packed file is opened only if its size and time are exactly the receipt's.
 let recentPack;
 async function beginEdition(fin, details = {}, outputName = DISC_NAME) {
   const root = state.root;
@@ -142,18 +143,23 @@ async function workSummary(root,cj) {
 }
 function offerVerger(note,root,copy) {
   if(!copy.current || !/^https?:$/.test(location.protocol) || window.top!==window)return;
-  const pack=recentPack;
+  const mine=()=>recentPack?.root===root && recentPack.last.at===copy.last.at ? recentPack : null;
+  const packedFile=async()=>{
+    if(mine())return mine().file;
+    const f=await sourceFile(state.lib ? state.out : await root.getDirectoryHandle("Finished"),copy.last.name);
+    if(f.size!==copy.last.bytes || f.lastModified!==copy.last.modified)throw Error();
+    return f;
+  };
   const b=dvEl("button","btn","Open in Verger");
   if(note.parentNode===$("dvSheet") && dv.built)b.classList.add("primary");
   const reason=dvEl("span");reason.role="status";
   function fallback(){
     b.classList.remove("primary");b.textContent="Launch Verger";
-    reason.textContent="Load the ZIP yourself in Verger. Check the file and repack if needed.";
+    reason.textContent="In Verger, press Load a cartridge and pick the ZIP.";
     b.disabled=false;
     b.onclick=()=>window.open("../verger/","_blank","noopener");
   }
   note.append(b,reason);
-  if(pack?.root!==root || pack.last.at!==copy.last.at){fallback();return;}
   b.onclick=()=>{
     const target=window.open("about:blank","_blank");
     if(!target){fallback();return;}
@@ -167,9 +173,10 @@ function offerVerger(note,root,copy) {
       stop();
       try{
         const now=await editionInfo(root);
-        if(root!==state.root||!note.isConnected||pack!==recentPack||!now.current||now.last.at!==pack.last.at||state.busy)throw Error();
-        await pack.file.slice(0,1).arrayBuffer();
-        target.postMessage({studioCopy:token,file:pack.file},origin);
+        if(root!==state.root||!note.isConnected||!now.current||now.last.at!==copy.last.at||state.busy)throw Error();
+        const file=await packedFile();
+        await file.slice(0,1).arrayBuffer();
+        target.postMessage({studioCopy:token,file},origin);
       }catch{
         target.postMessage({studioCopy:token},origin);
         fallback();

@@ -185,7 +185,7 @@ async function fdMove(from, to, progress = () => {}) {
       let have = null; try { have = await dh.getFile(); } catch (e) {}
       if (!(await fdBytesSame(src, have))) { const w = await dh.createWritable(); await w.write(src); await w.close(); }
       if (!(await fdBytesSame(src, await dh.getFile()))) bad.push(x.path);
-    } catch (e) { bad.push(`${x.path} (${e.message || e})`); }
+    } catch (e) { bad.push(`${x.path} (${sayWhy(e)})`); }
     done++; doneBytes += x.size;
   }
   progress({ done, of: s.files.length, bytes: doneBytes, total: s.bytes, path: "" });
@@ -297,7 +297,7 @@ async function fdMakeHome(picked) {
     await refreshReadme(out, true).catch(() => {});
     await fdUseHome({ home, lib: studio, out });
     return { home, studio, out };
-  } catch (e) { return no(`Couldn't make the folders there: ${e.message || e}. Pick another place.`); }
+  } catch (e) { return no(`Couldn't make the folders there: ${sayWhy(e)} Pick another place.`); }
 }
 // The studio is known, the Cartridges folder isn't yet.
 function fdOutCard(box, lib) {
@@ -341,7 +341,7 @@ async function fdStudioIn(home) {
 }
 async function fdReady(out, from, getTo) {
   out.replaceChildren(fdEl("p", "small faint", "Counting the files…"));
-  let s; try { s = await fdSurvey(from); } catch (e) { out.replaceChildren(fdEl("p", "result bad", `Couldn't read ${from.name}: ${e.message || e}`)); return; }
+  let s; try { s = await fdSurvey(from); } catch (e) { out.replaceChildren(fdEl("p", "result bad", `Couldn't read ${from.name}: ${sayWhy(e)}`)); return; }
   if (s.away.length) {
     const again = fdEl("button", "btn", "Check again");
     out.replaceChildren(fdEl("p", "result bad", `${fmtN(s.away.length)} ${s.away.length === 1 ? "file is" : "files are"} still only in iCloud, not on this Mac, so it can't be copied yet. In Finder, select ${from.name} › Sources and Inbox, right-click and choose Download Now. When the cloud icons are gone, press Check again.`), again);
@@ -356,7 +356,7 @@ async function fdReady(out, from, getTo) {
     const guard = (e) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", guard);
     let r, to;
     try { to = await getTo(); r = await fdMove(from, to, (p) => { fill.style.width = `${p.total ? Math.round((p.bytes / p.total) * 100) : 100}%`; line.textContent = p.path ? `${fmtN(p.done)} of ${fmtN(p.of)}: ${p.path}` : "Checking…"; }); }
-    catch (e) { r = to ? { bad: [e.message || String(e)] } : { stop: e.message || String(e) }; }
+    catch (e) { r = to ? { bad: [sayWhy(e)] } : { stop: sayWhy(e) }; }
     finally { window.removeEventListener("beforeunload", guard); state.busy = false; }
     if (r.stop) { const again = fdEl("button", "btn primary", "Try the move again"); out.replaceChildren(fdEl("p", "result bad", `${r.stop} Nothing was moved.`), again); again.onclick = () => fdReady(out, from, getTo); return; }
     if (r.away) return fdReady(out, from, getTo);

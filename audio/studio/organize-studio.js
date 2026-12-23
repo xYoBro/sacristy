@@ -144,7 +144,7 @@ async function orPick() {
     for (const [i, h] of hs.entries()) {
       $("orSub").textContent = `Copying ${i + 1} of ${hs.length}…`;
       try { const f = await h.getFile(); if (!RD_AUDIO.test(f.name)) { bad.push(`${f.name} (not a recording)`); continue; } await whCopy(f, ib, await whFreeName(ib, f.name)); done.push(f.name); }
-      catch (e) { bad.push(`${h.name} (${e.message || e})`); }
+      catch (e) { bad.push(`${h.name} (${sayWhy(e)})`); }
     }
   } finally { OR.busy = false; }
   await orLoad();
@@ -272,7 +272,7 @@ async function orSuggest(sectionId) {
     if (!r.draft) { OR.note = { text: "The suggestion wasn't used, so nothing changed:\n" + r.problems.join("\n"), cls: "bad" }; orPaint(); return; }
     orTake(r, only, sectionId);
   } catch (e) {
-    OR.note = { text: e.stopped ? "Stopped. Nothing changed." : `${e.message || e} Nothing changed. You can try again, choose another helper, or arrange them yourself.`, cls: e.stopped ? "" : "bad" };
+    OR.note = { text: e.stopped ? "Stopped. Nothing changed." : `${sayWhy(e)} Nothing changed. You can try again, choose another helper, or arrange them yourself.`, cls: e.stopped ? "" : "bad" };
     orPaint();
   } finally { OR.busy = false; OR.ctl = null; const s = $("orStop"); if (s) s.remove(); }
 }
@@ -293,7 +293,7 @@ function orDraft(box) {
   const set = (next) => { if (next !== OR.draft) orRemember(); OR.draft = next; orSave(); orPaint(); };
   // typing in a field saves without redrawing the page, so the button pressed next still gets its press
   const keep = (next) => { if (next !== OR.draft) { orRemember(); const u = document.querySelector(".or-undo"); if (u) u.disabled = false; } OR.draft = next; orSave(); const ph = document.querySelector(".or-phone"); if (ph) orPhone(ph, next); };
-  const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(e.message || String(e)); } };
+  const tryset = (f, quiet) => { try { (quiet ? keep : set)(f()); } catch (e) { toast(sayWhy(e)); } };
 
   // the whole
   const top = orEl("div", "card or-card");
@@ -484,7 +484,7 @@ async function orApply() {
       if (!x) { kept.push(`${it.title} (not in the Inbox any more)`); continue; }
       say(`Filing ${i + 1} of ${items.length}: ${it.title}`);
       try { const r = await whFile(x, cc, { title: it.title, date: it.date || "", section: s.title }); filed++; if (r.note) kept.push(`${it.title}:${r.note}`); }
-      catch (e) { kept.push(`${it.title} (${e.message || e})`); }
+      catch (e) { kept.push(`${it.title} (${sayWhy(e)})`); }
     }
     if (OR.ctl.signal.aborted) {
       say(""); OR.note = { text: `Stopped after ${orN(filed, "recording", "recordings")}. What's filed is safe in “${cc.c.title}”. Carry on whenever you like.`, cls: "warn" };
@@ -502,7 +502,7 @@ async function orApply() {
     whInboxButtons();
     orPaint(); window.scrollTo(0, 0);
   } catch (e) {
-    OR.note = { text: `${e.message || e}${filed ? ` ${orN(filed, "recording was", "recordings were")} filed before this; they're safe. Carry on to file the rest.` : " Nothing was filed."}`, cls: "bad" };
+    OR.note = { text: `${sayWhy(e)}${filed ? ` ${orN(filed, "recording was", "recordings were")} filed before this; they're safe. Carry on to file the rest.` : " Nothing was filed."}`, cls: "bad" };
     orSave(); orPaint();
   } finally { OR.busy = false; OR.ctl = null; if (stop.isConnected) stop.remove(); }
 }

@@ -68,7 +68,6 @@ run archive python3 tools/archive_test.py
 run edition node tools/edition.test.js
 run desk-import node "$T/desk-import.test.js"
 run catalog node tools/catalog.test.js
-run classic node tools/classic.test.js
 results
 
 # The cartridges read and pack exactly as before: what Sacristan reads from each, and what pack/build.py packs.

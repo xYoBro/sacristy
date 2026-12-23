@@ -465,8 +465,7 @@ function olPick(r, quiet) {
   now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
   if (r.s && r.s.next) now.append(dvEl("p", "hm-v next", "Next: " + r.s.next));
   if (r.s?.copy) {
-    now.append(dvEl("p","edition-note",r.s.copy.label));
-    if (r.s.copy.last) now.append(dvEl("p","edition-note","Verger › Load a cartridge opens the ZIP. Keep Studio › Sources private."));
+    now.append(dvEl("p","edition-note",r.s.copy.brief || r.s.copy.label));
   }
   const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Continue");
   b.type = "button"; b.setAttribute("aria-label", `Continue ${r.title}`); b.onclick = () => olOpen && olOpen(r.c);

@@ -36,7 +36,7 @@ async function showWorkouts() {
   $("wkPack").disabled = true;
   $("wkPack").onclick = wkPack; $("wkOpenEdit").onclick = wkOpenEdit; $("wkPics").onclick = wkPictures;
   $("wkSave").onclick = wkSave; $("wkCancel").onclick = showWorkouts;
-  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(e.message || String(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
+  try { await wkBuild(); } catch (e) { $("wkSub").textContent = ""; $("wkDays").innerHTML = ""; wkNotes([]); wkSay(sayWhy(e), "bad"); $("wkOpenEdit").disabled = false; wkPagesList(); return; }
   wkPagesList();
   const r = WK.r, m = r.manifest, weeks = new Set(m.steps.map((s) => s.group)).size || 1;
   $("wkSub").textContent = `${m.steps.length} ${m.steps.length === 1 ? T.step : T.steps} over ${weeks} ${weeks === 1 ? T.group : T.groups}, from ${r.from.split("/").pop()}. After each rest: ${WK.cart.advance === "auto" ? "it goes on by itself" : "a tap goes on"}.`;
@@ -88,7 +88,7 @@ function wkShelfRow() {
       await writeJSON("cartridge.json", cj);
       if (name) WK.cart.shelf = name; else delete WK.cart.shelf;
       toast("Saved. Pack for Verger to send it to the phones.");
-    } catch (e) { return `Couldn't save: ${e.message || e}`; }
+    } catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   } });
 }
 // Pages shown during rests (Source/pages/*.md), each written in the one page editor (page-editor.js).
@@ -286,7 +286,7 @@ function wkPicCtx() {
     names: () => (WK.r ? Pictures.names(WK.r.manifest, { steps: true }) : []), render: () => wkPicRender(), saved: () => {}, busy: () => {} };
 }
 async function wkPictures() {
-  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(e.message || String(e), "bad"); return; } }
+  if (!WK.r) { try { await wkBuild(); } catch (e) { wkSay(sayWhy(e), "bad"); return; } }
   if (!PIC.loaded) { try { await picLoad(); } catch (e) {} }
   PIC.edit = null; show("director"); wkPicRender(); window.scrollTo(0, 0);
 }
@@ -336,7 +336,7 @@ async function wkPack() {
     wkSay(`Packed “${DISC_NAME}” in ${where}: ${man.steps.length} ${man.steps.length === 1 ? T.step : T.steps}${(man.pictures || []).length ? `, with ${man.pictures.length} ${man.pictures.length === 1 ? "picture" : "pictures"}` : ""}.` +
       (missing.length ? `\nThese pictures weren't in Source, so their pages show without them: ${missing.join(", ")}.` : "") +
       "\nKeep this ZIP to share or listen later.", missing.length ? "bad" : "good");
-  } catch (e) { wkSay(e.message || String(e), "bad"); }
+  } catch (e) { wkSay(sayWhy(e), "bad"); }
   state.busy = false; $("wkPack").disabled = false;
   showEdition($("wkDays"));
   const result=$("wkRes");

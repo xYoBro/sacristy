@@ -59,7 +59,7 @@ async function whvSave(next) {
   if (whv.busy || state.busy && next.importedEdition) return "Still saving the last change.";
   whv.busy = true;
   try { const why = await whWrite(next); if (!why) { navPaint(); toast("Saved. The earlier version is kept in Source › Older versions."); } return why; }
-  catch (e) { return `Couldn't save: ${e.message || e}`; }
+  catch (e) { return `Couldn't save: ${sayWhy(e)}`; }
   finally { whv.busy = false; }
 }
 

@@ -279,7 +279,7 @@ async function showWhole() {
   $("whGo").disabled = true; $("whRes").classList.add("hidden"); $("whNotes").classList.add("hidden");
   $("whWaitList").replaceChildren(); $("whWaits").classList.toggle("hidden", !voList($("whWaitList")));
   whInboxButtons();
-  try { await whLoad(); } catch (e) { whResult(e.message || String(e), "bad"); return; }
+  try { await whLoad(); } catch (e) { whResult(sayWhy(e), "bad"); return; }
   const c = whCounts(), chk = Whole.check(c0);
   const notes = chk.warnings.filter((x) => !/^Nothing to play yet/.test(x)).concat(c.bad.filter((r) => WH.files[r.id] && !WH.files[r.id].f).map((r) => `${r.title}: ${WH.files[r.id].why}`));
   $("whNoteList").innerHTML = ""; for (const n of notes) $("whNoteList").append(Object.assign(document.createElement("li"), { textContent: n }));
@@ -318,7 +318,7 @@ async function whStart() {
       while (!WH.stop && next < todo.length) {
         const r = todo[next++], x = WH.files[r.id];
         try { await whOne(w, r, (text) => { if (!WH.stop) $("whLine").textContent = `${text}. Keep this window open; the screen can dim.`; }); }
-        catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: (e && e.message) || String(e) }; }
+        catch (e) { failed++; WH.log.recordings[r.id] = { sig: x && x.f ? whSig(r, x.f) : "", source: r.file, error: sayWhy(e) }; }
         finished++; await whSave(); tick();
       }
     };
@@ -342,7 +342,7 @@ async function whStart() {
     $("whReport").classList.remove("hidden");
   } catch (e) {
     await whSave().catch(() => {});
-    whResult(`Couldn't finish: ${(e && e.message) || e}. Everything finished so far is kept.`, "bad");
+    whResult(`Couldn't finish: ${sayWhy(e)} Everything finished so far is kept.`, "bad");
   } finally {
     for (const w of workers) w.terminate();
     showEdition($("whCard"));
@@ -462,7 +462,7 @@ async function whInboxPaint(msg, pending) {
   list.innerHTML = ""; $("ibSub").textContent = "Looking in the Inbox…";
   let L, carts;
   try { L = await whInboxList(lib); carts = await whCartridges(lib); }
-  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${e.message || e}`, "bad"); return; }
+  catch (e) { if (scan !== inboxScan) return; $("ibRefresh").disabled = false; $("ibSub").textContent = ""; whIbResult(`Couldn't read ${libName()} › Inbox: ${sayWhy(e)}`, "bad"); return; }
   if (scan !== inboxScan) return;
   $("ibRefresh").disabled = false;
   if (state.screen !== "inbox" || lib !== state.lib) return;
@@ -637,7 +637,7 @@ function whFileForm(row, x, carts, pre) {   // pre: what a proposal said ({ titl
       const out = await whFile(x, c, { title: F.title.value, date: F.date.value.trim(), section: F.sec.value });
       WH.pick = c.h.name; (WH.sections ||= {})[c.h.name] = F.sec.value;
       await whInboxPaint({ text: `Filed “${out.rec.title}” in ${c.c.title} › ${out.section}. ${out.words ? "Its words went with it. " : ""}The original is in Inbox › Filed.${out.note}`, cls: "good", open: c });
-    } catch (e) { F.err.textContent = e.message || String(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
+    } catch (e) { F.err.textContent = sayWhy(e); F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = "File it"; }
     finally { filingBusy(F,false); }
   };
 }
@@ -660,7 +660,7 @@ function whBatchForm(box, these, carts, pending) {
       WH.pick = c.h.name;
       await whInboxPaint({ text: `Filed all ${these.length} in ${c.c.title}. The originals are in Inbox › Filed.`, cls: "good", open: c });
     } catch (e) {
-      F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${e.message || e}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
+      F.err.textContent = `${k > 1 ? `${k - 1} filed. ` : ""}${sayWhy(e)}`; F.err.classList.remove("hidden"); F.go.disabled = false; F.go.textContent = `File the rest`;
     } finally { filingBusy(F,false); }
   };
 }
@@ -743,7 +743,7 @@ async function whFile(x, cc, { title, date, section }) {
   if (x.words) {
     const wn = Listen.wordsName(name);
     try { if (await hasFile(d, wn)) throw new Error(`${wn} is already in the cartridge`); await whCopy(await x.words.getFile(), d, wn); wordsIn = true; }
-    catch (e) { note = ` Its words couldn't go with it (${e.message || e}), so they're still in the Inbox.`; }
+    catch (e) { note = ` Its words couldn't go with it (${sayWhy(e)}), so they're still in the Inbox.`; }
   }
   const why = await whWrite(cart, root);
   if (why) throw new Error(why);
@@ -767,7 +767,7 @@ async function whToFiled(x, src, wordsIn) {
     // a batch folder left empty goes too, so the Inbox shows only what's waiting
     if (sub.length) { let p = WH.inbox.ib; const chain = []; for (const s of sub) { chain.push([p, s]); p = await p.getDirectoryHandle(s); }
       for (const [par, s] of chain.reverse()) { try { const h = await par.getDirectoryHandle(s); let empty = true; for await (const [n] of h.entries()) { if (n !== ".DS_Store") { empty = false; break; } } if (!empty) break; await par.removeEntry(s, { recursive: true }); } catch (e) { break; } } }
-  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${e.message || e}), so it's still in the Inbox; the cartridge has its own copy.`; }
+  } catch (e) { return ` The original couldn't be moved to Inbox › Filed (${sayWhy(e)}), so it's still in the Inbox; the cartridge has its own copy.`; }
   return "";
 }
 // "A new cartridge…" while filing: Start a new cartridge, set to Recordings, then back here.
@@ -804,7 +804,7 @@ async function whMakeRecordings(lib, { title, shelf, brief }) {
 async function makeNewRecordings(say) {
   let made;
   try { made = await whMakeRecordings(state.lib, { title: $("ncName").value, shelf: $("ncShelf").value }); }
-  catch (e) { return say(e.message || String(e)); }
+  catch (e) { return say(sayWhy(e)); }
   const { h, c: cart } = made, name = h.name;
   await whInboxDir(state.lib).catch(() => {});
   if (WH.afterNew === "inbox") {
@@ -845,7 +845,7 @@ async function inboxImport(files,fromFiled=false){
       }
       dialog.close();
       if(state.lib===lib&&state.screen==="inbox")await whInboxPaint({text:n+" copied to Inbox. Originals kept.",cls:"good"});
-    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+e.message+" Check Inbox before retrying.";}
+    }catch(e){note.textContent=rows.filter(r=>r.done).length+" copied. "+sayWhy(e)+" Check Inbox before retrying.";}
     finally{writing=state.busy=false;list.inert=save.disabled=cancel.disabled=false;}
   },true);
   save.disabled=true;
@@ -872,7 +872,7 @@ async function inboxImport(files,fromFiled=false){
       rows.push({tick,name,label,file});known.push({name,file:()=>file,size:file.size});list.append(label);
     }
     note.textContent="";enable();
-  }catch(e){note.textContent="Could not check the files. "+e.message;}
+  }catch(e){note.textContent="Could not check the files. "+sayWhy(e);}
 }
 async function inboxEqual(a,b){
   if(a.size!==b.size)return false;

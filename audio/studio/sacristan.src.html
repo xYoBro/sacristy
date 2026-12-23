@@ -1182,7 +1182,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
   <div id="ibGo" class="row hidden" style="margin:-4px 0 18px"></div>
   <div id="ibList"></div>
   <details id="ibHelp" class="ib-help">
-  <summary class="ib-hh">Transcription and assisted sorting</summary>
+  <summary class="ib-hh">Write down the words, or sort with help</summary>
 
   <div class="card ib-sort hidden" id="ibSort">
     <div class="label ib-h">Sort with an LLM <span class="ib-tag">Optional</span></div>
@@ -1421,6 +1421,17 @@ const wordFor = (n) => ["zero", "one", "two", "three", "four", "five", "six", "s
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
+// What went wrong, in plain words and as a whole sentence: Chrome's own messages name its machinery, not what to do.
+function sayWhy(e) {
+  const n = (e && e.name) || "", m = String((e && e.message) || e || "").trim();
+  if (n === "QuotaExceededError" || /storage quota|no space left/i.test(m)) return "The disk is full. Free some space, then try again.";
+  if (/not allowed by the user agent|user activation|permission/i.test(m) && (n === "NotAllowedError" || n === "SecurityError")) return "Chrome may no longer write to this folder. On Home, press Open my folders and allow it, then try again.";
+  if (n === "NotFoundError" && /requested file or directory|could not be found/i.test(m)) return "A file or folder it needs isn't there any more. Was it moved or renamed?";
+  if (n === "NoModificationAllowedError") return "That file is open somewhere else. Close the other tab, then try again.";
+  if (n === "InvalidStateError" && /cached|state/i.test(m)) return "The folder changed while it was open. Open the cartridge again from Home.";
+  if (n === "NotReadableError") return "A file couldn't be read. Is its drive still connected, and is it on this computer and not only in iCloud?";
+  return /[.!?…:)]$/.test(m) ? m : m + ".";
+}
 const SCREENS = ["unsupported", "home", "setup", "library", "record", "done", "readings", "workouts", "director", "newcart", "whole", "inbox", "organize"];
 function clearStudioNotice(){
   const notice=$("studioNotice");
@@ -1477,7 +1488,7 @@ async function readJSON(path, fallback) {
     return obj;
   } catch (e) {
     if (missingFile(e)) return fallback;
-    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + e.message);
+    throw Error("Cannot read " + path + ". Inspect or restore the archive before recording. " + sayWhy(e));
   }
 }
 async function writeJSON(path, obj) {
@@ -2309,13 +2320,13 @@ async function toggleRecord() {
   const a = Lib.analyse(samples, eng.sr, state.session.noiseFloorDb);
   try {
     ({ n, file } = await saveNewTake(d, p, e, samples));
-  } catch (err) { $("status").textContent = "Couldn't save that take. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
+  } catch (err) { $("status").textContent = "Couldn't save that take. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
   const undo = { keep: e.keep, finishedAt: m.finishedAt };
   e.takes.push({ n, file, session: state.session.id, at: new Date().toISOString(), durS: +a.durS.toFixed(2), peakDb: +a.peakDb.toFixed(1), speechDb: +a.speechDb.toFixed(1), clips: a.clips });
   e.keep = file; m.scriptVersion = d.version; if (p.says) e.says = p.says;
   if (m.finishedAt) { m.finishedAt = null; }
   try { await writeJSON(manPath(d), m); }
-  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + err.message; $("status").className = "status bad"; state.busy = false; return; }
+  catch (err) { $("status").textContent = "Saved " + file + " but could not update the take list. " + sayWhy(err); $("status").className = "status bad"; state.busy = false; return; }
   // the made-by-hand record (madebyhand-studio.js): in the background, so the review below comes just as fast
   MBH.recorded(state.root, { path: `takes/${d.folder}/${file}`, step: d.id, part: p.id, take: n, started: state.takeFrom, stopped: stoppedAt,
     mic: eng.deviceLabel, session: state.session.id, script: d.version, words: JSON.stringify(p.lines || []) });
@@ -2696,7 +2707,7 @@ async function finishOne(d) {
     $("hearOne").classList.remove("hidden");
   } catch (e) {
     $("packProg").classList.add("hidden");
-    $("packRes").textContent = `Couldn't finish ${d.title}: ${e.message || e}`; $("packRes").className = "result bad";
+    $("packRes").textContent = `Couldn't finish ${d.title}: ${sayWhy(e)}`; $("packRes").className = "result bad";
   }
   state.busy = false; $("packOne").disabled = false;
 }
@@ -2717,7 +2728,7 @@ async function packAll(e) {
     btn.textContent = "Packing the cartridge for Verger…"; await buildDisc();
     const out = took ? ` Stray sounds were taken out of ${took} of them; open one to see where.` : "";
     toast(redo.length ? `Finished ${n}. Redo ${redo.join("; ")}.${out}` : `Finished ${n} · Check the audio in Finished › Quality report.html.${out}`);
-  } catch (e) { toast(`Stopped: ${e.message || e}`); }
+  } catch (e) { toast(`Stopped: ${sayWhy(e)}`); }
   btn.textContent = label; btn.disabled = false; state.busy = false;
   if (from === "director") openDirector(); else openLibrary();
 }
