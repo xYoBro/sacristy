@@ -99,6 +99,7 @@ function navPaint() {
     a.onclick = (e) => { e.preventDefault(); go(); };
     bar.append(a);
   });
+  shPaint();   // the rest of the header (shell.js)
 }
 
 /* ---------- the browser's Back button ----------

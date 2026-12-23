@@ -1,7 +1,7 @@
 """Build Sacristan.html: one file with the page, its helpers, the cartridge reader, the finishing code and the
 MP3 encoder inside. No cartridge is built in: Sacristan opens any cartridge folder and reads its scripts there,
 so editing a script never needs a new build.
-Usage: python3 build.py [out.html]   (default: sacristan/index.html, the page GitHub Pages serves at /sacristy/sacristan/)
+Usage: python3 build.py [out.html]   (default: make/index.html, the page GitHub Pages serves at /sacristy/make/)
 To check a cartridge before recording: python3 ../pipeline/course_data.py <cartridge folder> --check
 (Sacristan runs the same check when it opens a folder.)"""
 import json, os, sys
@@ -19,14 +19,14 @@ def read(*p):
 LAME = (read('vendor', 'lame.min.js').replace('</script', '<\\/script') if not os.environ.get('SACRISTY_LAME_STUB') else
         'const lamejs = { Mp3Encoder: function () { this.encodeBuffer = (p) => new Int8Array(p.buffer.slice(p.byteOffset, p.byteOffset + p.byteLength)); this.flush = () => new Int8Array(0); } };')
 args = [a for a in sys.argv[1:] if not a.endswith('.json')]   # an old cartridge argument is ignored
-out_path = args[0] if args else os.path.join(REPO, 'sacristan', 'index.html')   # the page GitHub Pages serves
+out_path = args[0] if args else os.path.join(REPO, 'make', 'index.html')   # the page GitHub Pages serves
 if not os.path.exists(PAGES):
     sys.exit('verger/ is empty: run  git submodule update --init  first')
 src = read('sacristan.src.html')
 # The one plain file Sacristan keeps at the top of the Cartridges folder (readme.js).
 README_TEXT = open(os.path.join(REPO, 'folder', 'READ ME FIRST.txt'), encoding='utf-8').read()
 STUDIO_README_TEXT = open(os.path.join(REPO, 'folder', 'Studio READ ME FIRST.txt'), encoding='utf-8').read()
-for k in ('LIB', 'CARTRIDGE', 'FINISH', 'MEDIA', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO', 'NAV', 'PICTURES', 'PICTURES_STUDIO', 'MADEBYHAND'):
+for k in ('LIB', 'CARTRIDGE', 'FINISH', 'MEDIA', 'READINGS', 'READINGS_STUDIO', 'PAGES', 'DIRECTOR', 'README', 'WORKOUTS', 'WORKOUTS_STUDIO', 'WHOLE', 'WHOLE_STUDIO', 'NAV', 'LOOK', 'SHELL', 'PICTURES', 'PICTURES_STUDIO', 'MADEBYHAND'):
     assert src.count(f'/*{k}*/') == 1, k
 out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*CARTRIDGE*/', read('cartridge.js').replace('</script', '<\\/script'))
@@ -44,6 +44,8 @@ out = (src.replace('/*LIB*/', read('lib.js'))
           .replace('/*WHOLE_STUDIO*/', read('whole-studio.js') + '\n' + read('whole-director.js') + '\n' + read('listen-studio.js') + '\n' + read('sort-studio.js') + '\n' + read('shape-studio.js') + '\n' + read('organize-studio.js'))   # its screen, the Inbox, its outline
           .replace('/*DIRECTOR*/', read('director.js') + read('director-view.js') + read('review.js') + read('director-help.js') + read('edition.js') + read('recovery.js') + read('outline.js') + read('phone.js') + read('page-editor.js'))   # Help, the same on every kind
           .replace('/*MADEBYHAND*/', read('madebyhand.js') + read('madebyhand-studio.js'))   # the signed record of how each recording was made
+          .replace('/*LOOK*/', read('look.css'))   # the shell's own rules, after every screen's
+          .replace('/*SHELL*/', read('shell.js'))   # the header on every screen: Desk or Record, the guide, covers
           .replace('/*NAV*/', read('nav.js'))   # getting around: the bar on every screen, and the browser's Back
           .replace('/*README*/', (read('readme.js') + read('folders.js')).replace('/*README_TEXT*/null', json.dumps(README_TEXT).replace('</', '<\\/')).replace('/*STUDIO_README_TEXT*/null', json.dumps(STUDIO_README_TEXT).replace('</', '<\\/'))))
 open(out_path, 'w', encoding='utf-8').write(out)

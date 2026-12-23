@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sacristan</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="../sacristan/manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#0c0b09">
+<meta name="theme-color" content="#faf8f2">
 <style>
-/* A studio, not a reading room: Sacristan is always dark, so it never looks like Verger (which is set light, for
-   reading on a phone). Red is what you do (buttons, steps, reading notes), the light text is what it means. */
+/* The studio's look: warm paper, a book face for the material, one red for what you press. The screens' own rules
+   come first; look.css (after them) sets the shell every screen shares: the header, Home, the cartridge's title and
+   the recording page. */
 :root{
-  color-scheme:dark;
-  --bg:#12100e; --panel:#1b1916; --panel2:#24201c; --deep:#0c0b09; --ink:#ede7dd; --soft:#b9afa2; --faint:#a69c90; --line:#322d27;
-  --accent:#e08a74; --accent-ink:#1a1412; --wash:rgba(224,138,116,.09); --red:#8a2b22;
-  --good:#6cc08f; --warn:#e0a54a; --bad:#ff7b6b; --quote:#c4b5f0;
-  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"New York",ui-serif,Georgia,serif;
+  color-scheme:light;
+  --bg:#faf8f2; --panel:#fffefa; --panel2:#f1eee6; --deep:#f1eee6; --ink:#292824; --soft:#57534b; --faint:#6a655c; --line:#ddd9cf;
+  --accent:#812e2e; --accent-ink:#fffefa; --wash:#efe7dd; --red:#812e2e;
+  --good:#245841; --warn:#7b4708; --bad:#9d2a20; --quote:#4a4676;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"New York",ui-serif,serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
@@ -136,8 +137,8 @@ ol.check{padding-left:20px;margin:8px 0 0;line-height:1.9;color:var(--ink)}
 .pe-tip{margin:4px 0 14px}
 .pe .dv-check,.pe .edlabel{display:block;margin:8px 0 12px}
 @media (max-width:1100px){.pe{grid-template-columns:1fr}.pe-side{position:static}}
-.nc-in{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px;width:100%;max-width:520px}
-select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:320px}
+.nc-in{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:min(320px,100%);width:100%;max-width:520px}
+select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:min(320px,100%);max-width:100%}
 a{color:var(--accent)}
 
 /* home: the studio's front page */
@@ -543,8 +544,8 @@ a.olp-pn:hover{color:var(--accent)}
 .olp-gh .olp-in{max-width:260px;font-size:14px}
 .olp-err{display:block;font-size:12px;color:var(--accent);margin-top:4px}
 .olp-chip{justify-self:start;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
-.olp-chip.warn{border-color:#c9a227;color:#e2c15a}
-.olp-chip.ok{border-color:rgba(120,170,120,.5);color:#9cc79c}
+.olp-chip.warn{border-color:#d8b98a;color:var(--warn)}
+.olp-chip.ok{border-color:#b5cdbd;color:var(--good)}
 .olp-chip.bad{border-color:var(--accent);color:var(--accent)}
 .olp-more{background:none;border:0;color:var(--faint);font-size:20px;cursor:pointer;padding:0;line-height:1}
 .olp-more:hover{color:var(--accent)}
@@ -579,74 +580,14 @@ a.olp-pn:hover{color:var(--accent)}
 }
 @media (max-width:1050px){.olp-grid{grid-template-columns:1fr}.olp-side{position:static;display:flex;flex-direction:column;align-items:center}}
 #director .dv-howmade{font-size:13px;color:var(--faint);margin:-6px 0 12px}
-/* Home: the studio's front desk (outline.js olHomeCards). A bar across the top, the cartridges by shelf down the
-   left, the one picked on the right, and a status line at the foot. */
-#home{min-height:100vh;display:flex;flex-direction:column}
-.hm-top{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--deep);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.hm-brand{font:400 21px/1 var(--serif);color:var(--ink)}
-.hm-tag{font:700 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:4px 6px 3px}
-.hm-folder{margin-left:14px;font:12px/1 var(--mono);color:var(--faint)}
-.hm-folder b{color:var(--soft);font-weight:500}
-.hm-top .skip{margin:0;font-size:13px}
-.hm-sp{flex:1}
-.hm-top .btn{padding:7px 14px;font-size:14px;border-radius:9px}
-.hm-body{flex:1;display:flex;min-height:0}
-.hm-side{flex:0 0 310px;background:var(--panel);border-right:1px solid var(--line);padding:14px 0 30px;overflow:auto}
-.hm-main{flex:1;min-width:0;padding:44px 48px 80px}
-#cartPick:not(.hidden) ~ .hm-main #hmStart{display:none}
-#cartPick.hidden ~ .hm-main #hmDetail{display:none}
-#cartPick.hidden ~ .hm-main{max-width:860px;margin:0 auto;padding-top:64px}
-.hm-shelf{margin:0 0 6px}
-.hm-sh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;padding:10px 20px 6px;text-align:left;color:var(--faint);font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase}
-.hm-sh:hover{color:var(--soft)}
-.hm-sh .hm-ar{width:10px;font-size:10px}
-.hm-sh .hm-shc{margin-left:auto;font:11px/1 var(--mono);letter-spacing:0;color:var(--faint)}
-.hm-shelf.folded .hm-list{display:none}
-.hm-card{display:flex;align-items:center;gap:11px;padding:9px 16px 9px 20px;cursor:pointer;border-left:3px solid transparent;outline:none}
-.hm-card:hover{background:var(--panel2)}
-.hm-card.on{background:var(--panel2);border-left-color:var(--accent)}
-.hm-card:focus-visible{box-shadow:0 0 0 2px var(--accent) inset}
-.hm-dot{flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--faint)}
-.hm-dot.go{background:var(--accent);border-color:var(--accent)}
-.hm-dot.ok{background:var(--good);border-color:var(--good)}
-.hm-card .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.hm-card b{font:400 16px/1.25 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-card .hm-line{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-card .hm-open{flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:none;border:1px solid transparent;border-radius:6px;padding:5px 8px;cursor:pointer;opacity:0}
-.hm-card:hover .hm-open,.hm-card .hm-open:focus-visible{opacity:1}
-.hm-card .hm-open:hover{border-color:var(--accent)}
-#hmDetail .hm-eb{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
-#hmDetail h2{font:400 36px/1.12 var(--serif);margin:0 0 10px;color:var(--ink)}
-#hmDetail .hm-brief{margin:0 0 4px;color:var(--soft);font-size:15px;line-height:1.5;max-width:620px}
-#hmDetail .hm-brief b{color:var(--faint);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
-.hm-now{margin:28px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:640px}
-.hm-now .hm-k{font:600 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin:0 0 6px}
-.hm-now .hm-v{font:400 20px/1.35 var(--serif);color:var(--ink);margin:0 0 18px}
-.hm-now .hm-v.next{color:var(--accent)}
-.hm-go{display:flex;align-items:center;gap:14px;margin-top:4px}
-.hm-go .btn.primary{font-size:17px;padding:12px 26px;border-radius:11px}
-.hm-go .hm-key{font-size:13px;color:var(--faint)}
-kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;background:var(--panel2)}
-#hmDetail .hm-when{margin:16px 0 0;font:12px/1.4 var(--mono);color:var(--faint)}
-.hm-status{display:flex;align-items:center;gap:18px;padding:9px 22px;background:var(--deep);border-top:1px solid var(--line);font:12px/1.3 var(--mono);color:var(--faint);position:sticky;bottom:0;z-index:5}
-.hm-status #hmMic::before{content:"● ";color:var(--good)}
-.hm-status #hmMic.none::before{color:var(--faint)}
-.hm-link{white-space:nowrap;font:600 13px/1.2 var(--sans);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
-.hm-link:hover{text-decoration:underline;text-underline-offset:3px}
 #hmRite{max-width:900px;width:calc(100% - 40px);max-height:calc(100vh - 60px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0}
-#hmRite::backdrop{background:rgba(0,0,0,.6)}
+#hmRite::backdrop{background:#27231d63}
 .hm-rite-in{position:relative;padding:64px 36px 40px}
 .hm-rite-in .rite:first-of-type{margin-top:8px}
 .hm-rite-in .rite{margin-top:48px}
 .hm-close{position:absolute;right:20px;top:18px;padding:6px 14px;font-size:14px}
-@media (max-width:760px){
-  .hm-top{flex-wrap:wrap;padding:12px 16px}
-  .hm-folder{display:none}
-  .hm-body{flex-direction:column}
-  .hm-side{flex:none;border-right:0;border-bottom:1px solid var(--line);max-height:45vh}
-  .hm-main{padding:28px 20px 60px}
-  #home h1{font-size:44px}
-}
+.edition-note{color:var(--soft)}
+#director .srow .th{white-space:normal;overflow-wrap:anywhere}
 /* the Inbox */
 #organize{max-width:1120px}
 #organize .or-steps{max-width:420px;margin:6px 0 10px}
@@ -710,7 +651,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .or-next li{margin:0 0 16px}
 .or-next p{margin:2px 0 8px}
 .or-dlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:640px;width:calc(100% - 40px);padding:24px}
-.or-dlg::backdrop{background:rgba(0,0,0,.55)}
+.or-dlg::backdrop{background:#27231d63}
 .or-dlg h2{font:500 22px/1.3 var(--serif);margin:0 0 12px}
 @media (max-width:640px){.or-item{flex-wrap:wrap}.or-item.or-placed{grid-template-columns:22px 38px minmax(0,1fr)}.or-item.or-placed .or-date{grid-column:3}.or-item.or-placed .or-tools{grid-column:1 / 4}.or-views{grid-template-columns:1fr}}
 #inbox .ib-batch{margin:22px 0 0}
@@ -751,12 +692,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #inbox .btn.small{padding:5px 12px;font-size:13px}
 #whole .btn.small{padding:5px 12px;font-size:13px}
 .chip.read{border-color:var(--line);color:var(--faint)}
-.hm-art{display:grid;place-items:center;width:42px;height:48px;flex:none;border-radius:4px;background:#392823;color:var(--accent);font:22px var(--serif);overflow:hidden}
-.hm-art img{width:100%;height:100%;object-fit:contain;min-height:0}
-#hmDetail .hm-art{display:none}
-#hmDetail .hm-art:has(img){display:block;width:100%;height:clamp(120px,24vh,260px);margin:-24px 0 0;background:none}
-#hmDetail .hm-art img{object-fit:cover;opacity:.7;filter:saturate(.65);mask-image:radial-gradient(ellipse 75% 55% at center,black 32%,transparent)}
-.pic-blends{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}
+#hmDetail .pic-blends{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}
 .pic-blends figure{margin:0;flex:1 1 166px;max-width:310px;overflow:hidden;background:#f6f2eb;color:#1f1c19}
 .pic-blends figure:last-child{background:#121110;color:#ece6dc}
 .pic-blends img{display:block;width:100%;aspect-ratio:1.52;object-fit:cover;mask-image:linear-gradient(black 58%,transparent);opacity:.82;filter:saturate(.56) sepia(.12)}
@@ -779,7 +715,7 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #record:has(.rec.on) .top{box-shadow:inset 0 -3px var(--bad)}
 #record:has(.rec.on) #recTime{color:var(--bad);font-weight:700}
 #record.focus .trail,#record.focus .keys,#record.focus #over,#record.focus #recMic{display:none}
-.lines p{cursor:pointer}.lines p.cued{box-shadow:-4px 0 var(--accent);background:#ffffff09;padding-left:14px}
+.lines p{cursor:pointer}.lines p.cued{box-shadow:-4px 0 var(--accent);background:var(--wash);padding-left:14px}
 .listen-review{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .listen-review summary{cursor:pointer;color:var(--accent);font-size:18px}
 .listen-review .btn{margin:6px 0}.listen-review .cue{border-top:1px solid var(--line);padding-top:14px}
@@ -870,9 +806,6 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 #director .rdv-fold .th{white-space:normal}
 #director .rdv-fold .lab{white-space:nowrap}
 #director .rdv-fold:not([open])+.rdv-fold{margin-top:0}
-.hm-card b,.hm-card .hm-line,#director .srow .th{white-space:normal;overflow-wrap:anywhere}
-.hm-card .hm-open{opacity:1;min-height:44px}
-.hm-card .hm-line,.edition-note{color:var(--soft)}
 .edition-note{font:14px/1.5 var(--sans);overflow-wrap:anywhere;margin:12px 0}
 .take-panel{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:min(490px,90vw);overflow-wrap:anywhere}
 .batch{width:min(490px,90vw);max-height:88dvh;box-sizing:border-box}
@@ -885,17 +818,16 @@ kbd{font:12px/1 var(--mono);color:var(--soft);border:1px solid var(--line);borde
 .batch legend{max-width:100%;font-weight:600}
 .batch label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .batch select{color:var(--ink);background:var(--panel2);font:inherit;white-space:normal}
-.take-panel::backdrop{background:#0009}
+.take-panel::backdrop{background:#27231d63}
 .take-panel audio,.take-panel select{display:block;width:100%;margin:12px 0}
 .take-panel button,.take-choice,.hm-go button,.srow[role=button]{min-height:44px}
 .take-panel button{margin:5px}
 .take-panel input,.take-panel select,.hm-top .btn,.hm-link,.hm-sh,.srow,.take-panel input::file-selector-button{min-height:44px}
 .take-panel input{max-width:100%}
 .take-panel input::file-selector-button{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
-@media(max-width:760px){#hmMic{display:none}.hm-status{padding:0 16px}.hm-side{max-height:37vh}.hm-main{padding-top:16px}.hm-now{margin-top:12px}.hm-main #hmDetail h2{font-size:30px}}
 button:focus-visible,[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:760px){.headrow,.hm-go,.ib-form,.edrow{flex-wrap:wrap}.headrow h1,.hm-now,.hm-now p{overflow-wrap:anywhere}}
-#recover{width:min(670px,94vw);max-height:90dvh;overflow:auto;background:var(--panel,#211e1b);color:var(--ink,#faf5ef);border:1px solid #877468;border-radius:16px;padding:24px;box-sizing:border-box;overflow-wrap:anywhere}
+#recover{width:min(670px,94vw);max-height:90dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;box-sizing:border-box;overflow-wrap:anywhere}
 #director .step-actions{gap:10px 14px;align-items:center;margin-bottom:10px}
 #director .step-actions h1{margin:4px 0 12px}
 #director .step-actions .btn,#director .edrow button{min-height:42px}
@@ -943,21 +875,19 @@ dialog.take-panel [role=status],dialog.batch fieldset{overflow-wrap:anywhere}
 @media(max-width:820px){#director .more .menu{right:auto;left:0}#director .step-actions .more{flex-basis:100%}#director .dv-top .in{gap:6px}#director .step-actions .btn{min-height:44px}}
 #quickHelp{background:var(--panel);color:var(--ink);max-width:min(34rem,92vw);padding:24px;border:1px solid var(--line);border-radius:12px;line-height:1.55}
 #quickHelp a{color:var(--accent)} #homeHelp{min-height:44px}
-#quickHelp::backdrop{background:#0009}
-#recover::backdrop{background:#000a}
+#quickHelp::backdrop{background:#27231d63}
+#recover::backdrop{background:#27231d63}
 #recover.copying::backdrop{background:var(--bg);opacity:1}
 #hmMic.none{display:none}
-#home:has(#setupHome:not(.hidden)) #orgBtn:not(:disabled){background:var(--panel);color:var(--ink);border-color:var(--line)}
 #recover h2{font-size:26px;line-height:1.2;margin:0 0 14px}
 #recover p,#recover label{font:16px/1.5 system-ui}
 #recover .btn{white-space:normal;min-height:44px;margin:6px 8px 6px 0}
-#recover input,#recover select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0 12px;min-height:44px;font:16px system-ui;color:inherit;background:#181614;border:1px solid #86776b;padding:8px;border-radius:8px}
+#recover input,#recover select{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0 12px;min-height:44px;font:16px system-ui;color:inherit;background:var(--panel);border:1px solid var(--line);padding:8px;border-radius:8px}
 #recover img{max-height:190px;max-width:100%;display:block;margin:10px auto}
 #recover audio{width:100%}
-#recover .rc-status{white-space:pre-line;color:#edc6ae}
-#recover :focus-visible{outline:2px solid #e08a74;outline-offset:3px}
-@media(max-width:760px){.hm-top{flex-wrap:wrap;height:auto}#recoverOpen{white-space:normal}}
-.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid #ffffff22;padding:14px 0}
+#recover .rc-status{white-space:pre-line;color:var(--warn)}
+#recover :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0}
 .artReview img{width:76px;height:80px;object-fit:contain}
 .artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .artReview button,.shelfDraft button{min-height:44px}
@@ -973,6 +903,7 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 .books-edit pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
 .books-edit{overflow-wrap:anywhere}
 #director .rdv-tools{flex-wrap:wrap}
+/*LOOK*/
 </style>
 </head>
 <body>
@@ -994,42 +925,48 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 </dialog>
 <dialog id="recover" aria-labelledby="recoverLabel"></dialog>
 <div id="home" class="hidden">
-  <header class="hm-top">
-    <span class="hm-brand">Sacristan</span><button id="homeHelp" class="hm-link" type="button">Help</button><a class="skip" href="../">Back to Sacristy</a>
-    <span class="hm-folder hidden" id="hmFolder"></span>
-    <a class="skip hidden" id="otherLib">Open another folder</a>
+  <header class="hm-top"><div class="hd-in">
+    <span class="hm-brand"><svg viewBox="0 0 26 30" aria-hidden="true"><path d="M1 4q6 -2 11 2v22q-5 -4 -11 -2zM14 6q5 -4 11 -2v22q-6 -2 -11 2z"/></svg>Sacristan</span>
     <span class="hm-sp"></span>
-    <button id="inboxBtn" class="btn">Inbox</button>
-    <button id="recoverOpen" class="btn">Open existing cartridge to edit</button>
-    <button id="newBtn" class="btn">+ New cartridge</button>
-    <button id="orgBtn" class="btn primary">Organize my recordings</button>
-  </header>
-  <div class="hm-body">
-    <aside class="hm-side hm-cards hidden" id="cartPick" aria-label="Your cartridges"></aside>
-    <main class="hm-main">
-      <div id="hmStart">
-        <h1 id="homeIntro">Your library</h1>
-        <p class="sub" id="cartTitle">Build a cartridge to share in Verger.</p>
-        <div class="row acts">
-          <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
-          <button id="resumeBtn" class="btn primary hidden"></button>
-          <button id="startBtn" class="btn">Open my folders</button>
-        </div>
-        <div id="setupStatus" class="small" role="status" aria-live="polite"></div>
-        <p class="small hm-note" id="homeHow"></p>
-
-      </div>
-      <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap;margin:14px 0 18px"></div>
-      <div id="fdBox" class="hidden"></div>
-      <section id="hmDetail" aria-live="polite"></section>
-    </main>
-  </div>
-  <footer class="hm-status">
     <span id="hmMic"></span>
-    <span class="hm-sp"></span>
     <button class="hm-link" id="riteBtn" type="button">Before you read</button>
-
-  </footer>
+    <button id="homeHelp" class="hm-link" type="button">Guide</button>
+    <a class="skip" href="../">‹ Sacristy</a>
+  </div></header>
+  <main class="hm-main">
+    <section class="hm-hero">
+      <div class="hm-say">
+        <div id="hmStart">
+          <h1 id="homeIntro">Your library</h1>
+          <p class="sub" id="cartTitle">Build a cartridge to share in Verger.</p>
+          <div class="row acts">
+            <button id="setupHome" class="btn primary hidden">Set up Sacristy</button>
+            <button id="resumeBtn" class="btn primary hidden"></button>
+            <button id="startBtn" class="btn">Open my folders</button>
+          </div>
+          <div id="setupStatus" class="small" role="status" aria-live="polite"></div>
+          <p class="small hm-note" id="homeHow"></p>
+        </div>
+        <section id="hmDetail" aria-live="polite"></section>
+      </div>
+      <div class="hm-arch" id="hmArch" aria-hidden="true"><img src="../coast.svg" alt=""></div>
+    </section>
+    <div class="result bad hidden" id="cartErr" style="white-space:pre-wrap"></div>
+    <div id="fdBox" class="hidden"></div>
+    <section class="hm-lib">
+      <div class="hm-libhead">
+        <div><h2>Library</h2><p class="hm-folder hidden" id="hmFolder"></p></div>
+        <div class="hm-acts">
+          <button id="newBtn" class="btn">+ New cartridge</button>
+          <button id="recoverOpen" class="btn">Open existing…</button>
+          <button id="orgBtn" class="btn">Organize my recordings</button>
+          <button id="inboxBtn" class="btn quiet">Inbox</button>
+        </div>
+      </div>
+      <div class="hm-cards hidden" id="cartPick" aria-label="Your cartridges"></div>
+      <p class="hm-foot"><a class="skip hidden" id="otherLib">Open another folder</a></p>
+    </section>
+  </main>
   <dialog id="hmRite" aria-label="Before you read">
     <div class="hm-rite-in">
       <button class="btn hm-close" id="riteClose" type="button">Close</button>
@@ -1145,38 +1082,46 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 
 <!-- Recording -->
 <div id="record" class="hidden">
-  <div class="top"><div class="in">
-    <nav class="trail" aria-label="Where you are"></nav>
-    <div>
+  <div class="top"><div class="in"><nav class="trail" aria-label="Where you are"></nav></div></div>
+  <div class="wrap booth">
+    <div class="boothHead">
       <div class="where" id="where"></div>
-      <div class="dots" id="dots"></div>
-      <button class="btn small" id="focusRead" aria-pressed="false">Focus</button>
+      <button class="btn quiet" id="focusRead" aria-pressed="false">Focus</button>
     </div>
-    <div><div class="meter" id="m3"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
-      <div class="small faint" id="recTime" style="margin-top:6px">&nbsp;</div>
-      <div class="small faint micwrap" id="recMic" style="margin-top:6px"><span class="micName"></span> · <a class="micChange">Change</a></div></div>
-  </div></div>
-  <div class="wrap" style="padding-top:44px">
-    <p class="notes" id="notes"></p>
-    <p class="before" id="before"></p>
-    <div class="lines" id="lines"></div>
-    <p class="after" id="after"></p>
-    <div class="ctrl">
-      <button class="rec" id="recBtn" title="Record (Space)"><i></i></button>
-      <div class="keys">
-        <kbd>Space</kbd> record, and again to stop &nbsp;·&nbsp; <kbd>P</kbd> play &nbsp;·&nbsp; <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> skip 3 s &nbsp;·&nbsp; <kbd>←</kbd> back
+    <div class="dots" id="dots"></div>
+    <div class="paper">
+      <div class="page">
+        <p class="notes" id="notes"></p>
+        <p class="before" id="before"></p>
+        <div class="lines" id="lines"></div>
+        <p class="after" id="after"></p>
+      </div>
+      <div class="console">
+        <div class="meterRow">
+          <div class="small" id="recTime">&nbsp;</div>
+          <div class="meter" id="m3"><div class="zone" style="left:70%;width:20%"></div><div class="bar"></div></div>
+          <div class="small micwrap" id="recMic"><span class="micName"></span> · <a class="micChange">Change</a></div>
+        </div>
+        <div class="ctrl">
+          <button class="stepBtn" id="partPrev" title="The part before (←)" aria-label="The part before"><span aria-hidden="true">←</span></button>
+          <button class="rec" id="recBtn" title="Record (Space)"><i></i><span class="go">Record</span><span class="stop">Stop</span><kbd>Space</kbd></button>
+          <button class="stepBtn" id="partNext" title="The next part (→)" aria-label="The next part"><span aria-hidden="true">→</span></button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+        <div class="review hidden" id="review">
+          <button class="pp" id="pp" title="Play (P)"><i></i></button>
+          <div class="scrub" id="pb" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div>
+          <span class="pbt" id="pbt"></span>
+          <button class="btn" id="redoBtn">Redo<kbd>Space</kbd></button>
+          <button class="btn primary" id="keepBtn">Keep<kbd>→</kbd></button>
+          <button class="btn hidden" id="useBtn">Use this take</button>
+        </div>
+        <div class="takes" id="takes"></div>
       </div>
     </div>
-    <div class="status" id="status" role="status"></div>
-    <div class="review hidden" id="review">
-      <button class="pp" id="pp" title="Play (P)"><i></i></button>
-      <div class="scrub" id="pb" title="Click or drag to move. Shift+← and Shift+→ jump 3 seconds."><canvas></canvas></div>
-      <span class="pbt" id="pbt"></span>
-      <button class="btn" id="redoBtn">Redo<kbd>Space</kbd></button>
-      <button class="btn primary" id="keepBtn">Keep<kbd>→</kbd></button>
-      <button class="btn hidden" id="useBtn">Use this take</button>
+    <div class="keys">
+      <kbd>Space</kbd> record, and again to stop &nbsp;·&nbsp; <kbd>P</kbd> play &nbsp;·&nbsp; <kbd>Shift</kbd><kbd>←</kbd><kbd>→</kbd> skip 3 s
     </div>
-    <div class="takes" id="takes"></div>
     <div class="over hidden" id="over"><a id="overBtn">Start this {step} over</a><span id="overAsk" class="hidden"></span></div>
   </div>
 </div>
@@ -1335,8 +1280,8 @@ dialog.draft-choice .edrow {display:flex;flex-wrap:wrap;gap:10px}
 <div id="director" class="hidden">
   <div class="dv-top"><div class="in">
     <nav class="trail" aria-label="Where you are"></nav>
-    <div class="state" id="dvState" role="status"></div>
   </div></div>
+  <div class="dv-title"><span id="dvCover" aria-hidden="true"></span><div class="dv-name"><p id="dvName"></p><div class="state" id="dvState" role="status"></div></div></div>
   <div id="studioNotice" role="status"></div>
   <div class="dv-grid"><button type="button" id="olMenu" class="btn" aria-expanded="false" aria-controls="dvRail">Cartridge menu</button><nav class="rail" id="dvRail" aria-label="Cartridge"></nav><main class="sheet" id="dvSheet"></main></div>
 </div>
@@ -1882,13 +1827,14 @@ async function homeCards(carts) {
   await olHomeCards(carts, async (c) => {
     for (let i = 0; state.busy && i < 100; i++) await new Promise((r) => setTimeout(r, 30));   // Home is still listing them: the press waits, not lost
     if (state.busy) return; state.busy = true;
+    $("home").inert = true;   // a second click of a double-click lands on nothing
     try { if (await openCartridge(c)) {
       state.busy = false;
       const resume = c.resume && !state.whole && !state.readings && !state.workouts && DAYS.find(d => (CART.stepIds?.[d.id] || d.id) === c.resume);
       delete c.resume;
       if (resume) await openDirector(resume); else await openCartPage();
     } } catch (e) { toast("Couldn't open it. Pick it again."); }
-    finally { state.busy = false; }
+    finally { state.busy = false; setTimeout(() => ($("home").inert = false), 250); }
   });
   $("startBtn").classList.add("hidden"); $("otherLib").classList.remove("hidden");
 }
@@ -2666,7 +2612,7 @@ async function writeReport() {
   const html = `<!doctype html><meta charset="utf-8"><title>Quality report · ${esc(DATA.title)}</title>
 <style>body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 18px;color:#29211d;background:#f6f2eb}h1{font:32px Georgia,serif;margin:0}summary{cursor:pointer;margin:22px 0;color:#792e24}@media print{body{background:white}details::details-content{content-visibility:visible}}
 p.top{font-size:18px;margin:10px 0 18px}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #ddd}
-th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid #ffffff22;padding:14px 0}
+th{font-size:12px;text-transform:uppercase;color:#777}.t{color:#777;font-size:13px}.bad{color:#b3261e}.warn{color:#9a6200}.ok{color:#2e7d32}small{color:#777}.artReview{display:flex;flex-wrap:wrap;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0}
 .artReview img{width:76px;height:80px;object-fit:contain}
 .artReview div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .artReview button,.shelfDraft button{min-height:44px}
@@ -2787,6 +2733,8 @@ $("focusRead").onclick = () => {
   $("focusRead").setAttribute("aria-pressed", String(on)); $("focusRead").textContent = on ? "Exit focus" : "Focus";
 };
 $("recBtn").onclick = toggleRecord;
+$("partPrev").onclick = () => go(state.partIdx - 1);
+$("partNext").onclick = () => go(state.partIdx + 1);
 $("keepBtn").onclick = keepTake;
 $("redoBtn").onclick = redo;
 $("overBtn").onclick = askOver;
@@ -2800,23 +2748,36 @@ $("pp").onclick = playPause;
 /*WHOLE_STUDIO*/
 /*README*/
 /*NAV*/
+/*SHELL*/
 const revScrub = scrubber($("pb"), $("pbt"), "review");
 const levelScrub = scrubber($("levelScrub").querySelector(".scrub"), $("levelScrub").querySelector(".pbt"), "levelPlay");
 const roomScrub = scrubber($("roomScrub").querySelector(".scrub"), $("roomScrub").querySelector(".pbt"), "roomPlay");
 const finScrub = scrubber($("finPB"), $("finPBT"), "fin");
 $("finPP").onclick = () => scrubToggle(finScrub);
 document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b && !b.closest("#home")) b.blur(); });
-// From its web address, Sacristan keeps working with no internet (sw.js), and Chrome can install it as an app.
+// From its web address, Sacristan keeps working with no internet (make/sw.js), and Chrome can install it as an app.
 if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 $("homeHelp").onclick=()=>$("quickHelp").showModal();
 $("closeHelp").onclick=()=>$("quickHelp").close();
 $("quickHelp").onclose=()=>$("homeHelp").focus();
 boot().then(()=>{
-  if(state.screen==="home" && new URLSearchParams(location.search).get("open")==="existing"){
-    history.replaceState(null,"",location.pathname);
-    $("recoverOpen").focus();$("recoverOpen").click();
-  }
+  if(state.screen!=="home")return;
+  const q=new URLSearchParams(location.search);
+  if(q.size)history.replaceState(null,"",location.pathname);
+  if(q.get("from")==="classic")movedHere().catch(()=>{});
+  if(q.has("open")){$("recoverOpen").focus();$("recoverOpen").click();}
 });
+// Someone who came from the old address (sacristan/): said once, with the way back.
+async function movedHere(){
+  if(await kv.get("movedHere"))return;
+  const p=document.createElement("p"),a=document.createElement("a"),ok=document.createElement("button");
+  p.className="hm-moved";p.setAttribute("role","status");
+  a.href="../sacristan/classic.html";a.textContent="Classic Studio";
+  ok.className="btn small";ok.textContent="Got it";
+  ok.onclick=()=>{p.remove();kv.set("movedHere",true);};
+  p.append("Sacristan looks different, and it opens the same folders. Nothing of yours changed. If you need the old one, ",a," is still there. ",ok);
+  document.querySelector(".hm-main").prepend(p);
+}
 </script>
 </body>
 </html>

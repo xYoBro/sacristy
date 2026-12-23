@@ -2,13 +2,8 @@
 // stand in for recordings. No microphone, no private files, no requests outside this computer.
 // Run: CHROME=/path/to/chrome node tools/organize-smoke.js   (SHOTS=/some/folder saves a picture of each step)
 const { chromium } = require("playwright-core");
-const assert = require("node:assert/strict"), fs = require("node:fs"), http = require("node:http");
-const server = http.createServer((req, res) => {
-  const file = req.url.split("?")[0].replace(/\/$/, "/index.html");
-  if (!/^\/sacristan\/(index\.html|sw\.js|manifest\.webmanifest|[a-z0-9-]+\.png)$/.test(file)) return res.writeHead(404).end();
-  res.setHeader("Content-Type", file.endsWith(".js") ? "text/javascript" : file.endsWith(".html") ? "text/html" : file.endsWith(".png") ? "image/png" : "application/manifest+json");
-  res.end(fs.readFileSync(__dirname + "/.." + file));
-});
+const assert = require("node:assert/strict"), fs = require("node:fs");
+const server = require("./serve.js")();
 (async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
@@ -22,7 +17,7 @@ const server = http.createServer((req, res) => {
     page.on("request", (r) => { if (!r.url().startsWith(base) && !r.url().startsWith("blob:") && !r.url().startsWith("data:")) outside.push(r.url()); });
     const shot = async (name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); };
     const press = (name) => page.locator("button:visible", { hasText: new RegExp("^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$") }).first().click();
-    await page.goto(base + "/sacristan/");
+    await page.goto(base + "/make/");
     await page.waitForSelector("#setupHome");
     // a Sacristy folder in browser storage: Studio with an Inbox of three short tones, and Cartridges
     await page.evaluate(async () => {

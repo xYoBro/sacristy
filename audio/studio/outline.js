@@ -362,18 +362,18 @@ async function olReadCj(h) {
   catch (e) { return null; }
 }
 let olCardsAt = 0, olRows = [], olOpen = null;
-function olCover(r, large = false) {
-  const art = dvEl("span", "hm-art", Array.from(r.title.trim())[0]?.toUpperCase() || "·");
+function olCover(r) {
+  const art = dvEl("span", "hm-art");
+  art.append(shDrawnCover(r.title));   // until (and unless) it has a picture of its own
   art.setAttribute("aria-hidden","true");
   (async () => {
     const list = await olFileAt("Source/pictures.tsv",r.c);
     if (!list) return;
     const cover = Pictures.parse(await list.text()).rows.find(row => Pictures.isCover(row.for));
     if (!cover) return;
-    const file = await olFileAt("Source/Pictures/cartridge"+(large ? "" : "-square")+".jpg",r.c);
-    if (!file || !art.isConnected) return;
+    const file = await olFileAt("Source/Pictures/cartridge-square.jpg",r.c);
+    if (!file) return;
     const image = dvEl("img"); image.alt = "";
-    if (large) image.style.objectPosition = (Pictures.focusOf(cover.focus) || [50,35]).map(v => v+"%").join(" ");
     const url = URL.createObjectURL(file);
     try { image.src = url; await image.decode(); art.replaceChildren(image); }
     finally { URL.revokeObjectURL(url); }
@@ -421,8 +421,7 @@ async function olHomeCards(carts, open) {
       if (r.c.name !== r.title) t.append(dvEl("span","hm-line","Folder · " + r.c.name));
       const b = dvEl("button", "hm-open", "Open"); b.type = "button"; b.title = `Open ${r.title}`; b.setAttribute("aria-label",b.title);
       b.onclick = (e) => { e.stopPropagation(); open(r.c); };
-      card.onclick = () => olPick(r);
-      card.ondblclick = () => open(r.c);
+      card.onclick = () => { olPick(r); open(r.c); };
       card.append(dot, olCover(r), t, b); r.card = card; r.sec = sec; list.append(card);
     }
     sec.append(head, list); all.push(sec);
@@ -434,7 +433,20 @@ async function olHomeCards(carts, open) {
   box.replaceChildren(...all); box.classList.remove("hidden");
   olPick(olRows.find((r) => r.c.name === picked) || olRows.find((r) => r.c.name === last) || olRows[0], true);
 }
-// The picked cartridge, on the right: what it is, where it stands, its next step, and Open.
+// The picture beside it: the cartridge's own cover, or the bay every Sacristy page opens on.
+function olArch(r) {
+  const box = $("hmArch"), bay = dvEl("img"); bay.src = "../coast.svg"; bay.alt = "";
+  box.replaceChildren(bay);
+  (async () => {
+    const list = await olFileAt("Source/pictures.tsv", r.c); if (!list) return;
+    const cover = Pictures.parse(await list.text()).rows.find((row) => Pictures.isCover(row.for)); if (!cover) return;
+    const file = await olFileAt("Source/Pictures/cartridge.jpg", r.c); if (!file) return;
+    const img = dvEl("img"), url = URL.createObjectURL(file); img.alt = "";
+    img.style.objectPosition = (Pictures.focusOf(cover.focus) || [50, 35]).map((v) => v + "%").join(" ");
+    try { img.src = url; await img.decode(); if (r.card && r.card.classList.contains("on")) box.replaceChildren(img); } finally { URL.revokeObjectURL(url); }
+  })().catch(() => {});
+}
+// The picked cartridge, on top: what it is, where it stands, its next step, and Open.
 function olPick(r, quiet) {
   if (!r) return;
   for (const x of olRows) x.card.classList.toggle("on", x === r);
@@ -442,22 +454,22 @@ function olPick(r, quiet) {
   if (!quiet) { kv.set("hmSel", r.c.name).catch(() => {}); r.card.focus({ preventScroll: true }); }
   if (r.card.scrollIntoView) r.card.scrollIntoView({ block: "nearest" });
   const d = $("hmDetail"); d.innerHTML = "";
-  d.append(olCover(r,true), dvEl("p", "hm-eb", `${r.shelf || "No shelf"} · ${r.kind}`), dvEl("h2", "", r.cj?.title || r.title));
+  olArch(r);
+  d.append(dvEl("p", "hm-eb", `On your desk · ${r.kind}`), dvEl("h2", "", r.cj?.title || r.title));
   const brief = (r.cj && r.cj.brief) || {};
   for (const [k, v] of [["For", brief.for], ["Why", brief.why]]) if (String(v || "").trim()) {
     const p = dvEl("p", "hm-brief"); p.append(dvEl("b", "", k), String(v).trim()); d.append(p);
   }
   const now = dvEl("div", "hm-now");
   now.append(dvEl("p", "hm-v", r.s ? r.s.line : "Could not check saved files. Open this cartridge to inspect them."));
-  if (r.s && r.s.next) now.append(dvEl("p", "hm-k", "Next"), dvEl("p", "hm-v next", r.s.next));
+  if (r.s && r.s.next) now.append(dvEl("p", "hm-v next", "Next: " + r.s.next));
   if (r.s?.copy) {
     now.append(dvEl("p","edition-note",r.s.copy.label));
     if (r.s.copy.last) now.append(dvEl("p","edition-note","Verger › Load a cartridge opens the ZIP. Keep Studio › Sources private."));
   }
-  const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Open");
-  b.type = "button"; b.onclick = () => olOpen && olOpen(r.c);
-  const key = dvEl("span", "hm-key"); key.append(dvEl("kbd", "", "Enter"), " on a selected card");
-  go.append(b, key);
+  const go = dvEl("div", "hm-go"), b = dvEl("button", "btn primary", "Continue");
+  b.type = "button"; b.setAttribute("aria-label", `Continue ${r.title}`); b.onclick = () => olOpen && olOpen(r.c);
+  go.append(b);
   if (r.s?.resume) {
     const edit = dvEl("button","btn","Resume editing · " + r.s.resume.title);
     edit.onclick = () => { r.c.resume = r.s.resume.id; olOpen(r.c); };

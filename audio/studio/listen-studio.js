@@ -20,7 +20,7 @@ function lsStart() {
   const why = lsWhyNot(); if (why) return Promise.reject(new Error(why));
   return new Promise((res, rej) => {
     let w;
-    try { w = new Worker(new URL("listen/worker.js", location.href), { type: "module" }); } catch (e) { return rej(new Error("The listener couldn't start in this browser.")); }
+    try { w = new Worker(new URL("../sacristan/listen/worker.js", location.href), { type: "module" }); } catch (e) { return rej(new Error("The listener couldn't start in this browser.")); }
     const t = setTimeout(() => { w.terminate(); rej(new Error("The listener didn't start. Is the internet on? It's needed the first time.")); }, 30000);
     w.onerror = (e) => { clearTimeout(t); try { e.preventDefault(); } catch (x) {} w.terminate(); LS.w = null; rej(new Error("The listener couldn't start. Is the internet on? It's needed the first time.")); };
     w.onmessage = (e) => {

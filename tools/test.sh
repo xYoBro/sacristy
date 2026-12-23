@@ -15,13 +15,22 @@ cd "$(dirname "$0")/.."; R=$PWD; S=$R/audio/studio; T=$S/test
 O=$(mktemp -d); trap 'rm -rf "$O"; rm -f "$T/lib.js"' EXIT
 fail=0; pass=0
 say() { echo "$1"; }
-run() {   # run <name> <command...>: counts PASS/FAIL lines; a non-zero exit is a failure too
-  local name=$1; shift
-  "$@" > "$O/$name.txt" 2>&1; local code=$?
-  local p f; p=$(grep -c '^PASS' "$O/$name.txt"); f=$(grep -c '^FAIL' "$O/$name.txt")
-  pass=$((pass + p))
-  if [ "$code" -ne 0 ] || [ "$f" -ne 0 ]; then fail=$((fail + 1)); say "FAIL $name ($p pass, $f fail, exit $code)"; grep '^FAIL' "$O/$name.txt" | head -5; tail -3 "$O/$name.txt"
-  else say "ok   $name ($p pass$(grep -q '^SKIP' "$O/$name.txt" && echo ', skipped'))"; fi
+# Each test runs on its own, several at once (as many as this computer has processors); results are told in order.
+names=(); max=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+run() {   # run <name> <command...>
+  local name=$1; shift; names+=("$name")
+  while [ "$(jobs -rp | wc -l)" -ge "$max" ]; do sleep 0.05; done
+  ( "$@" > "$O/$name.txt" 2>&1; echo $? > "$O/$name.code" ) &
+}
+results() {   # counts PASS/FAIL lines; a non-zero exit is a failure too
+  wait
+  local name code p f
+  for name in "${names[@]}"; do
+    code=$(cat "$O/$name.code" 2>/dev/null || echo 99)
+    p=$(grep -c '^PASS' "$O/$name.txt"); f=$(grep -c '^FAIL' "$O/$name.txt"); pass=$((pass + p))
+    if [ "$code" -ne 0 ] || [ "$f" -ne 0 ]; then fail=$((fail + 1)); say "FAIL $name ($p pass, $f fail, exit $code)"; grep '^FAIL' "$O/$name.txt" | head -5; tail -3 "$O/$name.txt"
+    else say "ok   $name ($p pass$(grep -q '^SKIP' "$O/$name.txt" && echo ', skipped'))"; fi
+  done
 }
 
 [ -f verger/tools/check.js ] || { echo "verger/ is empty: git submodule update --init"; exit 1; }
@@ -30,7 +39,7 @@ FIX=${SACRISTY_FIXTURES:-$T/fixtures}; export SACRISTY_FIXTURES=$FIX VERGER_REPO
 cp "$S/lib.js" "$T/lib.js"
 SACRISTY_LAME_STUB=1 python3 "$S/build.py" "$O/S.html" > "$O/build.txt" 2>&1 || { echo "FAIL build"; cat "$O/build.txt"; exit 1; }
 python3 "$S/build.py" "$O/real.html" > /dev/null 2>&1 || { echo "FAIL build (with the real encoder)"; exit 1; }
-cmp -s "$O/real.html" sacristan/index.html || { echo "FAIL sacristan/index.html is out of date: run python3 audio/studio/build.py and commit it"; fail=$((fail + 1)); }
+cmp -s "$O/real.html" make/index.html || { echo "FAIL make/index.html is out of date: run python3 audio/studio/build.py and commit it"; fail=$((fail + 1)); }
 python3 "$S/build_check.py" "$O/check.html" > /dev/null 2>&1 || { echo "FAIL build (the checker page)"; exit 1; }
 cmp -s "$O/check.html" check/index.html || { echo "FAIL check/index.html is out of date: run python3 audio/studio/build_check.py and commit it"; fail=$((fail + 1)); }
 
@@ -59,6 +68,7 @@ run archive python3 tools/archive_test.py
 run edition node tools/edition.test.js
 run catalog node tools/catalog.test.js
 run classic node tools/classic.test.js
+results
 
 # The cartridges read and pack exactly as before: what Sacristan reads from each, and what pack/build.py packs.
 digest() {   # digest <cartridge folder> <name>

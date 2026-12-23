@@ -1,13 +1,8 @@
 // Real browser storage, workers and rendering. No private files or external requests.
 const { chromium } = require("playwright-core");
 const { zip } = require("../verger/test/fixtures");
-const assert = require("node:assert/strict"), fs = require("node:fs"), http = require("node:http");
-const server = http.createServer((req, res) => {
-  const file = req.url.split("?")[0].replace(/\/$/, "/index.html");
-  if (file !== "/index.html" && !/^\/(verger|sacristan|check)\/(index\.html|sw\.js|manifest\.webmanifest|[a-z0-9-]+\.png)$/.test(file)) return res.writeHead(404).end();
-  res.setHeader("Content-Type", file.endsWith(".js") ? "text/javascript" : file.endsWith(".html") ? "text/html" : file.endsWith(".png") ? "image/png" : "application/manifest+json");
-  res.end(fs.readFileSync(__dirname + "/.." + file));
-});
+const assert = require("node:assert/strict"), fs = require("node:fs");
+const server = require("./serve.js")();
 const manifest = { verger: 1, id: "demo", title: "Test course", pace: "daily",
   steps: [{id:"one",title:"Begin",label:"Day 1"}, {id:"two",title:"Continue",label:"Day 2",blocks:[{t:"p",text:"Locked reading"}]}],
   library:[{id:"long",title:"Read",blocks:Array.from({length:100},(_,i)=>({t:"p",text:"Paragraph " + i}))}] };
@@ -32,7 +27,7 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), path+" "+width+" "+overflow.slice(0,8));
       }
     }
-    await page.goto(base + "/sacristan/");
+    await page.goto(base + "/make/");
     await page.waitForSelector("#setupHome");
     if(process.env.DESIGN_SHOTS) await page.screenshot({path:process.env.DESIGN_SHOTS+"/folders.png"});
     await page.setViewportSize({width:390,height:844});
@@ -136,6 +131,8 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     });
     assert.deepEqual(await state(),["v1","first-v1"]);
     await load(edition("v2")); await page.waitForFunction(()=>document.querySelector("#toast").textContent.includes("loaded"));
+    // Verger goes to Today as it says so: let that happen before asking for another page (newer Chrome finishes it later).
+    await page.waitForFunction(()=>location.hash==="#/"); await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,50))));
     assert.deepEqual(await state(),["v2","first-v2"]);
     await go("details"); await see("Version v2");
     await page.click('[data-act="restart"]'); await see("Start again from the beginning?"); await page.click('[data-act="restartyes"]'); await page.click(".edition .btn"); await see("Begin");
@@ -171,9 +168,9 @@ const edition = version => zip({"verger.json":JSON.stringify({...manifest,versio
     await page.waitForSelector("#cover:visible"); await see("No record");
     await go("shelf"); await page.click('[data-act="use"][data-id="demo"]'); await see("opens tomorrow");
     const keys=await page.evaluate(()=>caches.keys());
-    for(const app of ["verger","sacristan"]) assert(keys.some(k=>k.startsWith(app+"-v")));
+    for(const app of ["verger","make"]) assert(keys.some(k=>k.startsWith(app+"-v")));
     await ctx.setOffline(true);
-    await page.goto(base+"/sacristan/"); assert.match(await page.title(),/Sacristan/);
+    await page.goto(base+"/make/"); assert.match(await page.title(),/Sacristan/);
     await go(""); await see("opens tomorrow");
     assert.deepEqual(errors,[]);
     console.log("PASS Chrome import rollback, retry, daily lock, journeys, reading position and both offline apps");

@@ -3,24 +3,8 @@
 // Run: CHROME=/path/to/chrome node tools/loops.js   (SHOTS=/some/folder saves a picture of each step)
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict"),
-  fs = require("node:fs"),
-  http = require("node:http");
-const server = http.createServer((req, res) => {
-  const file = req.url.split("?")[0].replace(/\/$/, "/index.html");
-  if (file !== "/index.html" && file !== "/reference.html" && !/^\/(sacristan|verger|check)\/[a-z0-9.-]+$/.test(file))
-    return res.writeHead(404).end();
-  res.setHeader(
-    "Content-Type",
-    file.endsWith(".js")
-      ? "text/javascript"
-      : file.endsWith(".html")
-        ? "text/html"
-        : file.endsWith(".png")
-          ? "image/png"
-          : "application/manifest+json",
-  );
-  res.end(fs.readFileSync(__dirname + "/.." + file));
-});
+  fs = require("node:fs");
+const server = require("./serve.js")();
 (async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
@@ -156,7 +140,7 @@ const server = http.createServer((req, res) => {
       .last()
       .click();
     await shot("02-add");
-    assert(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+    assert.deepEqual(await dialog.evaluate((d) => (d.scrollWidth <= d.clientWidth + 1 ? [] : [d.scrollWidth, d.clientWidth, ...[...d.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > d.getBoundingClientRect().left + d.clientWidth + 1).map((e) => e.tagName + "." + e.className + " " + (e.textContent || "").slice(0, 20))])), []);
     const saveBook = async () => {
       await press("Save book");
       await dialog.waitFor({ state: "hidden", timeout: 15000 });

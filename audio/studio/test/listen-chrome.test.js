@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage(), asked = [];
     page.on("request", (r) => asked.push(r.url()));
     page.on("pageerror", (e) => ok(false, "the page has no errors: " + e.message));
-    await page.goto(`${origin}/sacristan/`, { waitUntil: "load" });
+    await page.goto(`${origin}/make/`, { waitUntil: "load" });
 
     // 1. The listener's own worker starts and says what this computer can run
     const hello = await page.evaluate(() => lsStart().then((h) => h, (e) => ({ error: e.message })));
